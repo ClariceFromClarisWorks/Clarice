@@ -22,7 +22,15 @@ static long direct_stage_live_first(void){
  if(columns>=4&&!input[0]&&!text[current_line%ROWS][0]){long first=current_line-visible;return first<oldest_line?oldest_line:first;}
  return viewport_live_first();
 }
-static int direct_stage_draw(void){
+static int direct_stage_draw_rows(int first_row,int end_row){
+ int partial=first_row||end_row!=visible+1;
+ /* A clean exposure may reuse existing working storage. Tiny or cold
+    exposures retain the bounded native path, without preparing new caches. */
+ if(partial&&(end_row-first_row<4||!native_glyph_valid||!direct_stage_handle||!*direct_stage_handle))return 0;
+ if(partial&&planes_enabled){
+  int bits=(TEXT_LEFT-win->portBits.bounds.left)&7;
+  if(bits&&(!glyph_planes_handle||!*glyph_planes_handle||glyph_planes_phase!=bits))return 0;
+ }
  /* Live editing necessarily includes the prompt. Dense history staging
     cannot accept it; avoid calculating its wrapped layout just to reject it. */
  if(!scrollback&&!busy)return 0;
@@ -43,17 +51,25 @@ static int direct_stage_draw(void){
  if(live&&!scrollback&&!force_draw&&first-drawn_first<visible)return 0;
  if(!force_draw&&direct_stage_sparse_first(text[first%ROWS],last_screen[0],columns))return 0;
  char screen[40][COLS] __attribute__((aligned(2)));int prompt,changed=0;
- compose_input(screen,&first,&prompt);
+ const char (*view)[COLS]=screen;
+ if(partial){
+  /* Only clean update events reach this interval path. Reuse their committed
+     model; rebuilding it before a native fallback would duplicate layout. */
+  if(first!=drawn_first)return 0;
+  view=last_screen;prompt=drawn_prompt;
+ }else compose_input(screen,&first,&prompt);
  /* No editable rows, even when an inactive window suppresses its caret. */
  if(prompt<=visible&&!live)return 0;
  unsigned char needs_padding[40]={0};
- for(int row=0;row<=visible;row++){
-  if(screen[row][COLS-1])return 0;
-  int left=0,right=columns;
-  while(left<right&&screen[row][left]==last_screen[row][left])left++;
-  while(right>left&&screen[row][right-1]==last_screen[row][right-1])right--;
-  changed+=right-left;
-  for(int x=0;x<columns;x++){unsigned char c=screen[row][x];if(c<32||c>126){if(c)return 0;needs_padding[row]=1;}}
+ for(int row=first_row;row<end_row;row++){
+  if(view[row][COLS-1])return 0;
+  if(!partial){
+   int left=0,right=columns;
+   while(left<right&&view[row][left]==last_screen[row][left])left++;
+   while(right>left&&view[row][right-1]==last_screen[row][right-1])right--;
+   changed+=right-left;
+  }
+  for(int x=0;x<columns;x++){unsigned char c=view[row][x];if(c<32||c>126){if(c)return 0;needs_padding[row]=1;}}
  }
  /* Keep accepted partial-span rendering for mostly identical directory rows. */
  if(!force_draw&&changed*4<columns*(visible+1)*3)return 0;
@@ -61,18 +77,29 @@ static int direct_stage_draw(void){
  if(px<0||py<0||px+columns*6>512||py+(visible+1)*11>342)return 0;
  int phase=px&15;if(phase+columns*6>512)return 0;
  unsigned long t;
- if(direct_stage_handle&&!*direct_stage_handle){DisposeHandle(direct_stage_handle);direct_stage_handle=0;}
- if(!direct_stage_handle){t=TickCount();direct_stage_handle=direct_stage_fail_alloc||!native_heap_room(DIRECT_STAGE_BYTES,32768L,0)?0:NewHandle(DIRECT_STAGE_BYTES);direct_stage_allocate_ticks+=TickCount()-t;}
- if(!direct_stage_handle){direct_stage_fallbacks++;return 0;}
+ if(partial){
+  if(!direct_stage_handle||!*direct_stage_handle)return 0;
+  /* Lock existing shifted glyphs before Toolbox work can purge them. Do not
+     allocate/rebuild planes merely to repair an exposed rectangle. */
+  int bits=phase&7;
+  if(bits&&planes_enabled){
+   if(!glyph_planes_handle||!*glyph_planes_handle||glyph_planes_phase!=bits)return 0;
+   if(!glyph_planes_data&&!glyph_planes_begin(bits))return 0;
+  }
+ }else{
+  if(direct_stage_handle&&!*direct_stage_handle){DisposeHandle(direct_stage_handle);direct_stage_handle=0;}
+  if(!direct_stage_handle){t=TickCount();direct_stage_handle=direct_stage_fail_alloc||!native_heap_room(DIRECT_STAGE_BYTES,32768L,0)?0:NewHandle(DIRECT_STAGE_BYTES);direct_stage_allocate_ticks+=TickCount()-t;}
+  if(!direct_stage_handle){direct_stage_fallbacks++;return 0;}
+ }
  HNoPurge(direct_stage_handle);HLock(direct_stage_handle);
  stage.baseAddr=*direct_stage_handle;
- if(!stage.baseAddr){HUnlock(direct_stage_handle);HPurge(direct_stage_handle);direct_stage_fallbacks++;return 0;}
+ if(!stage.baseAddr){HUnlock(direct_stage_handle);HPurge(direct_stage_handle);glyph_planes_end();direct_stage_fallbacks++;return 0;}
  t=TickCount();SetPort(&prompt_port);TextFont(font_id);TextSize(font_size);TextFace(0);TextMode(srcCopy);
  int complete=1;
- for(int row=0;row<=visible;row++){
+ for(int row=first_row;row<end_row;row++){
   /* Full ASCII rows can feed the glyph routine directly. Only a row
      containing NUL padding needs a separate space-filled glyph string. */
-  const char *chars=screen[row];char padded[COLS];
+  const char *chars=view[row];char padded[COLS];
   if(needs_padding[row]){
    for(int x=0;x<columns;x++)padded[x]=chars[x]?chars[x]:' ';
    chars=padded;
@@ -81,13 +108,13 @@ static int direct_stage_draw(void){
   /* Every row was validated before painting, and no event can change the
      font or viewport here. The first checked row initialises glyphs/planes;
      subsequent nonzero-phase rows need only composition. */
-  if(row&&phase)native_glyph_compose_at(output,chars,columns,phase);
+  if(row>first_row&&phase)native_glyph_compose_at(output,chars,columns,phase);
   else if(!native_glyph_row_to(output,chars,columns,phase)){complete=0;break;}
  }
  direct_stage_compose_ticks+=TickCount()-t;glyph_planes_end();SetPort(win);
  if(complete){
-  if(inverse&&direct_stage_invert_ram){t=TickCount();direct_stage_invert((unsigned char*)stage.baseAddr,px,py,columns*6,(visible+1)*11);direct_stage_invert_ticks+=TickCount()-t;}
-  Rect area;SetRect(&area,TEXT_LEFT,TEXT_TOP,TEXT_LEFT+columns*6,TEXT_TOP+(visible+1)*11);
+  if(inverse&&direct_stage_invert_ram){t=TickCount();direct_stage_invert((unsigned char*)stage.baseAddr,px,py+first_row*11,columns*6,(end_row-first_row)*11);direct_stage_invert_ticks+=TickCount()-t;}
+  Rect area;SetRect(&area,TEXT_LEFT,TEXT_TOP+first_row*11,TEXT_LEFT+columns*6,TEXT_TOP+end_row*11);
   /* Only the fully overwritten text rectangle is published. Boundary bits,
      margins, controls and occluded areas remain under native clipping. */
   if(force_draw){ForeColor(inverse?whiteColor:blackColor);BackColor(inverse?blackColor:whiteColor);erase_margins();}
@@ -95,9 +122,9 @@ static int direct_stage_draw(void){
   t=TickCount();CopyBits(&stage,&win->portBits,&area,&area,inverse&&!direct_stage_invert_ram?notSrcCopy:srcCopy,0);direct_stage_present_ticks+=TickCount()-t;
   ForeColor(fg);BackColor(bg);
   if(force_draw)draw_grow_icon();
-  memcpy(last_screen,screen,(visible+1)*COLS);drawn_first=first;drawn_prompt=prompt;dirty=force_draw=0;last_paint=TickCount();direct_stage_frames++;
+  if(!partial)memcpy(last_screen,screen,(visible+1)*COLS);
+  drawn_first=first;drawn_prompt=prompt;dirty=force_draw=0;last_paint=TickCount();direct_stage_frames++;
  }
  HUnlock(direct_stage_handle);HPurge(direct_stage_handle);return complete;
 }
 #include "prepared-scroll.inc"
-static void draw_native_direct(void){if(!prepared_scroll_draw()&&!direct_stage_draw())draw_native(0,visible+1);}

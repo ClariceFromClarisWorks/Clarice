@@ -644,14 +644,19 @@ static unsigned long paint_ticks,event_ticks;
 void app_profile(unsigned long *paint,unsigned long *events){*paint=paint_ticks;*events=event_ticks;}
 #include "direct-view.inc"
 static void paint_window(const Rect *damage){if(!win)return;if(editor_screen){draw_editor();return;}activity_hide();unsigned long start=TickCount();int full=force_draw;hide_caret();unsigned short before[342];if(bar_testing)bar_snapshot(before,0);if(render_mode&&frame_pixels)draw_cached();
- else if(damage&&(damage->top>TEXT_TOP||damage->bottom<TEXT_TOP+(visible+1)*line_h)){
-  /* BeginUpdate supplies a local bounding box. The visible region still
-     clips individual blits, including holes inside a multi-part exposure. */
+ else{
   int first=0,end=visible+1;
-  while(first<end&&TEXT_TOP+(first+1)*line_h<=damage->top)first++;
-  while(end>first&&TEXT_TOP+(end-1)*line_h>=damage->bottom)end--;
-  draw_native(first,end);
- }else draw_native_direct();
+  int partial=damage&&(damage->top>TEXT_TOP||damage->bottom<TEXT_TOP+end*line_h);
+  if(partial){
+   /* BeginUpdate supplies a local bounding box. The visible region still
+      clips individual blits, including holes inside a multi-part exposure. */
+   while(first<end&&TEXT_TOP+(first+1)*line_h<=damage->top)first++;
+   while(end>first&&TEXT_TOP+(end-1)*line_h>=damage->bottom)end--;
+  }
+  /* One staging call lets the compiler share the existing compositor stack
+     space. Clean partial exposures never move pixels by scrolling. */
+  if((partial||!prepared_scroll_draw())&&!direct_stage_draw_rows(first,end))draw_native(first,end);
+ }
  if(bar_testing){bar_checks++;if(bar_snapshot(before,1))bar_failures++;}DRAW_STAMP(bar_start);
  if(!damage||(history_bar&&RectInRgn(&(*history_bar)->contrlRect,win->visRgn)))sync_history_bar(full);
 #ifdef CLARICE_DRAW_DIAGNOSTICS
