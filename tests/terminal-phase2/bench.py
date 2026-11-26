@@ -24,7 +24,7 @@ with (d/'snow.log').open('w') as log:
         else:
             raise RuntimeError('Finder did not finish booting')
         send('click 369 109 2')
-        deadline = time.monotonic()+1200
+        deadline = time.monotonic()+float(os.environ.get('P2_TIMEOUT_SECONDS', '1200'))
         while time.monotonic() < deadline:
             if re.search(rb'END checks=\d+ pixel_failures=\d+', (d/'system.hda').read_bytes()):
                 time.sleep(1)
@@ -39,4 +39,4 @@ with (d/'snow.log').open('w') as log:
         if guest.poll() is None:
             send('quit'); guest.wait(timeout=10)
 subprocess.run([sys.executable, 'tests/terminal-phase2/media.py', 'bench-extract', sys.argv[1]], check=True)
-print((root/'outputs/terminal-phase2/evidence'/sys.argv[1]/'results.txt').read_text().splitlines()[-1])
+print((root/os.environ.get('P2_EVIDENCE_ROOT','outputs/terminal-phase2/evidence')/sys.argv[1]/'results.txt').read_text().splitlines()[-1])

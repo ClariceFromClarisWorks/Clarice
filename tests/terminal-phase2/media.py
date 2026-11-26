@@ -30,9 +30,10 @@ if __name__ == '__main__':
             other.write_bytes(bytes(1024*1024))
             subprocess.run(['docker','run','--rm','--pull','never','--platform','linux/amd64','--network','none','-v',str(ROOT)+':/src',IMAGE,'hformat','-l','Phase2','/src/'+str(other.relative_to(ROOT))],check=True)
     elif action == 'bench-extract':
-        out = ROOT/'outputs/terminal-phase2/evidence'/label
+        out = ROOT/os.environ.get('P2_EVIDENCE_ROOT','outputs/terminal-phase2/evidence')/label
         out.mkdir(parents=True, exist_ok=True)
         dest = '/src/'+str(out.relative_to(ROOT))
-        hfs(disk, ['hcopy -r :Core-results.txt '+dest+'/results.txt'] + ['hcopy -r :Core-'+name+'.pbm '+dest+'/'+name+'.pbm' for name in ['initial24', 'append100_paint_each', 'selection', 'resize_reflow']])
+        names=[] if os.environ.get('P2_RESULTS_ONLY') else ['initial24', 'append100_paint_each', 'selection', 'resize_reflow']
+        hfs(disk, ['hcopy -r :Core-results.txt '+dest+'/results.txt'] + ['hcopy -r :Core-'+name+'.pbm '+dest+'/'+name+'.pbm' for name in names])
     else:
         raise ValueError(action)

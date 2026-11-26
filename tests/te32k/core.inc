@@ -46,9 +46,18 @@ static int bench_model(int id,int steps){
 }
 static long bench_text_bytes(void){return sizeof text;}
 static long bench_index_bytes(void){return sizeof wrapped;}
+#ifdef CLARICE_EXPOSURE_BENCH
+#include "../terminal-exposure/guest.inc"
+#endif
 static void core_comparison(void){
  SetPort(win);font_id=4;font_size=9;inverse=0;retained=128;render_mode=0;font_layout();
  MoveWindow(win,3,41,1);bench_win=win;bench_lh=line_h;bench_cw=cell_w;
  Rect r;SetRect(&r,107,41+6*line_h,305,41+18*line_h);cover=NewWindow(&bench_cover_record,&r,(const unsigned char*)"\pCover",0,plainDBox,(WindowPtr)-1,0,0);SetPort(win);
- bench_run(system_info.systemVersion);CloseWindow(cover);ExitToShell();
+ if(0)bench_run(system_info.systemVersion); /* Keep shared helpers referenced. */
+#ifdef CLARICE_EXPOSURE_BENCH
+ exposure_run(system_info.systemVersion);
+#else
+ bench_run(system_info.systemVersion);
+#endif
+ CloseWindow(cover);ExitToShell();
 }
