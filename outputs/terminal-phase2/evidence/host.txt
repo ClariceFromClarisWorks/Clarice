@@ -1,0 +1,41 @@
+tests/terminal-phase2/host.py
+PASS 30000 pre/post visible-model comparisons, unused-row canaries and live-input dense-path rejection; wraps, explicit newlines, ring history, selection metadata, search, paging, canonical input and background caret
+tests/geometry/host.py
+PASS production geometry: 8,505 metric/bounds combinations, actual rows, long-input caret/state, reflow, allocation failure rollback/retry and zero retained allocations
+tests/terminal/closure-clipboard.py
+PASS presented soft/hard boundaries survive pending history output, ring reuse and changed editable input
+tests/terminal/control-input.py
+PASS: queued control modifiers and exact editor capacity; all raw control bytes distinct from arrows, bounded editor queue
+tests/terminal/correctness-host.py
+PASS history soft-wrap and hard newline
+PASS real newlines preserved
+PASS editable soft wrap then explicit newline
+PASS input continuation viewport
+PASS one past final visible cell
+PASS right boundary clamp
+PASS left/top clamp
+PASS final visible character copied
+PASS pending pixels survive clipped update
+PASS one paint suffices for pending update
+PASS clean update remains a single clipped paint
+tests/terminal/cursor-compositor.py
+PASS: 100000 batched cursor/content/visibility updates equal full-render oracle
+tests/terminal/editor-render.py
+tests/terminal/editor-render.py
+PASS: 160 glyph-path presentation/fallback comparisons (host glyph stub; real glyph pixels require guest probe)
+PASS: 300 complete production-renderer comparisons, mixed dirty rows, font metrics, attributes, cursor, colours and clipping; full screen copies 25 -> 5; staging bounds checked
+tests/terminal/scroll-guard.py
+PASS: 1560 cursor positions/view heights; prompt and stale hidden rows cannot disable history pixel scrolling; cursors inside moved area still block it
+tests/terminal/selection-host.py
+PASS selection delta: forward/reverse/anchor crossing/stationary, 1–130 columns, 1–37 rows, native and cache
+tests/terminal/tracking-host.py
+PASS pending cancellation/ordinary key ends thumb tracking without consuming it
+PASS no key preserves tracking until button release
+tests/terminal/viewport-host.py
+partial-output: partial/ > xy
+PASS partial output, canonical read, exact-width caret, wrapped input, scrollback, long editing, newlines, ring origin and background cursor
+tests/terminal/wrap-scroll.py
+PASS 11844 wrap transitions, model/pixel pairing, multirow inputs, caret and admission boundaries
+tests/terminal/input-layout.py
+PASS: wrapped input and cursor bounds across widths 3..130 and 0..1023 input bytes
+PASS: escaped, quoted and chained line continuation cases

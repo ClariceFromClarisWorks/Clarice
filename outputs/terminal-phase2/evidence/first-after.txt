@@ -1,0 +1,32 @@
+Using multiversal interfaces
+/src/work/terminal-phase2/first-after/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Thu Nov 26 16:12:19 2026
+Volume has 18334720 bytes free
+COMMAND echo pass=0 event-to-frame=50 queue=0 dispatch-to-frame=50 pre-shell=2 shell=42 first-output=42 output-to-frame=6 paint=28 layout=0 compose=2 glyph-init=4 planes=0 clx-load=0 clx-total=0 status=0
+PASS posted command and first output observed
+PASS first command output exact
+PASS first command pixels
+COMMAND echo pass=1 event-to-frame=12 queue=0 dispatch-to-frame=12 pre-shell=1 shell=9 first-output=9 output-to-frame=2 paint=3 layout=0 compose=0 glyph-init=0 planes=0 clx-load=0 clx-total=0 status=0
+PASS posted command and first output observed
+PASS first command output exact
+PASS first command pixels
+COMMAND echo pass=2 event-to-frame=11 queue=0 dispatch-to-frame=11 pre-shell=2 shell=7 first-output=7 output-to-frame=2 paint=3 layout=0 compose=1 glyph-init=0 planes=0 clx-load=0 clx-total=0 status=0
+PASS posted command and first output observed
+PASS first command output exact
+PASS first command pixels
+COMMAND cat pass=0 event-to-frame=55 queue=0 dispatch-to-frame=55 pre-shell=2 shell=51 first-output=49 output-to-frame=2 paint=5 layout=1 compose=2 glyph-init=0 planes=0 clx-load=28 clx-total=35 status=0
+PASS posted command and first output observed
+PASS first command output exact
+PASS first command pixels
+COMMAND cat pass=1 event-to-frame=50 queue=0 dispatch-to-frame=50 pre-shell=2 shell=46 first-output=44 output-to-frame=2 paint=5 layout=1 compose=1 glyph-init=0 planes=0 clx-load=25 clx-total=32 status=0
+PASS posted command and first output observed
+PASS first command output exact
+PASS first command pixels
+COMMAND cat pass=2 event-to-frame=52 queue=0 dispatch-to-frame=52 pre-shell=1 shell=50 first-output=48 output-to-frame=1 paint=3 layout=0 compose=1 glyph-init=0 planes=0 clx-load=27 clx-total=34 status=0
+PASS posted command and first output observed
+PASS first command output exact
+PASS first command pixels
+FIRST-END failures=0
+

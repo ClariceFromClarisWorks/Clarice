@@ -50,8 +50,9 @@ if __name__=='__main__':
  finally:
   if g.poll() is None:send('quit');g.wait(timeout=8)
 
-from media import hfs
-out=r/'outputs/terminal-phase2/evidence'/sys.argv[1]
-out.mkdir(parents=True,exist_ok=True)
-hfs(d/'system.hda',['hcopy -r ":System Folder:Clarice Data:tmp:usability.txt" /src/'+str(out.relative_to(r))+'/results.txt', 'hcopy -r ":System Folder:Clarice Data:tmp:response-memory" /src/'+str(out.relative_to(r))+'/memory.txt'])
-print((out/'results.txt').read_text().splitlines()[-1])
+if __name__=='__main__':
+ from media import hfs
+ out=r/'outputs/terminal-phase2/evidence'/sys.argv[1]
+ out.mkdir(parents=True,exist_ok=True)
+ hfs(d/'system.hda',['hcopy -r ":System Folder:Clarice Data:tmp:usability.txt" /src/'+str(out.relative_to(r))+'/results.txt', 'hcopy -r ":System Folder:Clarice Data:tmp:response-memory" /src/'+str(out.relative_to(r))+'/memory.txt'])
+ print((out/'results.txt').read_text().splitlines()[-1])

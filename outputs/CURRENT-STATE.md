@@ -1,5 +1,21 @@
 # Clarice current state
 
+## Terminal performance Phase 2 — 27 November 2026, isolated investigation
+
+Local `codex/terminal-phase2-20261127`, product **7e75b4e**, based on Phase 1
+**02fb74f** and comparison **2fb2b27**. Skip impossible bulk admission during live
+input, clear only visible model rows and reuse the existing 68000 row comparator.
+Matched System 6 Snow: edit pairs **438 → 386 ticks**, line scrolling **134 → 124**;
+pages/dense redraw/batched output preserve their advantages. CODE **+67 bytes**,
+BSS/buffers/allocations unchanged. Host, pixel, recovery, cancellation and memory
+checks pass in Snow; ordinary single Finder/MultiFinder checks pass.
+
+First-output setup still costs time; no first-command speed gain is claimed.
+An inherited Phase 1 medium-exposure regression remains explicit. Review before
+integration; no main/release edits, push, publication or hardware deployment.
+[Results, identities, limitations and integration path](terminal-phase2/REPORT.md).
+Stop after Phase 2.
+
 ## TE32K comparison — 27 November 2026 (isolated investigation)
 
 Completed on `codex/te32k-comparison-20261127`, base `0c61cd6`; no production

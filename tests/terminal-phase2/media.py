@@ -24,6 +24,8 @@ if __name__ == '__main__':
             empty = disk.parent/'empty'; empty.write_text('')
             local = '/src/'+str(empty.relative_to(ROOT))
             hfs(disk, ['hcopy -r '+local+' ":System Folder:Clarice Data:etc:profile"', 'hcopy -r '+local+' ":System Folder:Clarice Data:tmp:response-gestures"'])
+            fixture=disk.parent/'p2-text';fixture.write_text('phase-two-output\n')
+            hfs(disk, ['hcopy -r /src/'+str(fixture.relative_to(ROOT))+' ":System Folder:Clarice Data:tmp:p2-text"'])
             other = disk.parent/'other.hda'
             other.write_bytes(bytes(1024*1024))
             subprocess.run(['docker','run','--rm','--pull','never','--platform','linux/amd64','--network','none','-v',str(ROOT)+':/src',IMAGE,'hformat','-l','Phase2','/src/'+str(other.relative_to(ROOT))],check=True)

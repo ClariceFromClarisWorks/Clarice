@@ -1,0 +1,26 @@
+{
+  "before": {
+    "MacBinary_bytes": 444160,
+    "MacBinary_sha256": "ca10eea7c769e9fc0eccff17fb957778679184bb14073173ef8325b66abf9b64",
+    "resource_fork_bytes": 443948,
+    "CODE1_bytes": 288033,
+    "CODE1_sha256": "a0ee532658a81d63462b660f1e2de28550feeb362440f2fb0b339ef06bd79830",
+    "SIZE_minus1_hex": "5080000c0000000c0000"
+  },
+  "after": {
+    "MacBinary_bytes": 444160,
+    "MacBinary_sha256": "700f83a98ec1b9840eca2f4acaa6d63cda27023118a2eba31cb0590e7a78b766",
+    "resource_fork_bytes": 444015,
+    "CODE1_bytes": 288100,
+    "CODE1_sha256": "ca1c6cfeb65c5ce6b633d97abe1a08133609c15dec1f93054cb181bf260aff4a",
+    "SIZE_minus1_hex": "5080000c0000000c0000"
+  },
+  "changed_resources": [
+    "CODE:1"
+  ],
+  "delta": {
+    "MacBinary_bytes": 0,
+    "resource_fork_bytes": 67,
+    "CODE1_bytes": 67
+  }
+}

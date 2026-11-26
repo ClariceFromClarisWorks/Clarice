@@ -15,6 +15,10 @@ static void usability_reset(void){busy=cancelled=interrupted=input_blocked=0;inp
 #endif
 #endif
 static void usability_probe(void){char path[PATH_CAP];unsigned char pn[256];shell_temp_path(path,"usability.txt");pstr(pn,path);HCreate(0,0,pn,'CLRC','TEXT');if(HOpen(0,0,pn,fsWrPerm,&usability_ref))return;SetEOF(usability_ref,0);
+#ifdef CLARICE_PHASE2_FIRST_COMMAND
+ p2_commands();char first_report[80];snprintf(first_report,sizeof first_report,"FIRST-END failures=%d\n",usability_failures);
+ long first_len=strlen(first_report);FSWrite(usability_ref,&first_len,first_report);FSClose(usability_ref);usability_ref=-1;FlushVol(0,0);return;
+#endif
  usability_record("launch window in front",FrontWindow()==win);usability_reset();draw();
  memcpy(last_screen[0],"copyme",6);select_start=0;select_end=6;usability_command('c');Handle h=NewHandle(0);long off,n=GetScrap(h,'TEXT',&off);usability_record("Command-C selected text",n==6&&!memcmp(*h,"copyme",6));DisposeHandle(h);select_start=select_end=-1;
  strcpy(input,"ab");cursor=1;ZeroScrap();PutScrap(2,'TEXT',"XY");usability_command('v');usability_record("Command-V at insertion point",!strcmp(input,"aXYb")&&cursor==3);

@@ -17,7 +17,9 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
+#ifdef CLARICE_PHASE2_PROFILE
 #include "../tests/terminal-phase2/profile.h"
+#endif
 #ifdef CLARICE_TE32K_BENCH
 #include "../tests/te32k/counts.h"
 #endif
