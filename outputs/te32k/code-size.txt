@@ -1,0 +1,11 @@
+Using multiversal interfaces
+/src/work/te32k/inspect.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Thu Nov 26 14:50:45 2026
+Volume has 23343104 bytes free
+   text	   data	    bss	    dec	    hex	filename
+  18104	      0	     12	  18116	   46c4	/research/build/CMakeFiles/TEBench.dir/research/prepared/TE32K.c.obj
+  60160	   2784	  40800	 103744	  19540	/research/build/TEBench.code.bin.gdb
+  57338	     73	  77334	 134745	  20e59	/src/work/te32k/core/CMakeFiles/Clarice.dir/app.c.obj
+ 245896	  36448	  81096	 363440	  58bb0	/src/work/te32k/core/Clarice.code.bin.gdb

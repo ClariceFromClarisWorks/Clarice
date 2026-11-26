@@ -1,0 +1,1 @@
+20,000 rectangle/edge/inside/outside pixel checks passed

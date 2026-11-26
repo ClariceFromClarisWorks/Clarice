@@ -1,0 +1,555 @@
+{
+  "binary_sha256": "b0592608442976c855370001d10d3ac8b1b8f1963d03899042839b63da38f8b5",
+  "resources": [
+    {
+      "type": "ALRT",
+      "id": 128,
+      "bytes": 14
+    },
+    {
+      "type": "ALRT",
+      "id": 130,
+      "bytes": 14
+    },
+    {
+      "type": "ALRT",
+      "id": 131,
+      "bytes": 14
+    },
+    {
+      "type": "ALRT",
+      "id": 132,
+      "bytes": 14
+    },
+    {
+      "type": "ALRT",
+      "id": 141,
+      "bytes": 14
+    },
+    {
+      "type": "ALRT",
+      "id": 142,
+      "bytes": 14
+    },
+    {
+      "type": "ALRT",
+      "id": 143,
+      "bytes": 14
+    },
+    {
+      "type": "BNDL",
+      "id": 128,
+      "bytes": 36
+    },
+    {
+      "type": "CODE",
+      "id": 0,
+      "bytes": 24
+    },
+    {
+      "type": "CODE",
+      "id": 1,
+      "bytes": 149429
+    },
+    {
+      "type": "DITL",
+      "id": 128,
+      "bytes": 250
+    },
+    {
+      "type": "DITL",
+      "id": 130,
+      "bytes": 344
+    },
+    {
+      "type": "DITL",
+      "id": 131,
+      "bytes": 72
+    },
+    {
+      "type": "DITL",
+      "id": 132,
+      "bytes": 342
+    },
+    {
+      "type": "DITL",
+      "id": 133,
+      "bytes": 50
+    },
+    {
+      "type": "DITL",
+      "id": 134,
+      "bytes": 94
+    },
+    {
+      "type": "DITL",
+      "id": 135,
+      "bytes": 82
+    },
+    {
+      "type": "DITL",
+      "id": 136,
+      "bytes": 310
+    },
+    {
+      "type": "DITL",
+      "id": 137,
+      "bytes": 74
+    },
+    {
+      "type": "DITL",
+      "id": 138,
+      "bytes": 116
+    },
+    {
+      "type": "DITL",
+      "id": 139,
+      "bytes": 194
+    },
+    {
+      "type": "DITL",
+      "id": 140,
+      "bytes": 192
+    },
+    {
+      "type": "DITL",
+      "id": 141,
+      "bytes": 76
+    },
+    {
+      "type": "DITL",
+      "id": 143,
+      "bytes": 82
+    },
+    {
+      "type": "DITL",
+      "id": 144,
+      "bytes": 60
+    },
+    {
+      "type": "DITL",
+      "id": 145,
+      "bytes": 58
+    },
+    {
+      "type": "DITL",
+      "id": 146,
+      "bytes": 184
+    },
+    {
+      "type": "DLOG",
+      "id": 128,
+      "bytes": 24
+    },
+    {
+      "type": "DLOG",
+      "id": 129,
+      "bytes": 24
+    },
+    {
+      "type": "DLOG",
+      "id": 130,
+      "bytes": 24
+    },
+    {
+      "type": "DLOG",
+      "id": 131,
+      "bytes": 24
+    },
+    {
+      "type": "DLOG",
+      "id": 132,
+      "bytes": 24
+    },
+    {
+      "type": "DLOG",
+      "id": 133,
+      "bytes": 24
+    },
+    {
+      "type": "DLOG",
+      "id": 134,
+      "bytes": 24
+    },
+    {
+      "type": "DLOG",
+      "id": 135,
+      "bytes": 24
+    },
+    {
+      "type": "DLOG",
+      "id": 136,
+      "bytes": 24
+    },
+    {
+      "type": "DLOG",
+      "id": 138,
+      "bytes": 24
+    },
+    {
+      "type": "FREF",
+      "id": 128,
+      "bytes": 7
+    },
+    {
+      "type": "FREF",
+      "id": 129,
+      "bytes": 7
+    },
+    {
+      "type": "ICN#",
+      "id": 128,
+      "bytes": 256
+    },
+    {
+      "type": "ICN#",
+      "id": 129,
+      "bytes": 256
+    },
+    {
+      "type": "LDEF",
+      "id": 128,
+      "bytes": 10
+    },
+    {
+      "type": "LtLn",
+      "id": 0,
+      "bytes": 22
+    },
+    {
+      "type": "MBAR",
+      "id": 128,
+      "bytes": 12
+    },
+    {
+      "type": "MENU",
+      "id": 128,
+      "bytes": 43
+    },
+    {
+      "type": "MENU",
+      "id": 129,
+      "bytes": 110
+    },
+    {
+      "type": "MENU",
+      "id": 130,
+      "bytes": 93
+    },
+    {
+      "type": "MENU",
+      "id": 131,
+      "bytes": 277
+    },
+    {
+      "type": "MENU",
+      "id": 132,
+      "bytes": 128
+    },
+    {
+      "type": "SIZE",
+      "id": -1,
+      "bytes": 10
+    },
+    {
+      "type": "WIND",
+      "id": 128,
+      "bytes": 30
+    },
+    {
+      "type": "WIND",
+      "id": 129,
+      "bytes": 26
+    },
+    {
+      "type": "WIND",
+      "id": 130,
+      "bytes": 26
+    },
+    {
+      "type": "WIND",
+      "id": 131,
+      "bytes": 26
+    },
+    {
+      "type": "WIND",
+      "id": 132,
+      "bytes": 26
+    },
+    {
+      "type": "WIND",
+      "id": 133,
+      "bytes": 26
+    },
+    {
+      "type": "WIND",
+      "id": 134,
+      "bytes": 34
+    },
+    {
+      "type": "WIND",
+      "id": 135,
+      "bytes": 36
+    },
+    {
+      "type": "WIND",
+      "id": 136,
+      "bytes": 30
+    },
+    {
+      "type": "snd ",
+      "id": 9000,
+      "bytes": 1254
+    },
+    {
+      "type": "snd ",
+      "id": 9001,
+      "bytes": 1475
+    },
+    {
+      "type": "snd ",
+      "id": 9002,
+      "bytes": 538
+    },
+    {
+      "type": "vers",
+      "id": 1,
+      "bytes": 32,
+      "hex": "01008000000003312e3115312e312c20a92032303236205665737065724e6574"
+    },
+    {
+      "type": "vers",
+      "id": 2,
+      "bytes": 32,
+      "hex": "01008000000003312e3115312e312c20a92032303236205665737065724e6574"
+    }
+  ],
+  "te32k_calls": [
+    {
+      "name": "TE32KSetFontStuff",
+      "file_start": "0x13bcc",
+      "direct_sites": [
+        {
+          "resource_offset": "0xed4e",
+          "caller": "win_board_open",
+          "opcode": "4eb9"
+        },
+        {
+          "resource_offset": "0x14346",
+          "caller": "TE32KNew",
+          "opcode": "4eb9"
+        }
+      ]
+    },
+    {
+      "name": "TE32KDispose",
+      "file_start": "0x13dbe",
+      "direct_sites": [
+        {
+          "resource_offset": "0xeb6a",
+          "caller": "win_board_close",
+          "opcode": "4eb9"
+        }
+      ]
+    },
+    {
+      "name": "TE32KCalText",
+      "file_start": "0x13df0",
+      "direct_sites": [
+        {
+          "resource_offset": "0xf02e",
+          "caller": "win_board_resized",
+          "opcode": "4eb9"
+        },
+        {
+          "resource_offset": "0xf39c",
+          "caller": "win_board_prepend",
+          "opcode": "4eb9"
+        },
+        {
+          "resource_offset": "0x143f0",
+          "caller": "TE32KUseTextHandle",
+          "opcode": "4ef9"
+        }
+      ]
+    },
+    {
+      "name": "TE32KGetText",
+      "file_start": "0x14014",
+      "direct_sites": [
+        {
+          "resource_offset": "0xf31c",
+          "caller": "win_board_prepend",
+          "opcode": "4eb9"
+        }
+      ]
+    },
+    {
+      "name": "TE32KIdle",
+      "file_start": "0x14034",
+      "direct_sites": [
+        {
+          "resource_offset": "0xef78",
+          "caller": "win_board_idle",
+          "opcode": "4eb9"
+        }
+      ]
+    },
+    {
+      "name": "TE32KGetPoint",
+      "file_start": "0x1407e",
+      "direct_sites": [
+        {
+          "resource_offset": "0x1430c",
+          "caller": "TE32KNew",
+          "opcode": "4eb9"
+        },
+        {
+          "resource_offset": "0x143c2",
+          "caller": "TE32KUseTextHandle",
+          "opcode": "4eb9"
+        },
+        {
+          "resource_offset": "0x147aa",
+          "caller": "invertSelRange",
+          "opcode": "4eb9"
+        },
+        {
+          "resource_offset": "0x14ce0",
+          "caller": "TE32KUpdate",
+          "opcode": "4eb9"
+        }
+      ]
+    },
+    {
+      "name": "TE32KNew",
+      "file_start": "0x141d6",
+      "direct_sites": [
+        {
+          "resource_offset": "0xed18",
+          "caller": "win_board_open",
+          "opcode": "4eb9"
+        }
+      ]
+    },
+    {
+      "name": "TE32KUseTextHandle",
+      "file_start": "0x14362",
+      "direct_sites": [
+        {
+          "resource_offset": "0x13968",
+          "caller": "board_adopt_text",
+          "opcode": "4eb9"
+        }
+      ]
+    },
+    {
+      "name": "TE32KActivate",
+      "file_start": "0x14888",
+      "direct_sites": [
+        {
+          "resource_offset": "0xef1a",
+          "caller": "win_board_activate",
+          "opcode": "4eb9"
+        }
+      ]
+    },
+    {
+      "name": "TE32KDeactivate",
+      "file_start": "0x148e2",
+      "direct_sites": [
+        {
+          "resource_offset": "0xef2c",
+          "caller": "win_board_activate",
+          "opcode": "4eb9"
+        }
+      ]
+    },
+    {
+      "name": "TE32KUpdate",
+      "file_start": "0x1495a",
+      "direct_sites": [
+        {
+          "resource_offset": "0xeeb2",
+          "caller": "win_board_update",
+          "opcode": "4eb9"
+        },
+        {
+          "resource_offset": "0x14e02",
+          "caller": "TE32KScroll",
+          "opcode": "4eb9"
+        },
+        {
+          "resource_offset": "0x14e4e",
+          "caller": "TE32KScroll",
+          "opcode": "4eb9"
+        }
+      ]
+    },
+    {
+      "name": "TE32KScroll",
+      "file_start": "0x14d26",
+      "direct_sites": [
+        {
+          "resource_offset": "0xe9a4",
+          "caller": "scroll_to",
+          "opcode": "4eb9"
+        }
+      ]
+    },
+    {
+      "name": "TE32KGetOffset",
+      "file_start": "0x14e6c",
+      "direct_sites": []
+    },
+    {
+      "name": "TE32KClick",
+      "file_start": "0x14f88",
+      "direct_sites": [
+        {
+          "resource_offset": "0xf206",
+          "caller": "win_board_click",
+          "opcode": "4eb9"
+        }
+      ]
+    },
+    {
+      "name": "TE32KSetSelect",
+      "file_start": "0x1567a",
+      "direct_sites": [
+        {
+          "resource_offset": "0xeb28",
+          "caller": "install.part.0",
+          "opcode": "4eb9"
+        },
+        {
+          "resource_offset": "0xf4aa",
+          "caller": "win_board_edit_do",
+          "opcode": "4eb9"
+        }
+      ]
+    },
+    {
+      "name": "TE32KFeatureFlag",
+      "file_start": "0x1573c",
+      "direct_sites": [
+        {
+          "resource_offset": "0xed60",
+          "caller": "win_board_open",
+          "opcode": "4eb9"
+        }
+      ]
+    },
+    {
+      "name": "TE32KCopyToScrap",
+      "file_start": "0x1579e",
+      "direct_sites": [
+        {
+          "resource_offset": "0xf490",
+          "caller": "win_board_edit_do",
+          "opcode": "4eb9"
+        }
+      ]
+    }
+  ]
+}
