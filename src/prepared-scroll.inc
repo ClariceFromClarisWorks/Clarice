@@ -22,7 +22,9 @@ static int prepared_scroll_draw(void){
 #ifdef CLARICE_PHASE2_PROFILE
  P2_START(p2_retained);
 #endif
- for(int row=0;row<visible;row++)if(last_screen[row][COLS-1]||memcmp(screen[row+1],last_screen[row],columns)){
+ /* Rows are even-aligned and fully composed, including padding/end markers.
+    The existing fixed-row comparator avoids libc's byte comparison loop. */
+ for(int row=0;row<visible;row++)if(last_screen[row][COLS-1]||asm_terminal_row_changed(screen[row+1],last_screen[row])){
 #ifdef CLARICE_PHASE2_PROFILE
  P2_END(p2_retained,P2Retained);
 #endif

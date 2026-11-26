@@ -187,7 +187,8 @@ static void compose_input(char screen[40][COLS],long *first,int *prompt){
 #ifdef CLARICE_PHASE2_PROFILE
  P2_START(p2_history);
 #endif
- memset(screen,0,40*COLS);
+ /* Only visible rows are consumed by any compositor. */
+ memset(screen,0,(visible+1)*COLS);
  /* COLS-2 is outside the maximum text width; COLS-1 already holds the
     caret. Keep logical endings beside the characters in the presented model. */
  for(int row=0;row<=visible;row++){long line=*first+row;if(line>=oldest_line&&line<=current_line){memcpy(screen[row],text[line%ROWS],columns);screen[row][COLS-2]=line<current_line&&!wrapped[line%ROWS];}}
