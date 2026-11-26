@@ -1,0 +1,20 @@
+Using multiversal interfaces
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /research/build
+Consolidate compiler generated dependencies of target TEBench
+[ 20%] Building C object CMakeFiles/TEBench.dir/tebench.c.obj
+[ 40%] Linking C executable TEBench.code.bin
+[ 60%] Built target TEBench
+[ 80%] Generating TEBench.bin, TEBench.APPL, TEBench.dsk, TEBench.ad, %TEBench.ad
+[100%] Built target TEBench_APPL
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /src/work/te32k/core
+Scanning dependencies of target Clarice
+Consolidate compiler generated dependencies of target Clarice
+[  4%] Building C object CMakeFiles/Clarice.dir/app.c.obj
+[  9%] Linking C executable Clarice.code.bin
+[ 81%] Built target Clarice
+[ 86%] Generating Clarice.bin, Clarice.APPL, Clarice.dsk, Clarice.ad, %Clarice.ad
+[100%] Built target Clarice_APPL

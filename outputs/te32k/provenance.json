@@ -1,0 +1,95 @@
+{
+  "te32k-12a-c.hqx": {
+    "bytes": 177097,
+    "sha256": "bce29303ccc3c20efec3dd66f9ca24288fbdffd1159d0b7c9a35cd422a61aace"
+  },
+  "archive.sit": {
+    "bytes": 129050,
+    "sha256": "a08adc40200483ec8e8ddcefb803c74ed0aaca0b3adf619f653c41bcb93e4d6c"
+  },
+  "normalized/TE32K.c": {
+    "bytes": 88446,
+    "sha256": "fdfb922968aecb19395f4efbefc76eb4161416471e010a36c19dcac5f9b446d8"
+  },
+  "normalized/TE32K.h": {
+    "bytes": 3076,
+    "sha256": "ac6ec5ff09de876402c211e4d0e176a61ed5738570cd09a122d6e267cc8179b8"
+  },
+  "normalized/TE32K Documentation": {
+    "bytes": 19983,
+    "sha256": "523f0494b2d1f2af00170030c6d4c41f9571f1ff5286881a622e5117fffce00f"
+  },
+  "prepared/TE32K.c": {
+    "bytes": 88448,
+    "sha256": "34a3d09428051042b14fa544c67c3ce57bed160737c3218d1fa6437b40735b58"
+  },
+  "compat/compat.h": {
+    "bytes": 223,
+    "sha256": "8add3c67ca38a3ee6a67fc0a499ba8370f3f979b7143f3b7ced445b6bcbe61cf"
+  },
+  "compat/Scrap.h": {
+    "bytes": 24,
+    "sha256": "a675516b31ebd08464b08111f70a64534c434718e57cf022bbc352e8ad382d50"
+  },
+  "build/TEBench.bin": {
+    "bytes": 65152,
+    "sha256": "8b9091f1f08660cc4852eb942ae8f448b77987d3fa4b54d26854a46c66c2cded"
+  },
+  "Liteline.dsk": {
+    "bytes": 819200,
+    "sha256": "b0277e72ba54a3faa8855038bba5c062290fbbf08362c5da8fd1885633049cc9"
+  },
+  "Liteline.bin": {
+    "bytes": 158848,
+    "sha256": "b0592608442976c855370001d10d3ac8b1b8f1963d03899042839b63da38f8b5"
+  },
+  "Liteline-CODE-1.dat": {
+    "bytes": 149429,
+    "sha256": "45ab0669bb8d21183ddcf54edb7f053872e8268beac9e8906a1f08ba449405b1"
+  },
+  "work/te32k/core/Clarice.bin": {
+    "bytes": 449536,
+    "sha256": "f3e4a8c1ba71fdeb68c345527bb3d35d2156787bfba95152d8e9562b0ffeece7"
+  },
+  "work/snow-source/target/release/examples/te32k_compare": {
+    "bytes": 7369632,
+    "sha256": "3f587b174b299b70d97ac65f198f5a4943c652cc6805c4a7f251ee29ec288046"
+  },
+  "system_versions": [
+    {
+      "id": 1,
+      "raw": "06088000000005362e302e3825362e302e382c20a9204170706c6520436f6d70757465722c20496e632e20313938332d3930",
+      "text": "\u0006\b\u00c4\u0000\u0000\u0000\u00056.0.8%6.0.8, \u00a9 Apple Computer, Inc. 1983-90"
+    },
+    {
+      "id": 2,
+      "raw": "06088000000005362e302e381553797374656d20536f66747761726520362e302e38",
+      "text": "\u0006\b\u00c4\u0000\u0000\u0000\u00056.0.8\u0015System Software 6.0.8"
+    }
+  ],
+  "focus_TE32K": {
+    "path": "/Users/williamprestwich/Documents/TE32K-Research-20261127/build/TEBench.bin",
+    "bytes": 66176,
+    "sha256": "33fce54b5b0d911f7d5184f23b4159a532f8e78bc8b0a37688233c3c401d7702"
+  },
+  "focus_Core": {
+    "path": "/Users/williamprestwich/Documents/ChatGPT/Clarice-TE32K/work/te32k/core/Clarice.bin",
+    "bytes": 449920,
+    "sha256": "bfa04b1fdf8b9125404d193ff4dce5cd369fe4e39943a1f965d92dd360ba2dd2"
+  },
+  "main_TE32K": {
+    "path": "/Users/williamprestwich/Documents/TE32K-Research-20261127/main-TEBench.bin",
+    "bytes": 65152,
+    "sha256": "8b9091f1f08660cc4852eb942ae8f448b77987d3fa4b54d26854a46c66c2cded"
+  },
+  "main_Core": {
+    "path": "/Users/williamprestwich/Documents/ChatGPT/Clarice-TE32K/work/te32k/main-Core.bin",
+    "bytes": 449536,
+    "sha256": "f3e4a8c1ba71fdeb68c345527bb3d35d2156787bfba95152d8e9562b0ffeece7"
+  },
+  "base_commit": "0c61cd6f1164d7f2db4cc8c48d33c576552ff8c9",
+  "embedded_Core_build": 2026111979,
+  "compiler": "GNU 16.1.0, Retro68 pinned image in build.sh",
+  "Snow": "snow_core 1.5.0, Plus v3 ROM, 4 MiB, EmulatorSpeed::Video",
+  "source_archive_url": "https://ftp.funet.fi/index/files/Historical/pub/index/mac/info-mac/_Development/src/te32k-12a-c.hqx"
+}

@@ -9,6 +9,13 @@ add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/App.r.rsrc.bin" APPEND
  DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/update/version.h")
 target_compile_options(Clarice PRIVATE -Os -m68000 -Wall -Wextra -Werror -Wno-multichar -Wno-misleading-indentation -ffunction-sections -fdata-sections)
 set_target_properties(Clarice PROPERTIES LINK_FLAGS "-Wl,-gc-sections -Wl,--mac-single")
+if(CLARICE_TE32K_BENCH)
+ target_compile_definitions(Clarice PRIVATE CLARICE_TE32K_BENCH=1)
+ if(BENCH_FOCUS)
+  target_compile_definitions(Clarice PRIVATE BENCH_FOCUS=1)
+ endif()
+ set_property(TARGET Clarice APPEND_STRING PROPERTY LINK_FLAGS " -Wl,-Map,CoreBench.map")
+endif()
 
 target_sources(Clarice PRIVATE vendor/mrsh/ast.c vendor/mrsh/array.c vendor/mrsh/buffer.c vendor/mrsh/arithm.c vendor/mrsh/parser/parser.c vendor/mrsh/parser/program.c vendor/mrsh/parser/word.c vendor/mrsh/parser/arithm.c)
 target_include_directories(Clarice PRIVATE vendor/mrsh/include)

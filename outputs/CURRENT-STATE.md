@@ -1,5 +1,18 @@
 # Clarice current state
 
+## TE32K comparison — 27 November 2026 (isolated investigation)
+
+Completed on `codex/te32k-comparison-20261127`, base `0c61cd6`; no production
+integration, publication or physical Macintosh access. Fourteen matched System
+6.0.8 Snow cases produced 84 timed batches and 466 accepted pixel checks per
+engine. TE32K leads small scrolls and edits; Core leads pages, dense redraws,
+selection changes and batched output. TE32K also passed a 40,319-byte document
+check. Liteline 1.1's traced TE32K calls serve its board window; chat uses native
+TextEdit. Historical code stays outside Clarice under its custom charityware
+terms. [Measurements, limitations and ranked follow-up](te32k/REPORT.md).
+The comparison authorises no production replacement; earlier physical SE and
+serial work remains paused.
+
 ## Installer C — 26 November 2026
 
 Build **2026111978**, product **f571f7c**, local main. Native Uninstall defaults to

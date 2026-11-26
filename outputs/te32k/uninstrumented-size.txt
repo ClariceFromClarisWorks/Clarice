@@ -1,0 +1,4 @@
+Using multiversal interfaces
+   text	   data	    bss	    dec	    hex	filename
+  51958	     73	  37694	  89725	  15e7d	/src/work/te32k/app-normal.o
+  17732	      0	     12	  17744	   4550	/research/te32k-uninstrumented.o

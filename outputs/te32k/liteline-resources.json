@@ -1,0 +1,326 @@
+{
+  "url": "http://get.vespernet.net/Liteline.dsk",
+  "binary_sha256": "b0592608442976c855370001d10d3ac8b1b8f1963d03899042839b63da38f8b5",
+  "resources": [
+    {
+      "type": "ALRT",
+      "id": 128,
+      "bytes": 14
+    },
+    {
+      "type": "ALRT",
+      "id": 130,
+      "bytes": 14
+    },
+    {
+      "type": "ALRT",
+      "id": 131,
+      "bytes": 14
+    },
+    {
+      "type": "ALRT",
+      "id": 132,
+      "bytes": 14
+    },
+    {
+      "type": "ALRT",
+      "id": 141,
+      "bytes": 14
+    },
+    {
+      "type": "ALRT",
+      "id": 142,
+      "bytes": 14
+    },
+    {
+      "type": "ALRT",
+      "id": 143,
+      "bytes": 14
+    },
+    {
+      "type": "BNDL",
+      "id": 128,
+      "bytes": 36
+    },
+    {
+      "type": "CODE",
+      "id": 0,
+      "bytes": 24
+    },
+    {
+      "type": "CODE",
+      "id": 1,
+      "bytes": 149429
+    },
+    {
+      "type": "DITL",
+      "id": 128,
+      "bytes": 250
+    },
+    {
+      "type": "DITL",
+      "id": 130,
+      "bytes": 344
+    },
+    {
+      "type": "DITL",
+      "id": 131,
+      "bytes": 72
+    },
+    {
+      "type": "DITL",
+      "id": 132,
+      "bytes": 342
+    },
+    {
+      "type": "DITL",
+      "id": 133,
+      "bytes": 50
+    },
+    {
+      "type": "DITL",
+      "id": 134,
+      "bytes": 94
+    },
+    {
+      "type": "DITL",
+      "id": 135,
+      "bytes": 82
+    },
+    {
+      "type": "DITL",
+      "id": 136,
+      "bytes": 310
+    },
+    {
+      "type": "DITL",
+      "id": 137,
+      "bytes": 74
+    },
+    {
+      "type": "DITL",
+      "id": 138,
+      "bytes": 116
+    },
+    {
+      "type": "DITL",
+      "id": 139,
+      "bytes": 194
+    },
+    {
+      "type": "DITL",
+      "id": 140,
+      "bytes": 192
+    },
+    {
+      "type": "DITL",
+      "id": 141,
+      "bytes": 76
+    },
+    {
+      "type": "DITL",
+      "id": 143,
+      "bytes": 82
+    },
+    {
+      "type": "DITL",
+      "id": 144,
+      "bytes": 60
+    },
+    {
+      "type": "DITL",
+      "id": 145,
+      "bytes": 58
+    },
+    {
+      "type": "DITL",
+      "id": 146,
+      "bytes": 184
+    },
+    {
+      "type": "DLOG",
+      "id": 128,
+      "bytes": 24
+    },
+    {
+      "type": "DLOG",
+      "id": 129,
+      "bytes": 24
+    },
+    {
+      "type": "DLOG",
+      "id": 130,
+      "bytes": 24
+    },
+    {
+      "type": "DLOG",
+      "id": 131,
+      "bytes": 24
+    },
+    {
+      "type": "DLOG",
+      "id": 132,
+      "bytes": 24
+    },
+    {
+      "type": "DLOG",
+      "id": 133,
+      "bytes": 24
+    },
+    {
+      "type": "DLOG",
+      "id": 134,
+      "bytes": 24
+    },
+    {
+      "type": "DLOG",
+      "id": 135,
+      "bytes": 24
+    },
+    {
+      "type": "DLOG",
+      "id": 136,
+      "bytes": 24
+    },
+    {
+      "type": "DLOG",
+      "id": 138,
+      "bytes": 24
+    },
+    {
+      "type": "FREF",
+      "id": 128,
+      "bytes": 7
+    },
+    {
+      "type": "FREF",
+      "id": 129,
+      "bytes": 7
+    },
+    {
+      "type": "ICN#",
+      "id": 128,
+      "bytes": 256
+    },
+    {
+      "type": "ICN#",
+      "id": 129,
+      "bytes": 256
+    },
+    {
+      "type": "LDEF",
+      "id": 128,
+      "bytes": 10
+    },
+    {
+      "type": "LtLn",
+      "id": 0,
+      "bytes": 22
+    },
+    {
+      "type": "MBAR",
+      "id": 128,
+      "bytes": 12
+    },
+    {
+      "type": "MENU",
+      "id": 128,
+      "bytes": 43
+    },
+    {
+      "type": "MENU",
+      "id": 129,
+      "bytes": 110
+    },
+    {
+      "type": "MENU",
+      "id": 130,
+      "bytes": 93
+    },
+    {
+      "type": "MENU",
+      "id": 131,
+      "bytes": 277
+    },
+    {
+      "type": "MENU",
+      "id": 132,
+      "bytes": 128
+    },
+    {
+      "type": "SIZE",
+      "id": -1,
+      "bytes": 10
+    },
+    {
+      "type": "WIND",
+      "id": 128,
+      "bytes": 30
+    },
+    {
+      "type": "WIND",
+      "id": 129,
+      "bytes": 26
+    },
+    {
+      "type": "WIND",
+      "id": 130,
+      "bytes": 26
+    },
+    {
+      "type": "WIND",
+      "id": 131,
+      "bytes": 26
+    },
+    {
+      "type": "WIND",
+      "id": 132,
+      "bytes": 26
+    },
+    {
+      "type": "WIND",
+      "id": 133,
+      "bytes": 26
+    },
+    {
+      "type": "WIND",
+      "id": 134,
+      "bytes": 34
+    },
+    {
+      "type": "WIND",
+      "id": 135,
+      "bytes": 36
+    },
+    {
+      "type": "WIND",
+      "id": 136,
+      "bytes": 30
+    },
+    {
+      "type": "snd ",
+      "id": 9000,
+      "bytes": 1254
+    },
+    {
+      "type": "snd ",
+      "id": 9001,
+      "bytes": 1475
+    },
+    {
+      "type": "snd ",
+      "id": 9002,
+      "bytes": 538
+    },
+    {
+      "type": "vers",
+      "id": 1,
+      "bytes": 32
+    },
+    {
+      "type": "vers",
+      "id": 2,
+      "bytes": 32
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "tests/te32k/CMakeLists.txt": "28ddd1fa60d73f381600834483f724aaa165516b8d560577be8812a67246922a",
+  "tests/te32k/snow.rs": "a6ed55f7f5073f56d50a6145f3771178cf17fd7356d217c783feabac88d27f7f",
+  "tests/te32k/Bench.r": "ff8abb1adfcfa418fd5530aefd254062b657b8ac89742461b10ee1e75beb1d26",
+  "tests/te32k/prepare-source.py": "026637560145fd5157a32c92ddacd48032cf9bf2b6dcd303c73809ad7bc316c2",
+  "tests/te32k/README.md": "d7df1c062e454716820404034d5881e62dfa52c2af28451b9d563d894c96c4fb",
+  "tests/te32k/core.inc": "d9b1c12f81473af2265602ad02608357be30aa50ac06944ad8e3bd872f9c1396",
+  "tests/te32k/build.sh": "85aa1ebeaab611d1098f615f33cca4b87d29208fe2a986ba12fd9adbf680d0b7",
+  "tests/te32k/common.h": "5da989a84c7845e9179c679b102bd696f825b1c583dedc75920d9ad3bc5e1d7d",
+  "tests/te32k/tebench.c": "5fcbd914b8659d3e9eb678594c73cfc793ca240f167680a46c73e1964273346c",
+  "tests/te32k/counts.h": "ce9cdb30c5dec7926169c0735bc072a4f5440e6036740e170d790858abdd298f",
+  "tests/te32k/liteline.py": "bfb446d59eb036ed8a6a94b0758cc943649b7d9ff2e7a92fc29f44c42f909674",
+  "tests/te32k/extract.py": "1c2f96609d5cdcd1e44c16b2d72ef9de8ec9c552c349fa9a8b25b6ab6c5a905d",
+  "tests/te32k/prepare.py": "a2bfd0761d2ca636ffe07f8a0e2581bd480bd08cc9b40812a05454ac5dbbca68",
+  "src/app.c": "7bb2605fd36075106b839e0666b8536b9bfa4b1b271134f4170eb3db783c43dc",
+  "src/CMakeLists.txt": "afe73b92ff260812beaeecf1f0fc40e2628b2830a1910d584ecc5b92a6d81b3d"
+}
