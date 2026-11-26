@@ -23,6 +23,9 @@ static long direct_stage_live_first(void){
  return viewport_live_first();
 }
 static int direct_stage_draw(void){
+ /* Live editing necessarily includes the prompt. Dense history staging
+    cannot accept it; avoid calculating its wrapped layout just to reject it. */
+ if(!scrollback&&!busy)return 0;
 #ifdef CLARICE_DRAW_DIAGNOSTICS
  if(clear_legacy)return 0; /* legacy diagnostic clears from an unoffset row */
 #endif
