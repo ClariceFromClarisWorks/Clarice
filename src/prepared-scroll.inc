@@ -19,7 +19,17 @@ static int prepared_scroll_draw(void){
  for(int row=0;row<=visible;row++)if(screen[row][COLS-1])return 0;
  /* Only pixels whose corresponding model rows match are reused. The old
     bottom prompt is discarded, so its caret cannot enter the moved region. */
- for(int row=0;row<visible;row++)if(last_screen[row][COLS-1]||memcmp(screen[row+1],last_screen[row],columns))return 0;
+#ifdef CLARICE_PHASE2_PROFILE
+ P2_START(p2_retained);
+#endif
+ for(int row=0;row<visible;row++)if(last_screen[row][COLS-1]||memcmp(screen[row+1],last_screen[row],columns)){
+#ifdef CLARICE_PHASE2_PROFILE
+ P2_END(p2_retained,P2Retained);
+#endif
+ return 0;}
+#ifdef CLARICE_PHASE2_PROFILE
+ P2_END(p2_retained,P2Retained);
+#endif
  char rendered[COLS];for(int x=0;x<columns;x++){unsigned char c=screen[0][x];if(c&&(c<32||c>126))return 0;rendered[x]=c?c:' ';}
  int px=TEXT_LEFT-win->portBits.bounds.left,py=TEXT_TOP-win->portBits.bounds.top,phase=px&15;
  if(px<0||py<0||px+columns*6>512||py+(visible+1)*11>342||phase+columns*6>512)return 0;

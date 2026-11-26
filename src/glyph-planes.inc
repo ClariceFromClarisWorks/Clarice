@@ -35,10 +35,17 @@ static int glyph_planes_begin(int phase){
  if(!glyph_planes_data){glyph_planes_end();return 0;}return 1;
 }
 static void glyph_planes_fill(unsigned char *planes,const unsigned char *glyphs,int phase){
+#ifdef CLARICE_PHASE2_PROFILE
+ P2_START(p2_planes);
+#endif
  for(int p=0;p<4;p++)for(int c=0;c<95;c++){
   uint32_t *out=(uint32_t*)(planes+(p*95+c)*64);
   for(int y=0;y<11;y++)out[y]=(uint32_t)(glyphs[c*32+y]>>2)<<(26-phase-p*6);
  }
+#ifdef CLARICE_PHASE2_PROFILE
+ P2_END(p2_planes,P2Planes);
+#endif
+
 }
 static int glyph_planes_prepare(const unsigned char *glyphs,int phase){
  if(!glyph_planes_data||phase!=glyph_planes_requested)return 0;

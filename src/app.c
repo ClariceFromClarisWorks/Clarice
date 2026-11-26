@@ -17,6 +17,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include "../tests/terminal-phase2/profile.h"
 #ifdef CLARICE_TE32K_BENCH
 #include "../tests/te32k/counts.h"
 #endif
@@ -161,21 +162,42 @@ static void input_position(int lead,int end,int *row,int *col){
 /* The editable line extends the current output row. Its wrapped rows belong
    to the same view coordinates as history, rather than a fixed bottom slot. */
 static long viewport_live_first(void){
+#ifdef CLARICE_PHASE2_PROFILE
+ P2_START(p2_layout);
+#endif
  int rows=1;
  if((!busy||tty_reading||(completing&&!completion_wait))&&!searching){char prefix[132];int lead=(int)strlen(text[current_line%ROWS])+prompt_prefix(prefix),r,c;
   input_position(lead,(int)strlen(input),&r,&c);rows=r+1;
   if(rows>visible+1){input_position(lead,cursor,&r,&c);rows=r+1;if(rows<visible+1)rows=visible+1;}
  }
- long first=current_line+rows-1-visible;return first<oldest_line?oldest_line:first;
+ long first=current_line+rows-1-visible;
+#ifdef CLARICE_PHASE2_PROFILE
+ P2_END(p2_layout,P2Layout);
+#endif
+ return first<oldest_line?oldest_line:first;
 }
 static void compose_input(char screen[40][COLS],long *first,int *prompt){
+#ifdef CLARICE_PHASE2_PROFILE
+ P2_START(p2_compose);
+#endif
  char prefix[132];int base=(int)strlen(text[current_line%ROWS]),lead=prompt_prefix(prefix);
  int editing=(!busy||tty_reading||(completing&&!completion_wait))&&!searching;
  *first=viewport_live_first()-scrollback;if(*first<oldest_line)*first=oldest_line;
- *prompt=(int)(current_line-*first);memset(screen,0,40*COLS);
+ *prompt=(int)(current_line-*first);
+#ifdef CLARICE_PHASE2_PROFILE
+ P2_START(p2_history);
+#endif
+ memset(screen,0,40*COLS);
  /* COLS-2 is outside the maximum text width; COLS-1 already holds the
     caret. Keep logical endings beside the characters in the presented model. */
  for(int row=0;row<=visible;row++){long line=*first+row;if(line>=oldest_line&&line<=current_line){memcpy(screen[row],text[line%ROWS],columns);screen[row][COLS-2]=line<current_line&&!wrapped[line%ROWS];}}
+#ifdef CLARICE_PHASE2_PROFILE
+ P2_END(p2_history,P2History);
+#endif
+#ifdef CLARICE_PHASE2_PROFILE
+ P2_START(p2_input);
+#endif
+
  if(searching){if(*prompt>=0&&*prompt<=visible)snprintf(screen[*prompt],COLS,"search: %.100s",search);}
  else if(editing){int total=base+lead+(int)strlen(input),r=0,c=0;
   for(int i=0;i<total;i++){unsigned char ch=i<base?text[current_line%ROWS][i]:i<base+lead?prefix[i-base]:input[i-base-lead];
@@ -185,6 +207,13 @@ static void compose_input(char screen[40][COLS],long *first,int *prompt){
  }
  /* Explicit more owns its status row; ordinary output never enters this mode. */
  if(paging){snprintf(screen[visible],COLS,"-- More -- Space: next; Return: line; Q: stop");screen[visible][COLS-2]=0;}
+#ifdef CLARICE_PHASE2_PROFILE
+ P2_END(p2_input,P2Input);
+#endif
+#ifdef CLARICE_PHASE2_PROFILE
+ P2_END(p2_compose,P2Compose);
+#endif
+
 }
 static void pstr(unsigned char *p,const char *s){size_t n=strlen(s);if(n>255)n=255;p[0]=(unsigned char)n;memcpy(p+1,s,n);}
 static void clear_terminal_row(char *row){
@@ -204,6 +233,9 @@ static void soft_newline(void){wrapped[current_line%ROWS]=1;newline();}
 static int serial_input; /* mode 2: remote tty byte/control semantics */
 /* Copy printable runs with one bounded operation per terminal row. */
 void term_write(const char *s,long n){
+#ifdef CLARICE_PHASE2_PROFILE
+ if(p2_command==2&&n>0&&!p2_output)p2_output=TickCount();
+#endif
 #ifdef CLARICE_OFFLINE_INSTALLER
  installer_text(s,n);return;
 #endif
@@ -623,7 +655,18 @@ static void paint_window(const Rect *damage){if(!win)return;if(editor_screen){dr
  draw_bar_ticks+=TickCount()-bar_start;draw_frames++;
 #endif
  paint_ticks+=TickCount()-start;}
-static void draw(void){paint_window(0);}
+static void draw(void){
+#ifdef CLARICE_PHASE2_PROFILE
+ P2_START(p2_paint);
+#endif
+paint_window(0);
+#ifdef CLARICE_PHASE2_PROFILE
+ P2_END(p2_paint,P2Paint);
+#endif
+#ifdef CLARICE_PHASE2_PROFILE
+ if(p2_command&&p2_output&&!p2_output_frame)p2_output_frame=TickCount();
+#endif
+}
 
 #ifdef CLARICE_DRAW_DIAGNOSTICS
 static int native_varied_test;
@@ -1068,7 +1111,15 @@ static void execute(void){char command[LINE_CAP],prefix[132];size_t used=strlen(
  if(input_blocked)return;if(used+n>=sizeof command){input_fail("continued command exceeds 1023 bytes");return;}strcpy(command,continued);strcat(command,input);
  if(out_col)newline();prompt_prefix(prefix);term_puts(prefix);term_puts(input);term_puts("\n");input[0]=0;cursor=history_back=0;
  if(continues_line(command)){strcpy(continued,command);continued[strlen(continued)-1]=0;continuing=1;dirty=1;return;}continued[0]=0;continuing=0;
- busy=1;cancelled=interrupted=0;dirty=1;draw();activity_command=1;activity_interactive=0;activity_output_tick=TickCount();nano_submit(command);shell_run(command);activity_command=0;activity_interactive=0;activity_hide();busy=0;if(out_col)newline();if(interrupted){term_puts("^C\n");shell_status=130;}dirty=1;}
+ busy=1;cancelled=interrupted=0;dirty=1;draw();activity_command=1;activity_interactive=0;activity_output_tick=TickCount();nano_submit(command);
+#ifdef CLARICE_PHASE2_PROFILE
+ if(p2_command){p2_command=2;p2_shell_begin=TickCount();}
+#endif
+ shell_run(command);
+#ifdef CLARICE_PHASE2_PROFILE
+ if(p2_command){p2_shell_end=TickCount();p2_command=3;}
+#endif
+ activity_command=0;activity_interactive=0;activity_hide();busy=0;if(out_col)newline();if(interrupted){term_puts("^C\n");shell_status=130;}dirty=1;}
 void app_run_checks(void){unsigned char pn[256];char path[PATH_CAP];int i,failed=0;static const char *cases[]={"selftest","pwd","ls -la","echo 'alpha beta' > Documents/result.txt","cat Documents/result.txt","grep -F beta Documents/result.txt","export TEST=ready","echo \"$TEST\" >> Documents/result.txt","cd Documents","pwd","cd ..","echo preserved > Documents/fork-test","cat \"Documents/with space.txt\"","status",0};
  shell_temp_path(path,"phase1-report.txt");pstr(pn,path);HCreate(0,0,pn,'S6UX','TEXT');if(!HOpen(0,0,pn,fsWrPerm,&test_ref))SetEOF(test_ref,0);busy=1;cancelled=0;
  for(i=0;cases[i]&&!cancelled;i++){term_puts("$ ");term_puts(cases[i]);term_puts("\n");{char result[96];unsigned long t=TickCount();int rc=shell_run(cases[i]);if(rc)failed++;snprintf(result,sizeof result,"[status %d; %lu ticks]\n",rc,TickCount()-t);term_puts(result);}app_yield();}
