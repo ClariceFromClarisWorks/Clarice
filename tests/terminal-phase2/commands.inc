@@ -3,11 +3,22 @@
 extern void shell_dispatch_stats(unsigned long *);
 static void p2_commands(void){
  char report[640];EventRecord ev;
+#ifndef CLARICE_PHASE2_FIRST_COMMAND
  shell_run("echo phase-two-output >/tmp/p2-text");
+#endif
  for(int kind=0;kind<2;kind++)for(int pass=0;pass<3;pass++){
-  response_history(5,0);strcpy(input,kind?"cat /tmp/p2-text":"echo phase-two-output");cursor=strlen(input);
+#ifdef CLARICE_PHASE2_FIRST_COMMAND
+  /* Keep the real startup scene for the very first submitted command. The
+     cat fixture is supplied on the disk, so no preparatory shell command runs. */
+  if(!kind&&!pass){usability_reset();force_draw=dirty=1;draw();}else response_history(5,0);
+#else
+  response_history(5,0);
+#endif
+  strcpy(input,kind?"cat /tmp/p2-text":"echo phase-two-output");cursor=strlen(input);
   dirty=1;draw();while(GetNextEvent(updateMask,&ev))handle(&ev);if(dirty)draw();
+#ifndef CLARICE_PHASE2_FIRST_COMMAND
   if(!pass){glyph_planes_dispose();native_glyph_valid=0;}
+#endif
   p2_reset();p2_command=1;p2_shell_begin=p2_shell_end=p2_output=p2_output_frame=0;
   unsigned long submitted=TickCount();int err=performance_post(13),got=GetNextEvent(keyDownMask,&ev);
   unsigned long dispatch=TickCount();if(!err&&got)handle(&ev);if(dirty)draw();
