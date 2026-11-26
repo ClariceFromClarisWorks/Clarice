@@ -63,6 +63,11 @@ static int native_glyph_row_to(unsigned char *output,const char *s,int count,int
   history_raster_misses++;
  }
  if(!native_glyph_valid){glyph_planes_invalidate();
+  
+#ifdef CLARICE_PHASE2_PROFILE
+ P2_START(p2_glyph_init);
+#endif
+
   DRAW_STAMP(build_start);
   ForeColor(blackColor);BackColor(whiteColor);
   for(int first=32;first<127;){
@@ -81,6 +86,11 @@ static int native_glyph_row_to(unsigned char *output,const char *s,int count,int
   }
   ForeColor(inverse?whiteColor:blackColor);BackColor(inverse?blackColor:whiteColor);
   native_glyph_valid=1;
+  
+#ifdef CLARICE_PHASE2_PROFILE
+ P2_END(p2_glyph_init,P2GlyphInit);
+#endif
+
 #ifdef CLARICE_DRAW_DIAGNOSTICS
   glyph_build_ticks+=TickCount()-build_start;
 #endif

@@ -82,6 +82,9 @@ static void bench_run(unsigned short system){
   if(!PtInRgn(tl,bench_win->visRgn)||!PtInRgn(br,bench_win->visRgn)||FrontWindow()!=bench_win){used+=snprintf(report+used,sizeof report-used,"ABORT: hidden viewport pass=%d case=%s\n",pass,bnames[id]);bench_save();return;}
   used+=snprintf(report+used,sizeof report-used,"start pass=%d case=%s\n",pass,bnames[id]);bench_save();
   unsigned long ticks=0,first=0,worst=0;memset(&bench_counts,0,sizeof bench_counts);
+#ifdef CLARICE_PHASE2_PROFILE
+  p2_reset();memset(profile,0,sizeof profile);memset(jump_detail,0,sizeof jump_detail);draw_bar_ticks=0;
+#endif
   for(int i=0;i<bn[id];i++){
    if(id==B_EXPOSE)bench_cover();
    unsigned long t=TickCount();bench_step(id,i);unsigned long dt=TickCount()-t;
@@ -89,6 +92,12 @@ static void bench_run(unsigned short system){
    if((i+1)%25==0){used+=snprintf(report+used,sizeof report-used,"progress pass=%d case=%s step=%d ticks=%lu\n",pass,bnames[id],i+1,ticks);bench_save();}
   }
   BenchCounts counts=bench_counts;long end=FreeMem(),textbytes=bench_text_bytes(),indexbytes=bench_index_bytes();
+#ifdef CLARICE_PHASE2_PROFILE
+  used+=snprintf(report+used,sizeof report-used,"PROFILE pass=%d case=%s ticks=%lu,%lu,%lu,%lu,%lu,%lu,%lu,%lu calls=%lu,%lu,%lu,%lu,%lu,%lu,%lu,%lu native=%lu,%lu,%lu,%lu plan=%lu prepare=%lu glyph=%lu rows=%lu bar=%lu\n",pass,bnames[id],
+   p2_ticks[0],p2_ticks[1],p2_ticks[2],p2_ticks[3],p2_ticks[4],p2_ticks[5],p2_ticks[6],p2_ticks[7],
+   p2_calls[0],p2_calls[1],p2_calls[2],p2_calls[3],p2_calls[4],p2_calls[5],p2_calls[6],p2_calls[7],
+   profile[0],profile[1],profile[2],profile[3],jump_detail[0],jump_detail[1],jump_detail[2],jump_detail[3],draw_bar_ticks);
+#endif
   int pix=bench_pixels(),model=bench_model(id,bn[id]);model_errors+=model;
   if(!pass&&(id==B_INITIAL||id==B_APPEND100||id==B_SELECT||id==B_RESIZE))bench_snapshot_file(bnames[id]);
   bench_dispose();long clean=FreeMem();

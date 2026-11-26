@@ -10,6 +10,9 @@ static void usability_reset(void){busy=cancelled=interrupted=input_blocked=0;inp
 #include "closure-guest.inc"
 #ifdef CLARICE_DRAW_DIAGNOSTICS
 #include "responsiveness-guest.inc"
+#ifdef CLARICE_PHASE2_PROFILE
+#include "../terminal-phase2/commands.inc"
+#endif
 #endif
 static void usability_probe(void){char path[PATH_CAP];unsigned char pn[256];shell_temp_path(path,"usability.txt");pstr(pn,path);HCreate(0,0,pn,'CLRC','TEXT');if(HOpen(0,0,pn,fsWrPerm,&usability_ref))return;SetEOF(usability_ref,0);
  usability_record("launch window in front",FrontWindow()==win);usability_reset();draw();
@@ -23,6 +26,9 @@ static void usability_probe(void){char path[PATH_CAP];unsigned char pn[256];shel
  ux_probe();correctness_probe();performance_probe();closure_probe();
 #ifdef CLARICE_DRAW_DIAGNOSTICS
  response_probe();response_gestures();
+#ifdef CLARICE_PHASE2_PROFILE
+ p2_commands();
+#endif
 #endif
  char b[100];snprintf(b,sizeof b,"failures=%d heap=%ld\n",usability_failures,FreeMem());n=strlen(b);FSWrite(usability_ref,&n,b);FSClose(usability_ref);usability_ref=-1;FlushVol(0,0);usability_reset();force_draw=dirty=1;term_puts("USABILITY-PROBE-DONE\n");
 }
