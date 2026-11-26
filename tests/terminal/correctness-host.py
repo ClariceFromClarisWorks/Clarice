@@ -22,13 +22,18 @@ static void ZeroScrap(void){length=0;}
 static void PutScrap(long n,int type,const void *p){(void)type;length=n;memcpy(scrap,p,n);}
 static int prompt_prefix(char *p){strcpy(p,"> ");return 2;}
 typedef struct {short v,h;} Point;
-static int dirty,force_draw,clipped,model,pixels,draws,win;
+typedef struct {short top,left,bottom,right;} Rect;
+typedef struct {Rect rgnBBox;} Region;
+static Region vis,*vis_ptr=&vis;
+static struct {Region **visRgn;} window={&vis_ptr},*win=&window;
+static int dirty,force_draw,clipped,model,pixels,draws;
 static void hide_caret(void){dirty=1;}
-static void SetPort(int p){(void)p;}
+static void SetPort(void *p){(void)p;}
 static void sync_window_geometry(void){}
-static void BeginUpdate(int p){(void)p;clipped=1;}
-static void EndUpdate(int p){(void)p;clipped=0;}
+static void BeginUpdate(void *p){(void)p;clipped=1;}
+static void EndUpdate(void *p){(void)p;clipped=0;}
 static void draw(void){draws++;if(!clipped)pixels=model;dirty=force_draw=0;}
+static void paint_window(const Rect *damage){if(clipped&&damage)draw();}
 static int fails;
 static void check(const char *s,int ok){printf("%s %s\n",ok?"PASS":"FAIL",s);fails+=!ok;}
 '''
