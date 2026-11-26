@@ -11,6 +11,20 @@ static void correctness_pixels(const char *label){
  unsigned char *pixels=(unsigned char*)win->portBits.baseAddr+y*stride+(x>>3);
  HideCursor();for(int r=0;r<height;r++)memcpy(ref+r*width,pixels+r*stride,width);
  force_draw=dirty=1;draw();int same=1;for(int r=0;r<height;r++)if(memcmp(ref+r*width,pixels+r*stride,width))same=0;
+#ifdef CLARICE_DRAW_DIAGNOSTICS
+ if(!same){
+  int minx=width*8,miny=height,maxx=-1,maxy=-1,count=0;
+  for(int r=0;r<height;r++)for(int i=0;i<width;i++){
+   unsigned char delta=(unsigned char)ref[r*width+i]^pixels[r*stride+i];
+   for(int bit=0;delta&&bit<8;bit++)if(delta&(128>>bit)){
+    int col=i*8+bit-(x&7);if(col<minx)minx=col;if(col>maxx)maxx=col;
+    if(r<miny)miny=r;if(r>maxy)maxy=r;count++;
+   }
+  }
+  char b[240];snprintf(b,sizeof b,"DIFF %s count=%d local=(%d,%d)-(%d,%d) background=%d dirty=%d cursor=%d drawn=%ld/%d\n",label,count,minx,miny,maxx,maxy,background,dirty,cursor,drawn_first,drawn_prompt);
+  long n=strlen(b);FSWrite(usability_ref,&n,b);
+ }
+#endif
  ShowCursor();DisposePtr(ref);usability_record(label,same);
 }
 static void correctness_update(void){

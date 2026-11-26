@@ -1,0 +1,46 @@
+MultiFinder baseline
+100 edited characters plus LF, 101 bytes, SHA-256 a84d5ecebd81cedf1f58b409012a89e03d2361dda9b32dfdee9adbc8f573d25d
+Command-period status 130
+Runtime: heap=369060 largest=368812 image=10056 ticks=45 load=40 owned-peak=0 remaining=0
+Loader ticks: read=9 validate=2 imports=1 relocations=1 prepare=18 events=2 (events included above)
+Verification ticks: mode=fast header=0 record=9 payload=0 metadata=2 structure=1 (structure included in relocations)
+Runtime: heap=369026 largest=368812 image=10056 ticks=33 load=25 owned-peak=0 remaining=0
+Loader ticks: read=9 validate=1 imports=1 relocations=1 prepare=3 events=1 (events included above)
+Verification ticks: mode=fast header=0 record=10 payload=0 metadata=1 structure=1 (structure included in relocations)
+Runtime: heap=369042 largest=368800 image=10056 ticks=33 load=25 owned-peak=0 remaining=0
+Loader ticks: read=9 validate=1 imports=1 relocations=1 prepare=3 events=1 (events included above)
+Verification ticks: mode=fast header=0 record=10 payload=0 metadata=1 structure=1 (structure included in relocations)
+
+MultiFinder candidate
+100 edited characters plus LF, 101 bytes, SHA-256 a84d5ecebd81cedf1f58b409012a89e03d2361dda9b32dfdee9adbc8f573d25d
+Command-period status 130
+Runtime: heap=368660 largest=368418 image=10056 ticks=44 load=38 owned-peak=0 remaining=0
+Loader ticks: read=9 validate=1 imports=2 relocations=1 prepare=17 events=0 (events included above)
+Verification ticks: mode=fast header=1 record=8 payload=0 metadata=0 structure=0 (structure included in relocations)
+Runtime: heap=368634 largest=368418 image=10056 ticks=31 load=25 owned-peak=0 remaining=0
+Loader ticks: read=9 validate=0 imports=2 relocations=1 prepare=4 events=0 (events included above)
+Verification ticks: mode=fast header=0 record=9 payload=0 metadata=0 structure=0 (structure included in relocations)
+Runtime: heap=368642 largest=368418 image=10056 ticks=32 load=25 owned-peak=0 remaining=0
+Loader ticks: read=9 validate=0 imports=2 relocations=1 prepare=3 events=0 (events included above)
+Verification ticks: mode=fast header=0 record=10 payload=0 metadata=0 structure=1 (structure included in relocations)
+
+before-switch 416x264 content sha256 a954092c480618cb4e2d3d76f436120130a17d199fb506d8eddaa8b23006c93f
+away0 416x264 content sha256 55b3c4789ded9da5d529ed048145c85c84e8736f96287f96af15d50bb1650b57
+back0 416x264 content sha256 a954092c480618cb4e2d3d76f436120130a17d199fb506d8eddaa8b23006c93f
+away1 416x264 content sha256 55b3c4789ded9da5d529ed048145c85c84e8736f96287f96af15d50bb1650b57
+back1 416x264 content sha256 a954092c480618cb4e2d3d76f436120130a17d199fb506d8eddaa8b23006c93f
+away2 416x264 content sha256 55b3c4789ded9da5d529ed048145c85c84e8736f96287f96af15d50bb1650b57
+back2 416x264 content sha256 a954092c480618cb4e2d3d76f436120130a17d199fb506d8eddaa8b23006c93f
+
+single Finder candidate
+100 edited characters plus LF, 101 bytes, SHA-256 a84d5ecebd81cedf1f58b409012a89e03d2361dda9b32dfdee9adbc8f573d25d
+Command-period status 130
+Runtime: heap=3301888 largest=3301720 image=10056 ticks=38 load=32 owned-peak=0 remaining=0
+Loader ticks: read=9 validate=0 imports=2 relocations=1 prepare=11 events=0 (events included above)
+Verification ticks: mode=fast header=0 record=9 payload=0 metadata=0 structure=0 (structure included in relocations)
+Runtime: heap=3301864 largest=3301648 image=10056 ticks=31 load=25 owned-peak=0 remaining=0
+Loader ticks: read=9 validate=1 imports=1 relocations=1 prepare=4 events=1 (events included above)
+Verification ticks: mode=fast header=0 record=9 payload=0 metadata=1 structure=1 (structure included in relocations)
+Runtime: heap=3301872 largest=3301648 image=10056 ticks=31 load=25 owned-peak=0 remaining=0
+Loader ticks: read=9 validate=0 imports=2 relocations=1 prepare=3 events=0 (events included above)
+Verification ticks: mode=fast header=0 record=10 payload=0 metadata=0 structure=1 (structure included in relocations)

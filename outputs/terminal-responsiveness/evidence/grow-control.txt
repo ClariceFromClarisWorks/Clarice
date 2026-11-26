@@ -1,0 +1,31 @@
+GESTURE waiting for host
+GESTURE event=1 active=0 os=0 control=20 from=0 to=1 dispatch-paint=6 event-to-painted=42
+GESTURE event=1 active=0 os=0 control=21 from=1 to=0 dispatch-paint=8 event-to-painted=11
+GESTURE event=1 active=0 os=0 control=129 from=0 to=39 dispatch-paint=86 event-to-painted=86
+DRAG mode=0 duration=75 draws=4 paint=56 worst=14 detected-to-painted=16 start=87 end=48 heap_delta=0
+GESTURE event=8 active=0 os=3541454 control=0 from=0 to=0 dispatch-paint=2 event-to-painted=2
+GESTURE event=15 active=0 os=16777218 control=0 from=0 to=0 dispatch-paint=39 event-to-painted=39
+GESTURE event=15 active=0 os=16777217 control=0 from=0 to=0 dispatch-paint=39 event-to-painted=39
+GESTURE event=8 active=1 os=3541454 control=0 from=0 to=0 dispatch-paint=3 event-to-painted=3
+RESUME event-to-last-paint=90 updates=1
+GESTURE event=1 active=0 os=0 control=20 from=0 to=1 dispatch-paint=10 event-to-painted=10
+GESTURE event=1 active=0 os=0 control=21 from=1 to=0 dispatch-paint=8 event-to-painted=8
+GESTURE event=1 active=0 os=0 control=129 from=0 to=39 dispatch-paint=80 event-to-painted=80
+DRAG mode=0 duration=75 draws=4 paint=56 worst=14 detected-to-painted=16 start=87 end=48 heap_delta=0
+GESTURE event=8 active=0 os=3541454 control=0 from=0 to=0 dispatch-paint=2 event-to-painted=2
+GESTURE event=15 active=0 os=16777218 control=0 from=0 to=0 dispatch-paint=39 event-to-painted=39
+GESTURE event=15 active=0 os=16777217 control=0 from=0 to=0 dispatch-paint=39 event-to-painted=39
+GESTURE event=8 active=1 os=3541454 control=0 from=0 to=0 dispatch-paint=3 event-to-painted=3
+RESUME event-to-last-paint=89 updates=1
+GESTURE event=1 active=0 os=0 control=20 from=0 to=1 dispatch-paint=10 event-to-painted=10
+GESTURE event=1 active=0 os=0 control=21 from=1 to=0 dispatch-paint=8 event-to-painted=8
+GESTURE event=1 active=0 os=0 control=129 from=0 to=39 dispatch-paint=78 event-to-painted=78
+DRAG mode=0 duration=73 draws=4 paint=56 worst=14 detected-to-painted=16 start=87 end=48 heap_delta=0
+GESTURE event=8 active=0 os=3541454 control=0 from=0 to=0 dispatch-paint=2 event-to-painted=2
+GESTURE event=15 active=0 os=16777218 control=0 from=0 to=0 dispatch-paint=39 event-to-painted=39
+GESTURE event=15 active=0 os=16777217 control=0 from=0 to=0 dispatch-paint=38 event-to-painted=38
+GESTURE event=8 active=1 os=3541454 control=0 from=0 to=0 dispatch-paint=3 event-to-painted=3
+RESUME event-to-last-paint=89 updates=1
+PASS native gesture restoration
+GESTURE finished failures=0
+failures=0 heap=287598

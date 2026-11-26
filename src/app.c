@@ -71,7 +71,7 @@ static int bar_testing,bar_failures,bar_checks;
 static int bar_snapshot(unsigned short *,int);
 static int scroll_limit(void);
 static void build_font_cache(void);
-static void draw_native(void);
+static void draw_native(int first_row,int end_row);
 static int region_contains(RgnHandle,const Rect *);
 extern void asm_copy_rows(unsigned char *,const unsigned char *,long,long,long,long);
 static long current_line,oldest_line;
@@ -323,6 +323,16 @@ static void erase_margins(void){Rect content=win->portRect;if(history_bar)conten
   margin=content;margin.top=TEXT_TOP;margin.left=TEXT_LEFT+columns*cell_w;EraseRect(&margin);
   margin=content;margin.top=bottom;EraseRect(&margin);
  }
+/* The grow box changes with the active window. Redraw only its corner and
+   retain any tighter caller clip, including nonrectangular update regions. */
+static void draw_grow_icon(void){
+ if(!saved_clip)return;
+ SetPort(win);Rect grow=win->portRect;grow.left=grow.right-15;grow.top=grow.bottom-15;
+ long fg=win->fgColor,bg=win->bkColor;
+ GetClip(saved_clip);ClipRect(&grow);SectRgn(win->clipRgn,saved_clip,win->clipRgn);
+ ForeColor(blackColor);BackColor(whiteColor);DrawGrowIcon(win);
+ SetClip(saved_clip);ForeColor(fg);BackColor(bg);
+}
 /* The same reference-tested 68000 row copier used by the optional cache.
    Keep the clipped QuickDraw fallback for covered/misaligned windows. */
 #include "native-align.inc"
@@ -387,7 +397,7 @@ static int scroll_window_rows(int shift){
 static int planes_enabled=2;
 #include "native-glyphs.inc"
 static unsigned long scroll_exposed_ticks,scroll_exposed_worst;
-/* Only extend scrolling to a one-row live-input advance. Both carets stay
+/* Reuse pixels on a one-row edit wrap or unwrap. Both carets stay
    in the excluded bottom row; copied rows retain their pixel/model pairing.
    The normal diff then paints exposed input and any newly completed character.
    Selection, caret-in-source and visibility guards still apply at the caller. */
@@ -395,10 +405,11 @@ static int input_wrap_scroll(char screen[40][COLS],long first,int prompt){
 #ifdef CLARICE_USABILITY_DIAGNOSTICS
  if(ux_wrap_legacy)return 0;
 #endif
- return !scrollback&&first==drawn_first+1&&prompt==drawn_prompt-1&&
+ int rows=drawn_prompt-prompt;
+ return !scrollback&&(rows==1||rows==-1)&&first-drawn_first==rows&&
   last_screen[visible][COLS-1]&&screen[visible][COLS-1];
 }
-static void draw_native(void){unsigned long exposed_start=0;int row,x;char screen[40][COLS] __attribute__((aligned(2)));long first=current_line-visible+1-scrollback;int prompt_row=visible;if(first<0){first=0;prompt_row=(int)current_line;}int selection_a=select_start<select_end?select_start:select_end,selection_b=select_start>select_end?select_start:select_end;
+static void draw_native(int first_row,int end_row){unsigned long exposed_start=0;int row,x;char screen[40][COLS] __attribute__((aligned(2)));long first=current_line-visible+1-scrollback;int prompt_row=visible;if(first<0){first=0;prompt_row=(int)current_line;}int selection_a=select_start<select_end?select_start:select_end,selection_b=select_start>select_end?select_start:select_end;
  if(!win)return;SetPort(win);ForeColor(inverse?whiteColor:blackColor);BackColor(inverse?blackColor:whiteColor);DRAW_STAMP(native_stage);compose_input(screen,&first,&prompt_row);DRAW_ADD(0,native_stage);
 #ifdef CLARICE_DRAW_DIAGNOSTICS
  native_stage=TickCount();
@@ -427,7 +438,7 @@ static void draw_native(void){unsigned long exposed_start=0;int row,x;char scree
  if(force_draw)erase_margins();
  /* Configure the reusable row port once per paint, not once per row. */
  if(line_h<=64){SetPort(&prompt_port);TextFont(font_id);TextSize(font_size);TextFace(0);TextMode(srcCopy);ForeColor(inverse?whiteColor:blackColor);BackColor(inverse?blackColor:whiteColor);SetPort(win);}
- for(row=0;row<visible+1;row++){last_screen[row][COLS-2]=screen[row][COLS-2];DRAW_STAMP(plan_start);int selected=selection_a>=0&&selection_b>selection_a&&row<visible+1;if(force_draw||(FRAME_LEGACY?memcmp(last_screen[row],screen[row],COLS):asm_terminal_row_changed(last_screen[row],screen[row]))||selected){Rect area,destination;char rendered[COLS];int left=0,right=columns,buffered=line_h<=64;
+ for(row=first_row;row<end_row;row++){last_screen[row][COLS-2]=screen[row][COLS-2];DRAW_STAMP(plan_start);int selected=selection_a>=0&&selection_b>selection_a&&row<visible+1;if(force_draw||(FRAME_LEGACY?memcmp(last_screen[row],screen[row],COLS):asm_terminal_row_changed(last_screen[row],screen[row]))||selected){Rect area,destination;char rendered[COLS];int left=0,right=columns,buffered=line_h<=64;
  if(!force_draw&&!selected){while(left<right&&last_screen[row][left]==screen[row][left])left++;while(right>left&&last_screen[row][right-1]==screen[row][right-1])right--;
   /* Include both composed cursor cells without repainting the whole prompt. */
   int old=(unsigned char)last_screen[row][COLS-1]-1,now=(unsigned char)screen[row][COLS-1]-1;
@@ -458,7 +469,7 @@ static void draw_native(void){unsigned long exposed_start=0;int row,x;char scree
  if(buffered){SetPort(win);ForeColor(blackColor);BackColor(whiteColor);DRAW_STAMP(copy_start);present_native_row(&area,&destination);DRAW_ADD(3,copy_start);ForeColor(inverse?whiteColor:blackColor);BackColor(inverse?blackColor:whiteColor);}memcpy(last_screen[row],screen[row],COLS);}}
  DRAW_ADD(2,native_stage);
  if(exposed_start){unsigned long dt=TickCount()-exposed_start;scroll_exposed_ticks+=dt;if(dt>scroll_exposed_worst)scroll_exposed_worst=dt;}
- if(force_draw&&saved_clip){ForeColor(blackColor);BackColor(whiteColor);Rect grow=win->portRect;grow.left=grow.right-15;grow.top=grow.bottom-15;GetClip(saved_clip);ClipRect(&grow);DrawGrowIcon(win);SetClip(saved_clip);}history_cache_end();glyph_planes_end();drawn_first=first;drawn_prompt=prompt_row;dirty=force_draw=0;last_paint=TickCount();
+ if(force_draw)draw_grow_icon();history_cache_end();glyph_planes_end();drawn_first=first;drawn_prompt=prompt_row;dirty=force_draw=0;last_paint=TickCount();
 }
 /* Cached system-font cells; all addresses remain inside the bounded bitmap. */
 extern void asm_cells(unsigned char *,const unsigned char *,const unsigned char *,long,long,long);
@@ -588,17 +599,28 @@ static void draw_cached(void){
  SetPort(win);if(force_draw){ForeColor(inverse?whiteColor:blackColor);BackColor(inverse?blackColor:whiteColor);erase_margins();}
  /* CopyBits uses the destination port's colours even for a monochrome bitmap. */
  ForeColor(blackColor);BackColor(whiteColor);if(hi>lo)present_rows(lo,hi,xmin,xmax);
- if(force_draw){Rect grow=win->portRect;grow.left=grow.right-15;grow.top=grow.bottom-15;GetClip(saved_clip);ClipRect(&grow);DrawGrowIcon(win);SetClip(saved_clip);}
+ if(force_draw)draw_grow_icon();
  profile[3]+=TickCount()-stamp;drawn_first=first;drawn_prompt=prompt;dirty=force_draw=0;last_paint=TickCount();
 }
 static unsigned long paint_ticks,event_ticks;
 void app_profile(unsigned long *paint,unsigned long *events){*paint=paint_ticks;*events=event_ticks;}
 #include "direct-view.inc"
-static void draw(void){if(!win)return;if(editor_screen){draw_editor();return;}activity_hide();unsigned long start=TickCount();int full=force_draw;hide_caret();unsigned short before[342];if(bar_testing)bar_snapshot(before,0);if(render_mode&&frame_pixels)draw_cached();else draw_native_direct();if(bar_testing){bar_checks++;if(bar_snapshot(before,1))bar_failures++;}DRAW_STAMP(bar_start);sync_history_bar(full);
+static void paint_window(const Rect *damage){if(!win)return;if(editor_screen){draw_editor();return;}activity_hide();unsigned long start=TickCount();int full=force_draw;hide_caret();unsigned short before[342];if(bar_testing)bar_snapshot(before,0);if(render_mode&&frame_pixels)draw_cached();
+ else if(damage&&(damage->top>TEXT_TOP||damage->bottom<TEXT_TOP+(visible+1)*line_h)){
+  /* BeginUpdate supplies a local bounding box. The visible region still
+     clips individual blits, including holes inside a multi-part exposure. */
+  int first=0,end=visible+1;
+  while(first<end&&TEXT_TOP+(first+1)*line_h<=damage->top)first++;
+  while(end>first&&TEXT_TOP+(end-1)*line_h>=damage->bottom)end--;
+  draw_native(first,end);
+ }else draw_native_direct();
+ if(bar_testing){bar_checks++;if(bar_snapshot(before,1))bar_failures++;}DRAW_STAMP(bar_start);
+ if(!damage||(history_bar&&RectInRgn(&(*history_bar)->contrlRect,win->visRgn)))sync_history_bar(full);
 #ifdef CLARICE_DRAW_DIAGNOSTICS
  draw_bar_ticks+=TickCount()-bar_start;draw_frames++;
 #endif
  paint_ticks+=TickCount()-start;}
+static void draw(void){paint_window(0);}
 
 #ifdef CLARICE_DRAW_DIAGNOSTICS
 static int native_varied_test;
@@ -1091,7 +1113,7 @@ static void update_window(void){
  if(pending)ux_full_updates++;else ux_clipped_updates++;
 #endif
  BeginUpdate(win);
- if(!pending){force_draw=dirty=1;draw();}
+ if(!pending){Rect damage=(*win->visRgn)->rgnBBox;force_draw=dirty=1;paint_window(&damage);}
  EndUpdate(win);
  if(pending){force_draw=dirty=1;draw();}
 }
@@ -1128,8 +1150,13 @@ if(base)c=base;}
 
  key(c,mods);break;}
  case updateEvt:if((WindowPtr)ev->message==win)update_window();break;
- case activateEvt:if((WindowPtr)ev->message==win){sync_window_geometry();background=!(ev->modifiers&activeFlag);if(editor_screen)editor_screen->dirty[editor_screen->row]=1;dirty=1;}break;
- case osEvt:if((ev->message>>24)==1){background=!(ev->message&1);dirty=force_draw=1;}break;
+ case activateEvt:if((WindowPtr)ev->message==win){sync_window_geometry();background=!(ev->modifiers&activeFlag);if(editor_screen)editor_screen->dirty[editor_screen->row]=1;else draw_grow_icon();dirty=1;}break;
+ case osEvt:if((ev->message>>24)==1){
+  background=!(ev->message&1);dirty=1;
+  /* Terminal contents survive a switch. Window Manager updates restore
+     exposed pixels; the normal incremental paint handles the caret. */
+  if(editor_screen)force_draw=1;
+ }break;
  default:break;}}
 #ifdef CLARICE_COMPLETION_DIAGNOSTICS
 #include "../tests/completion/input.inc"

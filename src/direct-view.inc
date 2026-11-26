@@ -43,13 +43,14 @@ static int direct_stage_draw(void){
  compose_input(screen,&first,&prompt);
  /* No editable rows, even when an inactive window suppresses its caret. */
  if(prompt<=visible&&!live)return 0;
+ unsigned char needs_padding[40]={0};
  for(int row=0;row<=visible;row++){
   if(screen[row][COLS-1])return 0;
   int left=0,right=columns;
   while(left<right&&screen[row][left]==last_screen[row][left])left++;
   while(right>left&&screen[row][right-1]==last_screen[row][right-1])right--;
   changed+=right-left;
-  for(int x=0;x<columns;x++){unsigned char c=screen[row][x];if(c&&(c<32||c>126))return 0;}
+  for(int x=0;x<columns;x++){unsigned char c=screen[row][x];if(c<32||c>126){if(c)return 0;needs_padding[row]=1;}}
  }
  /* Keep accepted partial-span rendering for mostly identical directory rows. */
  if(!force_draw&&changed*4<columns*(visible+1)*3)return 0;
@@ -66,13 +67,19 @@ static int direct_stage_draw(void){
  t=TickCount();SetPort(&prompt_port);TextFont(font_id);TextSize(font_size);TextFace(0);TextMode(srcCopy);
  int complete=1;
  for(int row=0;row<=visible;row++){
-  char rendered[COLS];for(int x=0;x<columns;x++)rendered[x]=screen[row][x]?screen[row][x]:' ';
+  /* Full ASCII rows can feed the glyph routine directly. Only a row
+     containing NUL padding needs a separate space-filled glyph string. */
+  const char *chars=screen[row];char padded[COLS];
+  if(needs_padding[row]){
+   for(int x=0;x<columns;x++)padded[x]=chars[x]?chars[x]:' ';
+   chars=padded;
+  }
   unsigned char *output=(unsigned char*)stage.baseAddr+(py+row*11)*64+((px&~15)>>3);
   /* Every row was validated before painting, and no event can change the
      font or viewport here. The first checked row initialises glyphs/planes;
      subsequent nonzero-phase rows need only composition. */
-  if(row&&phase)native_glyph_compose_at(output,rendered,columns,phase);
-  else if(!native_glyph_row_to(output,rendered,columns,phase)){complete=0;break;}
+  if(row&&phase)native_glyph_compose_at(output,chars,columns,phase);
+  else if(!native_glyph_row_to(output,chars,columns,phase)){complete=0;break;}
  }
  direct_stage_compose_ticks+=TickCount()-t;glyph_planes_end();SetPort(win);
  if(complete){
@@ -84,10 +91,10 @@ static int direct_stage_draw(void){
   long fg=win->fgColor,bg=win->bkColor;ForeColor(blackColor);BackColor(whiteColor);
   t=TickCount();CopyBits(&stage,&win->portBits,&area,&area,inverse&&!direct_stage_invert_ram?notSrcCopy:srcCopy,0);direct_stage_present_ticks+=TickCount()-t;
   ForeColor(fg);BackColor(bg);
-  if(force_draw&&saved_clip){ForeColor(blackColor);BackColor(whiteColor);Rect grow=win->portRect;grow.left=grow.right-15;grow.top=grow.bottom-15;GetClip(saved_clip);ClipRect(&grow);DrawGrowIcon(win);SetClip(saved_clip);}
+  if(force_draw)draw_grow_icon();
   memcpy(last_screen,screen,(visible+1)*COLS);drawn_first=first;drawn_prompt=prompt;dirty=force_draw=0;last_paint=TickCount();direct_stage_frames++;
  }
  HUnlock(direct_stage_handle);HPurge(direct_stage_handle);return complete;
 }
 #include "prepared-scroll.inc"
-static void draw_native_direct(void){if(!prepared_scroll_draw()&&!direct_stage_draw())draw_native();}
+static void draw_native_direct(void){if(!prepared_scroll_draw()&&!direct_stage_draw())draw_native(0,visible+1);}
