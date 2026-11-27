@@ -1,5 +1,16 @@
 # Clarice current state
 
+## Terminal performance integrated into dev — 27 November 2026
+
+User-authorised local integration fast-forwarded dev `main` from **0c61cd6** to
+reviewed candidate **5067b18**, including Phase 1, Phase 2 and the medium-exposure
+fix. Runtime/tests match the reviewed candidate exactly; its build, host and Snow
+acceptance remain applicable. Newer local GPLv2 clearance notes are retained
+verbatim; the unrelated build-log edit and untracked work remain in place.
+No rebuild, release change, hardware access or push. Integration bookkeeping only
+follows the candidate. [Verification and limits](terminal-integration-review/INTEGRATED.md).
+Stop after this authorised local integration.
+
 ## Terminal integration review — 27 November 2026, isolated
 
 `codex/terminal-integration-review-20261127` reviews Phase 1, Phase 2 and the
