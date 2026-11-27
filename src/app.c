@@ -123,6 +123,12 @@ static void scroll_action(ControlHandle control,short part);
 static RgnHandle scroll_region, saved_clip;
 static long drawn_first=-1;
 static int drawn_prompt=-1;
+/* Upper bound on nonblank presented model rows. Other compositors keep the
+   conservative full height; native edits can avoid the known-empty tail. */
+static int drawn_rows=40;
+/* Set only when an edit starts from a clean frame. Output cancels this hint;
+   every paint consumes it. It never replaces the full damage/viewport guards. */
+static int input_only;
 static void draw(void);
 static void selection_clear(void);
 static void handle(EventRecord *ev);
@@ -163,8 +169,9 @@ static void input_position(int lead,int end,int *row,int *col){
 }
 /* The editable line extends the current output row. Its wrapped rows belong
    to the same view coordinates as history, rather than a fixed bottom slot. */
-static long input_viewport_first(int lead,int length){
+static long input_viewport_first(int lead,int length,int *extent){
  int r,c;input_position(lead,length,&r,&c);int rows=r+1;
+ if(extent)*extent=rows;
  if(rows>visible+1){input_position(lead,cursor,&r,&c);rows=r+1;if(rows<visible+1)rows=visible+1;}
  long first=current_line+rows-1-visible;return first<oldest_line?oldest_line:first;
 }
@@ -177,18 +184,20 @@ static long viewport_live_first(void){
     scrolling and control maintenance need no prompt formatting in this case. */
  if((!busy||tty_reading||(completing&&!completion_wait))&&!searching&&
     (columns<4||input[0]||text[current_line%ROWS][0])){char prefix[132];int lead=(int)strlen(text[current_line%ROWS])+prompt_prefix(prefix);
-  first=input_viewport_first(lead,(int)strlen(input));
+  first=input_viewport_first(lead,(int)strlen(input),0);
  }
 #ifdef CLARICE_PHASE2_PROFILE
  P2_END(p2_layout,P2Layout);
 #endif
  return first<oldest_line?oldest_line:first;
 }
-static void compose_input(char screen[40][COLS],long *first,int *prompt){
+static int compose_input_rows(char screen[40][COLS],long *first,int *prompt,
+                             long previous_first,int previous_rows,int previous_prompt,
+                             int *begin,int *extent){
 #ifdef CLARICE_PHASE2_PROFILE
  P2_START(p2_compose);
 #endif
- char prefix[132];int base=0,lead=0,length=0;
+ char prefix[132];int base=0,lead=0,length=0,input_rows=1;
  int editing=(!busy||tty_reading||(completing&&!completion_wait))&&!searching;
 #ifdef CLARICE_PHASE2_PROFILE
  P2_START(p2_layout);
@@ -196,10 +205,23 @@ static void compose_input(char screen[40][COLS],long *first,int *prompt){
  /* Layout and overlay share one formatted prompt and input length. Busy
     output has no editable prompt to prepare. Keep the same cursor-led wrap. */
  *first=current_line-visible;
- if(editing){base=(int)strlen(text[current_line%ROWS]);lead=prompt_prefix(prefix);length=(int)strlen(input);*first=input_viewport_first(base+lead,length);}
+ if(editing){base=(int)strlen(text[current_line%ROWS]);lead=prompt_prefix(prefix);length=(int)strlen(input);*first=input_viewport_first(base+lead,length,&input_rows);}
  if(*first<oldest_line)*first=oldest_line;
  *first-=scrollback;if(*first<oldest_line)*first=oldest_line;
  *prompt=(int)(current_line-*first);
+ /* Keep both old and new occupied rows: deleting a wrapped suffix must
+    erase it. A moved viewport, full paint or explicit more stays unbounded.
+    A newline in a shell prompt retains the original full composition. */
+ *extent=*prompt+input_rows;
+ if(*extent<0)*extent=0;if(*extent>visible+1)*extent=visible+1;
+ if(paging||(editing&&memchr(prefix,'\n',lead)))*extent=visible+1;
+ int rows=visible+1;
+ if(previous_rows>=0&&*first==previous_first){rows=*extent>previous_rows?*extent:previous_rows;if(rows>visible+1)rows=visible+1;}
+ *begin=0;
+ /* A clean input-only edit cannot change completed output. Reuse its rows
+    only while both viewport and current output row stay in place. */
+ if(previous_rows>=0&&*first==previous_first&&*prompt==previous_prompt&&
+    previous_prompt>0&&previous_prompt<rows&&!paging)*begin=previous_prompt;
 #ifdef CLARICE_PHASE2_PROFILE
  P2_END(p2_layout,P2Layout);
 #endif
@@ -207,10 +229,10 @@ static void compose_input(char screen[40][COLS],long *first,int *prompt){
  P2_START(p2_history);
 #endif
  /* Only visible rows are consumed by any compositor. */
- memset(screen,0,(visible+1)*COLS);
+ memset(screen+*begin,0,(rows-*begin)*COLS);
  /* COLS-2 is outside the maximum text width; COLS-1 already holds the
     caret. Keep logical endings beside the characters in the presented model. */
- for(int row=0;row<=visible;row++){long line=*first+row;if(line>=oldest_line&&line<=current_line){memcpy(screen[row],text[line%ROWS],columns);screen[row][COLS-2]=line<current_line&&!wrapped[line%ROWS];}}
+ for(int row=*begin;row<rows;row++){long line=*first+row;if(line>=oldest_line&&line<=current_line){memcpy(screen[row],text[line%ROWS],columns);screen[row][COLS-2]=line<current_line&&!wrapped[line%ROWS];}}
 #ifdef CLARICE_PHASE2_PROFILE
  P2_END(p2_history,P2History);
 #endif
@@ -233,8 +255,9 @@ static void compose_input(char screen[40][COLS],long *first,int *prompt){
 #ifdef CLARICE_PHASE2_PROFILE
  P2_END(p2_compose,P2Compose);
 #endif
-
+ return rows;
 }
+static void compose_input(char screen[40][COLS],long *first,int *prompt){int begin,extent;compose_input_rows(screen,first,prompt,-1,-1,-1,&begin,&extent);}
 static void pstr(unsigned char *p,const char *s){size_t n=strlen(s);if(n>255)n=255;p[0]=(unsigned char)n;memcpy(p+1,s,n);}
 static void clear_terminal_row(char *row){
 #ifdef CLARICE_DRAW_DIAGNOSTICS
@@ -253,6 +276,7 @@ static void soft_newline(void){wrapped[current_line%ROWS]=1;newline();}
 static int serial_input; /* mode 2: remote tty byte/control semantics */
 /* Copy printable runs with one bounded operation per terminal row. */
 void term_write(const char *s,long n){
+ input_only=0;
 #ifdef CLARICE_PHASE2_PROFILE
  if(p2_command==2&&n>0&&!p2_output)p2_output=TickCount();
 #endif
@@ -265,6 +289,7 @@ void term_puts(const char *s){term_write(s,(long)asm_length(s));}
 void app_progress(const char *s,int finish){
  if(shell_session_remote_io()){shell_session_output("\r",1);if(s)shell_session_output(s,strlen(s));shell_session_output("\033[K",3);if(finish)shell_session_output("\n",1);return;}
  if(editor_screen)return;
+ input_only=0;
  out_col=0;last_cr=0;memset(text[current_line%ROWS],0,COLS);wrapped[current_line%ROWS]=0;
  for(int i=0;s&&s[i]&&i<columns-1;i++){unsigned char c=s[i];text[current_line%ROWS][out_col++]=c>=32&&c<127?c:'?';}
  activity_hide();activity_output_tick=TickCount();if(finish)newline();dirty=1;term_present();
@@ -464,8 +489,11 @@ static int input_wrap_scroll(char screen[40][COLS],long first,int prompt){
  return !scrollback&&(rows==1||rows==-1)&&first-drawn_first==rows&&
   last_screen[visible][COLS-1]&&screen[visible][COLS-1];
 }
-static void draw_native(int first_row,int end_row){unsigned long exposed_start=0;int row,x;char screen[40][COLS] __attribute__((aligned(2)));long first=current_line-visible+1-scrollback;int prompt_row=visible;if(first<0){first=0;prompt_row=(int)current_line;}int selection_a=select_start<select_end?select_start:select_end,selection_b=select_start>select_end?select_start:select_end;
- if(!win)return;SetPort(win);ForeColor(inverse?whiteColor:blackColor);BackColor(inverse?blackColor:whiteColor);DRAW_STAMP(native_stage);compose_input(screen,&first,&prompt_row);DRAW_ADD(0,native_stage);
+static void draw_native(int first_row,int end_row){unsigned long exposed_start=0;int row,x,extent;char screen[40][COLS] __attribute__((aligned(2)));long first=current_line-visible+1-scrollback;int prompt_row=visible;if(first<0){first=0;prompt_row=(int)current_line;}int selection_a=select_start<select_end?select_start:select_end,selection_b=select_start>select_end?select_start:select_end;
+ if(!win)return;SetPort(win);ForeColor(inverse?whiteColor:blackColor);BackColor(inverse?blackColor:whiteColor);DRAW_STAMP(native_stage);
+ int begin,rows=compose_input_rows(screen,&first,&prompt_row,drawn_first,force_draw||select_start>=0?-1:drawn_rows,input_only?drawn_prompt:-1,&begin,&extent);
+ if(first_row<begin)first_row=begin;
+ if(end_row>rows)end_row=rows;DRAW_ADD(0,native_stage);
 #ifdef CLARICE_DRAW_DIAGNOSTICS
  native_stage=TickCount();
 #endif
@@ -524,7 +552,7 @@ static void draw_native(int first_row,int end_row){unsigned long exposed_start=0
  if(buffered){SetPort(win);ForeColor(blackColor);BackColor(whiteColor);DRAW_STAMP(copy_start);present_native_row(&area,&destination);DRAW_ADD(3,copy_start);ForeColor(inverse?whiteColor:blackColor);BackColor(inverse?blackColor:whiteColor);}memcpy(last_screen[row],screen[row],COLS);}}
  DRAW_ADD(2,native_stage);
  if(exposed_start){unsigned long dt=TickCount()-exposed_start;scroll_exposed_ticks+=dt;if(dt>scroll_exposed_worst)scroll_exposed_worst=dt;}
- if(force_draw)draw_grow_icon();history_cache_end();glyph_planes_end();drawn_first=first;drawn_prompt=prompt_row;dirty=force_draw=0;last_paint=TickCount();
+ if(force_draw)draw_grow_icon();history_cache_end();glyph_planes_end();drawn_first=first;drawn_prompt=prompt_row;drawn_rows=select_start>=0?visible+1:extent;dirty=force_draw=0;last_paint=TickCount();
 }
 /* Cached system-font cells; all addresses remain inside the bounded bitmap. */
 extern void asm_cells(unsigned char *,const unsigned char *,const unsigned char *,long,long,long);
@@ -655,7 +683,7 @@ static void draw_cached(void){
  /* CopyBits uses the destination port's colours even for a monochrome bitmap. */
  ForeColor(blackColor);BackColor(whiteColor);if(hi>lo)present_rows(lo,hi,xmin,xmax);
  if(force_draw)draw_grow_icon();
- profile[3]+=TickCount()-stamp;drawn_first=first;drawn_prompt=prompt;dirty=force_draw=0;last_paint=TickCount();
+ profile[3]+=TickCount()-stamp;drawn_first=first;drawn_prompt=prompt;drawn_rows=visible+1;dirty=force_draw=0;last_paint=TickCount();
 }
 static unsigned long paint_ticks,event_ticks;
 void app_profile(unsigned long *paint,unsigned long *events){*paint=paint_ticks;*events=event_ticks;}
@@ -674,6 +702,7 @@ static void paint_window(const Rect *damage){if(!win)return;if(editor_screen){dr
      space. Clean partial exposures never move pixels by scrolling. */
   if((partial||!prepared_scroll_draw())&&!direct_stage_draw_rows(first,end))draw_native(first,end);
  }
+ input_only=0;
  if(bar_testing){bar_checks++;if(bar_snapshot(before,1))bar_failures++;}DRAW_STAMP(bar_start);
  if(!damage||(history_bar&&RectInRgn(&(*history_bar)->contrlRect,win->visRgn)))sync_history_bar(full);
 #ifdef CLARICE_DRAW_DIAGNOSTICS
@@ -1109,6 +1138,7 @@ if(mods==PASTED_KEY&&!busy){selection_clear();scrollback=0;insert_char(c);return
  /* Clear only the existing highlight; a click alone changes no pixels. */
  selection_clear();
  if(!((mods&shiftKey)&&(c==30||c==31)))scrollback=0;
+ if(!dirty)input_only=1;
  switch(c){case 13:if(shell_session_active())remote_pending=1;else execute();break;case 9:{int k;busy=completing=1;cancelled=interrupted=0;k=shell_complete(input,&cursor);busy=completing=0;dirty=1;if(interrupted){ahead_head=ahead_count=0;key(3,0);}else if(!k)SysBeep(1);break;}case 8:case 127:if(cursor){memmove(input+cursor-1,input+cursor,n-cursor+1);cursor--;}break;
  case 1:cursor=0;break;case 5:cursor=n;break;case 2:case 28:if(word_key(c,mods))cursor=word_position(input,cursor,0);else if(cursor)cursor--;break;case 6:case 29:if(word_key(c,mods))cursor=word_position(input,cursor,1);else if(cursor<n)cursor++;break;
  case 16:case 30:if(mods&shiftKey){scrollback+=visible;if(scrollback>scroll_limit())scrollback=scroll_limit();}else history_move(-1);break;

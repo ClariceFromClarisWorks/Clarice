@@ -1,5 +1,10 @@
 # TE32K-informed hybrid terminal candidate
 
+The subsequent [bounded small-update follow-up](close-gap/REPORT.md) adds
+input-only model preparation and compact history-row normalization: matched
+editing **368→287**, line scrolling **116→110**, with page/dense gains preserved.
+It remains isolated and does not claim full TE32K parity or hardware acceptance.
+
 28 November 2026. **Measured and validated; local candidate only.** Isolated branch
 `codex/terminal-phase2-20261127`, starting at `298e613`. The complete cross-tree
 history, accepted/rejected experiments and 36-worktree inventory are in

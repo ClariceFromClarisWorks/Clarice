@@ -123,7 +123,7 @@ static int direct_stage_draw_rows(int first_row,int end_row){
   ForeColor(fg);BackColor(bg);
   if(force_draw)draw_grow_icon();
   if(!partial)memcpy(last_screen,screen,(visible+1)*COLS);
-  drawn_first=first;drawn_prompt=prompt;dirty=force_draw=0;last_paint=TickCount();direct_stage_frames++;
+  drawn_first=first;drawn_prompt=prompt;drawn_rows=visible+1;dirty=force_draw=0;last_paint=TickCount();direct_stage_frames++;
  }
  HUnlock(direct_stage_handle);HPurge(direct_stage_handle);return complete;
 }

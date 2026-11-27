@@ -18,7 +18,13 @@ static void bench_prepare(int id){
  term_write(fixture,fixture_len);
  if(id==B_LINE||id==B_PAGE||id==B_PAGES||id==B_SPARSELINE)bench_top=20;
  scrollback=viewport_live_first()-bench_top;
- if(id==B_EDIT){app_clear();busy=0;background=0;for(int i=0;i<40;i++)input[i]='A'+(i+4)%26;input[40]=0;cursor=20;}
+ if(id==B_EDIT){
+#ifdef CLARICE_EDIT_HISTORY_BENCH
+  term_puts("\n");scrollback=0;
+#else
+  app_clear();
+#endif
+  busy=0;background=0;for(int i=0;i<40;i++)input[i]='A'+(i+4)%26;input[40]=0;cursor=20;}
  bench_full();ValidRect(&win->portRect);
  if(id==B_SELECT){selection_begin(10);selection_extend(11);}
  if(id==B_INITIAL)fixture_len=make_lines(fixture,0,24,0);

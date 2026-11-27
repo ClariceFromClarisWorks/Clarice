@@ -1,5 +1,28 @@
 # Clarice current state
 
+## Bounded terminal small updates — 28 November 2026, isolated
+
+Completed follow-up to **82bace4** on `codex/terminal-phase2-20261127`.
+Bound native model preparation to old/new occupied rows; reuse completed history
+only for guarded input-only changes; normalize prepared-scroll history one row
+at a time. Existing buffers, pixel compositors and full metadata/caret guards
+remain. No TE32K implementation copied.
+
+Matched Snow: 100 edit pairs **368→287** ticks (TE32K 279), dense/sparse single-line
+batches **116/115→110** (TE32K 98/88). A new populated-window pair improves
+**415→290**, worst **5→3**. Full TE32K parity remains unmet. Page/dense/batched
+medians preserve their gains (**329/180/30**); the report records small output,
+resize and quantized worst-case movements explicitly. Fresh main pixels,
+450 exposure checks, 752 event assertions, 144 scrolling/input guard comparisons,
+host models and ordinary single Finder/MultiFinder recovery/heap tests pass.
+
+CODE **+716 B**, BSS **+12 B**, no new buffer/allocation; paint frame unchanged,
+composition locals **+12 B** with additional call arguments. Physical SE acceptance
+is still required. Other 35 worktree heads/renderer files match the accepted
+snapshot; no main/release/updater/hardware changes, merge or push.
+[Measured candidate, identities, limitations and review path](terminal-hybrid/close-gap/REPORT.md).
+This authorized follow-up is complete; stop after validation.
+
 ## Hybrid terminal candidate and cross-tree collation — 28 November 2026, isolated
 
 Completed on `codex/terminal-phase2-20261127`, preserving the other 35 worktrees.
