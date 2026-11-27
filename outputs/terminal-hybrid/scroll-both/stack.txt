@@ -1,0 +1,19 @@
+hybrid-a paint_window.part.0
+    4614:	4e56 e57c      	linkw %fp,#-6788
+    4618:	48e7 1f38      	moveml %d3-%d7/%a2-%a4,%sp@-
+    461c:	4eb9 0000 189c 	jsr 189c <activity_hide>
+
+hybrid-a paint_window
+    68fa:	4fef ff48      	lea %sp@(-184),%sp
+    68fe:	48e7 1f3a      	moveml %d3-%d7/%a2-%a4/%fp,%sp@-
+    6902:	202f 00e0      	movel %sp@(224),%d0
+
+hybrid-b paint_window.part.0
+    4614:	4e56 e57c      	linkw %fp,#-6788
+    4618:	48e7 1f38      	moveml %d3-%d7/%a2-%a4,%sp@-
+    461c:	4eb9 0000 189c 	jsr 189c <activity_hide>
+
+hybrid-b paint_window
+    696c:	4fef ff48      	lea %sp@(-184),%sp
+    6970:	48e7 1f3a      	moveml %d3-%d7/%a2-%a4/%fp,%sp@-
+    6974:	202f 00e0      	movel %sp@(224),%d0

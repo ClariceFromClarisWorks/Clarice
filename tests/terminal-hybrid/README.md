@@ -92,3 +92,23 @@ MacBinary timestamps and padding are not executable growth. Confirm all other
 resources match and BSS/partition requests stay unchanged. Record worktree
 preservation before committing only the isolated candidate and its evidence.
 Stop after validation; do not merge, push, publish or deploy automatically.
+
+## Bidirectional prepared-scroll follow-up
+
+The follow-up after `ce478aa` changes only `src/prepared-scroll.inc` at runtime.
+Build `hybrid-b-bench`, `hybrid-b-events` and `hybrid-b-normal` with the matching
+flags shown above. Use `P2_EVIDENCE_ROOT=outputs/terminal-hybrid/scroll-both/evidence`
+for benchmark label `hybrid-b`; the baseline remains `evidence/hybrid-a`.
+Run event label `hybrid-b-events-verified` with `P2_ARROWS=1`. This adds the
+existing directional probe after the completed event suite, at 80×26 in both
+themes, including clipping and selection fallback. It does not alter the
+matched timed event fixture. Ordinary labels are `hybrid-b-normal-multi` and
+`hybrid-b-normal-single`; move these newly generated evidence directories as
+above. Run `python3 tests/terminal-hybrid/scroll-both.py` for validation.
+
+The keyboard frontend holds each key for host milliseconds. Type commands at
+video speed, then switch to uncapped execution for the diagnostic probe. An
+initial attempt at uncapped typing left no probe commands in guest history;
+its completed event report is preserved as `hybrid-b-events`, but only the fresh
+`hybrid-b-events-verified` run is accepted for the follow-up. The driver now
+also waits explicitly for the final event/command report before typing.

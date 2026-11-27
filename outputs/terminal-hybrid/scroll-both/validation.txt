@@ -1,0 +1,15 @@
+initial24 production=24 hybrid-phase1-matched=24 hybrid-a=24 hybrid-b=24 te32k=33
+append1 production=16 hybrid-phase1-matched=16 hybrid-a=16 hybrid-b=16 te32k=9
+append100_paint_each production=776 hybrid-phase1-matched=785 hybrid-a=761 hybrid-b=761 te32k=920
+append100_paint_once production=30 hybrid-phase1-matched=31 hybrid-a=30 hybrid-b=30 te32k=81
+scroll1 production=134 hybrid-phase1-matched=135 hybrid-a=122 hybrid-b=116 te32k=98
+scroll_page production=14 hybrid-phase1-matched=15 hybrid-a=14 hybrid-b=14 te32k=27
+repeated_pages production=334 hybrid-phase1-matched=352 hybrid-a=331 hybrid-b=331 te32k=647
+expose_quarter production=168 hybrid-phase1-matched=252 hybrid-a=80 hybrid-b=81 te32k=178
+full_redraw production=194 hybrid-phase1-matched=204 hybrid-a=180 hybrid-b=180 te32k=323
+selection production=15 hybrid-phase1-matched=17 hybrid-a=17 hybrid-b=18 te32k=59
+insert_delete production=432 hybrid-phase1-matched=438 hybrid-a=369 hybrid-b=368 te32k=279
+resize_reflow production=552 hybrid-phase1-matched=559 hybrid-a=549 hybrid-b=548 te32k=595
+sparse_full production=193 hybrid-phase1-matched=206 hybrid-a=183 hybrid-b=184 te32k=198
+sparse_scroll1 production=133 hybrid-phase1-matched=133 hybrid-a=120 hybrid-b=115 te32k=88
+PASS matched timings, pixels, bidirectional guards, event recovery, heap and artifacts

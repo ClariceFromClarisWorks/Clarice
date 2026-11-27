@@ -1,0 +1,19 @@
+{
+  "base": "ce478aa6b39499f38e316f6111d2a03fcd6cbee5",
+  "branch": "codex/terminal-phase2-20261127",
+  "source_sha256": {
+    "src/app.c": "9389bd0a43554f2a6e3b896d6afca6e3663c9926b005d04df38b1ce42553145c",
+    "src/direct-view.inc": "f4e76fe97408b71eb4398c4180988d30d502230dd87aaaa1a3af8134ee962e6c",
+    "src/prepared-scroll.inc": "16e9eb08b10c0c730e69d800ec98e627eb37d1f00ec4255ac0fdbefb81a6539f",
+    "tests/terminal/arrows-guest.inc": "cf4ad0a74208f776aa382efb7f447b1c619508186963101ddb5e8b35b833b032",
+    "tests/terminal-phase2/events.py": "44eda8dd3d34931ed7a4f0f9657f7b60c3ba4bf44476ee14f30a4de0f4f1d7b5",
+    "tests/terminal-hybrid/scroll-both.py": "8867849af3f67781780d651039d3dda60a078e6bd6f54babdff213e3220b16b8"
+  },
+  "BSS_bytes": 41452,
+  "paint_frame_bytes": 6788,
+  "stack_delta": 0,
+  "new_runtime_heap_allocations": 0,
+  "compiler": "pinned Retro68 image recorded in ../provenance.json",
+  "embedded_build": 2026111979,
+  "validation_note": "Initial optional arrow commands were absent from guest history after uncapped typing. Fresh verified run used video-speed keyboard input and explicit completed-report detection; 752 event assertions and 96 arrow pixel checks passed."
+}

@@ -6,6 +6,11 @@ history, accepted/rejected experiments and 36-worktree inventory are in
 [COLLATION.md](COLLATION.md). Main, release assets, canonical update repositories,
 utility-selection work and physical hardware are outside this task.
 
+The subsequently authorized [bidirectional scroll follow-up](scroll-both/REPORT.md)
+extends this candidate: one-line scrolling **122→116** ticks, with the same
+page/dense/batched medians and **132 additional CODE bytes**, no extra buffer.
+The tables below preserve the original **ce478aa** comparison and its provenance.
+
 ## Result and scope
 
 The new runtime patch removes redundant prompt/layout preparation and unused

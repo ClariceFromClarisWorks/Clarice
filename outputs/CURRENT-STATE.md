@@ -4,16 +4,20 @@
 
 Completed on `codex/terminal-phase2-20261127`, preserving the other 35 worktrees.
 All 14 historical renderer checkpoints are already ancestors of dev main; the
-older Scroll experiment's useful comparator is already included. The new
-two-file delta shares prompt/layout preparation and omits unused comparisons
-during forced dense redraws. No new buffer or allocation; CODE **+166 bytes**
-over the accepted combined renderer (**+871** over released production), BSS unchanged.
-Matched System 6 Snow versus production: 24 line scrolls **134→122**, 100 edit
-pairs **432→369**, 12 dense redraws **194→180**, repeated pages **334→331**;
+older Scroll experiment's useful comparator is already included. The combined
+candidate shares prompt/layout preparation, omits unused comparisons during
+forced dense redraws, and prepares the exposed row for both history-scroll
+directions. The follow-up to **ce478aa** changes one runtime file: line scrolls
+**122→116** ticks, worst matched step **6→5**, with page/dense/batch medians
+unchanged. No new buffer or allocation; total CODE **+298 bytes** over the
+accepted combined renderer (**+1,003** over production), BSS unchanged.
+Matched System 6 Snow versus production: 24 line scrolls **134→116**, 100 edit
+pairs **432→368**, 12 dense redraws **194→180**, repeated pages **334→331**;
 batched output stays **30 ticks**. Fresh, byte-verified Phase 1 comparison and
 candidate pixel, exposure, event, cancellation, Finder and memory acceptance pass.
 TE32K still leads small updates; cold first-command output is effectively unchanged.
 [Full measurements and limits](terminal-hybrid/REPORT.md) ·
+[Bidirectional scroll follow-up](terminal-hybrid/scroll-both/REPORT.md) ·
 [All-tree history and disposition](terminal-hybrid/COLLATION.md).
 Physical SE sign-off, especially resize, remains required before integration.
 Main, releases, canonical repositories and hardware untouched; no merge, push or

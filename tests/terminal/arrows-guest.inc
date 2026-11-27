@@ -16,21 +16,23 @@ static int arrows_probe(void){
  RgnHandle original=NewRgn(),clip=NewRgn(),hole=NewRgn();
  if(!reference||!arrows_before||!original||!clip||!hole){if(reference)DisposePtr((Ptr)reference);if(arrows_before)DisposePtr((Ptr)arrows_before);if(original)DisposeRgn(original);if(clip)DisposeRgn(clip);if(hole)DisposeRgn(hole);return 1;}
  int saved_theme=inverse,saved_busy=busy,saved_prepare=prepared_scroll_enabled,saved_direct=direct_stage_enabled;
- int used=0,checks=0,failed=0;char report[4096];SetPort(win);GetClip(original);
+ int used=0,checks=0,failed=0;char report[8192];SetPort(win);GetClip(original);
  input[0]=0;cursor=0;select_start=select_end=-1;arrows_prepare_checks=arrows_prepare_failures=0;
- for(int theme=0;theme<2&&!cancelled;theme++)for(int repeat=0;repeat<3&&!cancelled;repeat++)for(int variant=0;variant<2&&!cancelled;variant++){
+ for(int theme=0;theme<2&&!cancelled;theme++)for(int down=0;down<2&&!cancelled;down++)for(int repeat=0;repeat<3&&!cancelled;repeat++)for(int variant=0;variant<2&&!cancelled;variant++){
   inverse=theme;font_layout();prepared_scroll_enabled=variant;direct_stage_enabled=0;arrows_seed();
+  if(down){scrollback=32;dirty=1;draw();}
   unsigned long frames=prepared_scroll_frames,prep=prepared_scroll_ticks,ticks=0,worst=0;scroll_exposed_ticks=scroll_exposed_worst=0;
   for(int i=0;i<24&&!cancelled;i++){
-   scrollback++;dirty=1;unsigned long t=TickCount();draw();unsigned long dt=TickCount()-t;ticks+=dt;if(dt>worst)worst=dt;
+   scrollback+=down?-1:1;dirty=1;unsigned long t=TickCount();draw();unsigned long dt=TickCount()-t;ticks+=dt;if(dt>worst)worst=dt;
    app_yield();SetPort(win);
   }
-  used+=snprintf(report+used,sizeof report-used,"theme=%d repeat=%d new=%d ticks=%lu worst=%lu prepared=%lu prepare=%lu exposed=%lu exposed_worst=%lu\n",theme,repeat,variant,ticks,worst,prepared_scroll_frames-frames,prepared_scroll_ticks-prep,scroll_exposed_ticks,scroll_exposed_worst);
+  used+=snprintf(report+used,sizeof report-used,"theme=%d down=%d repeat=%d new=%d ticks=%lu worst=%lu prepared=%lu prepare=%lu exposed=%lu exposed_worst=%lu\n",theme,down,repeat,variant,ticks,worst,prepared_scroll_frames-frames,prepared_scroll_ticks-prep,scroll_exposed_ticks,scroll_exposed_worst);
  }
  /* Compare the exact completed image, and observe that row preparation did
     not touch the displayed image. Narrow/hole/selected cases must fall back. */
- for(int theme=0;theme<2&&!cancelled;theme++)for(int mode=0;mode<4&&!cancelled;mode++){
+ for(int theme=0;theme<2&&!cancelled;theme++)for(int down=0;down<2&&!cancelled;down++)for(int mode=0;mode<4&&!cancelled;mode++){
   SetPort(win);SetClip(original);inverse=theme;font_layout();prepared_scroll_enabled=1;arrows_seed();
+  if(down){scrollback=32;dirty=1;draw();}
   Rect r=win->portRect;RectRgn(clip,&r);
   if(mode==1){r.left+=11;r.right-=7;r.top+=2;r.bottom-=5;RectRgn(clip,&r);}
   if(mode==2){SetRect(&r,115,65,225,107);RectRgn(hole,&r);DiffRgn(clip,hole,clip);}
@@ -40,7 +42,7 @@ static int arrows_probe(void){
    HideCursor();BlockMove(win->portBits.baseAddr,arrows_before,DIRECT_STAGE_BYTES);ShowCursor();
    /* Only overwrite the output row: glyph cells live above it. */
    memset(prompt_pixels,0xa5,STRIDE*11);prepared_scroll_observer=arrows_observe;
-   unsigned long frames=prepared_scroll_frames;scrollback++;dirty=1;draw();prepared_scroll_observer=0;
+   unsigned long frames=prepared_scroll_frames;scrollback+=down?-1:1;dirty=1;draw();prepared_scroll_observer=0;
    if(prepared_scroll_frames-frames!=(mode==0?1:0))failed++;
    HideCursor();BlockMove(win->portBits.baseAddr,reference,DIRECT_STAGE_BYTES);ShowCursor();
    prepared_scroll_enabled=direct_stage_enabled=0;force_draw=dirty=1;draw();

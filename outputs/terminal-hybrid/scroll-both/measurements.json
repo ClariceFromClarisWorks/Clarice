@@ -1,0 +1,2738 @@
+{
+  "clock": "guest TickCount; System 6 Snow, not physical hardware",
+  "base_commit": "ce478aa6b39499f38e316f6111d2a03fcd6cbee5",
+  "benchmarks": {
+    "initial24": {
+      "production": {
+        "n": 1,
+        "ticks": [
+          24,
+          24,
+          24
+        ],
+        "median": 24,
+        "first": [
+          24,
+          24,
+          24
+        ],
+        "worst": 24,
+        "allocations": [
+          "1,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-phase1-matched": {
+        "n": 1,
+        "ticks": [
+          24,
+          24,
+          24
+        ],
+        "median": 24,
+        "first": [
+          24,
+          24,
+          24
+        ],
+        "worst": 24,
+        "allocations": [
+          "1,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-a": {
+        "n": 1,
+        "ticks": [
+          24,
+          24,
+          24
+        ],
+        "median": 24,
+        "first": [
+          24,
+          24,
+          24
+        ],
+        "worst": 24,
+        "allocations": [
+          "1,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-b": {
+        "n": 1,
+        "ticks": [
+          24,
+          24,
+          24
+        ],
+        "median": 24,
+        "first": [
+          24,
+          24,
+          24
+        ],
+        "worst": 24,
+        "allocations": [
+          "1,0,0,0,0,0,0"
+        ]
+      },
+      "te32k": {
+        "n": 1,
+        "ticks": [
+          33,
+          33,
+          33
+        ],
+        "median": 33,
+        "first": [
+          33,
+          33,
+          33
+        ],
+        "worst": 33,
+        "allocations": [
+          "1,0,1,0,0,1,1"
+        ]
+      }
+    },
+    "append1": {
+      "production": {
+        "n": 1,
+        "ticks": [
+          15,
+          16,
+          16
+        ],
+        "median": 16,
+        "first": [
+          15,
+          16,
+          16
+        ],
+        "worst": 16,
+        "allocations": [
+          "1,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-phase1-matched": {
+        "n": 1,
+        "ticks": [
+          15,
+          16,
+          16
+        ],
+        "median": 16,
+        "first": [
+          15,
+          16,
+          16
+        ],
+        "worst": 16,
+        "allocations": [
+          "1,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-a": {
+        "n": 1,
+        "ticks": [
+          16,
+          16,
+          15
+        ],
+        "median": 16,
+        "first": [
+          16,
+          16,
+          15
+        ],
+        "worst": 16,
+        "allocations": [
+          "1,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-b": {
+        "n": 1,
+        "ticks": [
+          16,
+          16,
+          15
+        ],
+        "median": 16,
+        "first": [
+          16,
+          16,
+          15
+        ],
+        "worst": 16,
+        "allocations": [
+          "1,0,0,0,0,0,0"
+        ]
+      },
+      "te32k": {
+        "n": 1,
+        "ticks": [
+          9,
+          9,
+          9
+        ],
+        "median": 9,
+        "first": [
+          9,
+          9,
+          9
+        ],
+        "worst": 9,
+        "allocations": [
+          "0,0,0,0,0,13,13"
+        ]
+      }
+    },
+    "append100_paint_each": {
+      "production": {
+        "n": 100,
+        "ticks": [
+          776,
+          776,
+          780
+        ],
+        "median": 776,
+        "first": [
+          16,
+          15,
+          16
+        ],
+        "worst": 16,
+        "allocations": [
+          "1,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-phase1-matched": {
+        "n": 100,
+        "ticks": [
+          786,
+          785,
+          784
+        ],
+        "median": 785,
+        "first": [
+          15,
+          15,
+          16
+        ],
+        "worst": 16,
+        "allocations": [
+          "1,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-a": {
+        "n": 100,
+        "ticks": [
+          763,
+          761,
+          761
+        ],
+        "median": 761,
+        "first": [
+          16,
+          15,
+          15
+        ],
+        "worst": 16,
+        "allocations": [
+          "1,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-b": {
+        "n": 100,
+        "ticks": [
+          763,
+          761,
+          761
+        ],
+        "median": 761,
+        "first": [
+          16,
+          15,
+          15
+        ],
+        "worst": 16,
+        "allocations": [
+          "1,0,0,0,0,0,0"
+        ]
+      },
+      "te32k": {
+        "n": 100,
+        "ticks": [
+          919,
+          920,
+          920
+        ],
+        "median": 920,
+        "first": [
+          9,
+          9,
+          9
+        ],
+        "worst": 10,
+        "allocations": [
+          "0,24,0,0,0,1300,1300"
+        ]
+      }
+    },
+    "append100_paint_once": {
+      "production": {
+        "n": 1,
+        "ticks": [
+          30,
+          30,
+          30
+        ],
+        "median": 30,
+        "first": [
+          30,
+          30,
+          30
+        ],
+        "worst": 30,
+        "allocations": [
+          "1,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-phase1-matched": {
+        "n": 1,
+        "ticks": [
+          31,
+          31,
+          31
+        ],
+        "median": 31,
+        "first": [
+          31,
+          31,
+          31
+        ],
+        "worst": 31,
+        "allocations": [
+          "1,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-a": {
+        "n": 1,
+        "ticks": [
+          30,
+          30,
+          31
+        ],
+        "median": 30,
+        "first": [
+          30,
+          30,
+          31
+        ],
+        "worst": 31,
+        "allocations": [
+          "1,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-b": {
+        "n": 1,
+        "ticks": [
+          30,
+          30,
+          30
+        ],
+        "median": 30,
+        "first": [
+          30,
+          30,
+          30
+        ],
+        "worst": 30,
+        "allocations": [
+          "1,0,0,0,0,0,0"
+        ]
+      },
+      "te32k": {
+        "n": 1,
+        "ticks": [
+          81,
+          81,
+          81
+        ],
+        "median": 81,
+        "first": [
+          81,
+          81,
+          81
+        ],
+        "worst": 81,
+        "allocations": [
+          "0,2,0,0,0,16,16"
+        ]
+      }
+    },
+    "scroll1": {
+      "production": {
+        "n": 24,
+        "ticks": [
+          133,
+          134,
+          134
+        ],
+        "median": 134,
+        "first": [
+          5,
+          5,
+          5
+        ],
+        "worst": 6,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-phase1-matched": {
+        "n": 24,
+        "ticks": [
+          135,
+          135,
+          134
+        ],
+        "median": 135,
+        "first": [
+          5,
+          6,
+          6
+        ],
+        "worst": 6,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-a": {
+        "n": 24,
+        "ticks": [
+          122,
+          122,
+          122
+        ],
+        "median": 122,
+        "first": [
+          6,
+          6,
+          5
+        ],
+        "worst": 6,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-b": {
+        "n": 24,
+        "ticks": [
+          115,
+          116,
+          116
+        ],
+        "median": 116,
+        "first": [
+          5,
+          5,
+          5
+        ],
+        "worst": 5,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "te32k": {
+        "n": 24,
+        "ticks": [
+          98,
+          97,
+          98
+        ],
+        "median": 98,
+        "first": [
+          4,
+          4,
+          4
+        ],
+        "worst": 5,
+        "allocations": [
+          "0,0,0,0,0,48,48"
+        ]
+      }
+    },
+    "scroll_page": {
+      "production": {
+        "n": 1,
+        "ticks": [
+          14,
+          14,
+          14
+        ],
+        "median": 14,
+        "first": [
+          14,
+          14,
+          14
+        ],
+        "worst": 14,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-phase1-matched": {
+        "n": 1,
+        "ticks": [
+          15,
+          15,
+          14
+        ],
+        "median": 15,
+        "first": [
+          15,
+          15,
+          14
+        ],
+        "worst": 15,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-a": {
+        "n": 1,
+        "ticks": [
+          14,
+          14,
+          13
+        ],
+        "median": 14,
+        "first": [
+          14,
+          14,
+          13
+        ],
+        "worst": 14,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-b": {
+        "n": 1,
+        "ticks": [
+          14,
+          14,
+          14
+        ],
+        "median": 14,
+        "first": [
+          14,
+          14,
+          14
+        ],
+        "worst": 14,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "te32k": {
+        "n": 1,
+        "ticks": [
+          27,
+          27,
+          27
+        ],
+        "median": 27,
+        "first": [
+          27,
+          27,
+          27
+        ],
+        "worst": 27,
+        "allocations": [
+          "0,0,0,0,0,2,2"
+        ]
+      }
+    },
+    "repeated_pages": {
+      "production": {
+        "n": 24,
+        "ticks": [
+          335,
+          333,
+          334
+        ],
+        "median": 334,
+        "first": [
+          14,
+          14,
+          14
+        ],
+        "worst": 14,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-phase1-matched": {
+        "n": 24,
+        "ticks": [
+          352,
+          352,
+          352
+        ],
+        "median": 352,
+        "first": [
+          15,
+          14,
+          14
+        ],
+        "worst": 15,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-a": {
+        "n": 24,
+        "ticks": [
+          331,
+          331,
+          331
+        ],
+        "median": 331,
+        "first": [
+          14,
+          14,
+          13
+        ],
+        "worst": 14,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-b": {
+        "n": 24,
+        "ticks": [
+          332,
+          330,
+          331
+        ],
+        "median": 331,
+        "first": [
+          14,
+          13,
+          14
+        ],
+        "worst": 14,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "te32k": {
+        "n": 24,
+        "ticks": [
+          647,
+          647,
+          647
+        ],
+        "median": 647,
+        "first": [
+          27,
+          27,
+          27
+        ],
+        "worst": 27,
+        "allocations": [
+          "0,0,0,0,0,48,48"
+        ]
+      }
+    },
+    "expose_quarter": {
+      "production": {
+        "n": 12,
+        "ticks": [
+          168,
+          168,
+          168
+        ],
+        "median": 168,
+        "first": [
+          14,
+          14,
+          14
+        ],
+        "worst": 14,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-phase1-matched": {
+        "n": 12,
+        "ticks": [
+          259,
+          252,
+          252
+        ],
+        "median": 252,
+        "first": [
+          22,
+          21,
+          21
+        ],
+        "worst": 22,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-a": {
+        "n": 12,
+        "ticks": [
+          80,
+          80,
+          80
+        ],
+        "median": 80,
+        "first": [
+          7,
+          7,
+          7
+        ],
+        "worst": 7,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-b": {
+        "n": 12,
+        "ticks": [
+          81,
+          82,
+          80
+        ],
+        "median": 81,
+        "first": [
+          6,
+          7,
+          7
+        ],
+        "worst": 7,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "te32k": {
+        "n": 12,
+        "ticks": [
+          181,
+          177,
+          178
+        ],
+        "median": 178,
+        "first": [
+          16,
+          16,
+          16
+        ],
+        "worst": 16,
+        "allocations": [
+          "0,0,0,0,0,12,12"
+        ]
+      }
+    },
+    "full_redraw": {
+      "production": {
+        "n": 12,
+        "ticks": [
+          194,
+          193,
+          194
+        ],
+        "median": 194,
+        "first": [
+          16,
+          16,
+          16
+        ],
+        "worst": 17,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-phase1-matched": {
+        "n": 12,
+        "ticks": [
+          204,
+          204,
+          204
+        ],
+        "median": 204,
+        "first": [
+          17,
+          17,
+          17
+        ],
+        "worst": 17,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-a": {
+        "n": 12,
+        "ticks": [
+          180,
+          180,
+          179
+        ],
+        "median": 180,
+        "first": [
+          15,
+          15,
+          15
+        ],
+        "worst": 15,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-b": {
+        "n": 12,
+        "ticks": [
+          180,
+          180,
+          180
+        ],
+        "median": 180,
+        "first": [
+          15,
+          15,
+          15
+        ],
+        "worst": 15,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "te32k": {
+        "n": 12,
+        "ticks": [
+          324,
+          323,
+          323
+        ],
+        "median": 323,
+        "first": [
+          27,
+          27,
+          27
+        ],
+        "worst": 27,
+        "allocations": [
+          "0,0,0,0,0,12,12"
+        ]
+      }
+    },
+    "selection": {
+      "production": {
+        "n": 100,
+        "ticks": [
+          15,
+          15,
+          16
+        ],
+        "median": 15,
+        "first": [
+          1,
+          0,
+          0
+        ],
+        "worst": 1,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-phase1-matched": {
+        "n": 100,
+        "ticks": [
+          18,
+          17,
+          17
+        ],
+        "median": 17,
+        "first": [
+          1,
+          0,
+          0
+        ],
+        "worst": 1,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-a": {
+        "n": 100,
+        "ticks": [
+          17,
+          15,
+          18
+        ],
+        "median": 17,
+        "first": [
+          0,
+          0,
+          0
+        ],
+        "worst": 1,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-b": {
+        "n": 100,
+        "ticks": [
+          18,
+          18,
+          15
+        ],
+        "median": 18,
+        "first": [
+          0,
+          0,
+          0
+        ],
+        "worst": 1,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "te32k": {
+        "n": 100,
+        "ticks": [
+          59,
+          58,
+          59
+        ],
+        "median": 59,
+        "first": [
+          0,
+          0,
+          1
+        ],
+        "worst": 1,
+        "allocations": [
+          "0,0,0,0,0,200,200"
+        ]
+      }
+    },
+    "insert_delete": {
+      "production": {
+        "n": 100,
+        "ticks": [
+          430,
+          432,
+          432
+        ],
+        "median": 432,
+        "first": [
+          4,
+          5,
+          4
+        ],
+        "worst": 5,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-phase1-matched": {
+        "n": 100,
+        "ticks": [
+          439,
+          438,
+          436
+        ],
+        "median": 438,
+        "first": [
+          5,
+          5,
+          4
+        ],
+        "worst": 5,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-a": {
+        "n": 100,
+        "ticks": [
+          369,
+          370,
+          369
+        ],
+        "median": 369,
+        "first": [
+          4,
+          4,
+          4
+        ],
+        "worst": 4,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-b": {
+        "n": 100,
+        "ticks": [
+          369,
+          367,
+          368
+        ],
+        "median": 368,
+        "first": [
+          3,
+          4,
+          4
+        ],
+        "worst": 4,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "te32k": {
+        "n": 100,
+        "ticks": [
+          278,
+          282,
+          279
+        ],
+        "median": 279,
+        "first": [
+          2,
+          3,
+          2
+        ],
+        "worst": 3,
+        "allocations": [
+          "0,0,0,0,0,600,600"
+        ]
+      }
+    },
+    "resize_reflow": {
+      "production": {
+        "n": 12,
+        "ticks": [
+          551,
+          552,
+          553
+        ],
+        "median": 552,
+        "first": [
+          47,
+          47,
+          48
+        ],
+        "worst": 48,
+        "allocations": [
+          "0,0,0,12,12,0,0"
+        ]
+      },
+      "hybrid-phase1-matched": {
+        "n": 12,
+        "ticks": [
+          560,
+          559,
+          559
+        ],
+        "median": 559,
+        "first": [
+          48,
+          48,
+          47
+        ],
+        "worst": 48,
+        "allocations": [
+          "0,0,0,12,12,0,0"
+        ]
+      },
+      "hybrid-a": {
+        "n": 12,
+        "ticks": [
+          549,
+          549,
+          549
+        ],
+        "median": 549,
+        "first": [
+          47,
+          47,
+          47
+        ],
+        "worst": 47,
+        "allocations": [
+          "0,0,0,12,12,0,0"
+        ]
+      },
+      "hybrid-b": {
+        "n": 12,
+        "ticks": [
+          548,
+          549,
+          548
+        ],
+        "median": 548,
+        "first": [
+          46,
+          47,
+          47
+        ],
+        "worst": 47,
+        "allocations": [
+          "0,0,0,12,12,0,0"
+        ]
+      },
+      "te32k": {
+        "n": 12,
+        "ticks": [
+          595,
+          595,
+          596
+        ],
+        "median": 595,
+        "first": [
+          46,
+          46,
+          46
+        ],
+        "worst": 54,
+        "allocations": [
+          "0,2,0,0,0,12,12"
+        ]
+      }
+    },
+    "sparse_full": {
+      "production": {
+        "n": 12,
+        "ticks": [
+          193,
+          193,
+          192
+        ],
+        "median": 193,
+        "first": [
+          16,
+          16,
+          16
+        ],
+        "worst": 17,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-phase1-matched": {
+        "n": 12,
+        "ticks": [
+          207,
+          206,
+          206
+        ],
+        "median": 206,
+        "first": [
+          17,
+          17,
+          17
+        ],
+        "worst": 18,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-a": {
+        "n": 12,
+        "ticks": [
+          184,
+          183,
+          183
+        ],
+        "median": 183,
+        "first": [
+          15,
+          15,
+          15
+        ],
+        "worst": 16,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-b": {
+        "n": 12,
+        "ticks": [
+          184,
+          183,
+          184
+        ],
+        "median": 184,
+        "first": [
+          16,
+          15,
+          15
+        ],
+        "worst": 16,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "te32k": {
+        "n": 12,
+        "ticks": [
+          198,
+          196,
+          198
+        ],
+        "median": 198,
+        "first": [
+          17,
+          16,
+          17
+        ],
+        "worst": 17,
+        "allocations": [
+          "0,0,0,0,0,12,12"
+        ]
+      }
+    },
+    "sparse_scroll1": {
+      "production": {
+        "n": 24,
+        "ticks": [
+          133,
+          133,
+          133
+        ],
+        "median": 133,
+        "first": [
+          6,
+          5,
+          5
+        ],
+        "worst": 6,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-phase1-matched": {
+        "n": 24,
+        "ticks": [
+          133,
+          133,
+          132
+        ],
+        "median": 133,
+        "first": [
+          5,
+          5,
+          5
+        ],
+        "worst": 6,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-a": {
+        "n": 24,
+        "ticks": [
+          121,
+          120,
+          120
+        ],
+        "median": 120,
+        "first": [
+          6,
+          5,
+          5
+        ],
+        "worst": 6,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "hybrid-b": {
+        "n": 24,
+        "ticks": [
+          115,
+          115,
+          116
+        ],
+        "median": 115,
+        "first": [
+          5,
+          5,
+          5
+        ],
+        "worst": 5,
+        "allocations": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "te32k": {
+        "n": 24,
+        "ticks": [
+          88,
+          88,
+          87
+        ],
+        "median": 88,
+        "first": [
+          4,
+          4,
+          4
+        ],
+        "worst": 4,
+        "allocations": [
+          "0,0,0,0,0,48,48"
+        ]
+      }
+    }
+  },
+  "cross_pixels": {
+    "initial24": {
+      "pixels": 104544,
+      "differences": 0
+    },
+    "append100_paint_each": {
+      "pixels": 104544,
+      "differences": 0
+    },
+    "selection": {
+      "pixels": 104544,
+      "differences": 0
+    },
+    "resize_reflow": {
+      "pixels": 104544,
+      "differences": 0
+    }
+  },
+  "normal": {
+    "multi": [
+      {
+        "heap": 368058,
+        "largest": 367806,
+        "image": 10056,
+        "ticks": 45,
+        "load": 39,
+        "owned-peak": 0,
+        "remaining": 0
+      },
+      {
+        "heap": 368032,
+        "largest": 367806,
+        "image": 10056,
+        "ticks": 30,
+        "load": 25,
+        "owned-peak": 0,
+        "remaining": 0
+      },
+      {
+        "heap": 368040,
+        "largest": 367806,
+        "image": 10056,
+        "ticks": 30,
+        "load": 24,
+        "owned-peak": 0,
+        "remaining": 0
+      }
+    ],
+    "single": [
+      {
+        "heap": 3301214,
+        "largest": 3301046,
+        "image": 10056,
+        "ticks": 39,
+        "load": 33,
+        "owned-peak": 0,
+        "remaining": 0
+      },
+      {
+        "heap": 3301196,
+        "largest": 3300964,
+        "image": 10056,
+        "ticks": 30,
+        "load": 24,
+        "owned-peak": 0,
+        "remaining": 0
+      },
+      {
+        "heap": 3301204,
+        "largest": 3300964,
+        "image": 10056,
+        "ticks": 30,
+        "load": 25,
+        "owned-peak": 0,
+        "remaining": 0
+      }
+    ]
+  },
+  "completion": {
+    "checks": 466,
+    "pixel_failures": 0,
+    "model_errors": 0,
+    "io_errors": 0,
+    "exposure_errors": 0,
+    "heap_before": 312202,
+    "heap_after": 312228,
+    "largest_before": 308600,
+    "largest_after": 308600
+  },
+  "events": {
+    "checks": 752,
+    "cases": {
+      "echo": [
+        {
+          "trial": 1,
+          "n": 6,
+          "ticks": 9,
+          "worst": 2,
+          "dispatch": 0,
+          "queue": 0,
+          "to_pixels_max": 2,
+          "compose": 2,
+          "shift": 0,
+          "glyph": 2,
+          "present": 0,
+          "bar": 1,
+          "rowblits": 6,
+          "moved": 0,
+          "plan": 1,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        },
+        {
+          "trial": 2,
+          "n": 6,
+          "ticks": 10,
+          "worst": 2,
+          "dispatch": 0,
+          "queue": 1,
+          "to_pixels_max": 2,
+          "compose": 3,
+          "shift": 0,
+          "glyph": 1,
+          "present": 1,
+          "bar": 2,
+          "rowblits": 6,
+          "moved": 0,
+          "plan": 0,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        },
+        {
+          "trial": 3,
+          "n": 6,
+          "ticks": 9,
+          "worst": 2,
+          "dispatch": 1,
+          "queue": 1,
+          "to_pixels_max": 2,
+          "compose": 2,
+          "shift": 0,
+          "glyph": 3,
+          "present": 0,
+          "bar": 1,
+          "rowblits": 6,
+          "moved": 0,
+          "plan": 0,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        }
+      ],
+      "cursor": [
+        {
+          "trial": 1,
+          "n": 6,
+          "ticks": 11,
+          "worst": 2,
+          "dispatch": 0,
+          "queue": 1,
+          "to_pixels_max": 2,
+          "compose": 3,
+          "shift": 0,
+          "glyph": 1,
+          "present": 3,
+          "bar": 0,
+          "rowblits": 6,
+          "moved": 0,
+          "plan": 0,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        },
+        {
+          "trial": 2,
+          "n": 6,
+          "ticks": 11,
+          "worst": 2,
+          "dispatch": 0,
+          "queue": 0,
+          "to_pixels_max": 2,
+          "compose": 3,
+          "shift": 0,
+          "glyph": 1,
+          "present": 2,
+          "bar": 0,
+          "rowblits": 6,
+          "moved": 0,
+          "plan": 1,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        },
+        {
+          "trial": 3,
+          "n": 6,
+          "ticks": 10,
+          "worst": 2,
+          "dispatch": 0,
+          "queue": 1,
+          "to_pixels_max": 2,
+          "compose": 4,
+          "shift": 0,
+          "glyph": 2,
+          "present": 2,
+          "bar": 0,
+          "rowblits": 6,
+          "moved": 0,
+          "plan": 0,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        }
+      ],
+      "backspace": [
+        {
+          "trial": 1,
+          "n": 6,
+          "ticks": 8,
+          "worst": 2,
+          "dispatch": 0,
+          "queue": 1,
+          "to_pixels_max": 2,
+          "compose": 4,
+          "shift": 0,
+          "glyph": 0,
+          "present": 2,
+          "bar": 2,
+          "rowblits": 6,
+          "moved": 0,
+          "plan": 0,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        },
+        {
+          "trial": 2,
+          "n": 6,
+          "ticks": 9,
+          "worst": 2,
+          "dispatch": 1,
+          "queue": 1,
+          "to_pixels_max": 2,
+          "compose": 0,
+          "shift": 0,
+          "glyph": 0,
+          "present": 0,
+          "bar": 0,
+          "rowblits": 6,
+          "moved": 0,
+          "plan": 1,
+          "prepare": 1,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        },
+        {
+          "trial": 3,
+          "n": 6,
+          "ticks": 8,
+          "worst": 2,
+          "dispatch": 0,
+          "queue": 3,
+          "to_pixels_max": 2,
+          "compose": 2,
+          "shift": 0,
+          "glyph": 0,
+          "present": 3,
+          "bar": 2,
+          "rowblits": 6,
+          "moved": 0,
+          "plan": 0,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        }
+      ],
+      "wrap": [
+        {
+          "trial": 1,
+          "n": 6,
+          "ticks": 53,
+          "worst": 9,
+          "dispatch": 0,
+          "queue": 0,
+          "to_pixels_max": 9,
+          "compose": 6,
+          "shift": 11,
+          "glyph": 7,
+          "present": 3,
+          "bar": 23,
+          "rowblits": 12,
+          "moved": 574992,
+          "plan": 1,
+          "prepare": 1,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        },
+        {
+          "trial": 2,
+          "n": 6,
+          "ticks": 52,
+          "worst": 9,
+          "dispatch": 0,
+          "queue": 0,
+          "to_pixels_max": 9,
+          "compose": 8,
+          "shift": 8,
+          "glyph": 6,
+          "present": 5,
+          "bar": 21,
+          "rowblits": 12,
+          "moved": 574992,
+          "plan": 0,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        },
+        {
+          "trial": 3,
+          "n": 6,
+          "ticks": 51,
+          "worst": 9,
+          "dispatch": 0,
+          "queue": 0,
+          "to_pixels_max": 9,
+          "compose": 9,
+          "shift": 6,
+          "glyph": 6,
+          "present": 6,
+          "bar": 19,
+          "rowblits": 12,
+          "moved": 574992,
+          "plan": 0,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        }
+      ],
+      "unwrap": [
+        {
+          "trial": 1,
+          "n": 6,
+          "ticks": 45,
+          "worst": 8,
+          "dispatch": 0,
+          "queue": 1,
+          "to_pixels_max": 8,
+          "compose": 7,
+          "shift": 10,
+          "glyph": 6,
+          "present": 1,
+          "bar": 14,
+          "rowblits": 12,
+          "moved": 574992,
+          "plan": 0,
+          "prepare": 1,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        },
+        {
+          "trial": 2,
+          "n": 6,
+          "ticks": 46,
+          "worst": 8,
+          "dispatch": 0,
+          "queue": 1,
+          "to_pixels_max": 8,
+          "compose": 6,
+          "shift": 9,
+          "glyph": 9,
+          "present": 2,
+          "bar": 14,
+          "rowblits": 12,
+          "moved": 574992,
+          "plan": 0,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        },
+        {
+          "trial": 3,
+          "n": 6,
+          "ticks": 43,
+          "worst": 8,
+          "dispatch": 0,
+          "queue": 2,
+          "to_pixels_max": 8,
+          "compose": 7,
+          "shift": 8,
+          "glyph": 8,
+          "present": 3,
+          "bar": 13,
+          "rowblits": 12,
+          "moved": 574992,
+          "plan": 0,
+          "prepare": 1,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        }
+      ],
+      "arrow": [
+        {
+          "trial": 1,
+          "n": 6,
+          "ticks": 30,
+          "worst": 5,
+          "dispatch": 0,
+          "queue": 0,
+          "to_pixels_max": 5,
+          "compose": 0,
+          "shift": 0,
+          "glyph": 0,
+          "present": 0,
+          "bar": 12,
+          "rowblits": 6,
+          "moved": 0,
+          "plan": 0,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        },
+        {
+          "trial": 2,
+          "n": 6,
+          "ticks": 29,
+          "worst": 5,
+          "dispatch": 0,
+          "queue": 0,
+          "to_pixels_max": 5,
+          "compose": 0,
+          "shift": 0,
+          "glyph": 0,
+          "present": 0,
+          "bar": 12,
+          "rowblits": 6,
+          "moved": 0,
+          "plan": 0,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        },
+        {
+          "trial": 3,
+          "n": 6,
+          "ticks": 29,
+          "worst": 5,
+          "dispatch": 0,
+          "queue": 0,
+          "to_pixels_max": 5,
+          "compose": 0,
+          "shift": 0,
+          "glyph": 0,
+          "present": 0,
+          "bar": 12,
+          "rowblits": 6,
+          "moved": 0,
+          "plan": 0,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        }
+      ],
+      "key-page": [
+        {
+          "trial": 1,
+          "n": 6,
+          "ticks": 78,
+          "worst": 13,
+          "dispatch": 1,
+          "queue": 0,
+          "to_pixels_max": 13,
+          "compose": 0,
+          "shift": 0,
+          "glyph": 48,
+          "present": 6,
+          "bar": 12,
+          "rowblits": 0,
+          "moved": 0,
+          "plan": 0,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        },
+        {
+          "trial": 2,
+          "n": 6,
+          "ticks": 78,
+          "worst": 13,
+          "dispatch": 1,
+          "queue": 0,
+          "to_pixels_max": 13,
+          "compose": 0,
+          "shift": 0,
+          "glyph": 46,
+          "present": 7,
+          "bar": 12,
+          "rowblits": 0,
+          "moved": 0,
+          "plan": 0,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        },
+        {
+          "trial": 3,
+          "n": 6,
+          "ticks": 78,
+          "worst": 13,
+          "dispatch": 0,
+          "queue": 1,
+          "to_pixels_max": 14,
+          "compose": 0,
+          "shift": 0,
+          "glyph": 46,
+          "present": 7,
+          "bar": 12,
+          "rowblits": 0,
+          "moved": 0,
+          "plan": 0,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        }
+      ],
+      "bar-page": [
+        {
+          "trial": 1,
+          "n": 6,
+          "ticks": 77,
+          "worst": 13,
+          "dispatch": 0,
+          "queue": 0,
+          "to_pixels_max": 13,
+          "compose": 0,
+          "shift": 0,
+          "glyph": 45,
+          "present": 8,
+          "bar": 12,
+          "rowblits": 0,
+          "moved": 0,
+          "plan": 0,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        },
+        {
+          "trial": 2,
+          "n": 6,
+          "ticks": 78,
+          "worst": 13,
+          "dispatch": 0,
+          "queue": 0,
+          "to_pixels_max": 13,
+          "compose": 0,
+          "shift": 0,
+          "glyph": 47,
+          "present": 7,
+          "bar": 12,
+          "rowblits": 0,
+          "moved": 0,
+          "plan": 0,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        },
+        {
+          "trial": 3,
+          "n": 6,
+          "ticks": 78,
+          "worst": 13,
+          "dispatch": 0,
+          "queue": 0,
+          "to_pixels_max": 13,
+          "compose": 0,
+          "shift": 0,
+          "glyph": 46,
+          "present": 8,
+          "bar": 12,
+          "rowblits": 0,
+          "moved": 0,
+          "plan": 0,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        }
+      ],
+      "thumb-position": [
+        {
+          "trial": 1,
+          "n": 6,
+          "ticks": 78,
+          "worst": 13,
+          "dispatch": 0,
+          "queue": 0,
+          "to_pixels_max": 13,
+          "compose": 0,
+          "shift": 0,
+          "glyph": 46,
+          "present": 7,
+          "bar": 12,
+          "rowblits": 0,
+          "moved": 0,
+          "plan": 0,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        },
+        {
+          "trial": 2,
+          "n": 6,
+          "ticks": 78,
+          "worst": 13,
+          "dispatch": 0,
+          "queue": 0,
+          "to_pixels_max": 13,
+          "compose": 0,
+          "shift": 0,
+          "glyph": 47,
+          "present": 7,
+          "bar": 12,
+          "rowblits": 0,
+          "moved": 0,
+          "plan": 0,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        },
+        {
+          "trial": 3,
+          "n": 6,
+          "ticks": 78,
+          "worst": 13,
+          "dispatch": 0,
+          "queue": 0,
+          "to_pixels_max": 13,
+          "compose": 0,
+          "shift": 0,
+          "glyph": 47,
+          "present": 7,
+          "bar": 12,
+          "rowblits": 0,
+          "moved": 0,
+          "plan": 0,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        }
+      ],
+      "partial-expose": [
+        {
+          "trial": 1,
+          "n": 6,
+          "ticks": 13,
+          "worst": 3,
+          "dispatch": 0,
+          "queue": 0,
+          "to_pixels_max": 3,
+          "compose": 3,
+          "shift": 0,
+          "glyph": 3,
+          "present": 2,
+          "bar": 0,
+          "rowblits": 6,
+          "moved": 0,
+          "plan": 0,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        },
+        {
+          "trial": 2,
+          "n": 6,
+          "ticks": 12,
+          "worst": 2,
+          "dispatch": 0,
+          "queue": 0,
+          "to_pixels_max": 2,
+          "compose": 3,
+          "shift": 0,
+          "glyph": 3,
+          "present": 2,
+          "bar": 0,
+          "rowblits": 6,
+          "moved": 0,
+          "plan": 0,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        },
+        {
+          "trial": 3,
+          "n": 6,
+          "ticks": 12,
+          "worst": 2,
+          "dispatch": 0,
+          "queue": 0,
+          "to_pixels_max": 2,
+          "compose": 1,
+          "shift": 0,
+          "glyph": 3,
+          "present": 2,
+          "bar": 0,
+          "rowblits": 6,
+          "moved": 0,
+          "plan": 0,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        }
+      ],
+      "full-expose": [
+        {
+          "trial": 1,
+          "n": 6,
+          "ticks": 114,
+          "worst": 19,
+          "dispatch": 0,
+          "queue": 0,
+          "to_pixels_max": 19,
+          "compose": 3,
+          "shift": 0,
+          "glyph": 33,
+          "present": 45,
+          "bar": 12,
+          "rowblits": 144,
+          "moved": 0,
+          "plan": 1,
+          "prepare": 7,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        },
+        {
+          "trial": 2,
+          "n": 6,
+          "ticks": 114,
+          "worst": 19,
+          "dispatch": 0,
+          "queue": 0,
+          "to_pixels_max": 19,
+          "compose": 2,
+          "shift": 0,
+          "glyph": 32,
+          "present": 45,
+          "bar": 12,
+          "rowblits": 144,
+          "moved": 0,
+          "plan": 2,
+          "prepare": 6,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        },
+        {
+          "trial": 3,
+          "n": 6,
+          "ticks": 114,
+          "worst": 19,
+          "dispatch": 0,
+          "queue": 0,
+          "to_pixels_max": 19,
+          "compose": 2,
+          "shift": 0,
+          "glyph": 33,
+          "present": 43,
+          "bar": 12,
+          "rowblits": 144,
+          "moved": 0,
+          "plan": 0,
+          "prepare": 6,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        }
+      ],
+      "activate": [
+        {
+          "trial": 1,
+          "n": 6,
+          "ticks": 13,
+          "worst": 3,
+          "dispatch": 0,
+          "queue": 0,
+          "to_pixels_max": 3,
+          "compose": 3,
+          "shift": 0,
+          "glyph": 1,
+          "present": 2,
+          "bar": 0,
+          "rowblits": 6,
+          "moved": 0,
+          "plan": 0,
+          "prepare": 1,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        },
+        {
+          "trial": 2,
+          "n": 6,
+          "ticks": 13,
+          "worst": 3,
+          "dispatch": 0,
+          "queue": 0,
+          "to_pixels_max": 3,
+          "compose": 2,
+          "shift": 0,
+          "glyph": 1,
+          "present": 1,
+          "bar": 0,
+          "rowblits": 6,
+          "moved": 0,
+          "plan": 0,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        },
+        {
+          "trial": 3,
+          "n": 6,
+          "ticks": 14,
+          "worst": 3,
+          "dispatch": 0,
+          "queue": 0,
+          "to_pixels_max": 3,
+          "compose": 2,
+          "shift": 0,
+          "glyph": 1,
+          "present": 1,
+          "bar": 0,
+          "rowblits": 6,
+          "moved": 0,
+          "plan": 1,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        }
+      ],
+      "resize": [
+        {
+          "trial": 1,
+          "n": 6,
+          "ticks": 468,
+          "worst": 81,
+          "dispatch": 0,
+          "queue": 0,
+          "to_pixels_max": 81,
+          "compose": 4,
+          "shift": 0,
+          "glyph": 34,
+          "present": 39,
+          "bar": 11,
+          "rowblits": 132,
+          "moved": 0,
+          "plan": 0,
+          "prepare": 6,
+          "fit": 120,
+          "reflow": 29,
+          "prefs_io": 211
+        },
+        {
+          "trial": 2,
+          "n": 6,
+          "ticks": 467,
+          "worst": 79,
+          "dispatch": 0,
+          "queue": 0,
+          "to_pixels_max": 79,
+          "compose": 0,
+          "shift": 0,
+          "glyph": 24,
+          "present": 36,
+          "bar": 11,
+          "rowblits": 132,
+          "moved": 0,
+          "plan": 2,
+          "prepare": 10,
+          "fit": 120,
+          "reflow": 32,
+          "prefs_io": 210
+        },
+        {
+          "trial": 3,
+          "n": 6,
+          "ticks": 462,
+          "worst": 78,
+          "dispatch": 0,
+          "queue": 0,
+          "to_pixels_max": 78,
+          "compose": 5,
+          "shift": 0,
+          "glyph": 37,
+          "present": 38,
+          "bar": 12,
+          "rowblits": 132,
+          "moved": 0,
+          "plan": 0,
+          "prepare": 5,
+          "fit": 119,
+          "reflow": 28,
+          "prefs_io": 208
+        }
+      ],
+      "selection": [
+        {
+          "trial": 1,
+          "n": 6,
+          "ticks": 2,
+          "worst": 1,
+          "dispatch": 0,
+          "queue": 0,
+          "to_pixels_max": 1,
+          "compose": 0,
+          "shift": 0,
+          "glyph": 0,
+          "present": 0,
+          "bar": 0,
+          "rowblits": 0,
+          "moved": 0,
+          "plan": 0,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        },
+        {
+          "trial": 2,
+          "n": 6,
+          "ticks": 2,
+          "worst": 1,
+          "dispatch": 0,
+          "queue": 0,
+          "to_pixels_max": 1,
+          "compose": 0,
+          "shift": 0,
+          "glyph": 0,
+          "present": 0,
+          "bar": 0,
+          "rowblits": 0,
+          "moved": 0,
+          "plan": 0,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        },
+        {
+          "trial": 3,
+          "n": 6,
+          "ticks": 3,
+          "worst": 1,
+          "dispatch": 0,
+          "queue": 0,
+          "to_pixels_max": 1,
+          "compose": 0,
+          "shift": 0,
+          "glyph": 0,
+          "present": 0,
+          "bar": 0,
+          "rowblits": 0,
+          "moved": 0,
+          "plan": 0,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        }
+      ],
+      "short-arrow": [
+        {
+          "trial": 1,
+          "n": 6,
+          "ticks": 30,
+          "worst": 5,
+          "dispatch": 0,
+          "queue": 0,
+          "to_pixels_max": 5,
+          "compose": 0,
+          "shift": 0,
+          "glyph": 0,
+          "present": 0,
+          "bar": 12,
+          "rowblits": 6,
+          "moved": 0,
+          "plan": 0,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        },
+        {
+          "trial": 2,
+          "n": 6,
+          "ticks": 30,
+          "worst": 5,
+          "dispatch": 0,
+          "queue": 0,
+          "to_pixels_max": 5,
+          "compose": 0,
+          "shift": 0,
+          "glyph": 0,
+          "present": 0,
+          "bar": 12,
+          "rowblits": 6,
+          "moved": 0,
+          "plan": 0,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        },
+        {
+          "trial": 3,
+          "n": 6,
+          "ticks": 30,
+          "worst": 5,
+          "dispatch": 0,
+          "queue": 0,
+          "to_pixels_max": 5,
+          "compose": 0,
+          "shift": 0,
+          "glyph": 0,
+          "present": 0,
+          "bar": 12,
+          "rowblits": 6,
+          "moved": 0,
+          "plan": 0,
+          "prepare": 0,
+          "fit": 0,
+          "reflow": 0,
+          "prefs_io": 0
+        }
+      ]
+    },
+    "finder_ticks": [
+      48,
+      48,
+      48
+    ],
+    "memory": {
+      "heap-start": 284674,
+      "largest-start": 282176,
+      "heap-end": 284674,
+      "largest-end": 282126
+    }
+  },
+  "arrows": {
+    "records": [
+      {
+        "theme": 0,
+        "down": 0,
+        "repeat": 0,
+        "new": 0,
+        "ticks": 158,
+        "worst": 16,
+        "prepared": 0,
+        "prepare": 0,
+        "exposed": 55,
+        "exposed_worst": 12
+      },
+      {
+        "theme": 0,
+        "down": 0,
+        "repeat": 0,
+        "new": 1,
+        "ticks": 141,
+        "worst": 14,
+        "prepared": 24,
+        "prepare": 19,
+        "exposed": 7,
+        "exposed_worst": 1
+      },
+      {
+        "theme": 0,
+        "down": 0,
+        "repeat": 1,
+        "new": 0,
+        "ticks": 157,
+        "worst": 15,
+        "prepared": 0,
+        "prepare": 0,
+        "exposed": 55,
+        "exposed_worst": 11
+      },
+      {
+        "theme": 0,
+        "down": 0,
+        "repeat": 1,
+        "new": 1,
+        "ticks": 137,
+        "worst": 14,
+        "prepared": 24,
+        "prepare": 17,
+        "exposed": 3,
+        "exposed_worst": 1
+      },
+      {
+        "theme": 0,
+        "down": 0,
+        "repeat": 2,
+        "new": 0,
+        "ticks": 158,
+        "worst": 15,
+        "prepared": 0,
+        "prepare": 0,
+        "exposed": 56,
+        "exposed_worst": 11
+      },
+      {
+        "theme": 0,
+        "down": 0,
+        "repeat": 2,
+        "new": 1,
+        "ticks": 141,
+        "worst": 14,
+        "prepared": 24,
+        "prepare": 22,
+        "exposed": 1,
+        "exposed_worst": 1
+      },
+      {
+        "theme": 0,
+        "down": 1,
+        "repeat": 0,
+        "new": 0,
+        "ticks": 147,
+        "worst": 7,
+        "prepared": 0,
+        "prepare": 0,
+        "exposed": 45,
+        "exposed_worst": 2
+      },
+      {
+        "theme": 0,
+        "down": 1,
+        "repeat": 0,
+        "new": 1,
+        "ticks": 132,
+        "worst": 6,
+        "prepared": 24,
+        "prepare": 9,
+        "exposed": 7,
+        "exposed_worst": 1
+      },
+      {
+        "theme": 0,
+        "down": 1,
+        "repeat": 1,
+        "new": 0,
+        "ticks": 147,
+        "worst": 7,
+        "prepared": 0,
+        "prepare": 0,
+        "exposed": 45,
+        "exposed_worst": 2
+      },
+      {
+        "theme": 0,
+        "down": 1,
+        "repeat": 1,
+        "new": 1,
+        "ticks": 131,
+        "worst": 6,
+        "prepared": 24,
+        "prepare": 9,
+        "exposed": 6,
+        "exposed_worst": 1
+      },
+      {
+        "theme": 0,
+        "down": 1,
+        "repeat": 2,
+        "new": 0,
+        "ticks": 147,
+        "worst": 7,
+        "prepared": 0,
+        "prepare": 0,
+        "exposed": 45,
+        "exposed_worst": 2
+      },
+      {
+        "theme": 0,
+        "down": 1,
+        "repeat": 2,
+        "new": 1,
+        "ticks": 132,
+        "worst": 6,
+        "prepared": 24,
+        "prepare": 9,
+        "exposed": 7,
+        "exposed_worst": 1
+      },
+      {
+        "theme": 1,
+        "down": 0,
+        "repeat": 0,
+        "new": 0,
+        "ticks": 164,
+        "worst": 16,
+        "prepared": 0,
+        "prepare": 0,
+        "exposed": 62,
+        "exposed_worst": 12
+      },
+      {
+        "theme": 1,
+        "down": 0,
+        "repeat": 0,
+        "new": 1,
+        "ticks": 142,
+        "worst": 14,
+        "prepared": 24,
+        "prepare": 23,
+        "exposed": 6,
+        "exposed_worst": 1
+      },
+      {
+        "theme": 1,
+        "down": 0,
+        "repeat": 1,
+        "new": 0,
+        "ticks": 164,
+        "worst": 16,
+        "prepared": 0,
+        "prepare": 0,
+        "exposed": 61,
+        "exposed_worst": 11
+      },
+      {
+        "theme": 1,
+        "down": 0,
+        "repeat": 1,
+        "new": 1,
+        "ticks": 141,
+        "worst": 14,
+        "prepared": 24,
+        "prepare": 22,
+        "exposed": 2,
+        "exposed_worst": 1
+      },
+      {
+        "theme": 1,
+        "down": 0,
+        "repeat": 2,
+        "new": 0,
+        "ticks": 165,
+        "worst": 16,
+        "prepared": 0,
+        "prepare": 0,
+        "exposed": 64,
+        "exposed_worst": 12
+      },
+      {
+        "theme": 1,
+        "down": 0,
+        "repeat": 2,
+        "new": 1,
+        "ticks": 142,
+        "worst": 14,
+        "prepared": 24,
+        "prepare": 23,
+        "exposed": 4,
+        "exposed_worst": 1
+      },
+      {
+        "theme": 1,
+        "down": 1,
+        "repeat": 0,
+        "new": 0,
+        "ticks": 156,
+        "worst": 7,
+        "prepared": 0,
+        "prepare": 0,
+        "exposed": 55,
+        "exposed_worst": 3
+      },
+      {
+        "theme": 1,
+        "down": 1,
+        "repeat": 0,
+        "new": 1,
+        "ticks": 132,
+        "worst": 6,
+        "prepared": 24,
+        "prepare": 12,
+        "exposed": 4,
+        "exposed_worst": 1
+      },
+      {
+        "theme": 1,
+        "down": 1,
+        "repeat": 1,
+        "new": 0,
+        "ticks": 154,
+        "worst": 7,
+        "prepared": 0,
+        "prepare": 0,
+        "exposed": 53,
+        "exposed_worst": 3
+      },
+      {
+        "theme": 1,
+        "down": 1,
+        "repeat": 1,
+        "new": 1,
+        "ticks": 135,
+        "worst": 6,
+        "prepared": 24,
+        "prepare": 13,
+        "exposed": 4,
+        "exposed_worst": 1
+      },
+      {
+        "theme": 1,
+        "down": 1,
+        "repeat": 2,
+        "new": 0,
+        "ticks": 153,
+        "worst": 7,
+        "prepared": 0,
+        "prepare": 0,
+        "exposed": 53,
+        "exposed_worst": 3
+      },
+      {
+        "theme": 1,
+        "down": 1,
+        "repeat": 2,
+        "new": 1,
+        "ticks": 136,
+        "worst": 6,
+        "prepared": 24,
+        "prepare": 14,
+        "exposed": 3,
+        "exposed_worst": 1
+      }
+    ],
+    "completion": {
+      "checks": 96,
+      "prepared_unchanged": 24,
+      "failures": 0,
+      "cancelled": 0
+    }
+  },
+  "artifacts": {
+    "hybrid-a-normal": {
+      "path": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Terminal-Phase2/work/hybrid-a-normal/Clarice.bin",
+      "bytes": 444672,
+      "sha256": "531539d80ac738c823ee2cb8952af4b9574f10b91fcc6589d77456db5367dd14",
+      "resource_bytes": 444481,
+      "resource_sha256": "22e9c063b3aa9a16847df19562a0d4ee5e193ef98e1297efeb8dba41dc2ea1ed",
+      "CODE1_bytes": 288566,
+      "CODE1_sha256": "b316c936063ae886330210058bc2b84d1707a079486b90ff37cf4b4db07b6650"
+    },
+    "hybrid-b-normal": {
+      "path": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Terminal-Phase2/work/hybrid-b-normal/Clarice.bin",
+      "bytes": 444800,
+      "sha256": "263cdbc77de9f9e6e2a79ef36681eb753b8437bdc28387ec639e83a276223efc",
+      "resource_bytes": 444613,
+      "resource_sha256": "842931d462f282a1abf9a9b8fcd3a1c9bb3bd955ed3204dd64022787bb498b58",
+      "CODE1_bytes": 288698,
+      "CODE1_sha256": "ef932cece68d1e3a60707d4f84a5fdea98dff5c3aa8cb3970df9625a396ffa05"
+    },
+    "hybrid-b-bench": {
+      "path": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Terminal-Phase2/work/hybrid-b-bench/Clarice.bin",
+      "bytes": 450944,
+      "sha256": "6e0e7bc7fe3d7b0e8992187d2c63976446c520f4de329cbfc49c78f399a77b94",
+      "resource_bytes": 450690,
+      "resource_sha256": "7847681fda80646fcdf51efa794bb4344c31692389cb3502a41f61f9a50a96ac",
+      "CODE1_bytes": 294775,
+      "CODE1_sha256": "79154012820b3f45062e122f199f52533b89f30a26e7bcfe2ce43d307a08756c"
+    },
+    "hybrid-b-events": {
+      "path": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Terminal-Phase2/work/hybrid-b-events/Clarice.bin",
+      "bytes": 491136,
+      "sha256": "f58d86c004274107c540cffa8779c68508e82384e3f902eb8b3916b697824584",
+      "resource_bytes": 490912,
+      "resource_sha256": "65e26b951a15c4d431c440376af9650a47b2cd8e7a404fce36a8642a9f490d7f",
+      "CODE1_bytes": 334997,
+      "CODE1_sha256": "c47451135fe5701a433b97827a23bf53d788cb819a2e2b7b5d31e024ed0a4c5e"
+    }
+  },
+  "CODE_delta": 132,
+  "environment": {
+    "P2_BOOT_IMAGE": {
+      "path": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Main-SelfUpdate-Merge/work/terminal-performance/system.hda",
+      "bytes": 33605120,
+      "sha256": "963e4d2a8bc47f2098bdfa5561258ed9d5cdafaea51d226a5dc886dd1a9eb0c0"
+    },
+    "P2_ROM": {
+      "path": "/Users/williamprestwich/Desktop/Hardware ROMs/Old_World_Mac_Roms/128KB ROMs/1986-03 - 4D1F8172 - MacPlus v3.ROM",
+      "bytes": 131072,
+      "sha256": "dd908e2b65772a6b1f0c859c24e9a0d3dcde17b1c6a24f4abd8955846d7895e7"
+    },
+    "P2_SNOW": {
+      "path": "/Users/williamprestwich/Documents/ChatGPT/Clarice-TE32K/work/snow-source/target/release/examples/te32k_compare",
+      "bytes": 7369632,
+      "sha256": "3f587b174b299b70d97ac65f198f5a4943c652cc6805c4a7f251ee29ec288046"
+    },
+    "P2_SNOW_CONTROLS": {
+      "path": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Core-Responsiveness/work/phase1-lab/work/run/controlled",
+      "bytes": 11385768,
+      "sha256": "ce546fa2ecbee525f5f620640ab10ea5e8135f2b33db13ae51dbbb7521ca16b8"
+    },
+    "event_seed": {
+      "path": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Core-Responsiveness/work/phase1-lab/work/run/template.hda",
+      "bytes": 33605120,
+      "sha256": "4acb57ae55260a13386197ed46cc655a61dc052a7596eeb579342dc7a3f44b39"
+    }
+  }
+}
