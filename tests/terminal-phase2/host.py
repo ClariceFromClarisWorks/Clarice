@@ -28,7 +28,7 @@ int main(void){
   columns=1+next()%130;visible=next()%38;current_line=next()%400;oldest_line=current_line>127?current_line-127:0;
   busy=next()>>31;tty_reading=next()>>31;completing=next()>>31;completion_wait=next()>>31;
   searching=(next()%8)==0;paging=(next()%8)==0;background=next()>>31;
-  continuing=next()>>31;test_prompt=test%2?"/ > ":"/a/much/longer/working/directory > ";
+  continuing=next()>>31;test_prompt=test%97==0?"/line\nbreak > ":test%2?"/ > ":"/a/much/longer/working/directory > ";
   scrollback=next()%2?0:next()%150;
   for(int r=0;r<ROWS;r++){int n=next()%(columns+1);memset(text[r],0,COLS);memset(text[r],'A'+r%26,n);wrapped[r]=next()>>31;}
   int n=next()%1024;for(int i=0;i<n;i++)input[i]=next()%12?'x':'\n';input[n]=0;cursor=next()%(n+1);strcpy(search,"match");
@@ -39,8 +39,28 @@ int main(void){
   for(unsigned i=(visible+1)*COLS;i<sizeof after;i++)assert(((unsigned char*)after)[i]==0xa5);
   /* The new early rejection cannot discard an admissible dense viewport. */
   if(!busy&&!scrollback)assert(b+visible>=current_line);
+  /* The bounded native path commits only the returned interval. Everything
+     below both old/new extents must already be blank in the previous model.
+     Exercise shortening, growth, viewport moves, paging and caret removal. */
+  int old_extent,extent,begin;
+  assert(compose_input_rows(after,&b,&bp,-1,-1,-1,&begin,&old_extent)==visible+1);
+  long previous=b;int previous_prompt=bp;
+  n=test%3?next()%1024:0;
+  for(int i=0;i<n;i++)input[i]=next()%12?'y':'\n';input[n]=0;cursor=next()%(n+1);
+  background=next()>>31;paging=(next()%8)==0;
+  if(test%5==0)scrollback=0;
+  /* Output invalidates the edit hint, including changes in retained history.
+     Other transitions may reuse only their unchanged completed output rows. */
+  if(test%7==0){text[oldest_line%ROWS][0]='!';previous_prompt=-1;}
+  if(test%2==0)previous_prompt=-1;
+  old_compose_input(before,&a,&ap);
+  int prepared=compose_input_rows(after,&b,&bp,previous,old_extent,previous_prompt,&begin,&extent);
+  assert(prepared>=extent&&prepared<=visible+1&&begin>=0&&begin<prepared);
+  assert(a==b&&ap==bp&&!memcmp(before,after,(visible+1)*COLS));
+  for(int row=extent;row<=visible;row++)for(int x=0;x<COLS;x++)assert(!after[row][x]);
+  for(unsigned i=(visible+1)*COLS;i<sizeof after;i++)assert(((unsigned char*)after)[i]==0xa5);
  }
- puts("PASS 30000 pre/post visible-model and viewport comparisons, including 7500 empty inputs, real capped/continuation prompts, widths 1..130, unused-row canaries and live-input dense-path rejection; wraps, explicit newlines, ring history, selection metadata, search, paging, canonical input and background caret");
+ puts("PASS 30000 full and 30000 bounded-transition model/viewport comparisons; old/new occupied rows, empty inputs, capped/continuation/newline prompts, widths 1..130, unused-row canaries, wraps, explicit newlines, ring history, selection metadata, search, paging, canonical input and background caret");
 }
 '''
 out=root/'work/terminal-phase2-host';out.mkdir(parents=True,exist_ok=True)

@@ -4,8 +4,9 @@ Use `codex/terminal-phase2-20261127`, with the existing pinned Retro68 image,
 1979 updater resources, verified System 6 Snow seeds and private frontends
 recorded in `outputs/terminal-hybrid/provenance.json`. Never operate on a live
 HFS image. No physical hardware, main checkout, release or update repository is
-part of this harness. Production changes remain in `src/app.c` and
-`src/direct-view.inc`; the renderer and text storage are not replaced.
+part of this harness. Runtime changes remain in `src/app.c`,
+`src/direct-view.inc` and `src/prepared-scroll.inc`; the renderer and text storage
+are not replaced.
 
 ## Baselines and compiler paths
 
@@ -112,3 +113,40 @@ initial attempt at uncapped typing left no probe commands in guest history;
 its completed event report is preserved as `hybrid-b-events`, but only the fresh
 `hybrid-b-events-verified` run is accepted for the follow-up. The driver now
 also waits explicitly for the final event/command report before typing.
+
+## Bounded small-update follow-up
+
+The follow-up to `82bace4` uses `hybrid-c-*` labels and
+`outputs/terminal-hybrid/close-gap/evidence`. Its report is
+[`outputs/terminal-hybrid/close-gap/REPORT.md`](../../outputs/terminal-hybrid/close-gap/REPORT.md).
+Keep the same main, event, first-command, exposure and ordinary-build flags above.
+Use `P2_ARROWS=1` for the event driver: the existing 96 directional comparisons
+are followed by 32 history-row checks and 16 input/output/damage interactions.
+`SMALL_ROWS` and `INPUT_ROWS` must each report zero failures, as must `ARROWS`.
+The added guard cases are outside the matched timed fixture.
+
+Two optional flags are confined to `CLARICE_TE32K_BENCH` builds:
+
+- `CLARICE_SMALL_UPDATE_BENCH`: select dense/sparse one-line scrolling and
+  insert/delete pairs for paired profiles (157 checks).
+- `CLARICE_EDIT_HISTORY_BENCH`: select the same insert/delete operation below
+  100 completed output lines (103 checks). It takes precedence over the other
+  selector, identifies itself in the log, and has no accepted TE32K comparator.
+
+Use `P2_RESULTS_ONLY=1` for these focused fixtures. The populated-window pair
+uses the candidate harness on both the original `82bace4` runtime and candidate.
+If temporarily restoring original runtime sources for a build, save bytes first,
+restore in an exception-safe `finally` block, and never do it during another
+build. Do not alter the other worktrees. The main 14-case fixture is unchanged
+when neither selector is enabled.
+
+After all final guest runs and source/size checks, use:
+
+```sh
+python3 tests/terminal-hybrid/close-gap.py
+```
+
+The analyzer includes the rejected instrumented trials, but does not mix their
+profiling overhead into the normal-video acceptance table. It checks final
+source hashes, exact viewport images, complete logs, metadata/caret guards,
+first output, normal cancellation/recovery and bounded heap checkpoints.

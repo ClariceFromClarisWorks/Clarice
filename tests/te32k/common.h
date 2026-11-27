@@ -19,7 +19,11 @@ static WindowPtr bench_win,cover;
 static long fixture_len,append_len;
 static int bench_line_length(int row){return bench_sparse?7+(row*11)%50:62;}
 static int bench_selected_case(int id){
-#ifdef BENCH_FOCUS
+#ifdef CLARICE_EDIT_HISTORY_BENCH
+ return id==B_EDIT;
+#elif defined(CLARICE_SMALL_UPDATE_BENCH)
+ return id==B_LINE||id==B_EDIT||id==B_SPARSELINE;
+#elif defined(BENCH_FOCUS)
  return id==B_APPEND1||id==B_APPEND100||id==B_BATCH100||id==B_EXPOSE||id==B_SPARSEFULL||id==B_SPARSELINE;
 #else
  (void)id;return 1;
@@ -73,6 +77,9 @@ static void bench_run(unsigned short system){
  reference=NewPtr(21888);if(!reference)return;
  used=snprintf(report,sizeof report,"engine=%s system=%04x font=Monaco9 cell=%d line=%d columns=66 rows=24 ticks=60Hz normal-video\n",BENCH_ENGINE,system,bench_cw,bench_lh);
  used+=snprintf(report+used,sizeof report-used,"alloc=NewHandle,SetHandleSize,DisposeHandle,NewPtr,DisposePtr,NewRgn,DisposeRgn; explicit source calls only; first/worst ticks are per operation; allocations exclude setup/oracle; memory includes harness; no internal Toolbox peak estimate\n");
+#ifdef CLARICE_EDIT_HISTORY_BENCH
+ used+=snprintf(report+used,sizeof report-used,"variant=edit-after-100-completed-lines; separate from accepted TE32K empty-window fixture\n");
+#endif
  long overall=FreeMem(),overallblock=MaxBlock();
  if(FrontWindow()!=bench_win){used+=snprintf(report+used,sizeof report-used,"ABORT: benchmark window not frontmost\n");bench_save();DisposePtr(reference);return;}
  for(int pass=0;pass<3;pass++)for(int id=0;id<B_CASES;id++){
