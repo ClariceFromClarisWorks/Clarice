@@ -1,0 +1,11 @@
+{
+  "merge_exit": 1,
+  "stderr": "",
+  "local_new_notes_sha256": "b8eabbd49c070df80e5b92ac5715271b1db35a69fa186eae666657ea7612d395",
+  "resolved_by": "Retain both complete additions, newest performance entries then existing GPLv2 clearance notes; keep shared baseline verbatim.",
+  "newer_notes_preserved_verbatim": true,
+  "baseline_tail_preserved_verbatim": true,
+  "resolved_sha256": "f2de89535b26da0ad05e61c1207d5419e6a867f75f877f657b3c592bad14d3e2",
+  "remerge_with_local_notes_exit": 1,
+  "integration_requirement": "Use the prepared two-addition resolution when reconciling the local status document; native three-way merge still marks the shared insertion point as a conflict."
+}

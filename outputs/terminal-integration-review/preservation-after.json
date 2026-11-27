@@ -1,0 +1,10 @@
+{
+  "main_head": "0c61cd6f1164d7f2db4cc8c48d33c576552ff8c9",
+  "main_branch": "main",
+  "tracked_status": " M outputs/CURRENT-STATE.md\n M outputs/namespace/build.log\n",
+  "local_hashes": {
+    "outputs/CURRENT-STATE.md": "b8eabbd49c070df80e5b92ac5715271b1db35a69fa186eae666657ea7612d395",
+    "outputs/namespace/build.log": "d0d6fb7efe682c5c51fc796a462f6c071692d3bcb64143d511541e329539b50d"
+  },
+  "phase2_head": "298e6132623377feff253ce27510df1fbbba63a2"
+}
