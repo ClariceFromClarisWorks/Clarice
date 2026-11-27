@@ -1,5 +1,16 @@
 # Clarice current state
 
+## Terminal integration review — 27 November 2026, isolated
+
+`codex/terminal-integration-review-20261127` reviews Phase 1, Phase 2 and the
+exposure fix against accepted dev **0c61cd6**. No runtime blocker or source conflict
+found. Fresh ordinary build matches accepted application resources exactly;
+ten focused host suites pass and existing Snow acceptance is reused. The status
+document resolution retains the newer local GPLv2 clearance notes below.
+Ready for separately authorised integration; main, releases and hardware untouched.
+[Review, identities, preservation and integration path](terminal-integration-review/REPORT.md).
+Stop after this review.
+
 ## Medium-exposure follow-up — 27 November 2026, isolated
 
 Runtime **ad1fb0f** on `codex/terminal-phase2-20261127` fixes the inherited
@@ -45,6 +56,16 @@ TextEdit. Historical code stays outside Clarice under its custom charityware
 terms. [Measurements, limitations and ranked follow-up](te32k/REPORT.md).
 The comparison authorises no production replacement; earlier physical SE and
 serial work remains paused.
+
+## GPLv2 licensing and final clearance — 26 November 2026
+
+Build 2026111978 / product f571f7c: original Clarice grant remains GPL-2.0-only.
+Focused contribution, linked-runtime/exception, complete-source and nano-exclusion
+checks pass for the staged kit; all accepted payloads and notices unchanged.
+**Delivery blocked:** canonical HTTP serves an older installer package and returns
+404 for the matching GPL source/ZIP. [Final matrix and exact evidence](release-clearance-1978/REPORT.md).
+Provide and GET-verify the matching assets only after separate publication
+authorisation. No rebuild, package change, push, tag or publication. Stop here.
 
 ## Installer C — 26 November 2026
 

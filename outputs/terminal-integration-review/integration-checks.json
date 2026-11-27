@@ -1,0 +1,44 @@
+{
+  "review_base": "0c61cd6f1164d7f2db4cc8c48d33c576552ff8c9",
+  "reviewed_source": "298e6132623377feff253ce27510df1fbbba63a2",
+  "ancestor_check": 0,
+  "source_paths_changed": [
+    "src/CMakeLists.txt",
+    "src/app.c",
+    "src/direct-view.inc",
+    "src/glyph-planes.inc",
+    "src/native-glyphs.inc",
+    "src/prepared-scroll.inc"
+  ],
+  "source_commits": [
+    "02fb74f9d4f5977fab80921bb8b2396dd48562e1 Reduce terminal exposure, wrap and MultiFinder redraw work",
+    "3cebb1418b7007d4d3109d05a055448a62808781 Compare TE32K and Core with isolated System 6 benchmarks",
+    "ef772c6063648a7ae09eaad9ba35dcf6a53cc1e4 Add isolated Phase 2 terminal timing and event probes",
+    "7e75b4ed92af4944cdb85fb387d3d7b7a6b7c01b Avoid redundant terminal layout, clearing and row comparison work",
+    "3436fd488dfb7db6b2067ee2236476ea10cd80ec Record Phase 2 Snow acceptance, first output costs and integration limits",
+    "ad1fb0f063f17fd20ba85b6750336d7bf7d7860c Batch clean terminal exposure repairs using existing buffers",
+    "4637218d74c5a5e5b7c0b5e3ac4607a0915a4653 Add native-reference Snow exposure and fallback acceptance",
+    "298e6132623377feff253ce27510df1fbbba63a2 Record completed medium-exposure Snow acceptance and costs"
+  ],
+  "recorded_acceptance_source_hash_matches": {
+    "src/app.c": true,
+    "src/direct-view.inc": true,
+    "src/prepared-scroll.inc": true,
+    "src/native-glyphs.inc": true,
+    "src/glyph-planes.inc": true,
+    "src/CMakeLists.txt": true,
+    "tests/te32k/core.inc": true,
+    "tests/te32k/common.h": true,
+    "tests/terminal-exposure/guest.inc": true,
+    "tests/terminal-phase2/bench.py": true,
+    "tests/terminal-phase2/media.py": true
+  },
+  "ordinary_compile_defines_empty": true,
+  "total_CODE1_delta_vs_dev": 705,
+  "total_resource_fork_delta_vs_dev": 705,
+  "total_MacBinary_delta_vs_dev": 768,
+  "BSS_bytes": 41452,
+  "partition_bytes": 786432,
+  "new_Snow_execution": false,
+  "new_hardware_execution": false
+}
