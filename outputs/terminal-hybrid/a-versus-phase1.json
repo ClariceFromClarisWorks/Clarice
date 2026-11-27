@@ -1,0 +1,2032 @@
+{
+  "environment": "snow",
+  "timing": "guest TickCount, 60 Hz",
+  "runs": {
+    "original": {
+      "configuration": "engine=Core system=0607 font=Monaco9 cell=6 line=11 columns=66 rows=24 ticks=60Hz normal-video",
+      "records": [
+        {
+          "pass": 0,
+          "case": "initial24",
+          "n": 1,
+          "ticks": 24,
+          "first": 24,
+          "worst": 24,
+          "pixel": 0,
+          "model": 0,
+          "setup": 0,
+          "retained": 24328,
+          "cleanup": 0,
+          "largest": 308600,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "1,0,0,0,0,0,0"
+        },
+        {
+          "pass": 0,
+          "case": "append1",
+          "n": 1,
+          "ticks": 15,
+          "first": 15,
+          "worst": 15,
+          "pixel": 0,
+          "model": 0,
+          "setup": 8,
+          "retained": 24336,
+          "cleanup": -8,
+          "largest": 308600,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "1,0,0,0,0,0,0"
+        },
+        {
+          "pass": 0,
+          "case": "append100_paint_each",
+          "n": 100,
+          "ticks": 786,
+          "first": 15,
+          "worst": 15,
+          "pixel": 0,
+          "model": 0,
+          "setup": 0,
+          "retained": 24328,
+          "cleanup": 0,
+          "largest": 308600,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "1,0,0,0,0,0,0"
+        },
+        {
+          "pass": 0,
+          "case": "append100_paint_once",
+          "n": 1,
+          "ticks": 31,
+          "first": 31,
+          "worst": 31,
+          "pixel": 0,
+          "model": 0,
+          "setup": 0,
+          "retained": 24328,
+          "cleanup": 0,
+          "largest": 308600,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "1,0,0,0,0,0,0"
+        },
+        {
+          "pass": 0,
+          "case": "scroll1",
+          "n": 24,
+          "ticks": 135,
+          "first": 5,
+          "worst": 6,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 0,
+          "case": "scroll_page",
+          "n": 1,
+          "ticks": 15,
+          "first": 15,
+          "worst": 15,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 0,
+          "case": "repeated_pages",
+          "n": 24,
+          "ticks": 352,
+          "first": 15,
+          "worst": 15,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 0,
+          "case": "expose_quarter",
+          "n": 12,
+          "ticks": 259,
+          "first": 22,
+          "worst": 22,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46190,
+          "cleanup": 34,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 0,
+          "case": "full_redraw",
+          "n": 12,
+          "ticks": 204,
+          "first": 17,
+          "worst": 17,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 0,
+          "case": "selection",
+          "n": 100,
+          "ticks": 18,
+          "first": 1,
+          "worst": 1,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 0,
+          "case": "insert_delete",
+          "n": 100,
+          "ticks": 439,
+          "first": 5,
+          "worst": 5,
+          "pixel": 0,
+          "model": 0,
+          "setup": 0,
+          "retained": 0,
+          "cleanup": 0,
+          "largest": 308600,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 0,
+          "case": "resize_reflow",
+          "n": 12,
+          "ticks": 560,
+          "first": 48,
+          "worst": 48,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46258,
+          "cleanup": -34,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,12,12,0,0"
+        },
+        {
+          "pass": 0,
+          "case": "sparse_full",
+          "n": 12,
+          "ticks": 207,
+          "first": 17,
+          "worst": 18,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46190,
+          "retained": 46190,
+          "cleanup": 34,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 0,
+          "case": "sparse_scroll1",
+          "n": 24,
+          "ticks": 133,
+          "first": 5,
+          "worst": 6,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 1,
+          "case": "initial24",
+          "n": 1,
+          "ticks": 24,
+          "first": 24,
+          "worst": 24,
+          "pixel": 0,
+          "model": 0,
+          "setup": 0,
+          "retained": 24328,
+          "cleanup": 0,
+          "largest": 308600,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "1,0,0,0,0,0,0"
+        },
+        {
+          "pass": 1,
+          "case": "append1",
+          "n": 1,
+          "ticks": 16,
+          "first": 16,
+          "worst": 16,
+          "pixel": 0,
+          "model": 0,
+          "setup": 0,
+          "retained": 24328,
+          "cleanup": 0,
+          "largest": 308600,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "1,0,0,0,0,0,0"
+        },
+        {
+          "pass": 1,
+          "case": "append100_paint_each",
+          "n": 100,
+          "ticks": 785,
+          "first": 15,
+          "worst": 15,
+          "pixel": 0,
+          "model": 0,
+          "setup": 0,
+          "retained": 24328,
+          "cleanup": 0,
+          "largest": 308600,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "1,0,0,0,0,0,0"
+        },
+        {
+          "pass": 1,
+          "case": "append100_paint_once",
+          "n": 1,
+          "ticks": 31,
+          "first": 31,
+          "worst": 31,
+          "pixel": 0,
+          "model": 0,
+          "setup": 0,
+          "retained": 24328,
+          "cleanup": 0,
+          "largest": 308600,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "1,0,0,0,0,0,0"
+        },
+        {
+          "pass": 1,
+          "case": "scroll1",
+          "n": 24,
+          "ticks": 135,
+          "first": 6,
+          "worst": 6,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 1,
+          "case": "scroll_page",
+          "n": 1,
+          "ticks": 15,
+          "first": 15,
+          "worst": 15,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 1,
+          "case": "repeated_pages",
+          "n": 24,
+          "ticks": 352,
+          "first": 14,
+          "worst": 15,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 1,
+          "case": "expose_quarter",
+          "n": 12,
+          "ticks": 252,
+          "first": 21,
+          "worst": 21,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 1,
+          "case": "full_redraw",
+          "n": 12,
+          "ticks": 204,
+          "first": 17,
+          "worst": 17,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 1,
+          "case": "selection",
+          "n": 100,
+          "ticks": 17,
+          "first": 0,
+          "worst": 1,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 1,
+          "case": "insert_delete",
+          "n": 100,
+          "ticks": 438,
+          "first": 5,
+          "worst": 5,
+          "pixel": 0,
+          "model": 0,
+          "setup": 0,
+          "retained": 0,
+          "cleanup": 0,
+          "largest": 308600,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 1,
+          "case": "resize_reflow",
+          "n": 12,
+          "ticks": 559,
+          "first": 48,
+          "worst": 48,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46258,
+          "cleanup": -34,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,12,12,0,0"
+        },
+        {
+          "pass": 1,
+          "case": "sparse_full",
+          "n": 12,
+          "ticks": 206,
+          "first": 17,
+          "worst": 18,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46190,
+          "retained": 46190,
+          "cleanup": 34,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 1,
+          "case": "sparse_scroll1",
+          "n": 24,
+          "ticks": 133,
+          "first": 5,
+          "worst": 6,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 2,
+          "case": "initial24",
+          "n": 1,
+          "ticks": 24,
+          "first": 24,
+          "worst": 24,
+          "pixel": 0,
+          "model": 0,
+          "setup": 0,
+          "retained": 24328,
+          "cleanup": 0,
+          "largest": 308600,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "1,0,0,0,0,0,0"
+        },
+        {
+          "pass": 2,
+          "case": "append1",
+          "n": 1,
+          "ticks": 16,
+          "first": 16,
+          "worst": 16,
+          "pixel": 0,
+          "model": 0,
+          "setup": 0,
+          "retained": 24328,
+          "cleanup": 0,
+          "largest": 308600,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "1,0,0,0,0,0,0"
+        },
+        {
+          "pass": 2,
+          "case": "append100_paint_each",
+          "n": 100,
+          "ticks": 784,
+          "first": 16,
+          "worst": 16,
+          "pixel": 0,
+          "model": 0,
+          "setup": 0,
+          "retained": 24328,
+          "cleanup": 0,
+          "largest": 308600,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "1,0,0,0,0,0,0"
+        },
+        {
+          "pass": 2,
+          "case": "append100_paint_once",
+          "n": 1,
+          "ticks": 31,
+          "first": 31,
+          "worst": 31,
+          "pixel": 0,
+          "model": 0,
+          "setup": 0,
+          "retained": 24328,
+          "cleanup": 0,
+          "largest": 308600,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "1,0,0,0,0,0,0"
+        },
+        {
+          "pass": 2,
+          "case": "scroll1",
+          "n": 24,
+          "ticks": 134,
+          "first": 6,
+          "worst": 6,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 2,
+          "case": "scroll_page",
+          "n": 1,
+          "ticks": 14,
+          "first": 14,
+          "worst": 14,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 2,
+          "case": "repeated_pages",
+          "n": 24,
+          "ticks": 352,
+          "first": 14,
+          "worst": 15,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 2,
+          "case": "expose_quarter",
+          "n": 12,
+          "ticks": 252,
+          "first": 21,
+          "worst": 21,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 2,
+          "case": "full_redraw",
+          "n": 12,
+          "ticks": 204,
+          "first": 17,
+          "worst": 17,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 2,
+          "case": "selection",
+          "n": 100,
+          "ticks": 17,
+          "first": 0,
+          "worst": 1,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 2,
+          "case": "insert_delete",
+          "n": 100,
+          "ticks": 436,
+          "first": 4,
+          "worst": 5,
+          "pixel": 0,
+          "model": 0,
+          "setup": 0,
+          "retained": 0,
+          "cleanup": 0,
+          "largest": 308600,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 2,
+          "case": "resize_reflow",
+          "n": 12,
+          "ticks": 559,
+          "first": 47,
+          "worst": 47,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46258,
+          "cleanup": -34,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,12,12,0,0"
+        },
+        {
+          "pass": 2,
+          "case": "sparse_full",
+          "n": 12,
+          "ticks": 206,
+          "first": 17,
+          "worst": 18,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46190,
+          "retained": 46190,
+          "cleanup": 34,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 2,
+          "case": "sparse_scroll1",
+          "n": 24,
+          "ticks": 132,
+          "first": 5,
+          "worst": 6,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        }
+      ],
+      "completion": {
+        "checks": 466,
+        "pixel_failures": 0,
+        "model_errors": 0,
+        "io_errors": 0,
+        "exposure_errors": 0,
+        "heap_before": 312836,
+        "heap_after": 312862,
+        "largest_before": 308600,
+        "largest_after": 308600
+      }
+    },
+    "final": {
+      "configuration": "engine=Core system=0607 font=Monaco9 cell=6 line=11 columns=66 rows=24 ticks=60Hz normal-video",
+      "records": [
+        {
+          "pass": 0,
+          "case": "initial24",
+          "n": 1,
+          "ticks": 24,
+          "first": 24,
+          "worst": 24,
+          "pixel": 0,
+          "model": 0,
+          "setup": 0,
+          "retained": 24328,
+          "cleanup": 0,
+          "largest": 308600,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "1,0,0,0,0,0,0"
+        },
+        {
+          "pass": 0,
+          "case": "append1",
+          "n": 1,
+          "ticks": 16,
+          "first": 16,
+          "worst": 16,
+          "pixel": 0,
+          "model": 0,
+          "setup": 8,
+          "retained": 24336,
+          "cleanup": -8,
+          "largest": 308600,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "1,0,0,0,0,0,0"
+        },
+        {
+          "pass": 0,
+          "case": "append100_paint_each",
+          "n": 100,
+          "ticks": 763,
+          "first": 16,
+          "worst": 16,
+          "pixel": 0,
+          "model": 0,
+          "setup": 0,
+          "retained": 24328,
+          "cleanup": 0,
+          "largest": 308600,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "1,0,0,0,0,0,0"
+        },
+        {
+          "pass": 0,
+          "case": "append100_paint_once",
+          "n": 1,
+          "ticks": 30,
+          "first": 30,
+          "worst": 30,
+          "pixel": 0,
+          "model": 0,
+          "setup": 0,
+          "retained": 24328,
+          "cleanup": 0,
+          "largest": 308600,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "1,0,0,0,0,0,0"
+        },
+        {
+          "pass": 0,
+          "case": "scroll1",
+          "n": 24,
+          "ticks": 122,
+          "first": 6,
+          "worst": 6,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 0,
+          "case": "scroll_page",
+          "n": 1,
+          "ticks": 14,
+          "first": 14,
+          "worst": 14,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 0,
+          "case": "repeated_pages",
+          "n": 24,
+          "ticks": 331,
+          "first": 14,
+          "worst": 14,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 0,
+          "case": "expose_quarter",
+          "n": 12,
+          "ticks": 80,
+          "first": 7,
+          "worst": 7,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46190,
+          "cleanup": 34,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 0,
+          "case": "full_redraw",
+          "n": 12,
+          "ticks": 180,
+          "first": 15,
+          "worst": 15,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 0,
+          "case": "selection",
+          "n": 100,
+          "ticks": 17,
+          "first": 0,
+          "worst": 1,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 0,
+          "case": "insert_delete",
+          "n": 100,
+          "ticks": 369,
+          "first": 4,
+          "worst": 4,
+          "pixel": 0,
+          "model": 0,
+          "setup": 0,
+          "retained": 0,
+          "cleanup": 0,
+          "largest": 308600,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 0,
+          "case": "resize_reflow",
+          "n": 12,
+          "ticks": 549,
+          "first": 47,
+          "worst": 47,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46258,
+          "cleanup": -34,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,12,12,0,0"
+        },
+        {
+          "pass": 0,
+          "case": "sparse_full",
+          "n": 12,
+          "ticks": 184,
+          "first": 15,
+          "worst": 16,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46190,
+          "retained": 46190,
+          "cleanup": 34,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 0,
+          "case": "sparse_scroll1",
+          "n": 24,
+          "ticks": 121,
+          "first": 6,
+          "worst": 6,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 1,
+          "case": "initial24",
+          "n": 1,
+          "ticks": 24,
+          "first": 24,
+          "worst": 24,
+          "pixel": 0,
+          "model": 0,
+          "setup": 0,
+          "retained": 24328,
+          "cleanup": 0,
+          "largest": 308600,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "1,0,0,0,0,0,0"
+        },
+        {
+          "pass": 1,
+          "case": "append1",
+          "n": 1,
+          "ticks": 16,
+          "first": 16,
+          "worst": 16,
+          "pixel": 0,
+          "model": 0,
+          "setup": 0,
+          "retained": 24328,
+          "cleanup": 0,
+          "largest": 308600,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "1,0,0,0,0,0,0"
+        },
+        {
+          "pass": 1,
+          "case": "append100_paint_each",
+          "n": 100,
+          "ticks": 761,
+          "first": 15,
+          "worst": 15,
+          "pixel": 0,
+          "model": 0,
+          "setup": 0,
+          "retained": 24328,
+          "cleanup": 0,
+          "largest": 308600,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "1,0,0,0,0,0,0"
+        },
+        {
+          "pass": 1,
+          "case": "append100_paint_once",
+          "n": 1,
+          "ticks": 30,
+          "first": 30,
+          "worst": 30,
+          "pixel": 0,
+          "model": 0,
+          "setup": 0,
+          "retained": 24328,
+          "cleanup": 0,
+          "largest": 308600,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "1,0,0,0,0,0,0"
+        },
+        {
+          "pass": 1,
+          "case": "scroll1",
+          "n": 24,
+          "ticks": 122,
+          "first": 6,
+          "worst": 6,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 1,
+          "case": "scroll_page",
+          "n": 1,
+          "ticks": 14,
+          "first": 14,
+          "worst": 14,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 1,
+          "case": "repeated_pages",
+          "n": 24,
+          "ticks": 331,
+          "first": 14,
+          "worst": 14,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 1,
+          "case": "expose_quarter",
+          "n": 12,
+          "ticks": 80,
+          "first": 7,
+          "worst": 7,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 1,
+          "case": "full_redraw",
+          "n": 12,
+          "ticks": 180,
+          "first": 15,
+          "worst": 15,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 1,
+          "case": "selection",
+          "n": 100,
+          "ticks": 15,
+          "first": 0,
+          "worst": 1,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 1,
+          "case": "insert_delete",
+          "n": 100,
+          "ticks": 370,
+          "first": 4,
+          "worst": 4,
+          "pixel": 0,
+          "model": 0,
+          "setup": 0,
+          "retained": 0,
+          "cleanup": 0,
+          "largest": 308600,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 1,
+          "case": "resize_reflow",
+          "n": 12,
+          "ticks": 549,
+          "first": 47,
+          "worst": 47,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46258,
+          "cleanup": -34,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,12,12,0,0"
+        },
+        {
+          "pass": 1,
+          "case": "sparse_full",
+          "n": 12,
+          "ticks": 183,
+          "first": 15,
+          "worst": 16,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46190,
+          "retained": 46190,
+          "cleanup": 34,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 1,
+          "case": "sparse_scroll1",
+          "n": 24,
+          "ticks": 120,
+          "first": 5,
+          "worst": 6,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 2,
+          "case": "initial24",
+          "n": 1,
+          "ticks": 24,
+          "first": 24,
+          "worst": 24,
+          "pixel": 0,
+          "model": 0,
+          "setup": 0,
+          "retained": 24328,
+          "cleanup": 0,
+          "largest": 308600,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "1,0,0,0,0,0,0"
+        },
+        {
+          "pass": 2,
+          "case": "append1",
+          "n": 1,
+          "ticks": 15,
+          "first": 15,
+          "worst": 15,
+          "pixel": 0,
+          "model": 0,
+          "setup": 0,
+          "retained": 24328,
+          "cleanup": 0,
+          "largest": 308600,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "1,0,0,0,0,0,0"
+        },
+        {
+          "pass": 2,
+          "case": "append100_paint_each",
+          "n": 100,
+          "ticks": 761,
+          "first": 15,
+          "worst": 15,
+          "pixel": 0,
+          "model": 0,
+          "setup": 0,
+          "retained": 24328,
+          "cleanup": 0,
+          "largest": 308600,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "1,0,0,0,0,0,0"
+        },
+        {
+          "pass": 2,
+          "case": "append100_paint_once",
+          "n": 1,
+          "ticks": 31,
+          "first": 31,
+          "worst": 31,
+          "pixel": 0,
+          "model": 0,
+          "setup": 0,
+          "retained": 24328,
+          "cleanup": 0,
+          "largest": 308600,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "1,0,0,0,0,0,0"
+        },
+        {
+          "pass": 2,
+          "case": "scroll1",
+          "n": 24,
+          "ticks": 122,
+          "first": 5,
+          "worst": 6,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 2,
+          "case": "scroll_page",
+          "n": 1,
+          "ticks": 13,
+          "first": 13,
+          "worst": 13,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 2,
+          "case": "repeated_pages",
+          "n": 24,
+          "ticks": 331,
+          "first": 13,
+          "worst": 14,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 2,
+          "case": "expose_quarter",
+          "n": 12,
+          "ticks": 80,
+          "first": 7,
+          "worst": 7,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 2,
+          "case": "full_redraw",
+          "n": 12,
+          "ticks": 179,
+          "first": 15,
+          "worst": 15,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 2,
+          "case": "selection",
+          "n": 100,
+          "ticks": 18,
+          "first": 0,
+          "worst": 1,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 2,
+          "case": "insert_delete",
+          "n": 100,
+          "ticks": 369,
+          "first": 4,
+          "worst": 4,
+          "pixel": 0,
+          "model": 0,
+          "setup": 0,
+          "retained": 0,
+          "cleanup": 0,
+          "largest": 308600,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 2,
+          "case": "resize_reflow",
+          "n": 12,
+          "ticks": 549,
+          "first": 47,
+          "worst": 47,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46258,
+          "cleanup": -34,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,12,12,0,0"
+        },
+        {
+          "pass": 2,
+          "case": "sparse_full",
+          "n": 12,
+          "ticks": 183,
+          "first": 15,
+          "worst": 16,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46190,
+          "retained": 46190,
+          "cleanup": 34,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        },
+        {
+          "pass": 2,
+          "case": "sparse_scroll1",
+          "n": 24,
+          "ticks": 120,
+          "first": 5,
+          "worst": 6,
+          "pixel": 0,
+          "model": 0,
+          "setup": 46224,
+          "retained": 46224,
+          "cleanup": 0,
+          "largest": 262376,
+          "textbytes": 16896,
+          "indexbytes": 128,
+          "alloc": "0,0,0,0,0,0,0"
+        }
+      ],
+      "completion": {
+        "checks": 466,
+        "pixel_failures": 0,
+        "model_errors": 0,
+        "io_errors": 0,
+        "exposure_errors": 0,
+        "heap_before": 312302,
+        "heap_after": 312328,
+        "largest_before": 308600,
+        "largest_after": 308600
+      }
+    }
+  },
+  "cases": {
+    "initial24": {
+      "original": {
+        "n": 1,
+        "ticks": [
+          24,
+          24,
+          24
+        ],
+        "median": 24,
+        "first": [
+          24,
+          24,
+          24
+        ],
+        "worst": 24,
+        "alloc": [
+          "1,0,0,0,0,0,0"
+        ]
+      },
+      "final": {
+        "n": 1,
+        "ticks": [
+          24,
+          24,
+          24
+        ],
+        "median": 24,
+        "first": [
+          24,
+          24,
+          24
+        ],
+        "worst": 24,
+        "alloc": [
+          "1,0,0,0,0,0,0"
+        ]
+      },
+      "change_percent": 0.0
+    },
+    "append1": {
+      "original": {
+        "n": 1,
+        "ticks": [
+          15,
+          16,
+          16
+        ],
+        "median": 16,
+        "first": [
+          15,
+          16,
+          16
+        ],
+        "worst": 16,
+        "alloc": [
+          "1,0,0,0,0,0,0"
+        ]
+      },
+      "final": {
+        "n": 1,
+        "ticks": [
+          16,
+          16,
+          15
+        ],
+        "median": 16,
+        "first": [
+          16,
+          16,
+          15
+        ],
+        "worst": 16,
+        "alloc": [
+          "1,0,0,0,0,0,0"
+        ]
+      },
+      "change_percent": 0.0
+    },
+    "append100_paint_each": {
+      "original": {
+        "n": 100,
+        "ticks": [
+          786,
+          785,
+          784
+        ],
+        "median": 785,
+        "first": [
+          15,
+          15,
+          16
+        ],
+        "worst": 16,
+        "alloc": [
+          "1,0,0,0,0,0,0"
+        ]
+      },
+      "final": {
+        "n": 100,
+        "ticks": [
+          763,
+          761,
+          761
+        ],
+        "median": 761,
+        "first": [
+          16,
+          15,
+          15
+        ],
+        "worst": 16,
+        "alloc": [
+          "1,0,0,0,0,0,0"
+        ]
+      },
+      "change_percent": -3.06
+    },
+    "append100_paint_once": {
+      "original": {
+        "n": 1,
+        "ticks": [
+          31,
+          31,
+          31
+        ],
+        "median": 31,
+        "first": [
+          31,
+          31,
+          31
+        ],
+        "worst": 31,
+        "alloc": [
+          "1,0,0,0,0,0,0"
+        ]
+      },
+      "final": {
+        "n": 1,
+        "ticks": [
+          30,
+          30,
+          31
+        ],
+        "median": 30,
+        "first": [
+          30,
+          30,
+          31
+        ],
+        "worst": 31,
+        "alloc": [
+          "1,0,0,0,0,0,0"
+        ]
+      },
+      "change_percent": -3.23
+    },
+    "scroll1": {
+      "original": {
+        "n": 24,
+        "ticks": [
+          135,
+          135,
+          134
+        ],
+        "median": 135,
+        "first": [
+          5,
+          6,
+          6
+        ],
+        "worst": 6,
+        "alloc": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "final": {
+        "n": 24,
+        "ticks": [
+          122,
+          122,
+          122
+        ],
+        "median": 122,
+        "first": [
+          6,
+          6,
+          5
+        ],
+        "worst": 6,
+        "alloc": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "change_percent": -9.63
+    },
+    "scroll_page": {
+      "original": {
+        "n": 1,
+        "ticks": [
+          15,
+          15,
+          14
+        ],
+        "median": 15,
+        "first": [
+          15,
+          15,
+          14
+        ],
+        "worst": 15,
+        "alloc": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "final": {
+        "n": 1,
+        "ticks": [
+          14,
+          14,
+          13
+        ],
+        "median": 14,
+        "first": [
+          14,
+          14,
+          13
+        ],
+        "worst": 14,
+        "alloc": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "change_percent": -6.67
+    },
+    "repeated_pages": {
+      "original": {
+        "n": 24,
+        "ticks": [
+          352,
+          352,
+          352
+        ],
+        "median": 352,
+        "first": [
+          15,
+          14,
+          14
+        ],
+        "worst": 15,
+        "alloc": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "final": {
+        "n": 24,
+        "ticks": [
+          331,
+          331,
+          331
+        ],
+        "median": 331,
+        "first": [
+          14,
+          14,
+          13
+        ],
+        "worst": 14,
+        "alloc": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "change_percent": -5.97
+    },
+    "expose_quarter": {
+      "original": {
+        "n": 12,
+        "ticks": [
+          259,
+          252,
+          252
+        ],
+        "median": 252,
+        "first": [
+          22,
+          21,
+          21
+        ],
+        "worst": 22,
+        "alloc": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "final": {
+        "n": 12,
+        "ticks": [
+          80,
+          80,
+          80
+        ],
+        "median": 80,
+        "first": [
+          7,
+          7,
+          7
+        ],
+        "worst": 7,
+        "alloc": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "change_percent": -68.25
+    },
+    "full_redraw": {
+      "original": {
+        "n": 12,
+        "ticks": [
+          204,
+          204,
+          204
+        ],
+        "median": 204,
+        "first": [
+          17,
+          17,
+          17
+        ],
+        "worst": 17,
+        "alloc": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "final": {
+        "n": 12,
+        "ticks": [
+          180,
+          180,
+          179
+        ],
+        "median": 180,
+        "first": [
+          15,
+          15,
+          15
+        ],
+        "worst": 15,
+        "alloc": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "change_percent": -11.76
+    },
+    "selection": {
+      "original": {
+        "n": 100,
+        "ticks": [
+          18,
+          17,
+          17
+        ],
+        "median": 17,
+        "first": [
+          1,
+          0,
+          0
+        ],
+        "worst": 1,
+        "alloc": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "final": {
+        "n": 100,
+        "ticks": [
+          17,
+          15,
+          18
+        ],
+        "median": 17,
+        "first": [
+          0,
+          0,
+          0
+        ],
+        "worst": 1,
+        "alloc": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "change_percent": 0.0
+    },
+    "insert_delete": {
+      "original": {
+        "n": 100,
+        "ticks": [
+          439,
+          438,
+          436
+        ],
+        "median": 438,
+        "first": [
+          5,
+          5,
+          4
+        ],
+        "worst": 5,
+        "alloc": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "final": {
+        "n": 100,
+        "ticks": [
+          369,
+          370,
+          369
+        ],
+        "median": 369,
+        "first": [
+          4,
+          4,
+          4
+        ],
+        "worst": 4,
+        "alloc": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "change_percent": -15.75
+    },
+    "resize_reflow": {
+      "original": {
+        "n": 12,
+        "ticks": [
+          560,
+          559,
+          559
+        ],
+        "median": 559,
+        "first": [
+          48,
+          48,
+          47
+        ],
+        "worst": 48,
+        "alloc": [
+          "0,0,0,12,12,0,0"
+        ]
+      },
+      "final": {
+        "n": 12,
+        "ticks": [
+          549,
+          549,
+          549
+        ],
+        "median": 549,
+        "first": [
+          47,
+          47,
+          47
+        ],
+        "worst": 47,
+        "alloc": [
+          "0,0,0,12,12,0,0"
+        ]
+      },
+      "change_percent": -1.79
+    },
+    "sparse_full": {
+      "original": {
+        "n": 12,
+        "ticks": [
+          207,
+          206,
+          206
+        ],
+        "median": 206,
+        "first": [
+          17,
+          17,
+          17
+        ],
+        "worst": 18,
+        "alloc": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "final": {
+        "n": 12,
+        "ticks": [
+          184,
+          183,
+          183
+        ],
+        "median": 183,
+        "first": [
+          15,
+          15,
+          15
+        ],
+        "worst": 16,
+        "alloc": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "change_percent": -11.17
+    },
+    "sparse_scroll1": {
+      "original": {
+        "n": 24,
+        "ticks": [
+          133,
+          133,
+          132
+        ],
+        "median": 133,
+        "first": [
+          5,
+          5,
+          5
+        ],
+        "worst": 6,
+        "alloc": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "final": {
+        "n": 24,
+        "ticks": [
+          121,
+          120,
+          120
+        ],
+        "median": 120,
+        "first": [
+          6,
+          5,
+          5
+        ],
+        "worst": 6,
+        "alloc": [
+          "0,0,0,0,0,0,0"
+        ]
+      },
+      "change_percent": -9.77
+    }
+  },
+  "cross_pixels": {
+    "initial24": {
+      "pixels": 104544,
+      "differences": 0
+    },
+    "append100_paint_each": {
+      "pixels": 104544,
+      "differences": 0
+    },
+    "selection": {
+      "pixels": 104544,
+      "differences": 0
+    },
+    "resize_reflow": {
+      "pixels": 104544,
+      "differences": 0
+    }
+  }
+}

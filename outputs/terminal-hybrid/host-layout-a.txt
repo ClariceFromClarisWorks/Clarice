@@ -1,0 +1,1 @@
+PASS 30000 pre/post visible-model and viewport comparisons, including 7500 empty inputs, real capped/continuation prompts, widths 1..130, unused-row canaries and live-input dense-path rejection; wraps, explicit newlines, ring history, selection metadata, search, paging, canonical input and background caret

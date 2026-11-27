@@ -1,0 +1,41 @@
+[
+  {
+    "tree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Integration-Filesystem",
+    "files": [
+      "src/app.c"
+    ]
+  },
+  {
+    "tree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Scroll",
+    "files": [
+      "src/app.c",
+      "src/prepared-scroll.inc"
+    ]
+  },
+  {
+    "tree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-SE-Performance",
+    "files": [
+      "src/app.c"
+    ]
+  },
+  {
+    "tree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Telnet",
+    "files": [
+      "src/app.c",
+      "src/editor-screen.inc"
+    ]
+  },
+  {
+    "tree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Terminal-Phase2",
+    "files": [
+      "src/app.c",
+      "src/direct-view.inc"
+    ]
+  },
+  {
+    "tree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Wallops",
+    "files": [
+      "src/app.c"
+    ]
+  }
+]

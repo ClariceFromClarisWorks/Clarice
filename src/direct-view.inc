@@ -63,7 +63,7 @@ static int direct_stage_draw_rows(int first_row,int end_row){
  unsigned char needs_padding[40]={0};
  for(int row=first_row;row<end_row;row++){
   if(view[row][COLS-1])return 0;
-  if(!partial){
+  if(!partial&&!force_draw){
    int left=0,right=columns;
    while(left<right&&view[row][left]==last_screen[row][left])left++;
    while(right>left&&view[row][right-1]==last_screen[row][right-1])right--;

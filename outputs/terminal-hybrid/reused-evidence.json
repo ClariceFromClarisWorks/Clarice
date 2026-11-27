@@ -1,0 +1,64 @@
+{
+  "production": {
+    "source": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Terminal-SE-Validation/outputs/terminal-se-validation/snow/matched-original",
+    "files": {
+      "append100_paint_each.pbm": "a8979e276fbf129d299960e7c4e669b15746d795d5568ad1c20a86185b28b5b6",
+      "initial24.pbm": "7420b9d1a6301529cf25343686e7fca9a9494d08f7925398f87d5f3674b8ca09",
+      "resize_reflow.pbm": "cbdb9194e6ad83a57b17c4bc6709515946db261d93a466df1d24e8fcc5f0803a",
+      "results.txt": "73059c376dfe8f7e26a6d97cf873fffa0e288eddc01ac541053ba0b7818fddb7",
+      "selection.pbm": "2cce5a728f8b89246f22253b107044d9e91db4c0d9f82fe03e3f30f03f810cb6"
+    }
+  },
+  "start": {
+    "source": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Terminal-SE-Validation/outputs/terminal-se-validation/snow/matched-final",
+    "files": {
+      "append100_paint_each.pbm": "a8979e276fbf129d299960e7c4e669b15746d795d5568ad1c20a86185b28b5b6",
+      "initial24.pbm": "7420b9d1a6301529cf25343686e7fca9a9494d08f7925398f87d5f3674b8ca09",
+      "resize_reflow.pbm": "cbdb9194e6ad83a57b17c4bc6709515946db261d93a466df1d24e8fcc5f0803a",
+      "results.txt": "b0c48883cd184c0b536c73997df7e9b12c0bdcf82b2934d9bba81c2c8a1f76de",
+      "selection.pbm": "2cce5a728f8b89246f22253b107044d9e91db4c0d9f82fe03e3f30f03f810cb6"
+    }
+  },
+  "production-events": {
+    "source": "outputs/terminal-responsiveness/evidence/baseline.txt",
+    "sha256": "c4fa42932c2660740810544bebc24fb242990a236905f99414e3e874d6129799"
+  },
+  "phase1-events": {
+    "source": "outputs/terminal-phase2/evidence/events-before/results.txt",
+    "sha256": "e7961b0309031a34535e2d2098a6cb4e0df72e2fbeed99cce6d165089260e16c"
+  },
+  "phase1-first": {
+    "source": "outputs/terminal-phase2/evidence/first-before/results.txt",
+    "sha256": "23c626ac8b580edb6cbd5327592b849d421d37ab33ff5f51eeb5ba0bc47f0b74"
+  },
+  "note": "Reused accepted original/start Snow evidence. Same source fixture, seed, ROM and normal-video runner; no hardware evidence substituted. Original Phase 1 gesture baseline retains its recorded 47-pixel native gesture failure.",
+  "matched_environment": {
+    "original_disk": {
+      "path": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Terminal-SE-Validation/work/terminal-phase2/matched-original/system.hda",
+      "bytes": 33605120,
+      "sha256": "8770a783a050557080905c4886d5c4dcc2c48ed36ad71168e16eba2d869b763b",
+      "numeric_completions_before_run": 0
+    },
+    "final_disk": {
+      "path": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Terminal-SE-Validation/work/terminal-phase2/matched-final/system.hda",
+      "bytes": 33605120,
+      "sha256": "7e78e9010a56b173e6c18267c7ca27dfc667a5b5ae03737608086abf1c83a9bc",
+      "numeric_completions_before_run": 0
+    },
+    "rom": {
+      "path": "/Users/williamprestwich/Desktop/Hardware ROMs/Old_World_Mac_Roms/128KB ROMs/1986-03 - 4D1F8172 - MacPlus v3.ROM",
+      "bytes": 131072,
+      "sha256": "dd908e2b65772a6b1f0c859c24e9a0d3dcde17b1c6a24f4abd8955846d7895e7"
+    },
+    "runner": {
+      "path": "/Users/williamprestwich/Documents/ChatGPT/Clarice-TE32K/work/snow-source/target/release/examples/te32k_compare",
+      "bytes": 7369632,
+      "sha256": "3f587b174b299b70d97ac65f198f5a4943c652cc6805c4a7f251ee29ec288046"
+    },
+    "seed": {
+      "path": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Main-SelfUpdate-Merge/work/terminal-performance/system.hda",
+      "bytes": 33605120,
+      "sha256": "963e4d2a8bc47f2098bdfa5561258ed9d5cdafaea51d226a5dc886dd1a9eb0c0"
+    }
+  }
+}

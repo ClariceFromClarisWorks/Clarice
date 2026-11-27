@@ -1,0 +1,25 @@
+COMMAND echo pass=0 event-to-frame=50 queue=0 dispatch-to-frame=50 pre-shell=2 shell=42 first-output=42 output-to-frame=6 paint=27 layout=0 compose=1 glyph-init=4 planes=0 clx-load=0 clx-total=0 status=0
+PASS posted command and first output observed
+PASS first command output exact
+PASS first command pixels
+COMMAND echo pass=1 event-to-frame=11 queue=0 dispatch-to-frame=11 pre-shell=1 shell=9 first-output=8 output-to-frame=2 paint=2 layout=0 compose=0 glyph-init=0 planes=0 clx-load=0 clx-total=0 status=0
+PASS posted command and first output observed
+PASS first command output exact
+PASS first command pixels
+COMMAND echo pass=2 event-to-frame=10 queue=0 dispatch-to-frame=10 pre-shell=1 shell=7 first-output=7 output-to-frame=2 paint=3 layout=0 compose=1 glyph-init=0 planes=0 clx-load=0 clx-total=0 status=0
+PASS posted command and first output observed
+PASS first command output exact
+PASS first command pixels
+COMMAND cat pass=0 event-to-frame=54 queue=0 dispatch-to-frame=54 pre-shell=1 shell=51 first-output=49 output-to-frame=2 paint=4 layout=0 compose=1 glyph-init=0 planes=0 clx-load=28 clx-total=35 status=0
+PASS posted command and first output observed
+PASS first command output exact
+PASS first command pixels
+COMMAND cat pass=1 event-to-frame=49 queue=0 dispatch-to-frame=49 pre-shell=2 shell=45 first-output=44 output-to-frame=1 paint=5 layout=1 compose=2 glyph-init=0 planes=0 clx-load=25 clx-total=32 status=0
+PASS posted command and first output observed
+PASS first command output exact
+PASS first command pixels
+COMMAND cat pass=2 event-to-frame=52 queue=0 dispatch-to-frame=52 pre-shell=1 shell=49 first-output=48 output-to-frame=1 paint=4 layout=1 compose=1 glyph-init=0 planes=0 clx-load=26 clx-total=33 status=0
+PASS posted command and first output observed
+PASS first command output exact
+PASS first command pixels
+FIRST-END failures=0
