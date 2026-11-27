@@ -1,5 +1,10 @@
 # Terminal performance Phase 2 — small updates
 
+**Subsequent authorised follow-up:** the medium-exposure regression is fixed by
+`ad1fb0f`, measured at **252 → 83 guest ticks** for 12 updates. See the
+[follow-up acceptance report](../terminal-exposure/REPORT.md). The original
+Phase 2 measurements below remain unchanged as historical evidence.
+
 27 November 2026. **Investigation complete; local branch only.** Product change
 `7e75b4ed92af4944cdb85fb387d3d7b7a6b7c01b` on
 `codex/terminal-phase2-20261127`. It builds on Phase 1 `02fb74f` and reuses the
