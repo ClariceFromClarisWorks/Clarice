@@ -1,5 +1,22 @@
 # Clarice current state
 
+## Medium-exposure follow-up — 27 November 2026, isolated
+
+Runtime **ad1fb0f** on `codex/terminal-phase2-20261127` fixes the inherited
+medium-exposure regression using the existing stage and committed display model.
+Matched System 6 Snow: 12 quarter-window repairs **252 → 83 ticks**, worst
+**22 → 7**. Tiny exposures retain their timings; cold/unsupported cases fall
+back. The initial candidate's purged-plane and extended-character costs were
+corrected; small overlapping timing variations remain explicit in the report.
+Final acceptance: **450** focused native-reference pixel checks, **466** broader
+pixel checks, **752** event assertions, host checks and ordinary single Finder /
+MultiFinder recovery and memory checks pass. CODE **+300 bytes**, paint stack
+**+4 bytes**, BSS and buffers unchanged; zero exposure-time allocation calls.
+Review the two-file runtime patch with Phase 2's **7e75b4e** for later integration.
+Main, releases and physical hardware untouched; no push or publication.
+[Final measurements, identities and limitations](terminal-exposure/REPORT.md).
+This completes the authorised follow-up. Stop after Phase 2.
+
 ## Terminal performance Phase 2 — 27 November 2026, isolated investigation
 
 Local `codex/terminal-phase2-20261127`, product **7e75b4e**, based on Phase 1
@@ -11,7 +28,7 @@ BSS/buffers/allocations unchanged. Host, pixel, recovery, cancellation and memor
 checks pass in Snow; ordinary single Finder/MultiFinder checks pass.
 
 First-output setup still costs time; no first-command speed gain is claimed.
-An inherited Phase 1 medium-exposure regression remains explicit. Review before
+The inherited medium-exposure regression is resolved by the follow-up above. Review before
 integration; no main/release edits, push, publication or hardware deployment.
 [Results, identities, limitations and integration path](terminal-phase2/REPORT.md).
 Stop after Phase 2.

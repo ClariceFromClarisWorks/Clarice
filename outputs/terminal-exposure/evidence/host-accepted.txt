@@ -1,0 +1,15 @@
+PASS history soft-wrap and hard newline
+PASS real newlines preserved
+PASS editable soft wrap then explicit newline
+PASS input continuation viewport
+PASS one past final visible cell
+PASS right boundary clamp
+PASS left/top clamp
+PASS final visible character copied
+PASS pending pixels survive clipped update
+PASS one paint suffices for pending update
+PASS clean update remains a single clipped paint
+PASS production geometry: 8,505 metric/bounds combinations, actual rows, long-input caret/state, reflow, allocation failure rollback/retry and zero retained allocations
+partial-output: partial/ > xy
+PASS partial output, canonical read, exact-width caret, wrapped input, scrollback, long editing, newlines, ring origin and background cursor
+PASS selection delta: forward/reverse/anchor crossing/stationary, 1–130 columns, 1–37 rows, native and cache

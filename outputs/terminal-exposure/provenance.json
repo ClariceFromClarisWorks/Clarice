@@ -1,0 +1,77 @@
+{
+  "date": "2026-11-27 Australia/Adelaide",
+  "branch": "codex/terminal-phase2-20261127",
+  "baseline_commit": "3436fd488dfb7db6b2067ee2236476ea10cd80ec",
+  "embedded_build": "2026111979",
+  "scope": "Local private Snow builds only; no release, package publication, push, main edit or hardware use.",
+  "binaries": {
+    "exposure-before": {
+      "path": "work/exposure-before/Clarice.bin",
+      "bytes": 473600,
+      "sha256": "4649c7427c3757d21e441eb573029037f6fcdda57fe92f7b43401b62f034d5a1"
+    },
+    "exposure-accepted": {
+      "path": "work/exposure-accepted/Clarice.bin",
+      "bytes": 473984,
+      "sha256": "9df424780ebd640fe3217623c56f9e9f33051a5c222c1912faae1171852f17ba"
+    },
+    "exposure-accepted-main": {
+      "path": "work/exposure-accepted-main/Clarice.bin",
+      "bytes": 450560,
+      "sha256": "0070b89ed4f2a9a5cacccf71d747db4eb31ba2d8a44718d2ed18efa10605e3eb"
+    },
+    "exposure-accepted-events": {
+      "path": "work/exposure-accepted-events/Clarice.bin",
+      "bytes": 490624,
+      "sha256": "41d6fb5cae4ae121c7e05e34a79af9fa822177990c18a18f14556060169d8a75"
+    },
+    "exposure-accepted-normal": {
+      "path": "work/exposure-accepted-normal/Clarice.bin",
+      "bytes": 444544,
+      "sha256": "e8d0f9a58c17575addbf1d49dd4dd691819ab97c827617a2b4b2a49937bf4175"
+    }
+  },
+  "fixtures_and_runners": {
+    "benchmark_seed": {
+      "path": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Main-SelfUpdate-Merge/work/terminal-performance/system.hda",
+      "sha256": "963e4d2a8bc47f2098bdfa5561258ed9d5cdafaea51d226a5dc886dd1a9eb0c0"
+    },
+    "event_seed": {
+      "path": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Core-Responsiveness/work/phase1-lab/work/run/template.hda",
+      "sha256": "4acb57ae55260a13386197ed46cc655a61dc052a7596eeb579342dc7a3f44b39"
+    },
+    "benchmark_runner": {
+      "path": "/Users/williamprestwich/Documents/ChatGPT/Clarice-TE32K/work/snow-source/target/release/examples/te32k_compare",
+      "sha256": "3f587b174b299b70d97ac65f198f5a4943c652cc6805c4a7f251ee29ec288046"
+    },
+    "event_runner": {
+      "path": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Core-Responsiveness/work/phase1-lab/work/run/controlled",
+      "sha256": "ce546fa2ecbee525f5f620640ab10ea5e8135f2b33db13ae51dbbb7521ca16b8"
+    },
+    "rom": {
+      "path": "/Users/williamprestwich/Desktop/Hardware ROMs/Old_World_Mac_Roms/128KB ROMs/1986-03 - 4D1F8172 - MacPlus v3.ROM",
+      "sha256": "dd908e2b65772a6b1f0c859c24e9a0d3dcde17b1c6a24f4abd8955846d7895e7"
+    }
+  },
+  "sources": {
+    "src/app.c": "97f4c130a84a98ea4c6e68f15c026d1b9bdabd62c0c4cad3663dbc9bb47eb1ec",
+    "src/direct-view.inc": "e6325fca229b3e10de9538a768a3be95347727d8d9bb8e9c4c32aaf326248287",
+    "src/prepared-scroll.inc": "a45198e807b39349b0efe4ab4155c45cfc8beffc3a77cf82b06e8835406e4360",
+    "src/native-glyphs.inc": "df735c72ff62fe78d9ce65611b8a80df0eb2dfe80e45d3655ef17d34422a13a6",
+    "src/glyph-planes.inc": "643a354fd38d76d708bc393b10d58fe4c43275860842c3d7084eaf1d2d201c9d",
+    "src/CMakeLists.txt": "0a63c7d114bfbcc519feeea2cb422812cea1a316c3d5f0a3227b9d0b35d34f4e",
+    "tests/te32k/core.inc": "bf553ce609a818a02a9ad3a93e7891a6ecb10d25902c3d389cc12ae96da87850",
+    "tests/te32k/common.h": "b076abf1248044dd0a3bd6bfde1a6fa0692321121f6ad588925cd6f1bba1d57b",
+    "tests/terminal-exposure/guest.inc": "5609950618182afc26600562358e6f12d968c4135616f4296c0e87738ec17f06",
+    "tests/terminal-phase2/bench.py": "74c765b7c2b167d668849714b4f383bc7255ff35597b61fc5d4c0e58325c3860",
+    "tests/terminal-phase2/media.py": "8608c48c474866a2c908157f989fe510d5c5e7386c10926243e242866b1f0a09"
+  },
+  "main_head": "0c61cd6f1164d7f2db4cc8c48d33c576552ff8c9",
+  "ordinary_guest_readback": {
+    "resource_fork_sha256": "2b62372ca3feef169f80ca72610c0496b872caf4ad7d98b775c6af04f34232b8",
+    "matches_built_resources": true
+  },
+  "product_commit": "ad1fb0f063f17fd20ba85b6750336d7bf7d7860c",
+  "main_head_at_completion": "0c61cd6f1164d7f2db4cc8c48d33c576552ff8c9",
+  "harness_commit": "4637218d74c5a5e5b7c0b5e3ac4607a0915a4653"
+}

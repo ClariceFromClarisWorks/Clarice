@@ -1,0 +1,18 @@
+before
+00004cfc <paint_window.part.0>:
+    4cfc:	4e56 e580      	linkw %fp,#-6784
+    4d00:	48e7 1f38      	moveml %d3-%d7/%a2-%a4,%sp@-
+    4d04:	4eb9 0000 180c 	jsr 180c <activity_hide>
+0000672a <paint_window>:
+    672a:	4fef ff48      	lea %sp@(-184),%sp
+    672e:	48e7 1f3a      	moveml %d3-%d7/%a2-%a4/%fp,%sp@-
+    6732:	202f 00e0      	movel %sp@(224),%d0
+after
+0000455c <paint_window.part.0>:
+    455c:	4e56 e57c      	linkw %fp,#-6788
+    4560:	48e7 1f38      	moveml %d3-%d7/%a2-%a4,%sp@-
+    4564:	4eb9 0000 180c 	jsr 180c <activity_hide>
+00006852 <paint_window>:
+    6852:	4fef ff48      	lea %sp@(-184),%sp
+    6856:	48e7 1f3a      	moveml %d3-%d7/%a2-%a4/%fp,%sp@-
+    685a:	202f 00e0      	movel %sp@(224),%d0
