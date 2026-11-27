@@ -163,16 +163,22 @@ static void input_position(int lead,int end,int *row,int *col){
 }
 /* The editable line extends the current output row. Its wrapped rows belong
    to the same view coordinates as history, rather than a fixed bottom slot. */
+static long input_viewport_first(int lead,int length){
+ int r,c;input_position(lead,length,&r,&c);int rows=r+1;
+ if(rows>visible+1){input_position(lead,cursor,&r,&c);rows=r+1;if(rows<visible+1)rows=visible+1;}
+ long first=current_line+rows-1-visible;return first<oldest_line?oldest_line:first;
+}
 static long viewport_live_first(void){
 #ifdef CLARICE_PHASE2_PROFILE
  P2_START(p2_layout);
 #endif
- int rows=1;
- if((!busy||tty_reading||(completing&&!completion_wait))&&!searching){char prefix[132];int lead=(int)strlen(text[current_line%ROWS])+prompt_prefix(prefix),r,c;
-  input_position(lead,(int)strlen(input),&r,&c);rows=r+1;
-  if(rows>visible+1){input_position(lead,cursor,&r,&c);rows=r+1;if(rows<visible+1)rows=visible+1;}
+ long first=current_line-visible;
+ /* At four or more columns the capped prompt fits on an empty row. History
+    scrolling and control maintenance need no prompt formatting in this case. */
+ if((!busy||tty_reading||(completing&&!completion_wait))&&!searching&&
+    (columns<4||input[0]||text[current_line%ROWS][0])){char prefix[132];int lead=(int)strlen(text[current_line%ROWS])+prompt_prefix(prefix);
+  first=input_viewport_first(lead,(int)strlen(input));
  }
- long first=current_line+rows-1-visible;
 #ifdef CLARICE_PHASE2_PROFILE
  P2_END(p2_layout,P2Layout);
 #endif
@@ -182,10 +188,21 @@ static void compose_input(char screen[40][COLS],long *first,int *prompt){
 #ifdef CLARICE_PHASE2_PROFILE
  P2_START(p2_compose);
 #endif
- char prefix[132];int base=(int)strlen(text[current_line%ROWS]),lead=prompt_prefix(prefix);
+ char prefix[132];int base=0,lead=0,length=0;
  int editing=(!busy||tty_reading||(completing&&!completion_wait))&&!searching;
- *first=viewport_live_first()-scrollback;if(*first<oldest_line)*first=oldest_line;
+#ifdef CLARICE_PHASE2_PROFILE
+ P2_START(p2_layout);
+#endif
+ /* Layout and overlay share one formatted prompt and input length. Busy
+    output has no editable prompt to prepare. Keep the same cursor-led wrap. */
+ *first=current_line-visible;
+ if(editing){base=(int)strlen(text[current_line%ROWS]);lead=prompt_prefix(prefix);length=(int)strlen(input);*first=input_viewport_first(base+lead,length);}
+ if(*first<oldest_line)*first=oldest_line;
+ *first-=scrollback;if(*first<oldest_line)*first=oldest_line;
  *prompt=(int)(current_line-*first);
+#ifdef CLARICE_PHASE2_PROFILE
+ P2_END(p2_layout,P2Layout);
+#endif
 #ifdef CLARICE_PHASE2_PROFILE
  P2_START(p2_history);
 #endif
@@ -202,7 +219,7 @@ static void compose_input(char screen[40][COLS],long *first,int *prompt){
 #endif
 
  if(searching){if(*prompt>=0&&*prompt<=visible)snprintf(screen[*prompt],COLS,"search: %.100s",search);}
- else if(editing){int total=base+lead+(int)strlen(input),r=0,c=0;
+ else if(editing){int total=base+lead+length,r=0,c=0;
   for(int i=0;i<total;i++){unsigned char ch=i<base?text[current_line%ROWS][i]:i<base+lead?prefix[i-base]:input[i-base-lead];
    int row=*prompt+r;if(ch=='\n'){if(row>=0&&row<=visible)screen[row][COLS-2]=1;r++;c=0;continue;}
    if(row>=0&&row<=visible)screen[row][c]=ch;if(++c==columns){r++;c=0;}}

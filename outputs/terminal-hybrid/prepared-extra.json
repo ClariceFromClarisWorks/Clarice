@@ -1,0 +1,10 @@
+{
+  "hybrid-a-profile": {
+    "path": "work/terminal-phase2/hybrid-a-profile/system.hda",
+    "sha256_before": "618d6d4616855c986f389b6312c85e43f24b533f73fd275123fa80e6f2d74f19"
+  },
+  "hybrid-a-exposure": {
+    "path": "work/terminal-phase2/hybrid-a-exposure/system.hda",
+    "sha256_before": "606aa0f2394cc08744c4357fbd17f4273de2ec15c53bb899bcddca7fc914af15"
+  }
+}
