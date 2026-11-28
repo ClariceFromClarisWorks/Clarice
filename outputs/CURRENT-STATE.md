@@ -1,14 +1,14 @@
 # Clarice current state
 
 Development build **2026111983**, product **846c867**, integrates the qualified
-sed literal fast path from **ef562ef** on **aa434e2**. The active updater remains
-on 1982. See [1983 acceptance and staging](sed-integration-1983/REPORT.md).
+sed literal fast path from **ef562ef** on **aa434e2**. The HTTP and AFP development updaters now serve 1983.
+All 51 entries passed [post-activation verification](activation-1983/verification.json). See [1983 acceptance and staging](sed-integration-1983/REPORT.md).
 
 Build **2026111982**, product **555ffd4**, integrates accepted monospaced-only
 native bitmap Preferences **78859c4** by fast-forward from **c5482f6**. Earlier
 Monaco fallback is retained without replay. All 50 managed utility payloads remain
 byte-identical to 1981; normal 68000 Snow/font/terminal and package checks pass.
-HTTP/AFP development updaters now actively serve **2026111982**; all51 entries
+HTTP/AFP development updaters previously served **2026111982**; all51 entries
 and36 distinct payloads passed readback. Previous indexes and recovery files
 are preserved; published v0.5.0/v0.5.1 assets/tags remain unchanged. Physical acceptance was
 explicitly waived for this focused change; no hardware accessed.

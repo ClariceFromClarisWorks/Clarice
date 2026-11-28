@@ -1,0 +1,2981 @@
+{
+  "tags": "db8477d71c6cab55861e79cb8bb39dbb191a9800 refs/tags/v0.1.0\n73a89fc42cc4b46552ddfd36e3be713533ac865a refs/tags/v0.2.0\nac3d15d0e7970f4eaa59eaca40e928c81174711d refs/tags/v0.3.0\n2ad760dd907c9ccb0a41347f80f33778afe0c29c refs/tags/v0.4.0\n53b08a0c3d09946091bf65d2f3c93a16b85b4449 refs/tags/v0.5.0\n029675ba94c6eccbe03f8fbe04faa430f4c6fe8b refs/tags/v0.5.1\n",
+  "destinations": {
+    "/Users/williamprestwich/Documents/ChatGPT/Clarice-Main-SelfUpdate-Merge/work/publication/http/full": {
+      "index_sha256": "5db49930db3b018af3048c1d3e2e7dd49d8e2fc2668d767789db3ab49b10ae01",
+      "archive": "idx-5db49930db3b018af304.txt",
+      "files": {
+        "seal-2026111957.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795552309760878561
+        },
+        "a5721658df4a16baf236928b.clx": {
+          "bytes": 22368,
+          "mtime_ns": 1795525201213705894
+        },
+        "6a7566b40706c0313c09bdc3.clx": {
+          "bytes": 52264,
+          "mtime_ns": 1795525201223038948
+        },
+        "788f742a0377708d86584ff1.bin": {
+          "bytes": 395008,
+          "mtime_ns": 1795506988687738010
+        },
+        "5a7ac9750d37d1e5d1c5bae9.clx": {
+          "bytes": 18264,
+          "mtime_ns": 1795063240851971036
+        },
+        "telnetd-2026111972.clx": {
+          "bytes": 41048,
+          "mtime_ns": 1795607305537566523
+        },
+        "Clarice-1965.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795589597321911473
+        },
+        "Clarice-1971.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795605019512931023
+        },
+        "Clarice-1959.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795576974613996124
+        },
+        "idx-3775f47adb270c864111.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795886674688721828
+        },
+        "fe21934402c489dbb5b9b328.bin": {
+          "bytes": 438656,
+          "mtime_ns": 1795596919415998467
+        },
+        "Build-1943.txt": {
+          "bytes": 687,
+          "mtime_ns": 1795063492820554762
+        },
+        "Build-1957.txt": {
+          "bytes": 618,
+          "mtime_ns": 1795552309924394398
+        },
+        "Source-1950.tar.gz": {
+          "bytes": 22400817,
+          "mtime_ns": 1795523631880277279
+        },
+        "Build-1943.json": {
+          "bytes": 9782,
+          "mtime_ns": 1795063288232195457
+        },
+        "Source-1978.tar.gz": {
+          "bytes": 23139292,
+          "mtime_ns": 1795627077670840173
+        },
+        "idx-e637d05b5cd8d80796f4.txt": {
+          "bytes": 3361,
+          "mtime_ns": 1795506988687332982
+        },
+        "Build-1956.txt": {
+          "bytes": 620,
+          "mtime_ns": 1795549019931707222
+        },
+        "Source-1966.tar.gz": {
+          "bytes": 22585099,
+          "mtime_ns": 1795592006297595018
+        },
+        "21096639dd1a61e8e9c18137.clx": {
+          "bytes": 24868,
+          "mtime_ns": 1795611408829594072
+        },
+        "Build-1981.txt": {
+          "bytes": 499,
+          "mtime_ns": 1795886488727479642
+        },
+        "7f33efc140c6c87c08abeb9c.clx": {
+          "bytes": 19932,
+          "mtime_ns": 1795525201222503435
+        },
+        "Clarice-1958.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795556960002697449
+        },
+        "Clarice-1970.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795600918237515222
+        },
+        "Clarice-1964.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795588043580547466
+        },
+        "telnetd-2026111973.clx": {
+          "bytes": 42632,
+          "mtime_ns": 1795609045032560009
+        },
+        "Source-1974.tar.gz": {
+          "bytes": 23067129,
+          "mtime_ns": 1795611408804224312
+        },
+        "8372804f56cbfda2110bd76e.bin": {
+          "bytes": 425728,
+          "mtime_ns": 1795521290703806796
+        },
+        "9e0add7ed13279cb1a965583.clx": {
+          "bytes": 13928,
+          "mtime_ns": 1795525201217328605
+        },
+        "idx-c06a8214fc70490a2918.txt": {
+          "bytes": 3363,
+          "mtime_ns": 1795521290713204794
+        },
+        "6a376ed9c1cf05aed41a9e5f.bin": {
+          "bytes": 437376,
+          "mtime_ns": 1795581980920915056
+        },
+        "7e78eb0784e43775244c1596.bin": {
+          "bytes": 439552,
+          "mtime_ns": 1795607305622383078
+        },
+        "telnetd-2026111959.clx": {
+          "bytes": 40964,
+          "mtime_ns": 1795576974575413337
+        },
+        "Clarice-1978-Installer.sha256": {
+          "bytes": 97,
+          "mtime_ns": 1795652591614942079
+        },
+        "Clarice-1972.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795607305575058865
+        },
+        "Clarice-1966.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795592006273404113
+        },
+        "d95d4366148532ad4bf5d769.clx": {
+          "bytes": 17924,
+          "mtime_ns": 1795063240842229458
+        },
+        "ac42c9b82582dedfdf6b2f90.clx": {
+          "bytes": 16716,
+          "mtime_ns": 1795063240841208185
+        },
+        "Build-1968.txt": {
+          "bytes": 754,
+          "mtime_ns": 1795596919412117264
+        },
+        "Build-1954.txt": {
+          "bytes": 610,
+          "mtime_ns": 1795536644090348954
+        },
+        "8443d871a835aeae6848d8e9.clx": {
+          "bytes": 15244,
+          "mtime_ns": 1795525201219960833
+        },
+        "07d03309b1d2dc3dd329ce44.bin": {
+          "bytes": 436352,
+          "mtime_ns": 1795576974661345273
+        },
+        "Build-1955.txt": {
+          "bytes": 618,
+          "mtime_ns": 1795538751683956719
+        },
+        "8fbaab86db258ce1fabbacd4.clx": {
+          "bytes": 14036,
+          "mtime_ns": 1795576974667072533
+        },
+        "Build-1969.txt": {
+          "bytes": 741,
+          "mtime_ns": 1795597826686131009
+        },
+        "seal-2026111961.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795581980823830106
+        },
+        "8ee36cf9fb1be3955809852f.bin": {
+          "bytes": 394752,
+          "mtime_ns": 1795063240832774208
+        },
+        "Clarice-1967.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795594427519236486
+        },
+        "Clarice-1973.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795609045080430170
+        },
+        "seal-2026111977.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795624047352877517
+        },
+        "a1fcaf0f7c12156aee34bd4c.bin": {
+          "bytes": 434048,
+          "mtime_ns": 1795549019940003660
+        },
+        "2d62eb28253cd28cfe3bf643.clx": {
+          "bytes": 10468,
+          "mtime_ns": 1795525201213462763
+        },
+        "fc90bb10ac23f2982f4a2bfc.bin": {
+          "bytes": 437376,
+          "mtime_ns": 1795583504534041601
+        },
+        "81aff5bf5e0036efcebf1b71.clx": {
+          "bytes": 32536,
+          "mtime_ns": 1795063240840750901
+        },
+        "d0521d74255196e95e5ba14a.clx": {
+          "bytes": 5644,
+          "mtime_ns": 1795525201222282221
+        },
+        "79d02fca7a7a07e930a74762.clx": {
+          "bytes": 25808,
+          "mtime_ns": 1795525201222760191
+        },
+        "e85d23e7e7c1b7b6bf6927ee.clx": {
+          "bytes": 51392,
+          "mtime_ns": 1795063250881003429
+        },
+        "daa3e6eb7a350c86f958a63f.bin": {
+          "bytes": 438272,
+          "mtime_ns": 1795588043625518104
+        },
+        "idx-e743aca47affb8db9792.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795594427591634093
+        },
+        "telnetd-2026111974.clx": {
+          "bytes": 42632,
+          "mtime_ns": 1795611408738774260
+        },
+        "bcc3383bda49c15246ec6fdc.bin": {
+          "bytes": 440064,
+          "mtime_ns": 1795619370517796474
+        },
+        "seal-2026111976.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795619370436771177
+        },
+        "d0f09596e1641dafff6f0c50.bin": {
+          "bytes": 443776,
+          "mtime_ns": 1795624047447920244
+        },
+        "60ffd1de98ddaa40e461ded6.bin": {
+          "bytes": 438656,
+          "mtime_ns": 1795597826689856077
+        },
+        "Clarice-1977.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795624047392595917
+        },
+        "Clarice-1963.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795585546574097454
+        },
+        "seal-2026111960.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795578312678633122
+        },
+        "Build-1951.txt": {
+          "bytes": 612,
+          "mtime_ns": 1795525201200825382
+        },
+        "f11123f8d1fe267df415f5a4.clx": {
+          "bytes": 12100,
+          "mtime_ns": 1795063240847454658
+        },
+        "93d2b2e65815ec9e5e44f278.bin": {
+          "bytes": 395008,
+          "mtime_ns": 1795509658728400534
+        },
+        "464e89c1dd384048a7b838d7.clx": {
+          "bytes": 21464,
+          "mtime_ns": 1795063240839597421
+        },
+        "idx-4d924335058bf1fcb74e.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795576974671373342
+        },
+        "376f9e3db383126745b75a5d.bin": {
+          "bytes": 443776,
+          "mtime_ns": 1795627077735517940
+        },
+        "4aee1a75c98d876cf6eeefe0.bin": {
+          "bytes": 438656,
+          "mtime_ns": 1795594427579593304
+        },
+        "89575c6e8a26d44cd33f1709.clx": {
+          "bytes": 15576,
+          "mtime_ns": 1795063240837947534
+        },
+        "Build-1978.txt": {
+          "bytes": 745,
+          "mtime_ns": 1795627077632076654
+        },
+        "373f78ee0a64e0b21d65ebe7.clx": {
+          "bytes": 42368,
+          "mtime_ns": 1795886488723605912
+        },
+        "Build-1950.txt": {
+          "bytes": 625,
+          "mtime_ns": 1795523631889025239
+        },
+        "Clarice-1962.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795583504480402729
+        },
+        "Clarice-1976.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795619370476963359
+        },
+        "telnetd-2026111975.clx": {
+          "bytes": 42632,
+          "mtime_ns": 1795612804373455716
+        },
+        "db64b21a811cbd07e843bc2f.bin": {
+          "bytes": 438528,
+          "mtime_ns": 1795592006315199760
+        },
+        "Source-1952.tar.gz": {
+          "bytes": 22417250,
+          "mtime_ns": 1795530820660246604
+        },
+        "648c50ceea087f5926bd6169.clx": {
+          "bytes": 2676,
+          "mtime_ns": 1795525201221917005
+        },
+        "a2026da92511ecef6f8a396b.clx": {
+          "bytes": 16188,
+          "mtime_ns": 1795525201214272116
+        },
+        "Clarice-1948.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795519971875949434
+        },
+        "Clarice-1960.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795578312718788951
+        },
+        "Clarice-1974.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795611408779012468
+        },
+        "b6c049905968c9cb0f29b540.clx": {
+          "bytes": 33084,
+          "mtime_ns": 1795525201214966007
+        },
+        "Build-1946.txt": {
+          "bytes": 1264,
+          "mtime_ns": 1795507147206650424
+        },
+        "Build-1952.txt": {
+          "bytes": 618,
+          "mtime_ns": 1795530820670529148
+        },
+        "3373f7ddc6d02332a36a6f2c.clx": {
+          "bytes": 21084,
+          "mtime_ns": 1795596919421264335
+        },
+        "Source-1976.tar.gz": {
+          "bytes": 23104891,
+          "mtime_ns": 1795619370505419273
+        },
+        "Source-1968.tar.gz": {
+          "bytes": 22986150,
+          "mtime_ns": 1795596919401542569
+        },
+        "Build-1953.txt": {
+          "bytes": 604,
+          "mtime_ns": 1795534022238645649
+        },
+        "Build-1947.txt": {
+          "bytes": 1300,
+          "mtime_ns": 1795509719333909572
+        },
+        "Clarice-1975.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795612804422103589
+        },
+        "Clarice-1961.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795581980881195706
+        },
+        "Clarice-1949.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795521290652937511
+        },
+        "Source-1964.tar.gz": {
+          "bytes": 22560737,
+          "mtime_ns": 1795588043605874772
+        },
+        "22927399cdb11bb9c012f5dc.clx": {
+          "bytes": 22612,
+          "mtime_ns": 1795525201214735793
+        },
+        "fdd8e3f771f0d3fed1a37b96.clx": {
+          "bytes": 24072,
+          "mtime_ns": 1795605019581326271
+        },
+        "c444fba0bcbff9195a814491.bin": {
+          "bytes": 440064,
+          "mtime_ns": 1795611408823369809
+        },
+        "seal-2026111956.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795549019868040835
+        },
+        "Clarice-1957.tar": {
+          "bytes": 1587200,
+          "mtime_ns": 1795552309761731329
+        },
+        "Source-1981.tar.gz": {
+          "bytes": 240257985,
+          "mtime_ns": 1795886488441110440
+        },
+        "Clarice-1943.tar": {
+          "bytes": 1495040,
+          "mtime_ns": 1795063288231713674
+        },
+        "ad3dd673862b53ee145574d3.clx": {
+          "bytes": 16188,
+          "mtime_ns": 1795525201213994276
+        },
+        "68c4040167f29b77e63ba8bf.clx": {
+          "bytes": 46992,
+          "mtime_ns": 1795525201212431780
+        },
+        "b3ea27657ffea909ec883542.clx": {
+          "bytes": 9552,
+          "mtime_ns": 1795063240835830571
+        },
+        "9628849658556fcca32a5b0a.clx": {
+          "bytes": 14000,
+          "mtime_ns": 1795525201215549271
+        },
+        "index-before-1945.txt": {
+          "bytes": 3361,
+          "mtime_ns": 1795505937524323670
+        },
+        "802e966b5be54f3c2674d0bf.clx": {
+          "bytes": 1756,
+          "mtime_ns": 1795063240853657090
+        },
+        "idx-b8505df548503e97086b.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795607305635197618
+        },
+        "cebd864a9a8ffeeaa675a9e8.clx": {
+          "bytes": 21176,
+          "mtime_ns": 1795611408832287953
+        },
+        "idx-e218b669632c66e83dbd.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795612839080274617
+        },
+        "seal-2026111967.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795594427479344935
+        },
+        "b1500966e15bfca61aeb9def.clx": {
+          "bytes": 20636,
+          "mtime_ns": 1795592006320605572
+        },
+        "3a433e44a9b39e59ac7d1ab9.clx": {
+          "bytes": 18524,
+          "mtime_ns": 1795576974667374772
+        },
+        "20c4d1dcd9aa443007e30b57.clx": {
+          "bytes": 21212,
+          "mtime_ns": 1795600918305960416
+        },
+        "idx-b4ced5c289eed5a53ae5.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795530820701205236
+        },
+        "f9a23addb48726f8641d6617.clx": {
+          "bytes": 19164,
+          "mtime_ns": 1795063240856602330
+        },
+        "Clarice-1981.tar": {
+          "bytes": 1679360,
+          "mtime_ns": 1795886488713095527
+        },
+        "seal-2026111971.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795605019454196242
+        },
+        "041ef1a20616dd72bf1687a0.clx": {
+          "bytes": 30096,
+          "mtime_ns": 1795525201216111951
+        },
+        "Clarice-1956.tar": {
+          "bytes": 1587200,
+          "mtime_ns": 1795549019869063968
+        },
+        "idx-2472b1fd8e934085e081.txt": {
+          "bytes": 3361,
+          "mtime_ns": 1795509658740961863
+        },
+        "seal-2026111951.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795525201068736555
+        },
+        "Clarice-1978-Installer.sit.bin": {
+          "bytes": 1471744,
+          "mtime_ns": 1795652591608066768
+        },
+        "idx-ed0ce4988a2344810180.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795592006324550746
+        },
+        "Source-1960.tar.gz": {
+          "bytes": 22508069,
+          "mtime_ns": 1795578312748278415
+        },
+        "Clarice-1954.tar": {
+          "bytes": 1587200,
+          "mtime_ns": 1795536644016646743
+        },
+        "886c51bb2417fb60477436a1.clx": {
+          "bytes": 28836,
+          "mtime_ns": 1795063240843014861
+        },
+        "Clarice-1968.tar": {
+          "bytes": 1597440,
+          "mtime_ns": 1795596919337163358
+        },
+        "0274a125aeee0af09cff6a26.bin": {
+          "bytes": 439936,
+          "mtime_ns": 1795609045124798569
+        },
+        "Source-1972.tar.gz": {
+          "bytes": 23043858,
+          "mtime_ns": 1795607305603765947
+        },
+        "b0b2edaf739bcdec738da3ab.clx": {
+          "bytes": 2736,
+          "mtime_ns": 1795063240850332982
+        },
+        "seal-2026111947.json": {
+          "bytes": 9782,
+          "mtime_ns": 1795509679456188045
+        },
+        "b9ab9e4a99840054f662bdbf.bin": {
+          "bytes": 435584,
+          "mtime_ns": 1795552309927716096
+        },
+        "idx-cf97f129c2aa3d5f1cdb.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795588043634944465
+        },
+        "9fefb6fb6cb325d7420313f3.clx": {
+          "bytes": 18692,
+          "mtime_ns": 1795576974669828270
+        },
+        "b9b9d28d236c2d42456f6e67.clx": {
+          "bytes": 18656,
+          "mtime_ns": 1795525201221107027
+        },
+        "Clarice-1969.tar": {
+          "bytes": 1597440,
+          "mtime_ns": 1795597826572379060
+        },
+        "Source-1956.tar.gz": {
+          "bytes": 22467306,
+          "mtime_ns": 1795549019924929609
+        },
+        "a2a3a6a42b9646df7e3938c6.clx": {
+          "bytes": 14284,
+          "mtime_ns": 1795596919421801960
+        },
+        "d1d076b3f7dd2c45429e7911.clx": {
+          "bytes": 18736,
+          "mtime_ns": 1795576974670103427
+        },
+        "Clarice-1955.tar": {
+          "bytes": 1587200,
+          "mtime_ns": 1795538751614551105
+        },
+        "idx-3fd4d7f5b7d39c6ce60b.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795578312773212527
+        },
+        "c9eab39de124616736725495.bin": {
+          "bytes": 438784,
+          "mtime_ns": 1795600918299238326
+        },
+        "Source-1948.tar.gz": {
+          "bytes": 22380836,
+          "mtime_ns": 1795519971818818324
+        },
+        "index.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795889141669457874
+        },
+        "0b4e872656563968e0a8d34a.clx": {
+          "bytes": 40100,
+          "mtime_ns": 1795063240843630684
+        },
+        "9e047044f145c265ab3c60ad.clx": {
+          "bytes": 24804,
+          "mtime_ns": 1795607305631855204
+        },
+        "9fd0e0214bd28cdc1b830adf.clx": {
+          "bytes": 20792,
+          "mtime_ns": 1795594427586787345
+        },
+        "Clarice-1951.tar": {
+          "bytes": 1576960,
+          "mtime_ns": 1795525201069594575
+        },
+        "Source-1970.tar.gz": {
+          "bytes": 23002289,
+          "mtime_ns": 1795600918276362761
+        },
+        "f49d1b529f928b6e17963bef.clx": {
+          "bytes": 14808,
+          "mtime_ns": 1795063240849943239
+        },
+        "idx-072fe3e4fa61cd59c228.txt": {
+          "bytes": 3301,
+          "mtime_ns": 1795612804488748873
+        },
+        "2074a1285165003f9c58d1e4.clx": {
+          "bytes": 15008,
+          "mtime_ns": 1795525201211939394
+        },
+        "Source-1962.tar.gz": {
+          "bytes": 22531696,
+          "mtime_ns": 1795583504509935145
+        },
+        "seal-2026111946.json": {
+          "bytes": 9782,
+          "mtime_ns": 1795507046241762189
+        },
+        "Source-1954.tar.gz": {
+          "bytes": 22446440,
+          "mtime_ns": 1795536644079509501
+        },
+        "idx-41d329f5495398d9b058.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795609045136777380
+        },
+        "62fdf500ec09be9306eadc7e.bin": {
+          "bytes": 437760,
+          "mtime_ns": 1795585546623040362
+        },
+        "Clarice-1950.tar": {
+          "bytes": 1536000,
+          "mtime_ns": 1795523631798893494
+        },
+        "Source-1958.tar.gz": {
+          "bytes": 22488093,
+          "mtime_ns": 1795556960043098622
+        },
+        "Clarice-1978.tar": {
+          "bytes": 1607680,
+          "mtime_ns": 1795627077684029070
+        },
+        "2f0376b3db240c9e132f67ac.clx": {
+          "bytes": 66612,
+          "mtime_ns": 1795525201212689036
+        },
+        "seal-2026111950.json": {
+          "bytes": 9784,
+          "mtime_ns": 1795523631798103392
+        },
+        "Source-1946.tar.gz": {
+          "bytes": 22342336,
+          "mtime_ns": 1795507145611593875
+        },
+        "Clarice-1965-Installer.sit": {
+          "bytes": 1460496,
+          "mtime_ns": 1795590382589847788
+        },
+        "15d052f221f23552baf13130.clx": {
+          "bytes": 20956,
+          "mtime_ns": 1795607305634346671
+        },
+        "seal-2026111970.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795600918184184543
+        },
+        "258d2f22b68c592342ae1014.clx": {
+          "bytes": 13800,
+          "mtime_ns": 1795525201220723935
+        },
+        "Clarice-1952.tar": {
+          "bytes": 1587200,
+          "mtime_ns": 1795530820562224729
+        },
+        "Clarice-1946.tar": {
+          "bytes": 1495040,
+          "mtime_ns": 1795507046544292001
+        },
+        "Clarice-1981-Installer.sit.bin": {
+          "bytes": 1539584,
+          "mtime_ns": 1795886488117382780
+        },
+        "seal-2026111966.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795592006232675445
+        },
+        "fedfa8d68b28ad3614898e73.clx": {
+          "bytes": 21108,
+          "mtime_ns": 1795063240837064049
+        },
+        "idx-5d2f62ac03e02daae863.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795624047458286013
+        },
+        "afc73bcc62ce6a2b3462a64e.clx": {
+          "bytes": 10944,
+          "mtime_ns": 1795605019576438018
+        },
+        "d59f2c0e84b09a9115f10bb9.clx": {
+          "bytes": 12844,
+          "mtime_ns": 1795525201218279043
+        },
+        "Clarice-1947.tar": {
+          "bytes": 1505280,
+          "mtime_ns": 1795509679810820788
+        },
+        "Clarice-1953.tar": {
+          "bytes": 1587200,
+          "mtime_ns": 1795534022150594994
+        },
+        "idx-3ac154e7f7416ee94acb.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795585546632613323
+        },
+        "Clarice-1965-Installer.sit.bin": {
+          "bytes": 1460736,
+          "mtime_ns": 1795590382633539791
+        },
+        "f2f4afdd23f41570fada3ec5.clx": {
+          "bytes": 4684,
+          "mtime_ns": 1795509658740007614
+        },
+        "059d21e197c547316e256d35.bin": {
+          "bytes": 430848,
+          "mtime_ns": 1795530820690915692
+        },
+        "2676d776e3dede9d869b0eb2.bin": {
+          "bytes": 435584,
+          "mtime_ns": 1795556960059175219
+        },
+        "Clarice-1976.tar": {
+          "bytes": 1607680,
+          "mtime_ns": 1795619370437479946
+        },
+        "Clarice-1962.tar": {
+          "bytes": 1587200,
+          "mtime_ns": 1795583504436768797
+        },
+        "seal-2026111973.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795609045033331378
+        },
+        "seal-2026111965.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795589597277946059
+        },
+        "idx-d95ed0b77fc07120cd0a.txt": {
+          "bytes": 3363,
+          "mtime_ns": 1795523631912307505
+        },
+        "760481426fb34325ddbcce92.clx": {
+          "bytes": 26660,
+          "mtime_ns": 1795525201218800431
+        },
+        "seal-2026111949.json": {
+          "bytes": 9784,
+          "mtime_ns": 1795521290599352917
+        },
+        "idx-709e04eff5201636e58d.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795538751700502514
+        },
+        "b5640743e4194d1ec0f8735f.bin": {
+          "bytes": 438528,
+          "mtime_ns": 1795589597375474830
+        },
+        "6105d0dc278c8a2faa1dca87.clx": {
+          "bytes": 18700,
+          "mtime_ns": 1795525201221660623
+        },
+        "Clarice-1963.tar": {
+          "bytes": 1587200,
+          "mtime_ns": 1795585546539409240
+        },
+        "Clarice-1977.tar": {
+          "bytes": 1607680,
+          "mtime_ns": 1795624047353968592
+        },
+        "00427d78a62a6bc41c9f4fd2.clx": {
+          "bytes": 19316,
+          "mtime_ns": 1795521290708320353
+        },
+        "seriald-2026111974.clx": {
+          "bytes": 31736,
+          "mtime_ns": 1795611408737941008
+        },
+        "Source-1967.tar.gz": {
+          "bytes": 22596574,
+          "mtime_ns": 1795594427553856088
+        },
+        "Clarice-1961.tar": {
+          "bytes": 1587200,
+          "mtime_ns": 1795581980824640545
+        },
+        "Clarice-1975.tar": {
+          "bytes": 1607680,
+          "mtime_ns": 1795612804375224973
+        },
+        "Clarice-1949.tar": {
+          "bytes": 1536000,
+          "mtime_ns": 1795521290600411648
+        },
+        "c0c6462c1706f516a06e18c1.clx": {
+          "bytes": 27084,
+          "mtime_ns": 1795605019580963943
+        },
+        "fb5766f1abee4eefc7f95b7c.bin": {
+          "bytes": 426752,
+          "mtime_ns": 1795523631899703036
+        },
+        "Source-1975.tar.gz": {
+          "bytes": 23092870,
+          "mtime_ns": 1795612804458732495
+        },
+        "seal-2026111969.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795597826571459470
+        },
+        "idx-819fc50e89c59ec25377.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795627077745184601
+        },
+        "Clarice-1981-Installer.zip": {
+          "bytes": 1130625,
+          "mtime_ns": 1795886488705253154
+        },
+        "Source-1943.tar.gz": {
+          "bytes": 3994412,
+          "mtime_ns": 1795063289118572163
+        },
+        "35097a989e7de9ffa5448dcc.clx": {
+          "bytes": 11948,
+          "mtime_ns": 1795063240847884067
+        },
+        "603dede6517cf5ff690865c3.clx": {
+          "bytes": 52308,
+          "mtime_ns": 1795886488727123651
+        },
+        "4701eec56aea2e5d86e2fd80.clx": {
+          "bytes": 14024,
+          "mtime_ns": 1795063240833403697
+        },
+        "Clarice-1948.tar": {
+          "bytes": 1525760,
+          "mtime_ns": 1795519971832165949
+        },
+        "e8f28ebabec72ce1369be028.clx": {
+          "bytes": 15280,
+          "mtime_ns": 1795576974669239707
+        },
+        "Clarice-1974.tar": {
+          "bytes": 1607680,
+          "mtime_ns": 1795611408740114096
+        },
+        "Source-1951.tar.gz": {
+          "bytes": 22405778,
+          "mtime_ns": 1795525201187322979
+        },
+        "Clarice-1960.tar": {
+          "bytes": 1587200,
+          "mtime_ns": 1795578312679626507
+        },
+        "seal-2026111953.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795534022149612996
+        },
+        "89f149959c3ab453b54de96a.bin": {
+          "bytes": 431872,
+          "mtime_ns": 1795534022248493217
+        },
+        "seriald-2026111975.clx": {
+          "bytes": 31776,
+          "mtime_ns": 1795612804372600129
+        },
+        "seal-2026111952.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795530820561361184
+        },
+        "Source-1969.tar.gz": {
+          "bytes": 22995565,
+          "mtime_ns": 1795597826675942435
+        },
+        "idx-95004fb781961c759c04.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795597826700173777
+        },
+        "Clarice-1958.tar": {
+          "bytes": 1587200,
+          "mtime_ns": 1795556959942120732
+        },
+        "d7bc4e17ca27e4526cfdb164.clx": {
+          "bytes": 21208,
+          "mtime_ns": 1795597826695994622
+        },
+        "idx-dcb28f9826570ac7dd0a.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795596919425206205
+        },
+        "Clarice-1964.tar": {
+          "bytes": 1587200,
+          "mtime_ns": 1795588043550996782
+        },
+        "Clarice-1970.tar": {
+          "bytes": 1597440,
+          "mtime_ns": 1795600918185307044
+        },
+        "idx-2c0521ec9df8e1e685a3.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795581980923189628
+        },
+        "Source-1977.tar.gz": {
+          "bytes": 23127000,
+          "mtime_ns": 1795624047428239153
+        },
+        "95ca668fd0cbcb92d3f6b456.bin": {
+          "bytes": 438784,
+          "mtime_ns": 1795605019573001366
+        },
+        "5769c256221983864691c89b.bin": {
+          "bytes": 424960,
+          "mtime_ns": 1795519971887141643
+        },
+        "b0fcbf5020964099df1beb6b.clx": {
+          "bytes": 5708,
+          "mtime_ns": 1795556960067050085
+        },
+        "Source-1965.tar.gz": {
+          "bytes": 22568298,
+          "mtime_ns": 1795589597352805553
+        },
+        "e7a513f0b7c361b68b3cf285.clx": {
+          "bytes": 13168,
+          "mtime_ns": 1795063240851210550
+        },
+        "seal-2026111968.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795596919336068401
+        },
+        "Source-1953.tar.gz": {
+          "bytes": 22432648,
+          "mtime_ns": 1795534022228559498
+        },
+        "be5c67a6275316d28e85567e.clx": {
+          "bytes": 14204,
+          "mtime_ns": 1795525201219681785
+        },
+        "Clarice-1971.tar": {
+          "bytes": 1597440,
+          "mtime_ns": 1795605019455145393
+        },
+        "Clarice-1965.tar": {
+          "bytes": 1587200,
+          "mtime_ns": 1795589597279344699
+        },
+        "Clarice-1959.tar": {
+          "bytes": 1587200,
+          "mtime_ns": 1795576974578607976
+        },
+        "idx-4530cd6ea3ac59af2b3f.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795583504536300883
+        },
+        "idx-52cd6aa0bf9e9e14b438.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795611408833010913
+        },
+        "idx-62a013f4ed68d59da5c7.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795549019949003701
+        },
+        "ea5da7bac74ea90ea2450c91.clx": {
+          "bytes": 12688,
+          "mtime_ns": 1795063240850658476
+        },
+        "Clarice-1973.tar": {
+          "bytes": 1607680,
+          "mtime_ns": 1795609045034195245
+        },
+        "Clarice-1967.tar": {
+          "bytes": 1597440,
+          "mtime_ns": 1795594427480558205
+        },
+        "idx-b4b0b2fd2754474af09c.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795552309935010682
+        },
+        "c74df11d24dfb985804fd954.clx": {
+          "bytes": 25048,
+          "mtime_ns": 1795063240857312276
+        },
+        "9ec7e10a292ceacd9348a7d4.clx": {
+          "bytes": 13460,
+          "mtime_ns": 1795063240841928464
+        },
+        "b6289c3938ded22b4cfa72dd.clx": {
+          "bytes": 20128,
+          "mtime_ns": 1795605019584031018
+        },
+        "2f3d6e32cf2d531cb55757e4.clx": {
+          "bytes": 13564,
+          "mtime_ns": 1795063240849614578
+        },
+        "seal-2026111948.json": {
+          "bytes": 9782,
+          "mtime_ns": 1795519971882678268
+        },
+        "bda5ac960a5fb625131d46aa.bin": {
+          "bytes": 432384,
+          "mtime_ns": 1795538751692178825
+        },
+        "cc3679352c7446160c93b363.clx": {
+          "bytes": 15620,
+          "mtime_ns": 1795063240838678854
+        },
+        "seal-2026111964.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795588043549921969
+        },
+        "a5d3c0e45902c25e72d272bc.bin": {
+          "bytes": 395008,
+          "mtime_ns": 1795505937458079871
+        },
+        "Clarice-1966.tar": {
+          "bytes": 1597440,
+          "mtime_ns": 1795592006233600718
+        },
+        "Clarice-1972.tar": {
+          "bytes": 1607680,
+          "mtime_ns": 1795607305539043087
+        },
+        "seal-2026111972.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795607305538186264
+        },
+        "e2d0f9b4559f633b6c21a8ef.clx": {
+          "bytes": 19440,
+          "mtime_ns": 1795525201214505038
+        },
+        "43740925ff2c6da4c77aeecc.clx": {
+          "bytes": 17152,
+          "mtime_ns": 1795525201215199721
+        },
+        "seriald-2026111973.clx": {
+          "bytes": 31736,
+          "mtime_ns": 1795609045031493977
+        },
+        "0d2f2fbb65887f5ca774ad83.bin": {
+          "bytes": 428672,
+          "mtime_ns": 1795525201211246794
+        },
+        "Read Me.txt": {
+          "bytes": 1300,
+          "mtime_ns": 1795509719334276405
+        },
+        "Clarice-1950.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795523631847148776
+        },
+        "Clarice-1978.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795627077726657536
+        },
+        "idx-2c6a77632f665e2d1a29.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795605019585802322
+        },
+        "Source-1949.tar.gz": {
+          "bytes": 22391276,
+          "mtime_ns": 1795521290685144802
+        },
+        "6782d20081d535a6ed51ef72.clx": {
+          "bytes": 18868,
+          "mtime_ns": 1795063240839102597
+        },
+        "Build-1962.txt": {
+          "bytes": 759,
+          "mtime_ns": 1795583504530422266
+        },
+        "idx-0304ac443847b84b7607.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795600918310366920
+        },
+        "Build-1976.txt": {
+          "bytes": 724,
+          "mtime_ns": 1795619370514208963
+        },
+        "Source-1957.tar.gz": {
+          "bytes": 22481451,
+          "mtime_ns": 1795552309911655342
+        },
+        "idx-38918c4ba9cbb6f014c2.txt": {
+          "bytes": 3361,
+          "mtime_ns": 1795506988697057708
+        },
+        "idx-78ef1f95e61c42dec712.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795536644111630901
+        },
+        "Build-1977.txt": {
+          "bytes": 753,
+          "mtime_ns": 1795624047438424292
+        },
+        "a5b0073caf3f48ca8a88dd09.clx": {
+          "bytes": 25892,
+          "mtime_ns": 1795063240848192728
+        },
+        "Build-1963.txt": {
+          "bytes": 773,
+          "mtime_ns": 1795585546613613856
+        },
+        "Source-1961.tar.gz": {
+          "bytes": 22521011,
+          "mtime_ns": 1795581980908925215
+        },
+        "e60e7a12a176ea89139b6aaa.clx": {
+          "bytes": 18916,
+          "mtime_ns": 1795063240844316422
+        },
+        "Clarice-1951.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795525201122597451
+        },
+        "a6e8e0bc545d6b8c2f3ae489.bin": {
+          "bytes": 448256,
+          "mtime_ns": 1795889140111346511
+        },
+        "Source-1973.tar.gz": {
+          "bytes": 23055356,
+          "mtime_ns": 1795609045112543719
+        },
+        "seal-2026111955.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795538751613761485
+        },
+        "51be99c37ff074dc896bc29b.clx": {
+          "bytes": 47028,
+          "mtime_ns": 1795576974663604028
+        },
+        "09d81ee6dc92bf0c0e2027b4.clx": {
+          "bytes": 18092,
+          "mtime_ns": 1795063240851548669
+        },
+        "idx-a728ba941e984aed16f4.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795556960067785894
+        },
+        "90d9c02f783e990d9b41b7a4.bin": {
+          "bytes": 432000,
+          "mtime_ns": 1795536644102205072
+        },
+        "idx-b3c4c3b831407191bf30.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795589597385613513
+        },
+        "seal-2026111975.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795612804374159968
+        },
+        "Clarice-1953.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795534022194264093
+        },
+        "b12f28d8863f9611c09bee8d.clx": {
+          "bytes": 6008,
+          "mtime_ns": 1795063240847051248
+        },
+        "seal-2026111963.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795585546538496551
+        },
+        "Build-1949.txt": {
+          "bytes": 614,
+          "mtime_ns": 1795521290692902681
+        },
+        "Build-1975.txt": {
+          "bytes": 875,
+          "mtime_ns": 1795612804470339503
+        },
+        "Build-1961.txt": {
+          "bytes": 739,
+          "mtime_ns": 1795581980917441055
+        },
+        "237ca9c93a2071132e9de618.clx": {
+          "bytes": 65760,
+          "mtime_ns": 1795063240834683216
+        },
+        "idx-5db49930db3b018af304.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795889140123221188
+        },
+        "Build-1960.txt": {
+          "bytes": 708,
+          "mtime_ns": 1795578312756184910
+        },
+        "Build-1974.txt": {
+          "bytes": 923,
+          "mtime_ns": 1795611408812776496
+        },
+        "Build-1948.txt": {
+          "bytes": 606,
+          "mtime_ns": 1795519971883007399
+        },
+        "163cfdfbbbdbac3d1f9d4fd1.clx": {
+          "bytes": 12688,
+          "mtime_ns": 1795525201218549342
+        },
+        "Clarice-1952.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795530820627903800
+        },
+        "22d11de966168cd3dd6d3c2a.bin": {
+          "bytes": 440064,
+          "mtime_ns": 1795612804479190874
+        },
+        "seal-2026111959.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795576974576651086
+        },
+        "a3dc84052c149b1ee13144b4.clx": {
+          "bytes": 189644,
+          "mtime_ns": 1795525201212967668
+        },
+        "idx-1fffba472c9e77799b47.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795619370527143136
+        },
+        "c6fb0974a1ca0be24f65d63c.clx": {
+          "bytes": 18488,
+          "mtime_ns": 1795525201215811944
+        },
+        "6578a18ac20efd9600da39b4.clx": {
+          "bytes": 23988,
+          "mtime_ns": 1795525201219352486
+        },
+        "8765dcfcf009badff221128a.clx": {
+          "bytes": 25908,
+          "mtime_ns": 1795605019584340638
+        },
+        "seal-2026111958.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795556959940988977
+        },
+        "5abe0ec95c8e3c301585bc76.clx": {
+          "bytes": 66648,
+          "mtime_ns": 1795576974663934267
+        },
+        "Clarice-1956.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795549019903725174
+        },
+        "Build-1970.txt": {
+          "bytes": 755,
+          "mtime_ns": 1795600918288828815
+        },
+        "Build-1964.txt": {
+          "bytes": 758,
+          "mtime_ns": 1795588043615413173
+        },
+        "Build-1958.txt": {
+          "bytes": 620,
+          "mtime_ns": 1795556960055673834
+        },
+        "eb35dfe8e8b4bab0999d3a4d.bin": {
+          "bytes": 448384,
+          "mtime_ns": 1795886488717641072
+        },
+        "f1e527f375296d6d0df82b73.clx": {
+          "bytes": 46044,
+          "mtime_ns": 1795063240834356722
+        },
+        "56cb72b34733fb1be4b92a37.clx": {
+          "bytes": 26596,
+          "mtime_ns": 1795607305634659458
+        },
+        "b5b86f323f654300431fafe2.bin": {
+          "bytes": 436864,
+          "mtime_ns": 1795578312764681969
+        },
+        "3a501da9e4672237d9f7bd66.clx": {
+          "bytes": 26640,
+          "mtime_ns": 1795611408832532037
+        },
+        "idx-3d35b1b9830021c00f53.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795525201223327121
+        },
+        "Build-1959.txt": {
+          "bytes": 719,
+          "mtime_ns": 1795576974652252797
+        },
+        "Build-1965.txt": {
+          "bytes": 748,
+          "mtime_ns": 1795589597364952822
+        },
+        "Build-1971.txt": {
+          "bytes": 796,
+          "mtime_ns": 1795605019562403208
+        },
+        "seal-2026111962.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795583504435673655
+        },
+        "Clarice-1957.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795552309834680434
+        },
+        "seal-2026111974.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795611408739399136
+        },
+        "4854f76402106648a8e18172.clx": {
+          "bytes": 3560,
+          "mtime_ns": 1795525201220206839
+        },
+        "idx-cc091ce02642b3782fd2.txt": {
+          "bytes": 3361,
+          "mtime_ns": 1795519971899750045
+        },
+        "8e1665ffc83f1feea02a82f6.clx": {
+          "bytes": 3944,
+          "mtime_ns": 1795063240854860694
+        },
+        "seal-2026111954.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795536644015816035
+        },
+        "f22925413d08827539b59f15.clx": {
+          "bytes": 20480,
+          "mtime_ns": 1795525201216740590
+        },
+        "Source-1955.tar.gz": {
+          "bytes": 22455282,
+          "mtime_ns": 1795538751675966945
+        },
+        "61274d145ecae8a3626bc900.clx": {
+          "bytes": 188956,
+          "mtime_ns": 1795063240835395162
+        },
+        "idx-b82d89adeda6bdffe7d1.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795534022256988204
+        },
+        "Clarice-1969.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795597826608870407
+        },
+        "Clarice-1955.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795538751646242288
+        },
+        "Source-1947.tar.gz": {
+          "bytes": 22243116,
+          "mtime_ns": 1795509677025644286
+        },
+        "Build-1967.txt": {
+          "bytes": 745,
+          "mtime_ns": 1795594427563040344
+        },
+        "Build-1973.txt": {
+          "bytes": 944,
+          "mtime_ns": 1795609045120931520
+        },
+        "d32506d66427f7842f5c449a.clx": {
+          "bytes": 23232,
+          "mtime_ns": 1795063240849260959
+        },
+        "Source-1959.tar.gz": {
+          "bytes": 22496563,
+          "mtime_ns": 1795576974642208687
+        },
+        "710aa1e91b3e2508e7602207.clx": {
+          "bytes": 7184,
+          "mtime_ns": 1795525201217949577
+        },
+        "4f4f321314dfeb83020636cb.clx": {
+          "bytes": 40736,
+          "mtime_ns": 1795525201216430333
+        },
+        "Source-1971.tar.gz": {
+          "bytes": 23022667,
+          "mtime_ns": 1795605019551064728
+        },
+        "seal-2026111981.json": {
+          "bytes": 9976,
+          "mtime_ns": 1795886488716293650
+        },
+        "Build-1972.txt": {
+          "bytes": 800,
+          "mtime_ns": 1795607305611808841
+        },
+        "Build-1966.txt": {
+          "bytes": 737,
+          "mtime_ns": 1795592006306025605
+        },
+        "Source-1963.tar.gz": {
+          "bytes": 22546169,
+          "mtime_ns": 1795585546603447115
+        },
+        "Clarice-1954.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795536644046354685
+        },
+        "Clarice-1968.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795596919374404603
+        },
+        "seal-2026111978.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795627077681745635
+        },
+        "47f92caaad1b62357cafeb52.clx": {
+          "bytes": 12892,
+          "mtime_ns": 1795063240846223430
+        },
+        "69fef7d1e4627e9ed3b65543.clx": {
+          "bytes": 13256,
+          "mtime_ns": 1795525201220464553
+        }
+      }
+    },
+    "/Volumes/Private/Macintosh Exchange/Clarice": {
+      "index_sha256": "5db49930db3b018af3048c1d3e2e7dd49d8e2fc2668d767789db3ab49b10ae01",
+      "archive": "idx-5db49930db3b018af304.txt",
+      "files": {
+        "Source-1943.tar.gz": {
+          "bytes": 3994412,
+          "mtime_ns": 1795063433269442700
+        },
+        "28d4c158e92c1a32b96bf39f.clx": {
+          "bytes": 113312,
+          "mtime_ns": 1794999473412846900
+        },
+        "seal-2026111955.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795541930070898500
+        },
+        "fc90bb10ac23f2982f4a2bfc.bin": {
+          "bytes": 437376,
+          "mtime_ns": 1795583517007956500
+        },
+        "seal-2026111971.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795605019779618100
+        },
+        "Clarice-1955.tar": {
+          "bytes": 1587200,
+          "mtime_ns": 1795541930360891100
+        },
+        "seal-2026111973.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795609045784037000
+        },
+        "Clarice-1978-Installer.sha256": {
+          "bytes": 97,
+          "mtime_ns": 1795652591449401800
+        },
+        "Clarice-1971.tar": {
+          "bytes": 1597440,
+          "mtime_ns": 1795605038865189500
+        },
+        "Build-1977.txt": {
+          "bytes": 753,
+          "mtime_ns": 1795624054274344300
+        },
+        "b3ea27657ffea909ec883542.clx": {
+          "bytes": 9552,
+          "mtime_ns": 1794999468840935200
+        },
+        "Clarice-1978-Installer.sit.bin": {
+          "bytes": 1471744,
+          "mtime_ns": 1795652591114414100
+        },
+        "idx-3775f47adb270c864111.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795886673943371300
+        },
+        "Clarice-1957.tar": {
+          "bytes": 1587200,
+          "mtime_ns": 1795552310472945400
+        },
+        "Build-1959.txt": {
+          "bytes": 719,
+          "mtime_ns": 1795576998380859700
+        },
+        "Clarice-1963.tar": {
+          "bytes": 1587200,
+          "mtime_ns": 1795585547249394800
+        },
+        "8372804f56cbfda2110bd76e.bin": {
+          "bytes": 425728,
+          "mtime_ns": 1795521295344632000
+        },
+        "d7bc4e17ca27e4526cfdb164.clx": {
+          "bytes": 21208,
+          "mtime_ns": 1795597834135591100
+        },
+        "Build-1960.txt": {
+          "bytes": 708,
+          "mtime_ns": 1795578323328902000
+        },
+        "8443d871a835aeae6848d8e9.clx": {
+          "bytes": 15244,
+          "mtime_ns": 1795525212471286400
+        },
+        "93d2b2e65815ec9e5e44f278.bin": {
+          "bytes": 395008,
+          "mtime_ns": 1795509659305206100
+        },
+        "Source-1973.tar.gz": {
+          "bytes": 23055356,
+          "mtime_ns": 1795609053011866300
+        },
+        "376f9e3db383126745b75a5d.bin": {
+          "bytes": 443776,
+          "mtime_ns": 1795627076517790700
+        },
+        "89575c6e8a26d44cd33f1709.clx": {
+          "bytes": 15576,
+          "mtime_ns": 1795011300277488600
+        },
+        "seal-2026111948.json": {
+          "bytes": 9782,
+          "mtime_ns": 1795519975686194900
+        },
+        "6105d0dc278c8a2faa1dca87.clx": {
+          "bytes": 18700,
+          "mtime_ns": 1795525213847255100
+        },
+        "802e966b5be54f3c2674d0bf.clx": {
+          "bytes": 1756,
+          "mtime_ns": 1794999475486806800
+        },
+        "07d03309b1d2dc3dd329ce44.bin": {
+          "bytes": 436352,
+          "mtime_ns": 1795576998864852200
+        },
+        "Source-1981.tar.gz": {
+          "bytes": 240257985,
+          "mtime_ns": 1795886589191376300
+        },
+        "Clarice-1968.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795596923733509700
+        },
+        "Clarice-1977.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795624050320427800
+        },
+        "Build-1940.txt": {
+          "bytes": 728,
+          "mtime_ns": 1795011303237419800
+        },
+        "Source-1972.tar.gz": {
+          "bytes": 23043858,
+          "mtime_ns": 1795607313788464400
+        },
+        "seal-2026111949.json": {
+          "bytes": 9784,
+          "mtime_ns": 1795521290802750000
+        },
+        "seal-2026111954.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795536644235693900
+        },
+        "b6289c3938ded22b4cfa72dd.clx": {
+          "bytes": 20128,
+          "mtime_ns": 1795605049108959500
+        },
+        "Source-1969.tar.gz": {
+          "bytes": 22995565,
+          "mtime_ns": 1795597831699639500
+        },
+        "idx-ed0ce4988a2344810180.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795592015240794600
+        },
+        "idx-a728ba941e984aed16f4.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795556966955517600
+        },
+        "95ca668fd0cbcb92d3f6b456.bin": {
+          "bytes": 438784,
+          "mtime_ns": 1795605045526040000
+        },
+        "eb35dfe8e8b4bab0999d3a4d.bin": {
+          "bytes": 448384,
+          "mtime_ns": 1795886672236411600
+        },
+        "idx-b4b0b2fd2754474af09c.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795552317173770600
+        },
+        "seal-2026111951.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795525201310540800
+        },
+        "index-before-1943.txt": {
+          "bytes": 3361,
+          "mtime_ns": 1795063431603477300
+        },
+        "e8f28ebabec72ce1369be028.clx": {
+          "bytes": 15280,
+          "mtime_ns": 1795577002045802700
+        },
+        "Clarice-1963.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795585549598352700
+        },
+        "Build-1968.txt": {
+          "bytes": 754,
+          "mtime_ns": 1795596928320410700
+        },
+        "Source-1965.tar.gz": {
+          "bytes": 22568298,
+          "mtime_ns": 1795589602778324500
+        },
+        "Source-1966.tar.gz": {
+          "bytes": 22585099,
+          "mtime_ns": 1795592010922903800
+        },
+        "Clarice-1960.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795578317005037100
+        },
+        "Clarice-1964.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795588046399323600
+        },
+        "Build-1975.txt": {
+          "bytes": 875,
+          "mtime_ns": 1795612812490200300
+        },
+        "9346534bfcf1ce0afb48bc4e.clx": {
+          "bytes": 12996,
+          "mtime_ns": 1794999471404885700
+        },
+        "idx-d95ed0b77fc07120cd0a.txt": {
+          "bytes": 3363,
+          "mtime_ns": 1795523639827547700
+        },
+        "Clarice-1971.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795605041354133700
+        },
+        "0d2f2fbb65887f5ca774ad83.bin": {
+          "bytes": 428672,
+          "mtime_ns": 1795525205768439200
+        },
+        "Build-1943.txt": {
+          "bytes": 687,
+          "mtime_ns": 1795063493117193700
+        },
+        "00427d78a62a6bc41c9f4fd2.clx": {
+          "bytes": 19316,
+          "mtime_ns": 1795521296976589700
+        },
+        "Clarice-1958.tar": {
+          "bytes": 1587200,
+          "mtime_ns": 1795556960651642100
+        },
+        "Clarice-1949.tar": {
+          "bytes": 1536000,
+          "mtime_ns": 1795521291207739500
+        },
+        "idx-5d2f62ac03e02daae863.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795624059802227400
+        },
+        "5ea18b407dba165ca32fab8f.clx": {
+          "bytes": 25904,
+          "mtime_ns": 1794999472893857000
+        },
+        "Source-1961.tar.gz": {
+          "bytes": 22521011,
+          "mtime_ns": 1795581990029423700
+        },
+        "ebf8cbb228bc2378ac57ef37.clx": {
+          "bytes": 51244,
+          "mtime_ns": 1795008917371007600
+        },
+        "8fbaab86db258ce1fabbacd4.clx": {
+          "bytes": 14036,
+          "mtime_ns": 1795577000610825000
+        },
+        "9628849658556fcca32a5b0a.clx": {
+          "bytes": 14000,
+          "mtime_ns": 1795525209128362600
+        },
+        "Source-1957.tar.gz": {
+          "bytes": 22481451,
+          "mtime_ns": 1795552313137875800
+        },
+        "Source-1947.tar.gz": {
+          "bytes": 22243116,
+          "mtime_ns": 1795509678088756600
+        },
+        "Clarice-1973.tar": {
+          "bytes": 1607680,
+          "mtime_ns": 1795609046203027100
+        },
+        "Source-1959.tar.gz": {
+          "bytes": 22496563,
+          "mtime_ns": 1795576998028865200
+        },
+        "idx-52cd6aa0bf9e9e14b438.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795611419262924100
+        },
+        "Clarice-1967.tar": {
+          "bytes": 1597440,
+          "mtime_ns": 1795594428190986000
+        },
+        "Build-1971.txt": {
+          "bytes": 796,
+          "mtime_ns": 1795605044974052400
+        },
+        "idx-4530cd6ea3ac59af2b3f.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795583520885852400
+        },
+        "a5721658df4a16baf236928b.clx": {
+          "bytes": 22368,
+          "mtime_ns": 1795525207214406200
+        },
+        "Build-1948.txt": {
+          "bytes": 606,
+          "mtime_ns": 1795519975881190800
+        },
+        "21096639dd1a61e8e9c18137.clx": {
+          "bytes": 24868,
+          "mtime_ns": 1795611417693944800
+        },
+        "Clarice-1965.tar": {
+          "bytes": 1587200,
+          "mtime_ns": 1795589597963429800
+        },
+        "idx-41d329f5495398d9b058.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795609059046723800
+        },
+        "6a7566b40706c0313c09bdc3.clx": {
+          "bytes": 52264,
+          "mtime_ns": 1795525215287222300
+        },
+        "idx-62a013f4ed68d59da5c7.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795549026823031700
+        },
+        "Clarice-1953.tar": {
+          "bytes": 1587200,
+          "mtime_ns": 1795534022790308800
+        },
+        "Clarice-1960.tar": {
+          "bytes": 1587200,
+          "mtime_ns": 1795578313706107500
+        },
+        "Clarice-1962.tar": {
+          "bytes": 1587200,
+          "mtime_ns": 1795583505515265500
+        },
+        "b9ab9e4a99840054f662bdbf.bin": {
+          "bytes": 435584,
+          "mtime_ns": 1795552314017852900
+        },
+        "6578a18ac20efd9600da39b4.clx": {
+          "bytes": 23988,
+          "mtime_ns": 1795525211928298800
+        },
+        "9fd0e0214bd28cdc1b830adf.clx": {
+          "bytes": 20792,
+          "mtime_ns": 1795594435021832300
+        },
+        "163cfdfbbbdbac3d1f9d4fd1.clx": {
+          "bytes": 12688,
+          "mtime_ns": 1795525211407310700
+        },
+        "c9eab39de124616736725495.bin": {
+          "bytes": 438784,
+          "mtime_ns": 1795600924718810500
+        },
+        "60ffd1de98ddaa40e461ded6.bin": {
+          "bytes": 438656,
+          "mtime_ns": 1795597832637620900
+        },
+        "telnetd-2026111972.clx": {
+          "bytes": 41048,
+          "mtime_ns": 1795607305745717500
+        },
+        "d0521d74255196e95e5ba14a.clx": {
+          "bytes": 5644,
+          "mtime_ns": 1795525214460241100
+        },
+        "Clarice-1950.tar": {
+          "bytes": 1536000,
+          "mtime_ns": 1795523632339725700
+        },
+        "886c51bb2417fb60477436a1.clx": {
+          "bytes": 28836,
+          "mtime_ns": 1795011301177467700
+        },
+        "Clarice-1975.tar": {
+          "bytes": 1607680,
+          "mtime_ns": 1795612805568343500
+        },
+        "Read Me.txt": {
+          "bytes": 1300,
+          "mtime_ns": 1795509719805763600
+        },
+        "22927399cdb11bb9c012f5dc.clx": {
+          "bytes": 22612,
+          "mtime_ns": 1795525208383379600
+        },
+        "d95d4366148532ad4bf5d769.clx": {
+          "bytes": 17924,
+          "mtime_ns": 1794999470847896500
+        },
+        "Build-1966.txt": {
+          "bytes": 737,
+          "mtime_ns": 1795592011373892400
+        },
+        "seal-2026111952.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795530820864445100
+        },
+        "3a501da9e4672237d9f7bd66.clx": {
+          "bytes": 26640,
+          "mtime_ns": 1795611418878929200
+        },
+        "Clarice-1969.tar": {
+          "bytes": 1597440,
+          "mtime_ns": 1795597827284727200
+        },
+        "Clarice-1954.tar": {
+          "bytes": 1587200,
+          "mtime_ns": 1795536644634685600
+        },
+        "3a433e44a9b39e59ac7d1ab9.clx": {
+          "bytes": 18524,
+          "mtime_ns": 1795577000917820200
+        },
+        "Clarice-1968.tar": {
+          "bytes": 1597440,
+          "mtime_ns": 1795596920172586600
+        },
+        "Clarice-1953.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795534024561251400
+        },
+        "telnetd-2026111973.clx": {
+          "bytes": 42632,
+          "mtime_ns": 1795609045487044100
+        },
+        "2074a1285165003f9c58d1e4.clx": {
+          "bytes": 15008,
+          "mtime_ns": 1795525205975434500
+        },
+        "seal-2026111960.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795578312949123700
+        },
+        "b6c049905968c9cb0f29b540.clx": {
+          "bytes": 33084,
+          "mtime_ns": 1795525208589374900
+        },
+        "2676d776e3dede9d869b0eb2.bin": {
+          "bytes": 435584,
+          "mtime_ns": 1795556963840579200
+        },
+        "update.conf": {
+          "bytes": 42,
+          "mtime_ns": 1795000276587142200
+        },
+        "8765dcfcf009badff221128a.clx": {
+          "bytes": 25908,
+          "mtime_ns": 1795605049451951800
+        },
+        "Source-1977.tar.gz": {
+          "bytes": 23127000,
+          "mtime_ns": 1795624053782354700
+        },
+        "e85d23e7e7c1b7b6bf6927ee.clx": {
+          "bytes": 51392,
+          "mtime_ns": 1795063432516458300
+        },
+        "Source-1968.tar.gz": {
+          "bytes": 22986150,
+          "mtime_ns": 1795596927666424900
+        },
+        "90d9c02f783e990d9b41b7a4.bin": {
+          "bytes": 432000,
+          "mtime_ns": 1795536648798598600
+        },
+        "Clarice-1966.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795592009142948800
+        },
+        "idx-b8505df548503e97086b.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795607320284260700
+        },
+        "seal-2026111965.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795589597520439500
+        },
+        "bcc3383bda49c15246ec6fdc.bin": {
+          "bytes": 440064,
+          "mtime_ns": 1795619375748555500
+        },
+        "index-before-1940.txt": {
+          "bytes": 3221,
+          "mtime_ns": 1795011299270512000
+        },
+        "Source-1950.tar.gz": {
+          "bytes": 22400817,
+          "mtime_ns": 1795523635700645800
+        },
+        "e60e7a12a176ea89139b6aaa.clx": {
+          "bytes": 18916,
+          "mtime_ns": 1795011301662456400
+        },
+        "idx-2c0521ec9df8e1e685a3.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795581994055338900
+        },
+        "a5b0073caf3f48ca8a88dd09.clx": {
+          "bytes": 25892,
+          "mtime_ns": 1795011301930450200
+        },
+        "Source-1960.tar.gz": {
+          "bytes": 22508069,
+          "mtime_ns": 1795578322632916800
+        },
+        "idx-cf97f129c2aa3d5f1cdb.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795588052553190800
+        },
+        "Source-1974.tar.gz": {
+          "bytes": 23067129,
+          "mtime_ns": 1795611414698984200
+        },
+        "seriald-2026111975.clx": {
+          "bytes": 31776,
+          "mtime_ns": 1795612804592363700
+        },
+        "telnetd-2026111975.clx": {
+          "bytes": 42632,
+          "mtime_ns": 1795612804800359400
+        },
+        "Clarice-1978.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795627075812806300
+        },
+        "seal-2026111976.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795619370707669700
+        },
+        "788f742a0377708d86584ff1.bin": {
+          "bytes": 395008,
+          "mtime_ns": 1795506989390876100
+        },
+        "f11123f8d1fe267df415f5a4.clx": {
+          "bytes": 12100,
+          "mtime_ns": 1794999472377866900
+        },
+        "Build-1946.txt": {
+          "bytes": 1264,
+          "mtime_ns": 1795507147361709000
+        },
+        "Build-1965.txt": {
+          "bytes": 748,
+          "mtime_ns": 1795589603240314300
+        },
+        "1d2c440795a9bdbb3ffba412.clx": {
+          "bytes": 40016,
+          "mtime_ns": 1794999471101891600
+        },
+        "fdd8e3f771f0d3fed1a37b96.clx": {
+          "bytes": 24072,
+          "mtime_ns": 1795605048065982900
+        },
+        "a2a3a6a42b9646df7e3938c6.clx": {
+          "bytes": 14284,
+          "mtime_ns": 1795596930629360900
+        },
+        "56cb72b34733fb1be4b92a37.clx": {
+          "bytes": 26596,
+          "mtime_ns": 1795607319826275000
+        },
+        "fe21934402c489dbb5b9b328.bin": {
+          "bytes": 438656,
+          "mtime_ns": 1795596928863399000
+        },
+        "Source-1946.tar.gz": {
+          "bytes": 22342336,
+          "mtime_ns": 1795507146872718800
+        },
+        "Clarice-1940.tar": {
+          "bytes": 1495040,
+          "mtime_ns": 1795011303017424900
+        },
+        "b0b2edaf739bcdec738da3ab.clx": {
+          "bytes": 2736,
+          "mtime_ns": 1794999474142832800
+        },
+        "22d11de966168cd3dd6d3c2a.bin": {
+          "bytes": 440064,
+          "mtime_ns": 1795612813046188800
+        },
+        "seal-2026111956.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795549020048200400
+        },
+        "b12f28d8863f9611c09bee8d.clx": {
+          "bytes": 6008,
+          "mtime_ns": 1794999472059873100
+        },
+        "Source-1978.tar.gz": {
+          "bytes": 23139292,
+          "mtime_ns": 1795627071353905400
+        },
+        "81aff5bf5e0036efcebf1b71.clx": {
+          "bytes": 32536,
+          "mtime_ns": 1795011300807476300
+        },
+        "Build-1949.txt": {
+          "bytes": 614,
+          "mtime_ns": 1795521294724648100
+        },
+        "b0fcbf5020964099df1beb6b.clx": {
+          "bytes": 5708,
+          "mtime_ns": 1795556966425528100
+        },
+        "idx-e218b669632c66e83dbd.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795612840057629500
+        },
+        "Clarice-1951.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795525203404493100
+        },
+        "idx-db3115c31584bf2073a9.txt": {
+          "bytes": 3361,
+          "mtime_ns": 1795506989019883500
+        },
+        "seal-2026111977.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795624047560486100
+        },
+        "index.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795889141395461200
+        },
+        "Build-1961.txt": {
+          "bytes": 739,
+          "mtime_ns": 1795581990561412500
+        },
+        "e7a513f0b7c361b68b3cf285.clx": {
+          "bytes": 13168,
+          "mtime_ns": 1794999474639823200
+        },
+        "f9a23addb48726f8641d6617.clx": {
+          "bytes": 19164,
+          "mtime_ns": 1795011302666433100
+        },
+        "seal-2026111967.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795594427782995200
+        },
+        "Source-1964.tar.gz": {
+          "bytes": 22560737,
+          "mtime_ns": 1795588048447279400
+        },
+        "Build-1953.txt": {
+          "bytes": 604,
+          "mtime_ns": 1795534026562186500
+        },
+        "idx-3ac154e7f7416ee94acb.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795585555805241500
+        },
+        "ReadMe-before1946.txt": {
+          "bytes": 692,
+          "mtime_ns": 1795507147783700500
+        },
+        "Build-1954.txt": {
+          "bytes": 610,
+          "mtime_ns": 1795536648323608500
+        },
+        "seal-2026111947.json": {
+          "bytes": 9782,
+          "mtime_ns": 1795509679734717300
+        },
+        "idx-072fe3e4fa61cd59c228.txt": {
+          "bytes": 3301,
+          "mtime_ns": 1795612816498117400
+        },
+        "Source-1958.tar.gz": {
+          "bytes": 22488093,
+          "mtime_ns": 1795556962864598400
+        },
+        "Clarice-1959.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795576996603887300
+        },
+        "373f78ee0a64e0b21d65ebe7.clx": {
+          "bytes": 42368,
+          "mtime_ns": 1795886672728400000
+        },
+        "ac42c9b82582dedfdf6b2f90.clx": {
+          "bytes": 16716,
+          "mtime_ns": 1794999470335906400
+        },
+        "6782d20081d535a6ed51ef72.clx": {
+          "bytes": 18868,
+          "mtime_ns": 1794999469716918300
+        },
+        "seal-2026111961.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795581981094611700
+        },
+        "648c50ceea087f5926bd6169.clx": {
+          "bytes": 2676,
+          "mtime_ns": 1795525214150248200
+        },
+        "telnetd-2026111959.clx": {
+          "bytes": 40964,
+          "mtime_ns": 1795576974852222000
+        },
+        "d1d076b3f7dd2c45429e7911.clx": {
+          "bytes": 18736,
+          "mtime_ns": 1795577002894789400
+        },
+        "5abe0ec95c8e3c301585bc76.clx": {
+          "bytes": 66648,
+          "mtime_ns": 1795576999520842000
+        },
+        "Source-1963.tar.gz": {
+          "bytes": 22546169,
+          "mtime_ns": 1795585551381320800
+        },
+        "Build-1957.txt": {
+          "bytes": 618,
+          "mtime_ns": 1795552313497866400
+        },
+        "Clarice-1955.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795541931705856600
+        },
+        "Clarice-1961.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795581985616516500
+        },
+        "ad3dd673862b53ee145574d3.clx": {
+          "bytes": 16188,
+          "mtime_ns": 1795525207549398600
+        },
+        "idx-cc091ce02642b3782fd2.txt": {
+          "bytes": 3361,
+          "mtime_ns": 1795519979433116800
+        },
+        "index-before-vi-1905.txt": {
+          "bytes": 3158,
+          "mtime_ns": 1795008915460052100
+        },
+        "a6e8e0bc545d6b8c2f3ae489.bin": {
+          "bytes": 448256,
+          "mtime_ns": 1795889140272486500
+        },
+        "Clarice-1981.tar": {
+          "bytes": 1679360,
+          "mtime_ns": 1795886671572427200
+        },
+        "8ee36cf9fb1be3955809852f.bin": {
+          "bytes": 394752,
+          "mtime_ns": 1795063432311462600
+        },
+        "Clarice-1948.tar": {
+          "bytes": 1525760,
+          "mtime_ns": 1795519973592238500
+        },
+        "258d2f22b68c592342ae1014.clx": {
+          "bytes": 13800,
+          "mtime_ns": 1795525213294267700
+        },
+        "Source-1953.tar.gz": {
+          "bytes": 22432648,
+          "mtime_ns": 1795534026163199400
+        },
+        "Build-1964.txt": {
+          "bytes": 758,
+          "mtime_ns": 1795588048833271100
+        },
+        "idx-3fd4d7f5b7d39c6ce60b.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795578326913825300
+        },
+        "idx-78ef1f95e61c42dec712.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795536651862534500
+        },
+        "cca2873030f49b7573839f24.bin": {
+          "bytes": 278784,
+          "mtime_ns": 1795000273499209100
+        },
+        "Clarice-1969.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795597829747678300
+        },
+        "2f3d6e32cf2d531cb55757e4.clx": {
+          "bytes": 13564,
+          "mtime_ns": 1794999473626842800
+        },
+        "Build-1955.txt": {
+          "bytes": 618,
+          "mtime_ns": 1795541933409812900
+        },
+        "d0f09596e1641dafff6f0c50.bin": {
+          "bytes": 443776,
+          "mtime_ns": 1795624055134326100
+        },
+        "Clarice-1974.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795611412696010400
+        },
+        "Clarice-1970.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795600921713876200
+        },
+        "2d62eb28253cd28cfe3bf643.clx": {
+          "bytes": 10468,
+          "mtime_ns": 1795525207007411000
+        },
+        "Build-1976.txt": {
+          "bytes": 724,
+          "mtime_ns": 1795619375250566800
+        },
+        "Clarice-1970.tar": {
+          "bytes": 1597440,
+          "mtime_ns": 1795600918920937300
+        },
+        "idx-dcb28f9826570ac7dd0a.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795596932273325400
+        },
+        "seal-2026111959.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795576993770931200
+        },
+        "644ba12ec0e1d5a546061fbc.bin": {
+          "bytes": 394496,
+          "mtime_ns": 1795011299503506600
+        },
+        "idx-1fffba472c9e77799b47.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795619378857485000
+        },
+        "Clarice-1973.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795609049124958100
+        },
+        "b5b86f323f654300431fafe2.bin": {
+          "bytes": 436864,
+          "mtime_ns": 1795578323825891300
+        },
+        "5769c256221983864691c89b.bin": {
+          "bytes": 424960,
+          "mtime_ns": 1795519976344181100
+        },
+        "idx-c06a8214fc70490a2918.txt": {
+          "bytes": 3363,
+          "mtime_ns": 1795521298770543100
+        },
+        "seal-2026111974.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795611409421053200
+        },
+        "59cfacc2f65b98a784b7617b.clx": {
+          "bytes": 32456,
+          "mtime_ns": 1794999470021912400
+        },
+        "idx-b4ced5c289eed5a53ae5.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795530829017278900
+        },
+        "seal-2026111958.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795556960225650500
+        },
+        "Clarice-1967.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795594430461934900
+        },
+        "idx-95004fb781961c759c04.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795597835718559600
+        },
+        "Clarice-1981-Installer.zip": {
+          "bytes": 1130625,
+          "mtime_ns": 1795886671150437200
+        },
+        "89f149959c3ab453b54de96a.bin": {
+          "bytes": 431872,
+          "mtime_ns": 1795534027012172000
+        },
+        "603dede6517cf5ff690865c3.clx": {
+          "bytes": 52308,
+          "mtime_ns": 1795886673297386500
+        },
+        "43740925ff2c6da4c77aeecc.clx": {
+          "bytes": 17152,
+          "mtime_ns": 1795525208917367400
+        },
+        "61274d145ecae8a3626bc900.clx": {
+          "bytes": 188956,
+          "mtime_ns": 1794999468487942100
+        },
+        "237ca9c93a2071132e9de618.clx": {
+          "bytes": 65760,
+          "mtime_ns": 1794999468226947100
+        },
+        "c444fba0bcbff9195a814491.bin": {
+          "bytes": 440064,
+          "mtime_ns": 1795611415670971400
+        },
+        "69fef7d1e4627e9ed3b65543.clx": {
+          "bytes": 13256,
+          "mtime_ns": 1795525212994274500
+        },
+        "7e78eb0784e43775244c1596.bin": {
+          "bytes": 439552,
+          "mtime_ns": 1795607315115422700
+        },
+        "6a376ed9c1cf05aed41a9e5f.bin": {
+          "bytes": 437376,
+          "mtime_ns": 1795581991075401600
+        },
+        "idx-2472b1fd8e934085e081.txt": {
+          "bytes": 3361,
+          "mtime_ns": 1795509662624126600
+        },
+        "Source-1952.tar.gz": {
+          "bytes": 22417250,
+          "mtime_ns": 1795530824867363500
+        },
+        "Build-1956.txt": {
+          "bytes": 620,
+          "mtime_ns": 1795549023314119100
+        },
+        "Build-1943.json": {
+          "bytes": 9782,
+          "mtime_ns": 1795063432005469000
+        },
+        "Clarice-1978.tar": {
+          "bytes": 1607680,
+          "mtime_ns": 1795627073670853900
+        },
+        "9ec7e10a292ceacd9348a7d4.clx": {
+          "bytes": 13460,
+          "mtime_ns": 1794999470542902400
+        },
+        "idx-b82d89adeda6bdffe7d1.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795534030217068300
+        },
+        "Clarice-1965.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795589600709369700
+        },
+        "seriald-2026111973.clx": {
+          "bytes": 31736,
+          "mtime_ns": 1795609045277049000
+        },
+        "e2d0f9b4559f633b6c21a8ef.clx": {
+          "bytes": 19440,
+          "mtime_ns": 1795525208090386300
+        },
+        "idx-5db49930db3b018af304.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795889141117467400
+        },
+        "8e1665ffc83f1feea02a82f6.clx": {
+          "bytes": 3944,
+          "mtime_ns": 1794999475730802100
+        },
+        "seal-2026111953.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795534022348323100
+        },
+        "idx-b3c4c3b831407191bf30.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795589606339246500
+        },
+        "4701eec56aea2e5d86e2fd80.clx": {
+          "bytes": 14024,
+          "mtime_ns": 1795063433570436400
+        },
+        "Source-1975.tar.gz": {
+          "bytes": 23092870,
+          "mtime_ns": 1795612812055209300
+        },
+        "589319bdb8fc9cfdbef41636.clx": {
+          "bytes": 12604,
+          "mtime_ns": 1794999467666957900
+        },
+        "seal-2026111963.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795585546889401200
+        },
+        "seriald-2026111974.clx": {
+          "bytes": 31736,
+          "mtime_ns": 1795611408927059600
+        },
+        "db64b21a811cbd07e843bc2f.bin": {
+          "bytes": 438528,
+          "mtime_ns": 1795592011820881100
+        },
+        "Clarice-1951.tar": {
+          "bytes": 1576960,
+          "mtime_ns": 1795525201761530500
+        },
+        "Clarice-1956.tar": {
+          "bytes": 1587200,
+          "mtime_ns": 1795549020461190200
+        },
+        "idx-4d924335058bf1fcb74e.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795577003576778800
+        },
+        "seal-2026111968.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795596919748595700
+        },
+        "a3dc84052c149b1ee13144b4.clx": {
+          "bytes": 189644,
+          "mtime_ns": 1795525206800415700
+        },
+        "Clarice-1949.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795521292829697400
+        },
+        "Source-1956.tar.gz": {
+          "bytes": 22467306,
+          "mtime_ns": 1795549022945128300
+        },
+        "b5640743e4194d1ec0f8735f.bin": {
+          "bytes": 438528,
+          "mtime_ns": 1795589603759303000
+        },
+        "seal-2026111970.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795600918530945800
+        },
+        "seal-2026111975.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795612805094353300
+        },
+        "Clarice-1954.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795536646224652400
+        },
+        "Build-1969.txt": {
+          "bytes": 741,
+          "mtime_ns": 1795597832093631700
+        },
+        "Build-1950.txt": {
+          "bytes": 625,
+          "mtime_ns": 1795523636190634200
+        },
+        "Build-1952.txt": {
+          "bytes": 618,
+          "mtime_ns": 1795530825345353700
+        },
+        "4aee1a75c98d876cf6eeefe0.bin": {
+          "bytes": 438656,
+          "mtime_ns": 1795594433476867100
+        },
+        "Clarice-1976.tar": {
+          "bytes": 1607680,
+          "mtime_ns": 1795619371136660000
+        },
+        "0b4e872656563968e0a8d34a.clx": {
+          "bytes": 40100,
+          "mtime_ns": 1795011301367463300
+        },
+        "4854f76402106648a8e18172.clx": {
+          "bytes": 3560,
+          "mtime_ns": 1795525212776279500
+        },
+        "Build-1967.txt": {
+          "bytes": 745,
+          "mtime_ns": 1795594432976878300
+        },
+        "Clarice-1952.tar": {
+          "bytes": 1587200,
+          "mtime_ns": 1795530821371434700
+        },
+        "Source-1955.tar.gz": {
+          "bytes": 22455282,
+          "mtime_ns": 1795541932922825400
+        },
+        "idx-0304ac443847b84b7607.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795600927872741500
+        },
+        "Clarice-1950.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795523634098683900
+        },
+        "464e89c1dd384048a7b838d7.clx": {
+          "bytes": 21464,
+          "mtime_ns": 1795011300599481100
+        },
+        "seal-2026111964.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795588043789380000
+        },
+        "seal-2026111950.json": {
+          "bytes": 9784,
+          "mtime_ns": 1795523631989734000
+        },
+        "Build-1978.txt": {
+          "bytes": 745,
+          "mtime_ns": 1795627068876960400
+        },
+        "Clarice-1981-Installer.sit.bin": {
+          "bytes": 1539584,
+          "mtime_ns": 1795886491189711800
+        },
+        "idx-3d35b1b9830021c00f53.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795525215541216500
+        },
+        "idx-819fc50e89c59ec25377.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795627077316772900
+        },
+        "Build-1951.txt": {
+          "bytes": 612,
+          "mtime_ns": 1795525205256450900
+        },
+        "seal-2026111972.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795607305948711100
+        },
+        "Source-1971.tar.gz": {
+          "bytes": 23022667,
+          "mtime_ns": 1795605043308089800
+        },
+        "Clarice-1964.tar": {
+          "bytes": 1587200,
+          "mtime_ns": 1795588044221370700
+        },
+        "840a18c906225bb05bfc875d.clx": {
+          "bytes": 13176,
+          "mtime_ns": 1795011299704501900
+        },
+        "seal-2026111966.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795592006481016200
+        },
+        "Clarice-1958.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795556961808619300
+        },
+        "62fdf500ec09be9306eadc7e.bin": {
+          "bytes": 437760,
+          "mtime_ns": 1795585552399302600
+        },
+        "c0c6462c1706f516a06e18c1.clx": {
+          "bytes": 27084,
+          "mtime_ns": 1795605047791989100
+        },
+        "5a7ac9750d37d1e5d1c5bae9.clx": {
+          "bytes": 18264,
+          "mtime_ns": 1794999475178812800
+        },
+        "Clarice-1976.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795619373197613300
+        },
+        "Clarice-1943.tar": {
+          "bytes": 1495040,
+          "mtime_ns": 1795063432904450200
+        },
+        "cc3679352c7446160c93b363.clx": {
+          "bytes": 15620,
+          "mtime_ns": 1794999469382924800
+        },
+        "Clarice-1962.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795583509081169500
+        },
+        "Source-1970.tar.gz": {
+          "bytes": 23002289,
+          "mtime_ns": 1795600923836829800
+        },
+        "Source-1962.tar.gz": {
+          "bytes": 22531696,
+          "mtime_ns": 1795583514379027100
+        },
+        "f2f4afdd23f41570fada3ec5.clx": {
+          "bytes": 4684,
+          "mtime_ns": 1795509662120138600
+        },
+        "Source-1976.tar.gz": {
+          "bytes": 23104891,
+          "mtime_ns": 1795619374847575900
+        },
+        "3ce9fb360258e8d9616c34b4.clx": {
+          "bytes": 19176,
+          "mtime_ns": 1794999476025796400
+        },
+        "06c1aa20a988d6472e10a239.clx": {
+          "bytes": 113752,
+          "mtime_ns": 1795000275211172000
+        },
+        "Build-1972.txt": {
+          "bytes": 800,
+          "mtime_ns": 1795607314303448200
+        },
+        "Clarice-1956.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795549021715158900
+        },
+        "bda5ac960a5fb625131d46aa.bin": {
+          "bytes": 432384,
+          "mtime_ns": 1795541933934799500
+        },
+        "Build-1974.txt": {
+          "bytes": 923,
+          "mtime_ns": 1795611415168978000
+        },
+        "afc73bcc62ce6a2b3462a64e.clx": {
+          "bytes": 10944,
+          "mtime_ns": 1795605046217024500
+        },
+        "0274a125aeee0af09cff6a26.bin": {
+          "bytes": 439936,
+          "mtime_ns": 1795609054661827300
+        },
+        "Clarice-1952.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795530823239396700
+        },
+        "7f33efc140c6c87c08abeb9c.clx": {
+          "bytes": 19932,
+          "mtime_ns": 1795525214769234100
+        },
+        "Build-1981.txt": {
+          "bytes": 499,
+          "mtime_ns": 1795886673630378700
+        },
+        "09d81ee6dc92bf0c0e2027b4.clx": {
+          "bytes": 18092,
+          "mtime_ns": 1794999474934817500
+        },
+        "fedfa8d68b28ad3614898e73.clx": {
+          "bytes": 21108,
+          "mtime_ns": 1795011300094492900
+        },
+        "Source-1954.tar.gz": {
+          "bytes": 22446440,
+          "mtime_ns": 1795536647843618600
+        },
+        "3373f7ddc6d02332a36a6f2c.clx": {
+          "bytes": 21084,
+          "mtime_ns": 1795596930294368100
+        },
+        "Source-1951.tar.gz": {
+          "bytes": 22405778,
+          "mtime_ns": 1795525204803461200
+        },
+        "f22925413d08827539b59f15.clx": {
+          "bytes": 20480,
+          "mtime_ns": 1795525210179338700
+        },
+        "c6fb0974a1ca0be24f65d63c.clx": {
+          "bytes": 18488,
+          "mtime_ns": 1795525209434355600
+        },
+        "79d02fca7a7a07e930a74762.clx": {
+          "bytes": 25808,
+          "mtime_ns": 1795525214982229200
+        },
+        "seal-2026111981.json": {
+          "bytes": 9976,
+          "mtime_ns": 1795886671819421400
+        },
+        "710aa1e91b3e2508e7602207.clx": {
+          "bytes": 7184,
+          "mtime_ns": 1795525210771325200
+        },
+        "3041fea0d78354f3307876fa.clx": {
+          "bytes": 15496,
+          "mtime_ns": 1794999469163929000
+        },
+        "Clarice-1948.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795519975042208300
+        },
+        "Clarice-1972.tar": {
+          "bytes": 1607680,
+          "mtime_ns": 1795607306488694100
+        },
+        "9e0add7ed13279cb1a965583.clx": {
+          "bytes": 13928,
+          "mtime_ns": 1795525210533330600
+        },
+        "Clarice-1959.tar": {
+          "bytes": 1587200,
+          "mtime_ns": 1795576994322922700
+        },
+        "idx-e743aca47affb8db9792.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795594436752793400
+        },
+        "20c4d1dcd9aa443007e30b57.clx": {
+          "bytes": 21212,
+          "mtime_ns": 1795600926245777100
+        },
+        "059d21e197c547316e256d35.bin": {
+          "bytes": 430848,
+          "mtime_ns": 1795530825866343100
+        },
+        "idx-2c6a77632f665e2d1a29.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795605049863942600
+        },
+        "Build-1958.txt": {
+          "bytes": 620,
+          "mtime_ns": 1795556963300589800
+        },
+        "b9b9d28d236c2d42456f6e67.clx": {
+          "bytes": 18656,
+          "mtime_ns": 1795525213626260100
+        },
+        "d32506d66427f7842f5c449a.clx": {
+          "bytes": 23232,
+          "mtime_ns": 1795011302189444200
+        },
+        "Clarice-1972.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795607309407602100
+        },
+        "Clarice-1966.tar": {
+          "bytes": 1597440,
+          "mtime_ns": 1795592006902005500
+        },
+        "Source-1967.tar.gz": {
+          "bytes": 22596574,
+          "mtime_ns": 1795594432487889300
+        },
+        "9fefb6fb6cb325d7420313f3.clx": {
+          "bytes": 18692,
+          "mtime_ns": 1795577002575794400
+        },
+        "Clarice-1946.tar": {
+          "bytes": 1495040,
+          "mtime_ns": 1795507046754727700
+        },
+        "Build-1973.txt": {
+          "bytes": 944,
+          "mtime_ns": 1795609053606852300
+        },
+        "seal-2026111978.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795627073310861900
+        },
+        "index-1823.txt": {
+          "bytes": 3158,
+          "mtime_ns": 1795000273161216400
+        },
+        "seal-2026111969.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795597826889735100
+        },
+        "daa3e6eb7a350c86f958a63f.bin": {
+          "bytes": 438272,
+          "mtime_ns": 1795588049383259200
+        },
+        "Clarice-1947.tar": {
+          "bytes": 1505280,
+          "mtime_ns": 1795509680050709800
+        },
+        "Source-1948.tar.gz": {
+          "bytes": 22380836,
+          "mtime_ns": 1795519973099248800
+        },
+        "d59f2c0e84b09a9115f10bb9.clx": {
+          "bytes": 12844,
+          "mtime_ns": 1795525211092317900
+        },
+        "f49d1b529f928b6e17963bef.clx": {
+          "bytes": 14808,
+          "mtime_ns": 1794999473925837000
+        },
+        "Source-1949.tar.gz": {
+          "bytes": 22391276,
+          "mtime_ns": 1795521294260660200
+        },
+        "038e2dde503ce6bfc5473a87.bin": {
+          "bytes": 280576,
+          "mtime_ns": 1794999467327964400
+        },
+        "Build-1947.txt": {
+          "bytes": 1300,
+          "mtime_ns": 1795509719616768100
+        },
+        "9e047044f145c265ab3c60ad.clx": {
+          "bytes": 24804,
+          "mtime_ns": 1795607317943334000
+        },
+        "Clarice-1974.tar": {
+          "bytes": 1607680,
+          "mtime_ns": 1795611409963046100
+        },
+        "041ef1a20616dd72bf1687a0.clx": {
+          "bytes": 30096,
+          "mtime_ns": 1795525209671350200
+        },
+        "c74df11d24dfb985804fd954.clx": {
+          "bytes": 25048,
+          "mtime_ns": 1794999476266791700
+        },
+        "Build-1963.txt": {
+          "bytes": 773,
+          "mtime_ns": 1795585551829312800
+        },
+        "seal-2026111957.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795552310017957300
+        },
+        "760481426fb34325ddbcce92.clx": {
+          "bytes": 26660,
+          "mtime_ns": 1795525211715303700
+        },
+        "telnetd-2026111974.clx": {
+          "bytes": 42632,
+          "mtime_ns": 1795611409222055800
+        },
+        "4f4f321314dfeb83020636cb.clx": {
+          "bytes": 40736,
+          "mtime_ns": 1795525209970343400
+        },
+        "idx-709e04eff5201636e58d.txt": {
+          "bytes": 3364,
+          "mtime_ns": 1795541937135717500
+        },
+        "68c4040167f29b77e63ba8bf.clx": {
+          "bytes": 46992,
+          "mtime_ns": 1795525206171430000
+        },
+        "b1500966e15bfca61aeb9def.clx": {
+          "bytes": 20636,
+          "mtime_ns": 1795592013607835900
+        },
+        "Clarice-1977.tar": {
+          "bytes": 1607680,
+          "mtime_ns": 1795624047993477000
+        },
+        "seal-2026111962.json": {
+          "bytes": 9785,
+          "mtime_ns": 1795583504777285400
+        },
+        "a1fcaf0f7c12156aee34bd4c.bin": {
+          "bytes": 434048,
+          "mtime_ns": 1795549023851105700
+        },
+        "seal-2026111946.json": {
+          "bytes": 9782,
+          "mtime_ns": 1795507046383735200
+        },
+        "47f92caaad1b62357cafeb52.clx": {
+          "bytes": 12892,
+          "mtime_ns": 1794999471790878300
+        },
+        "ffc4f3f7db0a12db2241276b.clx": {
+          "bytes": 23244,
+          "mtime_ns": 1794999473105852900
+        },
+        "2f0376b3db240c9e132f67ac.clx": {
+          "bytes": 66612,
+          "mtime_ns": 1795525206491422700
+        },
+        "51be99c37ff074dc896bc29b.clx": {
+          "bytes": 47028,
+          "mtime_ns": 1795576999285845600
+        },
+        "Clarice-1957.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795552311844909600
+        },
+        "a2026da92511ecef6f8a396b.clx": {
+          "bytes": 16188,
+          "mtime_ns": 1795525207869391300
+        },
+        "be5c67a6275316d28e85567e.clx": {
+          "bytes": 14204,
+          "mtime_ns": 1795525212251291500
+        },
+        "ea5da7bac74ea90ea2450c91.clx": {
+          "bytes": 12688,
+          "mtime_ns": 1794999474441827000
+        },
+        "35097a989e7de9ffa5448dcc.clx": {
+          "bytes": 11948,
+          "mtime_ns": 1794999472586862900
+        },
+        "Clarice-1975.hda": {
+          "bytes": 33605120,
+          "mtime_ns": 1795612808095291200
+        },
+        "Build-1962.txt": {
+          "bytes": 759,
+          "mtime_ns": 1795583516356974000
+        },
+        "Clarice-1961.tar": {
+          "bytes": 1587200,
+          "mtime_ns": 1795581981972593200
+        },
+        "f1e527f375296d6d0df82b73.clx": {
+          "bytes": 46044,
+          "mtime_ns": 1794999467903953300
+        },
+        "idx-38918c4ba9cbb6f014c2.txt": {
+          "bytes": 3361,
+          "mtime_ns": 1795506993037803100
+        },
+        "cebd864a9a8ffeeaa675a9e8.clx": {
+          "bytes": 21176,
+          "mtime_ns": 1795611418660932100
+        },
+        "fb5766f1abee4eefc7f95b7c.bin": {
+          "bytes": 426752,
+          "mtime_ns": 1795523636745621000
+        },
+        "15d052f221f23552baf13130.clx": {
+          "bytes": 20956,
+          "mtime_ns": 1795607319398288400
+        },
+        "Build-1970.txt": {
+          "bytes": 755,
+          "mtime_ns": 1795600924299819600
+        }
+      }
+    }
+  }
+}
