@@ -1,0 +1,30 @@
+{
+  "baseline": {
+    "MacBinary": 445568,
+    "resource": 445428,
+    "CODE1": 289513,
+    "SIZE": "5080000c0000000c0000",
+    "sha256": "adabdf79686801bc7908f9c5037128f14907ef28cccb5dc2aaf7009b35bdd216",
+    ".text": 243400,
+    ".data": 35296,
+    ".bss": 41464
+  },
+  "candidate": {
+    "MacBinary": 447872,
+    "resource": 447703,
+    "CODE1": 291792,
+    "SIZE": "5080000c0000000c0000",
+    "sha256": "9c230dd16c396c0c9bb08dda4ad2ba4d83143c6b73f88bd01237f27c48482e22",
+    ".text": 245568,
+    ".data": 35344,
+    ".bss": 41472
+  },
+  "delta": {
+    "MacBinary": 2304,
+    "resource": 2275,
+    "CODE1": 2279,
+    ".text": 2168,
+    ".data": 48,
+    ".bss": 8
+  }
+}

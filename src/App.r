@@ -13,14 +13,14 @@ resource 'DLOG' (140) {
 resource 'DITL' (140) {{
  {238, 260, 260, 340}, Button { enabled, "OK" };
  {238, 168, 260, 248}, Button { enabled, "Cancel" };
- {10, 16, 28, 340}, StaticText { disabled, "Clarice preferences" };
+ {10, 16, 28, 125}, StaticText { disabled, "Font category:" };
  {38, 16, 56, 125}, StaticText { disabled, "Installed font:" };
  {36, 132, 58, 338}, UserItem { enabled };
  {70, 16, 88, 120}, StaticText { disabled, "Size (6-24):" };
- {70, 132, 88, 174}, EditText { enabled, "9" };
+ {68, 132, 90, 236}, UserItem { enabled };
  {98, 16, 116, 120}, StaticText { disabled, "Columns:" };
  {98, 132, 116, 174}, EditText { enabled, "66" };
- {70, 190, 88, 338}, CheckBox { enabled, "Light on dark" };
+ {70, 244, 88, 348}, CheckBox { enabled, "Dark" };
  {128, 16, 146, 125}, StaticText { disabled, "Scrollback:" };
  {126, 132, 148, 338}, UserItem { enabled };
  {212, 16, 230, 338}, CheckBox { enabled, "Fill screen (keep menu bar)" };
@@ -29,7 +29,8 @@ resource 'DITL' (140) {{
  {154, 16, 176, 172}, Button { enabled, "Telnet server..." };
  {154, 180, 176, 338}, Button { enabled, "Serial server..." };
  {98, 190, 116, 275}, StaticText { disabled, "Rows:" };
- {98, 290, 116, 338}, EditText { enabled, "24" }
+ {98, 290, 116, 338}, EditText { enabled, "24" };
+ {8, 132, 30, 338}, UserItem { enabled }
 }};
 resource 'ALRT' (141) {{100, 65, 220, 445}, 141, {OK, visible, sound1, OK, visible, sound1, OK, visible, sound1, OK, visible, sound1}, 0};
 resource 'DITL' (141) {{
