@@ -101,6 +101,17 @@ int main(void){char *av[]={"telnetd","--no-password","--peer","10.0.0.1",0};
  feed_bytes("\377\375\000",3);pump();assert(clarice_telnet_enabled(engine,TELNET_TELOPT_BINARY,1));
  before=used;terminal_text("a\nb",3);assert(used==before+4&&!memcmp(output+before,"a\r\nb",4));
  before=used;telnet_send(engine,"a\nb",3);assert(used==before+3&&!memcmp(output+before,"a\nb",3));
+ /* Cancellation observed on the last output slice must reach the caller. */
+ cancel_auth=1;assert(write_session(0,1,"x",1)==-1);cancel_auth=interrupted=0;
+ /* Hold a native send, fill the software queue, then cancel the wait.
+    Neither the text writer nor the binary writer may append another byte. */
+ hang_send=1;text("hold");pump();assert(pending_send);
+ used=QUEUE-511;memset(output,'x',used);cancel_auth=1;
+ assert(write_session(0,1,"z",1)==-1&&used==QUEUE-511);
+ interrupted=0;binary_input=cli_alloc(QUEUE);
+ assert(session_wire(3,"z",1)==-1&&used==QUEUE-511);
+ session_wire(4,0,0);cancel_auth=interrupted=0;
+ hang_send=0;pending_send->ioResult=0;pending_send=0;pump();
  /* Logout must drain both the queue and pending native write before close. */
  text("LOGOUT_LAST");closing=1;pump();pump();pump();assert(failed);poll_service(0);assert(pending_open);complete_open(peer);
  feed("bad\003");assert(!line_used&&!ready_used&&!interrupted);
