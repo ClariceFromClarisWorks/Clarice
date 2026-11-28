@@ -1,5 +1,18 @@
 # Clarice current state
 
+## TextView / WASTE source review — 28 November 2026, isolated
+
+Reviewed Joshua Stein's TextView amendment 95 and Marco Piovanelli's WASTE 1.3
+source plus the archived 2.0 documentation/interface against **c97d6f3**.
+TextView core has permissive ISC-style notices; WASTE requires System 7 and its
+custom source terms are not cleared for GPL-2.0-only reuse. Contributors and
+exact source identities are recorded. Useful follow-ups are shared per-paint
+input layout, then bounded wrapped-input reflow; scrollbar costs need finer
+profiling. Much of both engines' pixel reuse/batching already exists in Clarice.
+No new performance gain claimed, runtime changes, rebuild, guest/hardware tests,
+merge or push. This review is complete; findings are not implemented automatically.
+[Evidence, credits, licensing and ranked experiments](terminal-text-engines/REPORT.md).
+
 ## Bounded terminal small updates — 28 November 2026, isolated
 
 Completed follow-up to **82bace4** on `codex/terminal-phase2-20261127`.
