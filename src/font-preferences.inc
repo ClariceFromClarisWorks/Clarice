@@ -15,8 +15,8 @@ static unsigned long native_font_choices(short id,int *fixed,int strikes){
      bitmap metrics using the same printable range as the terminal renderer. */
   if(!*fixed)font_measure_fixed(id,font_nearest_size(sizes,font_size),fixed);
   if(!strikes){HSetState(h,state);return 0;}
-  /* A stale association is not an installed bitmap. Check only the selected
-     family's supported plain strikes, not every font in the category list. */
+  /* A stale association is not an installed bitmap. Check this family's
+     supported plain strikes before offering or selecting its sizes. */
   unsigned long present=0;
   for(unsigned long i=0;i<(unsigned long)font_word((unsigned char*)*h+52)+1;i++){
    unsigned char *entry=(unsigned char*)*h+54+i*6;int size=font_word(entry);short resource=(short)font_word(entry+4);
@@ -32,6 +32,23 @@ static unsigned long native_font_choices(short id,int *fixed,int strikes){
  font_measure_fixed(id,font_nearest_size(sizes,font_size),fixed);return sizes;
 }
 
+/* Resolve legacy/custom sizes once when configuring a font, never per glyph.
+   Families without a supported bitmap fall back to Monaco, then the system font. */
+static int font_native_selection(short *id,int requested,unsigned long *available){
+ short choices[3]={*id,4,0};
+ for(int i=0;i<3;i++){
+  int fixed;unsigned long sizes=native_font_choices(choices[i],&fixed,1);
+  if(sizes){*id=choices[i];if(available)*available=sizes;return font_nearest_size(sizes,requested);}
+ }
+ return 0;
+}
+static void font_view_sizes(unsigned long sizes){
+ MenuHandle m=GetMenuHandle(133);if(!m)return;
+ const int points[3]={9,12,14};for(int i=0;i<3;i++){
+  if(sizes&(1UL<<(points[i]-6)))EnableItem(m,i+4);else DisableItem(m,i+4);
+ }
+}
+
 static int font_menu_append(MenuHandle menu,const unsigned char *name){
  int count=CountMItems(menu);AppendMenu(menu,(const unsigned char*)"\p ");
  if(CountMItems(menu)!=count+1)return 0;SetMenuItemText(menu,count+1,name);return MemError()==noErr;
@@ -42,18 +59,18 @@ static MenuHandle font_family_menu(int category,short current,int *chosen){
  *chosen=1;
  for(int i=1;i<=CountMItems(all);i++){
   unsigned char name[256];short id;int fixed;GetMenuItemText(all,i,name);if(!installed_font(name,&id))continue;
-  native_font_choices(id,&fixed,0);if(category!=(fixed?1:2))continue;
+  if(!native_font_choices(id,&fixed,1))continue;if(category!=(fixed?1:2))continue;
   if(!font_menu_append(menu,name)){font_menu_dispose(menu);return 0;}if(id==current)*chosen=CountMItems(menu);
  }
  if(!CountMItems(menu)){font_menu_dispose(menu);return 0;}return menu;
 }
-static MenuHandle font_size_menu(short id,int old,int preserve,int *chosen){
+static MenuHandle font_size_menu(short id,int old,int *chosen){
  int fixed;unsigned long sizes=native_font_choices(id,&fixed,1);
- int selected=preserve?old:font_nearest_size(sizes,old);
+ if(!sizes)return 0;int selected=font_nearest_size(sizes,old);
  MenuHandle menu=NewMenu(211,(const unsigned char*)"\pSize");if(!menu)return 0;*chosen=1;
  for(int size=6;size<=24;size++){
-  int native=(sizes&(1UL<<(size-6)))!=0;if(!native&&size!=selected)continue;
-  char text[32];unsigned char name[32];snprintf(text,sizeof text,native?"%d":"%d (scaled)",size);pstr(name,text);
+  int native=(sizes&(1UL<<(size-6)))!=0;if(!native)continue;
+  char text[32];unsigned char name[32];snprintf(text,sizeof text,"%d",size);pstr(name,text);
   if(!font_menu_append(menu,name)){font_menu_dispose(menu);return 0;}if(size==selected)*chosen=CountMItems(menu);
  }
  return menu;

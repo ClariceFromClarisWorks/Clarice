@@ -1,5 +1,13 @@
 # Clarice current state
 
+## Native bitmap font fallback candidate — 29 November 2026
+
+Local, unpublished 1980-based candidate restricts sizes to installed native bitmap
+strikes; saved Monaco 11 maps to 12. Normal System 6 Snow migration/relaunch,
+330 diagnostic checks and focused host tests pass. Drawing costs unchanged within
+guest-tick noise; MacBinary +512 bytes, no new bitmap/heap allocation.
+SE and published assets untouched. [Evidence](native-font-sizes/REPORT.md).
+
 ## Combined sort and font development — 29 November 2026
 
 Local product **691d187**, build **2026111980**, integrates accepted NetBSD sort

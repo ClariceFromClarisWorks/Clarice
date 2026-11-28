@@ -119,6 +119,8 @@ static int filled;
 static short layout_width,layout_height;
 static void save_preferences(void);
 static int font_layout(void);
+static int font_native_selection(short *,int,unsigned long *);
+static void font_view_sizes(unsigned long);
 static void scroll_action(ControlHandle control,short part);
 static RgnHandle scroll_region, saved_clip;
 static long drawn_first=-1;
@@ -373,7 +375,7 @@ activity_hide();Rect r=win->portRect;int previous_columns=columns,previous_visib
  if(previous_columns!=columns||previous_visible!=visible)select_start=select_end=-1;
  force_draw=dirty=1;if(scrollback>scroll_limit())scrollback=scroll_limit();if(history_bar){MoveControl(history_bar,r.right-15,0);SizeControl(history_bar,16,r.bottom-14);}layout_width=r.right;layout_height=r.bottom;return 1;}
 
-static int font_layout(void){short oldid=win->txFont,oldsize=win->txSize,oldw=cell_w,oldh=line_h,olda=font_ascent;int oldmono=mono;native_glyph_valid=0;FontInfo f;int c;SetPort(win);TextFont(font_id);TextSize(font_size);TextFace(0);GetFontInfo(&f);font_ascent=f.ascent;line_h=f.ascent+f.descent+f.leading;if(line_h<1)line_h=12;cell_w=CharWidth('M');mono=1;for(c=32;c<127;c++){int w=CharWidth(c);if(w!=cell_w)mono=0;}if(!mono)cell_w=f.widMax;if(cell_w<1)cell_w=6;int accepted=layout();if(!accepted){font_id=oldid;font_size=oldsize;cell_w=oldw;line_h=oldh;font_ascent=olda;mono=oldmono;TextFont(oldid);TextSize(oldsize);}build_font_cache();return accepted;}
+static int font_layout(void){short oldid=win->txFont,oldsize=win->txSize,oldw=cell_w,oldh=line_h,olda=font_ascent;int oldmono=mono;unsigned long sizes;short selected=font_id;int size=font_native_selection(&selected,font_size,&sizes);if(!size){font_id=oldid;font_size=oldsize;return 0;}font_id=selected;font_size=size;native_glyph_valid=0;FontInfo f;int c;SetPort(win);TextFont(font_id);TextSize(font_size);TextFace(0);GetFontInfo(&f);font_ascent=f.ascent;line_h=f.ascent+f.descent+f.leading;if(line_h<1)line_h=12;cell_w=CharWidth('M');mono=1;for(c=32;c<127;c++){int w=CharWidth(c);if(w!=cell_w)mono=0;}if(!mono)cell_w=f.widMax;if(cell_w<1)cell_w=6;int accepted=layout();if(!accepted){font_id=oldid;font_size=oldsize;cell_w=oldw;line_h=oldh;font_ascent=olda;mono=oldmono;TextFont(oldid);TextSize(oldsize);}build_font_cache();if(accepted)font_view_sizes(sizes);return accepted;}
 static void sync_window_geometry(void){
  if(win->portRect.right==layout_width&&win->portRect.bottom==layout_height)return;
  if(editor_screen){SizeWindow(win,layout_width,layout_height,1);return;}
@@ -857,9 +859,9 @@ static void load_preferences(void){
   memcpy(p.font,d+9,d[8]);p.font[d[8]]=0;p.size=d[4];p.inverse=d[5];if(n>=48){p.retained=d[7];}
   p.width=d[40]*256+d[41];p.height=d[42]*256+d[43];if(n==52){p.x=(short)((d[48]<<8)|d[49]);p.y=(short)((d[50]<<8)|d[51]);}legacy=1;
  }else if(!prefs_parse(&p,data,n))return;
- short id;pstr(name,p.font);if(installed_font(name,&id))font_id=id;font_size=p.size;inverse=p.inverse;retained=p.retained;control_mode=p.control;
+ short id;pstr(name,p.font);if(installed_font(name,&id))font_id=id;int selected=font_native_selection(&font_id,p.size,0);font_size=selected?selected:font_size;int adjusted=font_size!=p.size;inverse=p.inverse;retained=p.retained;control_mode=p.control;
  {Point origin={0,0};SetPort(win);LocalToGlobal(&origin);if(origin.h!=p.x||origin.v!=p.y)MoveWindow(win,p.x,p.y,1);}fit_window(p.width,p.height);
- if(p.fill)fill_window();preferences_unsaved=legacy||recovered;if(legacy)save_preferences();
+ if(p.fill)fill_window();preferences_unsaved=legacy||recovered||adjusted;if(legacy)save_preferences();
 }
 /* Write/flush a new file before replacing the old one. Keep the previous
    committed file as .bak, also used to recover an interrupted rename. */
@@ -951,7 +953,7 @@ static void preferences_window(void){
  MenuHandle lines=GetMenuHandle(134),controls=GetMenuHandle(136),fonts=0,sizes=0,categories=0;
  unsigned char name[256];char b[256];short item=0;int chosen=1,size_choice=1,fixed,cap=retained==32?1:retained==64?2:3,ctrl=control_mode+1;
  native_font_choices(font_id,&fixed,0);int category=fixed?1:2;
- fonts=font_family_menu(category,font_id,&chosen);sizes=font_size_menu(font_id,font_size,1,&size_choice);
+ fonts=font_family_menu(category,font_id,&chosen);sizes=font_size_menu(font_id,font_size,&size_choice);
  categories=NewMenu(212,(const unsigned char*)"\pFont category");
  if(categories){AppendMenu(categories,(const unsigned char*)"\pMonospaced;Proportional");if(CountMItems(categories)!=2){DisposeMenu(categories);categories=0;}}
  if(!fonts||!sizes||!categories){font_dialog_dispose(d,fonts,sizes,categories);SysBeep(1);return;}
@@ -973,7 +975,7 @@ static void preferences_window(void){
     next_fonts=font_family_menu(next_category,font_id,&next_chosen);if(!next_fonts){SysBeep(1);continue;}}
    else {next_chosen=dialog_popup(d,5,fonts,chosen);if(next_chosen==chosen)continue;}
    short id;GetMenuItemText(next_fonts,next_chosen,name);int next_size=1;
-   MenuHandle next_sizes=installed_font(name,&id)?font_size_menu(id,font_menu_size(sizes,size_choice),0,&next_size):0;
+   MenuHandle next_sizes=installed_font(name,&id)?font_size_menu(id,font_menu_size(sizes,size_choice),&next_size):0;
    if(!next_sizes){if(next_fonts!=fonts)font_menu_dispose(next_fonts);SysBeep(1);continue;}
    if(next_fonts!=fonts){DeleteMenu(210);font_menu_dispose(fonts);fonts=next_fonts;InsertMenu(fonts,-1);}
    DeleteMenu(211);font_menu_dispose(sizes);sizes=next_sizes;InsertMenu(sizes,-1);
@@ -1018,8 +1020,8 @@ int app_preferences(int argc,char **argv){char b[256];if(argc==1){unsigned char 
  if(!strcmp(argv[1],"fonts")){MenuHandle m=GetMenuHandle(132);short i;for(i=1;i<=CountMItems(m);i++){unsigned char name[256];GetMenuItemText(m,i,name);term_write((char*)name+1,name[0]);term_puts("\n");}return 0;}
  Point previous={0,0};SetPort(win);LocalToGlobal(&previous);
  if(!strcmp(argv[1],"fill")){if(!fill_window())return 1;}
- else if(argc==3&&!strcmp(argv[1],"font")){unsigned char name[256];short id;pstr(name,argv[2]);if(!installed_font(name,&id)){term_puts("Font is not installed. Use prefs fonts.\n");return 2;}if(id==font_id)return unchanged_preferences();font_id=id;}
- else if(argc==3&&!strcmp(argv[1],"size")){int size=preference_number(argv[2]);if(size<6||size>24)return 2;if(size==font_size)return unchanged_preferences();font_size=size;}
+ else if(argc==3&&!strcmp(argv[1],"font")){unsigned char name[256];short id;pstr(name,argv[2]);if(!installed_font(name,&id)){term_puts("Font is not installed. Use prefs fonts.\n");return 2;}short chosen=id;int size=font_native_selection(&chosen,font_size,0);if(!size||chosen!=id){term_puts("Font has no supported bitmap size.\n");return 2;}if(id==font_id&&size==font_size)return unchanged_preferences();font_id=id;font_size=size;}
+ else if(argc==3&&!strcmp(argv[1],"size")){int size=preference_number(argv[2]);if(size<6||size>24)return 2;short id=font_id;size=font_native_selection(&id,size,0);if(!size)return 2;if(size==font_size&&id==font_id)return unchanged_preferences();font_id=id;font_size=size;}
  else if(argc==3&&!strcmp(argv[1],"colours")){int dark;if(!strcmp(argv[2],"dark"))dark=1;else if(!strcmp(argv[2],"light"))dark=0;else return 2;if(dark==inverse)return unchanged_preferences();inverse=dark;}
  else if(argc==3&&!strcmp(argv[1],"control")){int k=control_parse(argv[2]);if(k<0)return 2;if(k==control_mode)return unchanged_preferences();control_mode=k;}
  else if(argc==3&&!strcmp(argv[1],"scrollback")){int n=preference_number(argv[2]);if(n!=32&&n!=64&&n!=128)return 2;if(n==retained)return unchanged_preferences();retained=n;if(current_line-retained+1>oldest_line)oldest_line=current_line-retained+1;scrollback=0;}
