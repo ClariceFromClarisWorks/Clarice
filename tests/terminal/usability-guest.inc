@@ -14,11 +14,17 @@ static void usability_reset(void){busy=cancelled=interrupted=input_blocked=0;inp
 #include "../terminal-phase2/commands.inc"
 #endif
 #endif
+#ifdef CLARICE_FONT_PREF_TEST
+#include "../font-preferences/guest.inc"
+#endif
 static void usability_probe(void){char path[PATH_CAP];unsigned char pn[256];shell_temp_path(path,"usability.txt");pstr(pn,path);HCreate(0,0,pn,'CLRC','TEXT');if(HOpen(0,0,pn,fsWrPerm,&usability_ref))return;SetEOF(usability_ref,0);
 #ifdef CLARICE_PHASE2_FIRST_COMMAND
  p2_commands();char first_report[80];snprintf(first_report,sizeof first_report,"FIRST-END failures=%d\n",usability_failures);
  long first_len=strlen(first_report);FSWrite(usability_ref,&first_len,first_report);FSClose(usability_ref);usability_ref=-1;FlushVol(0,0);return;
 #endif
+ #ifdef CLARICE_FONT_PREF_TEST
+ font_guest_probe();
+ #endif
  usability_record("launch window in front",FrontWindow()==win);usability_reset();draw();
  memcpy(last_screen[0],"copyme",6);select_start=0;select_end=6;usability_command('c');Handle h=NewHandle(0);long off,n=GetScrap(h,'TEXT',&off);usability_record("Command-C selected text",n==6&&!memcmp(*h,"copyme",6));DisposeHandle(h);select_start=select_end=-1;
  strcpy(input,"ab");cursor=1;ZeroScrap();PutScrap(2,'TEXT',"XY");usability_command('v');usability_record("Command-V at insertion point",!strcmp(input,"aXYb")&&cursor==3);
@@ -34,5 +40,11 @@ static void usability_probe(void){char path[PATH_CAP];unsigned char pn[256];shel
  p2_commands();
 #endif
 #endif
- char b[100];snprintf(b,sizeof b,"failures=%d heap=%ld\n",usability_failures,FreeMem());n=strlen(b);FSWrite(usability_ref,&n,b);FSClose(usability_ref);usability_ref=-1;FlushVol(0,0);usability_reset();force_draw=dirty=1;term_puts("USABILITY-PROBE-DONE\n");
+ char b[100];snprintf(b,sizeof b,
+#ifdef CLARICE_FONT_PREF_TEST
+ "FONT-END failures=%d heap=%ld\n"
+#else
+ "failures=%d heap=%ld\n"
+#endif
+,usability_failures,FreeMem());n=strlen(b);FSWrite(usability_ref,&n,b);FSClose(usability_ref);usability_ref=-1;FlushVol(0,0);usability_reset();force_draw=dirty=1;term_puts("USABILITY-PROBE-DONE\n");
 }
