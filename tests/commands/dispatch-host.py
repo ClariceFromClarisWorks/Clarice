@@ -29,6 +29,7 @@ static const char *path_env="/bin:/usr/bin";
 static int resolve(const char *p,char *n){resolves++;if(!strcmp(p,"/bin/link"))p="/bin/ls";snprintf(n,PATH_CAP,"Disk:%s",p);return 0;}
 static int lookup(const char *n){if(strncmp(n,"Disk:",5))return -1;for(int i=0;i<11;i++)if(!strcmp(n+5,files[i].path))return i;return -1;}
 static int info(const char *n,CInfoPBRec *p){int i=lookup(n);if(i<0)return -43;p->hFileInfo.ioFlAttrib=files[i].dir?16:0;return 0;}
+static int cli_resolve_info(const char *s,char *n,char *canonical,CInfoPBRec *p){(void)canonical;int e=resolve(s,n);return e?e:info(n,p);}
 static void pstr(unsigned char *n,const char *p){n[0]=strlen(p);memcpy(n+1,p,n[0]);}
 static int HOpen(int a,int b,const unsigned char *pn,int mode,short *ref){(void)a;(void)b;(void)mode;char n[256];memcpy(n,pn+1,pn[0]);n[pn[0]]=0;int i=lookup(n);if(i<0)return -43;opens++;*ref=i;return 0;}
 static int FSRead(short ref,long *count,char *out){size_t n=ref==7?3:strlen(files[ref].data);if(n>(size_t)*count)n=*count;memcpy(out,files[ref].data,n);*count=n;return eofErr;}
@@ -36,7 +37,7 @@ static void FSClose(short ref){(void)ref;closes++;}
 static void errsay(const char *s){(void)s;}
 static const char *env_get(const char *k){assert(!strcmp(k,"PATH"));return path_env;}
 '''
-source+='\n'.join(function(n) for n in ['program_kind_native','program_kind','path_entry','command_path'])
+source+='\n'.join(function(n) for n in ['program_kind_native','program_kind','path_entry','command_path_native','command_path'])
 source+=r'''
 static void check(const char *name,int want,int kindwant,const char *path){char out[PATH_CAP];int kind=0;resolves=opens=closes=0;int got=command_path(name,out,&kind);assert(got==want);if(got==1){assert(kind==kindwant);assert(!strcmp(out,path));}assert(opens==closes);}
 int main(void){

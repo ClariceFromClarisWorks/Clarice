@@ -1,0 +1,770 @@
+CASE :
+TIMEPROFILE 0
+total=0 first=-1 frame=-1 status=0 heap=317606 largest=317554 peak=0 remaining=0 new=0 dispose=0 malloc=0 free=0
+shell=0 native=0 alloc=0
+parse=0 native=0 alloc=0
+path=0 native=0 alloc=0
+open=0 native=0 alloc=0
+header=0 native=0 alloc=0
+record=0 native=0 alloc=0
+prepare=0 native=0 alloc=0
+read=0 native=0 alloc=0
+verify=0 native=0 alloc=0
+imports=0 native=0 alloc=0
+reloc=0 native=0 alloc=0
+runtime=0 native=0 alloc=0
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=0 native=0 alloc=0
+paint=0 native=0 alloc=0
+events=0 native=0 alloc=0
+context=0 native=0 alloc=0
+calls open=0 read=0 close=0 eof=0 catalog=0 volume=0 fcb=0 write=0 flush=0
+extra create=0 delete=0 seek=0 seteof=0
+real 0.13 s
+Runtime: heap=318776 largest=318728 image=0 ticks=0 load=0 owned-peak=0 remaining=0
+Loader ticks: read=0 validate=0 imports=0 relocations=0 prepare=0 events=0 (events included above)
+Verification ticks: mode=full header=0 record=0 payload=0 metadata=0 structure=0 (structure included in relocations)
+TIMEPROFILE 1
+total=227 first=-1 frame=-1 status=0 heap=317536 largest=316316 peak=0 remaining=0 new=0 dispose=0 malloc=66 free=78
+shell=126 native=0 alloc=98
+parse=78 native=0 alloc=0
+path=0 native=0 alloc=0
+open=0 native=0 alloc=0
+header=0 native=0 alloc=0
+record=0 native=0 alloc=0
+prepare=0 native=0 alloc=0
+read=0 native=0 alloc=0
+verify=0 native=0 alloc=0
+imports=0 native=0 alloc=0
+reloc=0 native=0 alloc=0
+runtime=0 native=0 alloc=0
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=0 native=0 alloc=0
+paint=0 native=0 alloc=0
+events=15 native=0 alloc=0
+context=8 native=0 alloc=8
+calls open=0 read=0 close=0 eof=0 catalog=0 volume=0 fcb=0 write=0 flush=0
+extra create=0 delete=0 seek=0 seteof=0
+real 3.93 s
+Runtime: heap=318776 largest=318612 image=0 ticks=0 load=0 owned-peak=0 remaining=0
+Loader ticks: read=0 validate=0 imports=0 relocations=0 prepare=0 events=0 (events included above)
+Verification ticks: mode=full header=0 record=0 payload=0 metadata=0 structure=0 (structure included in relocations)
+TIMEPROFILE 2
+total=210 first=-1 frame=-1 status=0 heap=317532 largest=316332 peak=0 remaining=0 new=0 dispose=0 malloc=66 free=78
+shell=123 native=0 alloc=99
+parse=75 native=0 alloc=0
+path=0 native=0 alloc=0
+open=0 native=0 alloc=0
+header=0 native=0 alloc=0
+record=0 native=0 alloc=0
+prepare=0 native=0 alloc=0
+read=0 native=0 alloc=0
+verify=0 native=0 alloc=0
+imports=0 native=0 alloc=0
+reloc=0 native=0 alloc=0
+runtime=0 native=0 alloc=0
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=0 native=0 alloc=0
+paint=0 native=0 alloc=0
+events=6 native=0 alloc=0
+context=6 native=0 alloc=6
+calls open=0 read=0 close=0 eof=0 catalog=0 volume=0 fcb=0 write=0 flush=0
+extra create=0 delete=0 seek=0 seteof=0
+real 3.66 s
+Runtime: heap=318770 largest=317512 image=0 ticks=0 load=0 owned-peak=0 remaining=0
+Loader ticks: read=0 validate=0 imports=0 relocations=0 prepare=0 events=0 (events included above)
+Verification ticks: mode=full header=0 record=0 payload=0 metadata=0 structure=0 (structure included in relocations)
+TIMEPROFILE 3
+total=211 first=-1 frame=-1 status=0 heap=317538 largest=316332 peak=0 remaining=0 new=0 dispose=0 malloc=66 free=78
+shell=125 native=0 alloc=97
+parse=75 native=0 alloc=0
+path=0 native=0 alloc=0
+open=0 native=0 alloc=0
+header=0 native=0 alloc=0
+record=0 native=0 alloc=0
+prepare=0 native=0 alloc=0
+read=0 native=0 alloc=0
+verify=0 native=0 alloc=0
+imports=0 native=0 alloc=0
+reloc=0 native=0 alloc=0
+runtime=0 native=0 alloc=0
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=0 native=0 alloc=0
+paint=0 native=0 alloc=0
+events=4 native=0 alloc=0
+context=7 native=0 alloc=6
+calls open=0 read=0 close=0 eof=0 catalog=0 volume=0 fcb=0 write=0 flush=0
+extra create=0 delete=0 seek=0 seteof=0
+real 3.65 s
+Runtime: heap=318776 largest=317548 image=0 ticks=0 load=0 owned-peak=0 remaining=0
+Loader ticks: read=0 validate=0 imports=0 relocations=0 prepare=0 events=0 (events included above)
+Verification ticks: mode=full header=0 record=0 payload=0 metadata=0 structure=0 (structure included in relocations)
+CASE pwd
+TIMEPROFILE 4
+total=0 first=0 frame=-1 status=0 heap=317600 largest=317548 peak=0 remaining=0 new=0 dispose=0 malloc=0 free=0
+shell=0 native=0 alloc=0
+parse=0 native=0 alloc=0
+path=0 native=0 alloc=0
+open=0 native=0 alloc=0
+header=0 native=0 alloc=0
+record=0 native=0 alloc=0
+prepare=0 native=0 alloc=0
+read=0 native=0 alloc=0
+verify=0 native=0 alloc=0
+imports=0 native=0 alloc=0
+reloc=0 native=0 alloc=0
+runtime=0 native=0 alloc=0
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=0 native=0 alloc=0
+paint=0 native=0 alloc=0
+events=0 native=0 alloc=0
+context=0 native=0 alloc=0
+calls open=0 read=0 close=0 eof=0 catalog=0 volume=0 fcb=0 write=0 flush=0
+extra create=0 delete=0 seek=0 seteof=0
+real 0.13 s
+Runtime: heap=318776 largest=317684 image=0 ticks=0 load=0 owned-peak=0 remaining=0
+Loader ticks: read=0 validate=0 imports=0 relocations=0 prepare=0 events=0 (events included above)
+Verification ticks: mode=full header=0 record=0 payload=0 metadata=0 structure=0 (structure included in relocations)
+TIMEPROFILE 5
+total=220 first=133 frame=136 status=0 heap=317534 largest=316620 peak=0 remaining=0 new=0 dispose=0 malloc=66 free=78
+shell=127 native=0 alloc=99
+parse=75 native=0 alloc=0
+path=0 native=0 alloc=0
+open=0 native=0 alloc=0
+header=0 native=0 alloc=0
+record=0 native=0 alloc=0
+prepare=0 native=0 alloc=0
+read=0 native=0 alloc=0
+verify=0 native=0 alloc=0
+imports=0 native=0 alloc=0
+reloc=0 native=0 alloc=0
+runtime=0 native=0 alloc=0
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=1 native=0 alloc=0
+paint=5 native=0 alloc=0
+events=6 native=0 alloc=0
+context=6 native=0 alloc=6
+calls open=0 read=0 close=0 eof=0 catalog=0 volume=0 fcb=0 write=0 flush=0
+extra create=0 delete=0 seek=0 seteof=0
+real 3.80 s
+Runtime: heap=318776 largest=318748 image=0 ticks=0 load=0 owned-peak=0 remaining=0
+Loader ticks: read=0 validate=0 imports=0 relocations=0 prepare=0 events=0 (events included above)
+Verification ticks: mode=full header=0 record=0 payload=0 metadata=0 structure=0 (structure included in relocations)
+TIMEPROFILE 6
+total=243 first=134 frame=137 status=0 heap=293206 largest=292006 peak=0 remaining=0 new=0 dispose=0 malloc=66 free=78
+shell=128 native=0 alloc=98
+parse=75 native=0 alloc=0
+path=0 native=0 alloc=0
+open=0 native=0 alloc=0
+header=0 native=0 alloc=0
+record=0 native=0 alloc=0
+prepare=0 native=0 alloc=0
+read=0 native=0 alloc=0
+verify=0 native=0 alloc=0
+imports=0 native=0 alloc=0
+reloc=0 native=0 alloc=0
+runtime=0 native=0 alloc=0
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=0 native=0 alloc=0
+paint=29 native=0 alloc=0
+events=5 native=0 alloc=0
+context=6 native=0 alloc=6
+calls open=0 read=0 close=0 eof=0 catalog=0 volume=0 fcb=0 write=0 flush=0
+extra create=0 delete=0 seek=0 seteof=0
+real 4.18 s
+Runtime: heap=294448 largest=294304 image=0 ticks=0 load=0 owned-peak=0 remaining=0
+Loader ticks: read=0 validate=0 imports=0 relocations=0 prepare=0 events=0 (events included above)
+Verification ticks: mode=full header=0 record=0 payload=0 metadata=0 structure=0 (structure included in relocations)
+TIMEPROFILE 7
+total=272 first=133 frame=141 status=0 heap=293208 largest=291986 peak=0 remaining=0 new=0 dispose=0 malloc=66 free=78
+shell=127 native=0 alloc=99
+parse=75 native=0 alloc=0
+path=0 native=0 alloc=0
+open=0 native=0 alloc=0
+header=0 native=0 alloc=0
+record=0 native=0 alloc=0
+prepare=0 native=0 alloc=0
+read=0 native=0 alloc=0
+verify=0 native=0 alloc=0
+imports=0 native=0 alloc=0
+reloc=0 native=0 alloc=0
+runtime=0 native=0 alloc=0
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=1 native=0 alloc=0
+paint=54 native=0 alloc=0
+events=9 native=0 alloc=0
+context=6 native=0 alloc=6
+calls open=0 read=0 close=0 eof=0 catalog=0 volume=0 fcb=0 write=0 flush=0
+extra create=0 delete=0 seek=0 seteof=0
+real 4.70 s
+Runtime: heap=294448 largest=293166 image=0 ticks=0 load=0 owned-peak=0 remaining=0
+Loader ticks: read=0 validate=0 imports=0 relocations=0 prepare=0 events=0 (events included above)
+Verification ticks: mode=full header=0 record=0 payload=0 metadata=0 structure=0 (structure included in relocations)
+CASE basename /tmp/example
+TIMEPROFILE 8
+total=105 first=105 frame=-1 status=0 heap=291936 largest=291662 peak=1620 remaining=0 new=6 dispose=6 malloc=0 free=0
+shell=1 native=0 alloc=0
+parse=0 native=0 alloc=0
+path=7 native=6 alloc=0
+open=2 native=2 alloc=0
+header=0 native=0 alloc=0
+record=22 native=20 alloc=0
+prepare=35 native=3 alloc=8
+read=3 native=3 alloc=0
+verify=21 native=0 alloc=0
+imports=1 native=0 alloc=0
+reloc=1 native=0 alloc=0
+runtime=9 native=0 alloc=5
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=0 native=0 alloc=0
+paint=0 native=0 alloc=0
+events=3 native=0 alloc=0
+context=0 native=0 alloc=0
+calls open=5 read=7 close=5 eof=3 catalog=5 volume=14 fcb=2 write=1 flush=1
+extra create=0 delete=0 seek=0 seteof=1
+real 1.88 s
+Runtime: heap=293140 largest=291662 image=7940 ticks=97 load=87 owned-peak=1620 remaining=0
+Loader ticks: read=5 validate=23 imports=1 relocations=1 prepare=35 events=2 (events included above)
+Verification ticks: mode=full header=0 record=22 payload=17 metadata=6 structure=1 (structure included in relocations)
+TIMEPROFILE 9
+total=692 first=184 frame=192 status=0 heap=291880 largest=290598 peak=1620 remaining=0 new=60 dispose=60 malloc=86 free=98
+shell=163 native=0 alloc=137
+parse=82 native=0 alloc=0
+path=56 native=52 alloc=0
+open=23 native=21 alloc=0
+header=1 native=0 alloc=0
+record=52 native=44 alloc=0
+prepare=69 native=19 alloc=48
+read=37 native=37 alloc=0
+verify=0 native=0 alloc=0
+imports=14 native=0 alloc=0
+reloc=10 native=0 alloc=0
+runtime=104 native=0 alloc=49
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=0 native=0 alloc=0
+paint=54 native=0 alloc=0
+events=21 native=0 alloc=0
+context=6 native=0 alloc=6
+calls open=30 read=60 close=30 eof=20 catalog=40 volume=100 fcb=20 write=0 flush=0
+extra create=0 delete=0 seek=0 seteof=0
+real 11.70 s
+Runtime: heap=293140 largest=291662 image=7940 ticks=33 load=23 owned-peak=1620 remaining=0
+Loader ticks: read=7 validate=2 imports=1 relocations=1 prepare=7 events=2 (events included above)
+Verification ticks: mode=fast header=0 record=5 payload=0 metadata=2 structure=0 (structure included in relocations)
+TIMEPROFILE 10
+total=690 first=182 frame=190 status=0 heap=291880 largest=290598 peak=1620 remaining=0 new=60 dispose=60 malloc=86 free=98
+shell=163 native=0 alloc=136
+parse=83 native=0 alloc=0
+path=58 native=50 alloc=0
+open=21 native=20 alloc=0
+header=0 native=0 alloc=0
+record=52 native=45 alloc=0
+prepare=69 native=19 alloc=48
+read=40 native=40 alloc=0
+verify=1 native=0 alloc=0
+imports=11 native=0 alloc=0
+reloc=12 native=0 alloc=0
+runtime=101 native=0 alloc=51
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=1 native=0 alloc=1
+output=0 native=0 alloc=0
+paint=54 native=0 alloc=0
+events=18 native=0 alloc=0
+context=6 native=0 alloc=6
+calls open=30 read=60 close=30 eof=20 catalog=40 volume=100 fcb=20 write=0 flush=0
+extra create=0 delete=0 seek=0 seteof=0
+real 11.68 s
+Runtime: heap=293140 largest=291662 image=7940 ticks=32 load=22 owned-peak=1620 remaining=0
+Loader ticks: read=6 validate=2 imports=1 relocations=1 prepare=7 events=2 (events included above)
+Verification ticks: mode=fast header=0 record=5 payload=0 metadata=2 structure=1 (structure included in relocations)
+TIMEPROFILE 11
+total=687 first=182 frame=191 status=0 heap=291874 largest=291662 peak=1620 remaining=0 new=60 dispose=60 malloc=86 free=98
+shell=159 native=0 alloc=131
+parse=83 native=0 alloc=0
+path=55 native=51 alloc=0
+open=23 native=19 alloc=0
+header=0 native=0 alloc=0
+record=53 native=41 alloc=0
+prepare=67 native=18 alloc=46
+read=39 native=39 alloc=0
+verify=0 native=0 alloc=0
+imports=14 native=0 alloc=0
+reloc=10 native=0 alloc=0
+runtime=105 native=0 alloc=55
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=0 native=0 alloc=0
+paint=54 native=0 alloc=0
+events=18 native=0 alloc=0
+context=7 native=0 alloc=7
+calls open=30 read=60 close=30 eof=20 catalog=40 volume=100 fcb=20 write=0 flush=0
+extra create=0 delete=0 seek=0 seteof=0
+real 11.61 s
+Runtime: heap=293136 largest=291662 image=7940 ticks=32 load=21 owned-peak=1620 remaining=0
+Loader ticks: read=7 validate=0 imports=2 relocations=1 prepare=6 events=0 (events included above)
+Verification ticks: mode=fast header=0 record=5 payload=0 metadata=0 structure=0 (structure included in relocations)
+CASE ls /tmp/p2-text
+TIMEPROFILE 12
+total=84 first=77 frame=83 status=0 heap=291936 largest=291662 peak=0 remaining=0 new=3 dispose=3 malloc=0 free=0
+shell=0 native=0 alloc=0
+parse=0 native=0 alloc=0
+path=6 native=6 alloc=0
+open=3 native=1 alloc=0
+header=0 native=0 alloc=0
+record=21 native=18 alloc=0
+prepare=7 native=2 alloc=4
+read=4 native=4 alloc=0
+verify=23 native=0 alloc=0
+imports=1 native=0 alloc=0
+reloc=1 native=0 alloc=0
+runtime=4 native=3 alloc=0
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=1 native=0 alloc=0
+output=0 native=0 alloc=0
+paint=6 native=0 alloc=0
+events=7 native=0 alloc=0
+context=0 native=0 alloc=0
+calls open=5 read=7 close=5 eof=3 catalog=7 volume=18 fcb=2 write=1 flush=1
+extra create=0 delete=0 seek=0 seteof=1
+real 1.53 s
+Runtime: heap=293140 largest=291662 image=10056 ticks=78 load=67 owned-peak=0 remaining=0
+Loader ticks: read=7 validate=30 imports=1 relocations=1 prepare=7 events=7 (events included above)
+Verification ticks: mode=full header=0 record=21 payload=24 metadata=6 structure=1 (structure included in relocations)
+TIMEPROFILE 13
+total=643 first=178 frame=184 status=0 heap=291886 largest=290598 peak=0 remaining=0 new=30 dispose=30 malloc=86 free=98
+shell=165 native=0 alloc=134
+parse=83 native=0 alloc=0
+path=55 native=53 alloc=0
+open=21 native=20 alloc=0
+header=0 native=0 alloc=0
+record=65 native=51 alloc=0
+prepare=71 native=17 alloc=51
+read=41 native=41 alloc=0
+verify=0 native=0 alloc=0
+imports=16 native=0 alloc=0
+reloc=9 native=0 alloc=0
+runtime=40 native=35 alloc=0
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=0 native=0 alloc=0
+paint=55 native=0 alloc=0
+events=16 native=0 alloc=0
+context=6 native=0 alloc=6
+calls open=30 read=60 close=30 eof=20 catalog=60 volume=140 fcb=20 write=0 flush=0
+extra create=0 delete=0 seek=0 seteof=0
+real 10.86 s
+Runtime: heap=293140 largest=291662 image=10056 ticks=31 load=26 owned-peak=0 remaining=0
+Loader ticks: read=6 validate=3 imports=2 relocations=0 prepare=8 events=3 (events included above)
+Verification ticks: mode=fast header=0 record=7 payload=0 metadata=3 structure=0 (structure included in relocations)
+TIMEPROFILE 14
+total=638 first=176 frame=183 status=0 heap=291882 largest=290598 peak=0 remaining=0 new=30 dispose=30 malloc=86 free=98
+shell=162 native=0 alloc=133
+parse=82 native=0 alloc=0
+path=58 native=52 alloc=0
+open=21 native=20 alloc=0
+header=0 native=0 alloc=0
+record=62 native=59 alloc=0
+prepare=70 native=17 alloc=48
+read=43 native=43 alloc=0
+verify=0 native=0 alloc=0
+imports=19 native=0 alloc=0
+reloc=8 native=0 alloc=0
+runtime=43 native=34 alloc=0
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=1 native=0 alloc=0
+paint=54 native=0 alloc=0
+events=8 native=0 alloc=0
+context=7 native=0 alloc=6
+calls open=30 read=60 close=30 eof=20 catalog=60 volume=140 fcb=20 write=0 flush=0
+extra create=0 delete=0 seek=0 seteof=0
+real 10.78 s
+Runtime: heap=293140 largest=291662 image=10056 ticks=27 load=22 owned-peak=0 remaining=0
+Loader ticks: read=7 validate=0 imports=1 relocations=1 prepare=7 events=0 (events included above)
+Verification ticks: mode=fast header=0 record=6 payload=0 metadata=0 structure=1 (structure included in relocations)
+TIMEPROFILE 15
+total=638 first=177 frame=183 status=0 heap=291874 largest=291662 peak=0 remaining=0 new=30 dispose=30 malloc=86 free=98
+shell=161 native=0 alloc=133
+parse=82 native=0 alloc=0
+path=57 native=51 alloc=0
+open=20 native=20 alloc=0
+header=2 native=0 alloc=0
+record=62 native=56 alloc=0
+prepare=70 native=19 alloc=48
+read=42 native=42 alloc=0
+verify=0 native=0 alloc=0
+imports=16 native=0 alloc=0
+reloc=10 native=0 alloc=0
+runtime=44 native=35 alloc=0
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=1 native=0 alloc=1
+output=0 native=0 alloc=0
+paint=55 native=0 alloc=0
+events=10 native=0 alloc=0
+context=6 native=0 alloc=6
+calls open=30 read=60 close=30 eof=20 catalog=60 volume=140 fcb=20 write=0 flush=0
+extra create=0 delete=0 seek=0 seteof=0
+real 10.78 s
+Runtime: heap=293130 largest=291662 image=10056 ticks=27 load=22 owned-peak=0 remaining=0
+Loader ticks: read=6 validate=0 imports=2 relocations=1 prepare=7 events=0 (events included above)
+Verification ticks: mode=fast header=0 record=6 payload=0 metadata=0 structure=0 (structure included in relocations)
+CASE cat /tmp/p2-text
+TIMEPROFILE 16
+total=77 first=71 frame=77 status=0 heap=291930 largest=291662 peak=0 remaining=0 new=3 dispose=3 malloc=0 free=0
+shell=0 native=0 alloc=0
+parse=0 native=0 alloc=0
+path=6 native=5 alloc=0
+open=2 native=2 alloc=0
+header=0 native=0 alloc=0
+record=19 native=16 alloc=0
+prepare=8 native=2 alloc=5
+read=4 native=4 alloc=0
+verify=22 native=0 alloc=0
+imports=1 native=0 alloc=0
+reloc=1 native=0 alloc=0
+runtime=6 native=6 alloc=0
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=0 native=0 alloc=0
+paint=6 native=0 alloc=0
+events=2 native=0 alloc=0
+context=0 native=0 alloc=0
+calls open=6 read=8 close=6 eof=3 catalog=7 volume=18 fcb=2 write=1 flush=1
+extra create=0 delete=0 seek=0 seteof=1
+real 1.45 s
+Runtime: heap=293140 largest=291662 image=10056 ticks=71 load=59 owned-peak=0 remaining=0
+Loader ticks: read=6 validate=24 imports=1 relocations=1 prepare=7 events=2 (events included above)
+Verification ticks: mode=full header=0 record=19 payload=18 metadata=6 structure=1 (structure included in relocations)
+TIMEPROFILE 17
+total=662 first=179 frame=186 status=0 heap=291884 largest=290598 peak=0 remaining=0 new=30 dispose=30 malloc=86 free=98
+shell=163 native=0 alloc=133
+parse=82 native=0 alloc=0
+path=56 native=50 alloc=0
+open=23 native=21 alloc=0
+header=2 native=0 alloc=0
+record=56 native=49 alloc=0
+prepare=72 native=19 alloc=50
+read=40 native=40 alloc=0
+verify=1 native=0 alloc=0
+imports=16 native=0 alloc=0
+reloc=9 native=0 alloc=0
+runtime=60 native=57 alloc=0
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=0 native=0 alloc=0
+paint=61 native=0 alloc=0
+events=14 native=0 alloc=0
+context=7 native=0 alloc=7
+calls open=40 read=70 close=40 eof=20 catalog=60 volume=140 fcb=20 write=0 flush=0
+extra create=0 delete=0 seek=0 seteof=0
+real 11.21 s
+Runtime: heap=293140 largest=291662 image=10056 ticks=35 load=23 owned-peak=0 remaining=0
+Loader ticks: read=7 validate=0 imports=2 relocations=1 prepare=7 events=0 (events included above)
+Verification ticks: mode=fast header=0 record=6 payload=0 metadata=0 structure=0 (structure included in relocations)
+TIMEPROFILE 18
+total=667 first=179 frame=185 status=0 heap=291880 largest=291662 peak=0 remaining=0 new=30 dispose=30 malloc=86 free=98
+shell=161 native=0 alloc=132
+parse=83 native=0 alloc=0
+path=59 native=49 alloc=0
+open=21 native=19 alloc=0
+header=0 native=0 alloc=0
+record=60 native=53 alloc=0
+prepare=69 native=17 alloc=48
+read=44 native=43 alloc=0
+verify=0 native=0 alloc=0
+imports=14 native=0 alloc=0
+reloc=10 native=0 alloc=0
+runtime=61 native=54 alloc=0
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=1 native=0 alloc=0
+output=0 native=0 alloc=0
+paint=60 native=0 alloc=0
+events=16 native=0 alloc=0
+context=8 native=0 alloc=7
+calls open=40 read=70 close=40 eof=20 catalog=60 volume=140 fcb=20 write=0 flush=0
+extra create=0 delete=0 seek=0 seteof=0
+real 11.28 s
+Runtime: heap=293140 largest=291662 image=10056 ticks=36 load=22 owned-peak=0 remaining=0
+Loader ticks: read=7 validate=0 imports=1 relocations=1 prepare=7 events=0 (events included above)
+Verification ticks: mode=fast header=0 record=6 payload=0 metadata=0 structure=1 (structure included in relocations)
+TIMEPROFILE 19
+total=652 first=178 frame=185 status=0 heap=291884 largest=290598 peak=0 remaining=0 new=30 dispose=30 malloc=86 free=98
+shell=166 native=0 alloc=135
+parse=82 native=0 alloc=0
+path=53 native=47 alloc=0
+open=24 native=22 alloc=0
+header=0 native=0 alloc=0
+record=60 native=53 alloc=0
+prepare=69 native=18 alloc=50
+read=40 native=40 alloc=0
+verify=1 native=0 alloc=0
+imports=18 native=0 alloc=0
+reloc=10 native=0 alloc=0
+runtime=60 native=55 alloc=0
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=0 native=0 alloc=0
+paint=51 native=0 alloc=0
+events=12 native=0 alloc=0
+context=6 native=0 alloc=6
+calls open=40 read=70 close=40 eof=20 catalog=60 volume=140 fcb=20 write=0 flush=0
+extra create=0 delete=0 seek=0 seteof=0
+real 11.03 s
+Runtime: heap=293140 largest=291662 image=10056 ticks=31 load=22 owned-peak=0 remaining=0
+Loader ticks: read=6 validate=1 imports=1 relocations=1 prepare=7 events=1 (events included above)
+Verification ticks: mode=fast header=0 record=6 payload=0 metadata=1 structure=1 (structure included in relocations)
+CASE awk BEGIN {print 1}
+TIMEPROFILE 20
+total=446 first=445 frame=-1 status=0 heap=291720 largest=150574 peak=16281 remaining=0 new=16 dispose=16 malloc=0 free=0
+shell=0 native=0 alloc=0
+parse=0 native=0 alloc=0
+path=7 native=6 alloc=0
+open=2 native=2 alloc=0
+header=0 native=0 alloc=0
+record=20 native=18 alloc=0
+prepare=22 native=3 alloc=19
+read=39 native=39 alloc=0
+verify=269 native=0 alloc=0
+imports=3 native=0 alloc=0
+reloc=17 native=0 alloc=0
+runtime=36 native=0 alloc=17
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=0 native=0 alloc=0
+paint=0 native=0 alloc=0
+events=31 native=0 alloc=0
+context=0 native=0 alloc=0
+calls open=5 read=6 close=5 eof=3 catalog=5 volume=14 fcb=2 write=1 flush=1
+extra create=0 delete=0 seek=0 seteof=1
+real 7.58 s
+Runtime: heap=292920 largest=150574 image=137960 ticks=439 load=403 owned-peak=16281 remaining=0
+Loader ticks: read=41 validate=300 imports=3 relocations=17 prepare=22 events=32 (events included above)
+Verification ticks: mode=full header=0 record=20 payload=237 metadata=63 structure=10 (structure included in relocations)
+TIMEPROFILE 21
+total=1428 first=271 frame=276 status=0 heap=291660 largest=150574 peak=16281 remaining=0 new=160 dispose=160 malloc=86 free=98
+shell=161 native=0 alloc=134
+parse=86 native=0 alloc=0
+path=57 native=50 alloc=0
+open=20 native=19 alloc=0
+header=0 native=0 alloc=0
+record=52 native=45 alloc=0
+prepare=76 native=19 alloc=54
+read=399 native=399 alloc=0
+verify=1 native=0 alloc=0
+imports=26 native=0 alloc=0
+reloc=169 native=0 alloc=0
+runtime=326 native=0 alloc=210
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=1 native=0 alloc=0
+output=0 native=0 alloc=0
+paint=25 native=0 alloc=0
+events=22 native=0 alloc=0
+context=7 native=0 alloc=7
+calls open=30 read=50 close=30 eof=20 catalog=40 volume=100 fcb=20 write=0 flush=0
+extra create=0 delete=0 seek=0 seteof=0
+real 23.95 s
+Runtime: heap=292920 largest=150574 image=137960 ticks=108 load=74 owned-peak=16281 remaining=0
+Loader ticks: read=42 validate=0 imports=3 relocations=17 prepare=7 events=0 (events included above)
+Verification ticks: mode=fast header=0 record=5 payload=0 metadata=0 structure=10 (structure included in relocations)
+TIMEPROFILE 22
+total=1418 first=260 frame=266 status=0 heap=291660 largest=150574 peak=16281 remaining=0 new=160 dispose=160 malloc=86 free=98
+shell=162 native=0 alloc=133
+parse=85 native=0 alloc=0
+path=55 native=49 alloc=0
+open=21 native=19 alloc=0
+header=0 native=0 alloc=0
+record=50 native=42 alloc=0
+prepare=70 native=18 alloc=48
+read=400 native=400 alloc=0
+verify=0 native=0 alloc=0
+imports=26 native=0 alloc=0
+reloc=170 native=0 alloc=0
+runtime=324 native=0 alloc=213
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=1 native=0 alloc=0
+output=1 native=0 alloc=0
+paint=26 native=0 alloc=0
+events=21 native=0 alloc=0
+context=6 native=0 alloc=6
+calls open=30 read=50 close=30 eof=20 catalog=40 volume=100 fcb=20 write=0 flush=0
+extra create=0 delete=0 seek=0 seteof=0
+real 23.78 s
+Runtime: heap=292920 largest=150574 image=137960 ticks=108 load=74 owned-peak=16281 remaining=0
+Loader ticks: read=42 validate=0 imports=3 relocations=17 prepare=7 events=0 (events included above)
+Verification ticks: mode=fast header=0 record=5 payload=0 metadata=0 structure=10 (structure included in relocations)
+TIMEPROFILE 23
+total=1423 first=265 frame=271 status=0 heap=291654 largest=150574 peak=16281 remaining=0 new=160 dispose=160 malloc=86 free=98
+shell=161 native=0 alloc=135
+parse=86 native=0 alloc=0
+path=56 native=49 alloc=0
+open=21 native=20 alloc=0
+header=0 native=0 alloc=0
+record=53 native=42 alloc=0
+prepare=70 native=18 alloc=50
+read=400 native=399 alloc=0
+verify=0 native=0 alloc=0
+imports=27 native=0 alloc=0
+reloc=169 native=0 alloc=0
+runtime=323 native=0 alloc=214
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=2 native=0 alloc=0
+paint=26 native=0 alloc=0
+events=22 native=0 alloc=0
+context=7 native=0 alloc=7
+calls open=30 read=50 close=30 eof=20 catalog=40 volume=100 fcb=20 write=0 flush=0
+extra create=0 delete=0 seek=0 seteof=0
+real 23.90 s
+Runtime: heap=292916 largest=150574 image=137960 ticks=108 load=76 owned-peak=16281 remaining=0
+Loader ticks: read=42 validate=1 imports=3 relocations=17 prepare=8 events=1 (events included above)
+Verification ticks: mode=fast header=0 record=5 payload=0 metadata=1 structure=10 (structure included in relocations)
+CASE basename /tmp/example
+TIMEPROFILE 24
+total=38 first=38 frame=-1 status=0 heap=290532 largest=150574 peak=1620 remaining=0 new=6 dispose=6 malloc=0 free=0
+shell=0 native=0 alloc=0
+parse=0 native=0 alloc=0
+path=6 native=4 alloc=0
+open=2 native=2 alloc=0
+header=0 native=0 alloc=0
+record=6 native=5 alloc=0
+prepare=7 native=3 alloc=4
+read=4 native=4 alloc=0
+verify=0 native=0 alloc=0
+imports=2 native=0 alloc=0
+reloc=1 native=0 alloc=0
+runtime=10 native=0 alloc=6
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=0 native=0 alloc=0
+paint=0 native=0 alloc=0
+events=0 native=0 alloc=0
+context=0 native=0 alloc=0
+calls open=3 read=6 close=3 eof=2 catalog=4 volume=10 fcb=2 write=1 flush=0
+extra create=0 delete=0 seek=0 seteof=0
+real 0.80 s
+Runtime: heap=292920 largest=150574 image=10056 ticks=26 load=23 owned-peak=0 remaining=0
+Loader ticks: read=7 validate=0 imports=1 relocations=1 prepare=8 events=0 (events included above)
+Verification ticks: mode=fast header=0 record=6 payload=0 metadata=0 structure=1 (structure included in relocations)
+TIMEPROFILE 25
+total=1351 first=206 frame=254 status=0 heap=291656 largest=150574 peak=0 remaining=0 new=90 dispose=90 malloc=216 free=238
+shell=360 native=126 alloc=182
+parse=88 native=0 alloc=0
+path=120 native=102 alloc=0
+open=42 native=40 alloc=0
+header=4 native=0 alloc=0
+record=121 native=101 alloc=0
+prepare=160 native=58 alloc=99
+read=75 native=73 alloc=0
+verify=0 native=0 alloc=0
+imports=24 native=0 alloc=0
+reloc=20 native=0 alloc=0
+runtime=104 native=1 alloc=48
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=5 native=0 alloc=3
+output=0 native=0 alloc=0
+paint=29 native=0 alloc=0
+events=29 native=0 alloc=0
+context=170 native=0 alloc=160
+calls open=70 read=140 close=70 eof=40 catalog=80 volume=200 fcb=40 write=10 flush=0
+extra create=10 delete=10 seek=10 seteof=0
+real 22.70 s
+Runtime: heap=292920 largest=150574 image=10056 ticks=27 load=23 owned-peak=0 remaining=0
+Loader ticks: read=6 validate=0 imports=2 relocations=1 prepare=8 events=0 (events included above)
+Verification ticks: mode=fast header=0 record=6 payload=0 metadata=0 structure=0 (structure included in relocations)
+TIMEPROFILE 26
+total=1351 first=207 frame=254 status=0 heap=291656 largest=150574 peak=0 remaining=0 new=90 dispose=90 malloc=216 free=238
+shell=365 native=125 alloc=195
+parse=89 native=0 alloc=0
+path=121 native=107 alloc=0
+open=43 native=40 alloc=0
+header=0 native=0 alloc=0
+record=121 native=105 alloc=0
+prepare=158 native=53 alloc=99
+read=82 native=82 alloc=0
+verify=0 native=0 alloc=0
+imports=27 native=0 alloc=0
+reloc=18 native=0 alloc=0
+runtime=107 native=4 alloc=52
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=0 native=0 alloc=0
+paint=28 native=0 alloc=0
+events=24 native=0 alloc=0
+context=168 native=0 alloc=166
+calls open=70 read=140 close=70 eof=40 catalog=80 volume=200 fcb=40 write=10 flush=0
+extra create=10 delete=10 seek=10 seteof=0
+real 22.68 s
+Runtime: heap=292920 largest=150574 image=10056 ticks=26 load=23 owned-peak=0 remaining=0
+Loader ticks: read=6 validate=1 imports=1 relocations=1 prepare=8 events=1 (events included above)
+Verification ticks: mode=fast header=0 record=6 payload=0 metadata=1 structure=1 (structure included in relocations)
+TIMEPROFILE 27
+total=1354 first=207 frame=255 status=0 heap=291648 largest=150574 peak=0 remaining=0 new=90 dispose=90 malloc=216 free=238
+shell=357 native=122 alloc=180
+parse=88 native=0 alloc=0
+path=117 native=102 alloc=0
+open=45 native=41 alloc=0
+header=2 native=0 alloc=0
+record=120 native=100 alloc=0
+prepare=161 native=57 alloc=102
+read=77 native=76 alloc=0
+verify=2 native=0 alloc=0
+imports=28 native=0 alloc=0
+reloc=18 native=0 alloc=0
+runtime=107 native=4 alloc=51
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=0 native=0 alloc=0
+paint=28 native=0 alloc=0
+events=33 native=0 alloc=0
+context=171 native=0 alloc=167
+calls open=70 read=140 close=70 eof=40 catalog=80 volume=200 fcb=40 write=10 flush=0
+extra create=10 delete=10 seek=10 seteof=0
+real 22.73 s
+Runtime: heap=292918 largest=150574 image=10056 ticks=26 load=23 owned-peak=0 remaining=0
+Loader ticks: read=6 validate=0 imports=2 relocations=0 prepare=9 events=0 (events included above)
+Verification ticks: mode=fast header=0 record=6 payload=0 metadata=0 structure=0 (structure included in relocations)
+base=0
+pipe=0
+cat: Mac OS error -43: File or path not found
+missing=1
+usage: cat [-u] [--] [file ...]
+invalid=2
+STARTUP DONE

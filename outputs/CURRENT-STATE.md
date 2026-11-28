@@ -18,6 +18,35 @@ HTTP/AFP and recovery material unchanged. Less remains isolated at **a06aa72**
 because its new runtime import needs an old-Core upgrade bridge. No updater
 changes, physical access, push or publication. Existing scaledMonaco11 rendering
 limits remain documented. [Results and costs](concurrent-development/REPORT.md).
+## Isolated deeper command-startup pass — 29 November 2026
+
+Continues **2a5240a** on `codex/command-startup-20261129`: command selection
+reuses final catalog metadata, passes its native pathname into the loader, and
+identity checking reuses the bound volume reference. No ABI, cache, allocation,
+verification or ownership change. Matched normal Snow original **15f6d41** →
+candidate ten-command medians: basename **764→676**, ls **713→626**, cat
+**726→641**, awk **1465→1380**, pipeline **1475→1296** ticks. Short commands
+improve 11.5–12.2% cumulatively; builtins unchanged. Full lifecycle profiling also
+identifies a large retained-script/native-allocation cost, separate from CLX I/O.
+Loader faults, all 50 pinned images/imports, shell and normal Snow output/status/
+pipeline/cancellation/recovery/heap checks pass. Low-memory tests preserve receipts
+and recovery headroom on both loader entries. Normal resource fork −4 B vs 2a5240a,
+BSS unchanged; no new persistent allocation. Physical A/B remains recommended.
+[Detailed evidence and limits](command-startup-deep/REPORT.md). No main/release/
+canonical-package/hardware change or push; no automatic integration or further work.
+
+## Isolated command-startup correction — 29 November 2026
+
+Baseline main15f6d41; `codex/command-startup-20261129` reuses the loader's already
+resolved native pathname for receipt/identity checks. No cache, new allocation,
+ABI or verification-policy change. Normal Snow three ten-command batches improve
+basename676→644, ls648→614, cat660→628 guest ticks; builtins unchanged.
+92 loader/fault cases,48 shell comparisons/3 host cancels,50 image/import
+validations and ordinary guest output/pipeline/status/cancel/recovery pass.
+BSS/allocation sites unchanged; ordinary resource fork−1 byte; owned remaining0.
+Runtime subphases and exact first framebuffer latency remain bounded, not resolved.
+Merits focused physical SE A/B; no hardware/main/release modification or push.
+[Measurements and limits](command-startup/REPORT.md). Stop after this task.
 
 
 ## Corrected terminal integration — 29 November 2026

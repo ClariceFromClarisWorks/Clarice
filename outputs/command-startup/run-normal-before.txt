@@ -1,0 +1,39 @@
+Using multiversal interfaces
+/src/work/terminal-phase2/startup-normal-before/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Thu Nov 26 10:15:01 2026
+Volume has 18371072 bytes free
+Using multiversal interfaces
+/src/work/terminal-phase2/startup-normal-before/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sat Nov 28 15:00:27 2026
+Volume has 18369536 bytes free
+Using multiversal interfaces
+/src/work/terminal-phase2/startup-normal-before/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sat Nov 28 15:00:27 2026
+Volume has 18370048 bytes free
+Using multiversal interfaces
+Volume name is "Phase2"
+Volume was created on Sat Nov 28 15:00:28 2026
+Volume was last modified on Sat Nov 28 15:00:28 2026
+Volume has 1030144 bytes free
+Using multiversal interfaces
+/src/work/terminal-phase2/startup-normal-before/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sat Nov 28 15:00:28 2026
+Volume has 18369536 bytes free
+Using multiversal interfaces
+/src/work/terminal-phase2/startup-normal-before/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sat Nov 28 15:00:28 2026
+Volume has 18369024 bytes free
+Traceback (most recent call last):
+  File "/Users/williamprestwich/Documents/ChatGPT/Clarice-Command-Startup/tests/command-startup/run.py", line 36, in <module>
+    time.sleep(1)
+KeyboardInterrupt

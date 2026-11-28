@@ -1,0 +1,126 @@
+CASE :
+real 0.00 s
+Runtime: heap=325340 largest=325132 image=0 ticks=0 load=0 owned-peak=0 remaining=0
+Loader ticks: read=0 validate=0 imports=0 relocations=0 prepare=0 events=0 (events included above)
+Verification ticks: mode=full header=0 record=0 payload=0 metadata=0 structure=0 (structure included in relocations)
+real 3.48 s
+Runtime: heap=325348 largest=325266 image=0 ticks=0 load=0 owned-peak=0 remaining=0
+Loader ticks: read=0 validate=0 imports=0 relocations=0 prepare=0 events=0 (events included above)
+Verification ticks: mode=full header=0 record=0 payload=0 metadata=0 structure=0 (structure included in relocations)
+real 3.43 s
+Runtime: heap=325348 largest=324128 image=0 ticks=0 load=0 owned-peak=0 remaining=0
+Loader ticks: read=0 validate=0 imports=0 relocations=0 prepare=0 events=0 (events included above)
+Verification ticks: mode=full header=0 record=0 payload=0 metadata=0 structure=0 (structure included in relocations)
+real 3.48 s
+Runtime: heap=325348 largest=325160 image=0 ticks=0 load=0 owned-peak=0 remaining=0
+Loader ticks: read=0 validate=0 imports=0 relocations=0 prepare=0 events=0 (events included above)
+Verification ticks: mode=full header=0 record=0 payload=0 metadata=0 structure=0 (structure included in relocations)
+CASE pwd
+real 0.00 s
+Runtime: heap=325348 largest=325286 image=0 ticks=0 load=0 owned-peak=0 remaining=0
+Loader ticks: read=0 validate=0 imports=0 relocations=0 prepare=0 events=0 (events included above)
+Verification ticks: mode=full header=0 record=0 payload=0 metadata=0 structure=0 (structure included in relocations)
+real 3.58 s
+Runtime: heap=325348 largest=325212 image=0 ticks=0 load=0 owned-peak=0 remaining=0
+Loader ticks: read=0 validate=0 imports=0 relocations=0 prepare=0 events=0 (events included above)
+Verification ticks: mode=full header=0 record=0 payload=0 metadata=0 structure=0 (structure included in relocations)
+real 3.93 s
+Runtime: heap=301020 largest=299784 image=0 ticks=0 load=0 owned-peak=0 remaining=0
+Loader ticks: read=0 validate=0 imports=0 relocations=0 prepare=0 events=0 (events included above)
+Verification ticks: mode=full header=0 record=0 payload=0 metadata=0 structure=0 (structure included in relocations)
+real 4.40 s
+Runtime: heap=301020 largest=299838 image=0 ticks=0 load=0 owned-peak=0 remaining=0
+Loader ticks: read=0 validate=0 imports=0 relocations=0 prepare=0 events=0 (events included above)
+Verification ticks: mode=full header=0 record=0 payload=0 metadata=0 structure=0 (structure included in relocations)
+CASE basename /tmp/example
+real 1.80 s
+Runtime: heap=299704 largest=298362 image=7940 ticks=99 load=90 owned-peak=1620 remaining=0
+Loader ticks: read=9 validate=23 imports=1 relocations=1 prepare=34 events=1 (events included above)
+Verification ticks: mode=full header=0 record=22 payload=17 metadata=6 structure=1 (structure included in relocations)
+real 12.38 s
+Runtime: heap=299702 largest=298280 image=7940 ticks=41 load=31 owned-peak=1620 remaining=0
+Loader ticks: read=8 validate=8 imports=1 relocations=1 prepare=8 events=8 (events included above)
+Verification ticks: mode=fast header=0 record=5 payload=0 metadata=8 structure=1 (structure included in relocations)
+real 12.16 s
+Runtime: heap=299710 largest=298280 image=7940 ticks=34 load=24 owned-peak=1620 remaining=0
+Loader ticks: read=8 validate=0 imports=2 relocations=1 prepare=8 events=0 (events included above)
+Verification ticks: mode=fast header=0 record=5 payload=0 metadata=0 structure=0 (structure included in relocations)
+real 12.18 s
+Runtime: heap=299704 largest=298274 image=7940 ticks=35 load=24 owned-peak=1620 remaining=0
+Loader ticks: read=8 validate=1 imports=1 relocations=1 prepare=8 events=1 (events included above)
+Verification ticks: mode=fast header=0 record=5 payload=0 metadata=1 structure=1 (structure included in relocations)
+CASE ls /tmp/p2-text
+real 1.38 s
+Runtime: heap=299712 largest=298282 image=10056 ticks=75 load=65 owned-peak=0 remaining=0
+Loader ticks: read=9 validate=24 imports=2 relocations=1 prepare=8 events=0 (events included above)
+Verification ticks: mode=full header=0 record=21 payload=18 metadata=6 structure=0 (structure included in relocations)
+real 11.51 s
+Runtime: heap=299706 largest=298282 image=10056 ticks=31 load=26 owned-peak=0 remaining=0
+Loader ticks: read=10 validate=0 imports=2 relocations=1 prepare=7 events=0 (events included above)
+Verification ticks: mode=fast header=0 record=6 payload=0 metadata=0 structure=1 (structure included in relocations)
+real 11.33 s
+Runtime: heap=299712 largest=298282 image=10056 ticks=30 load=26 owned-peak=0 remaining=0
+Loader ticks: read=9 validate=0 imports=2 relocations=1 prepare=7 events=0 (events included above)
+Verification ticks: mode=fast header=0 record=7 payload=0 metadata=0 structure=0 (structure included in relocations)
+real 11.31 s
+Runtime: heap=299706 largest=298282 image=10056 ticks=29 load=25 owned-peak=0 remaining=0
+Loader ticks: read=8 validate=1 imports=1 relocations=1 prepare=8 events=1 (events included above)
+Verification ticks: mode=fast header=0 record=6 payload=0 metadata=1 structure=1 (structure included in relocations)
+CASE cat /tmp/p2-text
+real 1.36 s
+Runtime: heap=299712 largest=298282 image=10056 ticks=74 load=62 owned-peak=0 remaining=0
+Loader ticks: read=8 validate=26 imports=1 relocations=1 prepare=7 events=3 (events included above)
+Verification ticks: mode=full header=0 record=19 payload=20 metadata=6 structure=1 (structure included in relocations)
+real 11.55 s
+Runtime: heap=299708 largest=298282 image=10056 ticks=36 load=25 owned-peak=0 remaining=0
+Loader ticks: read=9 validate=1 imports=2 relocations=1 prepare=7 events=0 (events included above)
+Verification ticks: mode=fast header=1 record=5 payload=0 metadata=0 structure=0 (structure included in relocations)
+real 11.68 s
+Runtime: heap=299712 largest=298282 image=10056 ticks=39 load=25 owned-peak=0 remaining=0
+Loader ticks: read=9 validate=1 imports=1 relocations=1 prepare=8 events=0 (events included above)
+Verification ticks: mode=fast header=0 record=5 payload=0 metadata=1 structure=1 (structure included in relocations)
+real 11.53 s
+Runtime: heap=299708 largest=298282 image=10056 ticks=34 load=25 owned-peak=0 remaining=0
+Loader ticks: read=10 validate=0 imports=1 relocations=1 prepare=7 events=0 (events included above)
+Verification ticks: mode=fast header=0 record=6 payload=0 metadata=0 structure=1 (structure included in relocations)
+CASE awk BEGIN {print 1}
+real 7.33 s
+Runtime: heap=299474 largest=298360 image=137960 ticks=432 load=394 owned-peak=14233 remaining=0
+Loader ticks: read=45 validate=295 imports=2 relocations=17 prepare=16 events=19 (events included above)
+Verification ticks: mode=full header=0 record=19 payload=231 metadata=64 structure=11 (structure included in relocations)
+real 29.73 s
+Runtime: heap=299492 largest=298282 image=137960 ticks=108 load=76 owned-peak=14233 remaining=0
+Loader ticks: read=45 validate=0 imports=3 relocations=16 prepare=7 events=0 (events included above)
+Verification ticks: mode=fast header=0 record=5 payload=0 metadata=0 structure=10 (structure included in relocations)
+real 23.83 s
+Runtime: heap=299492 largest=298282 image=137960 ticks=108 load=77 owned-peak=14233 remaining=0
+Loader ticks: read=45 validate=0 imports=2 relocations=17 prepare=8 events=0 (events included above)
+Verification ticks: mode=fast header=0 record=5 payload=0 metadata=0 structure=11 (structure included in relocations)
+real 23.80 s
+Runtime: heap=299492 largest=298282 image=137960 ticks=107 load=76 owned-peak=14233 remaining=0
+Loader ticks: read=45 validate=0 imports=3 relocations=16 prepare=7 events=0 (events included above)
+Verification ticks: mode=fast header=0 record=5 payload=0 metadata=0 structure=10 (structure included in relocations)
+CASE basename /tmp/example
+real 0.80 s
+Runtime: heap=299492 largest=298282 image=10056 ticks=30 load=26 owned-peak=0 remaining=0
+Loader ticks: read=10 validate=0 imports=2 relocations=1 prepare=7 events=0 (events included above)
+Verification ticks: mode=fast header=0 record=6 payload=0 metadata=0 structure=0 (structure included in relocations)
+real 23.45 s
+Runtime: heap=299492 largest=298282 image=10056 ticks=30 load=27 owned-peak=0 remaining=0
+Loader ticks: read=10 validate=1 imports=1 relocations=1 prepare=8 events=1 (events included above)
+Verification ticks: mode=fast header=0 record=6 payload=0 metadata=1 structure=1 (structure included in relocations)
+real 23.46 s
+Runtime: heap=299492 largest=298282 image=10056 ticks=30 load=27 owned-peak=0 remaining=0
+Loader ticks: read=10 validate=1 imports=1 relocations=1 prepare=8 events=1 (events included above)
+Verification ticks: mode=fast header=0 record=6 payload=0 metadata=1 structure=1 (structure included in relocations)
+real 23.46 s
+Runtime: heap=299492 largest=298282 image=10056 ticks=29 load=26 owned-peak=0 remaining=0
+Loader ticks: read=9 validate=0 imports=2 relocations=0 prepare=9 events=0 (events included above)
+Verification ticks: mode=fast header=0 record=6 payload=0 metadata=0 structure=0 (structure included in relocations)
+base=0
+pipe=0
+cat: Mac OS error -43: File or path not found
+missing=1
+usage: cat [-u] [--] [file ...]
+invalid=2
+STARTUP DONE

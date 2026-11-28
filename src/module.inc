@@ -94,8 +94,11 @@ static __attribute__((noinline)) int module_verify_payload(short ref,unsigned lo
   if(checksum!=expected){*reason="CLX payload checksum mismatch";return paramErr;}
  return 0;
 }
-static int module_load_source(const char *path,int argc,char **argv,int execute,unsigned char *embedded,long embedded_size){
+static int module_load_selected_source(const char *path,int argc,char **argv,int execute,unsigned char *embedded,long embedded_size,const char *selected_native){
  unsigned long started=TickCount(),phase=started;module_poll_ticks=0;
+#ifdef CLARICE_COMMAND_PROFILE
+ int cp_parent=cp_switch(CP_OPEN);
+#endif
 #ifdef CLARICE_NANO_PERF
  if(execute)perf_allocs=perf_free_ticks=perf_new_ticks=perf_read_ticks=perf_reads=perf_stdio_ticks=perf_image_ticks=perf_meta_ticks=0;
 #endif
@@ -111,7 +114,10 @@ static int module_load_source(const char *path,int argc,char **argv,int execute,
  if(embedded){
   total=embedded_size;if(total<32)goto close;memcpy(header,embedded,32);
  }else{
-  if((e=open_path(path,fsRdPerm,&ref))){ref=-1;reason="cannot open installed command";goto close;}
+  /* Keep this invocation's resolved name for receipt/identity checks. No
+     yield occurs between resolution/open and the first identity check. */
+  unsigned char pn[256];if(selected_native){strcpy(native,selected_native);e=0;}else e=resolve(path,native);if(!e){pstr(pn,native);e=HOpen(0,0,pn,fsRdPerm,&ref);}
+  if(e){ref=-1;reason="cannot open installed command";goto close;}
   e=FSRead(ref,&length,header);if(e||length!=32)goto close;if((e=GetEOF(ref,&total)))goto close;
  }
  version=clx_u32(header+4);
@@ -123,6 +129,10 @@ static int module_load_source(const char *path,int argc,char **argv,int execute,
   else{length=16;e=FSRead(ref,&length,header+32);if(e||length!=16)goto close;}
  }
  reading+=TickCount()-phase;phase=TickCount();
+
+#ifdef CLARICE_COMMAND_PROFILE
+ cp_switch(CP_HEADER);
+#endif
  unsigned long size=clx_u32(header+8),entry=clx_u32(header+12),nr=clx_u32(header+16),ni=clx_u32(header+20);
  if(clx_u32(header+28)||size<4||size>262144||entry>=size||(entry&1)||nr>8192||ni>128||total!=(long)(header_size+size+nr*12+ni*64))goto close;
  if(version==2){
@@ -131,11 +141,19 @@ static int module_load_source(const char *path,int argc,char **argv,int execute,
   if(clx_u32(header+40)&~CLX_CAPABILITIES){reason="required runtime capabilities unavailable";goto close;}
  }
  header_time=TickCount()-phase;validation+=header_time;phase=TickCount();
- if(!embedded&&!resolve(path,native)&&clx_record_path(native,receipt_path)&&clx_identity(ref,native,identity)){
+
+#ifdef CLARICE_COMMAND_PROFILE
+ cp_switch(CP_RECORD);
+#endif
+ if(!embedded&&clx_record_path(native,receipt_path)&&clx_identity(ref,native,identity)){
   eligible=1;
   if(clx_receipt_read(receipt_path,receipt)&&!memcmp(receipt+8,identity,32)&&!memcmp(receipt+40,header,48)&&memchr(receipt+88,0,256)&&!strcmp((char*)receipt+88,native))matched=1;
  }
  record_time+=TickCount()-phase;phase=TickCount();
+
+#ifdef CLARICE_COMMAND_PROFILE
+ cp_switch(CP_PREPARE);
+#endif
  const char *policy=env_get("CLX_VERIFY");fast=execute&&matched&&!clx_fast_blocked&&(!*policy||!strcmp(policy,"installed"));
  int stream_check=!execute&&!embedded;
 #ifdef CLARICE_VERIFY_DIAGNOSTICS
@@ -146,7 +164,13 @@ static int module_load_source(const char *path,int argc,char **argv,int execute,
   e=module_verify_payload(ref,size,nr,ni,clx_u32(header+24),eligible&&!matched?&metadata_hash:0,&reason);
   if(e){if(e==userCanceledErr)status=130;goto close;}goto verified;
  }
+#ifdef CLARICE_COMMAND_PROFILE
+ unsigned long cp_s=TickCount();
+#endif
  if(execute&&cli_prepare_stdio()){e=memFullErr;reason="insufficient stdio memory";goto close;}
+#ifdef CLARICE_COMMAND_PROFILE
+ cp_stdio+=TickCount()-cp_s;
+#endif
  if(execute)module_bytes=size;
  /* Reserve the same recovery space as command allocations. NewPtr still
     decides whether each block fits contiguously; no executable-size ceiling. */
@@ -166,11 +190,19 @@ if(!file){e=memFullErr;reason="insufficient application memory";goto close;}
 #endif
 if(!meta){e=memFullErr;reason="insufficient relocation memory";goto close;}
  preparation+=TickCount()-phase;phase=TickCount();
+
+#ifdef CLARICE_COMMAND_PROFILE
+ cp_switch(CP_READ);
+#endif
  if(!embedded){
   length=size;e=FSRead(ref,&length,file);if(e||length!=(long)size)goto close;
   length=extra;if(extra){e=FSRead(ref,&length,meta);if(e||length!=(long)extra)goto close;}
  }
  reading+=TickCount()-phase;phase=TickCount();
+
+#ifdef CLARICE_COMMAND_PROFILE
+ cp_switch(CP_VERIFY);
+#endif
  if(!fast){
   unsigned long checksum=2166136261UL;for(int part=0;part<2;part++){unsigned char *bytes=part?meta:file;unsigned long count=part?extra:size;for(unsigned long i=0;i<count;){unsigned long n=count-i;if(n>4096)n=4096;checksum=clx_hash(checksum,bytes+i,n);i+=n;if(module_poll()){status=130;goto close;}}}
   payload_time=TickCount()-phase;
@@ -186,23 +218,63 @@ if(!meta){e=memFullErr;reason="insufficient relocation memory";goto close;}
   for(unsigned long i=0;i<extra;){unsigned long n=extra-i;if(n>4096)n=4096;metadata_hash=clx_hash(metadata_hash,meta+i,n);i+=n;if(module_poll()){status=130;goto close;}}
  }
  metadata_time=TickCount()-phase;validation+=payload_time+metadata_time;phase=TickCount();
+
+#ifdef CLARICE_COMMAND_PROFILE
+ cp_switch(CP_IMPORT);
+#endif
  unsigned char *records=meta,*names=records+nr*12;void *imports[128];
  for(unsigned long i=0;i<ni;i++){char *name=(char*)names+i*64;if(!memchr(name,0,64)||!*name)goto close;imports[i]=clx_import(name);if(!imports[i]){errsay("command: unavailable runtime symbol ");errsay(name);errsay("\n");reason="incompatible runtime imports";goto close;}}
  imports_time+=TickCount()-phase;phase=TickCount();
- unsigned long previous=0;
- for(unsigned long i=0;i<nr;i++){unsigned char *r=records+i*12;unsigned long at=clx_u32(r),kind=clx_u32(r+4),target=clx_u32(r+8);if((at&1)||at>size-4||(i&&at<previous+4))goto close;previous=at;if(kind==1){if(target>size)goto close;}else if(kind==2){if(target>=ni)goto close;}else goto close;}
+
+#ifdef CLARICE_COMMAND_PROFILE
+ cp_switch(CP_RELOC);
+#endif
+ /* Every destination must be word aligned and must follow the previous
+    four-byte patch. Check the complete table before touching the image. */
+ unsigned long next_offset=0;
+ for(const unsigned char *record=records;record!=names;record+=12){
+  unsigned long offset=clx_u32(record);
+  unsigned long kind=clx_u32(record+4);
+  unsigned long target=clx_u32(record+8);
+  if(offset<next_offset || offset>size-4 || (offset&1))goto close;
+  next_offset=offset+4;
+  if(kind==1){
+   if(target>size)goto close;
+  }else if(kind==2){
+   if(target>=ni)goto close;
+  }else goto close;
+ }
  structure_time=TickCount()-phase;
- if(execute)for(unsigned long i=0;i<nr;i++){unsigned char *r=records+i*12;unsigned long at=clx_u32(r),kind=clx_u32(r+4),target=clx_u32(r+8);clx_put32(file+at,kind==1?(unsigned long)file+target:(unsigned long)imports[target]+clx_u32(file+at));}
+ if(execute){
+  for(const unsigned char *record=records;record!=names;record+=12){
+   unsigned char *site=file+clx_u32(record);
+   unsigned long kind=clx_u32(record+4);
+   unsigned long target=clx_u32(record+8);
+   if(kind==1)clx_put32(site,(unsigned long)file+target);
+   else clx_put32(site,(unsigned long)imports[target]+clx_u32(site));
+  }
+ }
  relocations+=TickCount()-phase;phase=TickCount();
 verified:
+#ifdef CLARICE_COMMAND_PROFILE
+ cp_switch(CP_PREPARE);
+#endif
  if(eligible){unsigned char current[32];if(!clx_identity(ref,native,current)||memcmp(identity,current,32)){reason="installed command changed during validation";goto close;}}
  if(!embedded){if(meta)DisposePtr((Ptr)meta);meta=0;e=FSClose(ref);ref=-1;if(e){reason="command close failed";goto close;}}meta=0;
  preparation+=TickCount()-phase;phase=TickCount();
+
+#ifdef CLARICE_COMMAND_PROFILE
+ cp_switch(CP_RECORD);
+#endif
  if(eligible&&!matched){memset(receipt,0,sizeof receipt);memcpy(receipt,"CLXV0001",8);memcpy(receipt+8,identity,32);memcpy(receipt+40,header,48);strcpy((char*)receipt+88,native);clx_put32(receipt+344,metadata_hash);clx_put32(receipt+348,clx_hash(2166136261UL,receipt,348));clx_receipt_write(receipt_path,receipt);}
  record_time+=TickCount()-phase;
  if(!execute){status=0;goto close;}
  /* Programs may reorder/replace argv entries (upstream awk does). Preserve
     the caller's pointer ownership; strings remain writable as required by C. */
+
+#ifdef CLARICE_COMMAND_PROFILE
+ cp_switch(CP_PREPARE);
+#endif
  phase=TickCount();
  if(argc<0||(unsigned long)argc>0x7fffffffUL/sizeof(char*)-1){reason="invalid argument count";goto close;}
  if(!native_heap_room(((unsigned long)argc+1)*sizeof(char*),32768L,1)){e=memFullErr;reason="insufficient loader recovery memory";goto close;}
@@ -215,14 +287,27 @@ verified:
 #ifdef CLX_HOST_TEST
  status=clx_test_execute(file,size,argc,command_argv);
 #else
+
+#ifdef CLARICE_COMMAND_PROFILE
+ cp_switch(CP_RUNTIME);
+#endif
  service_loading=!shell_session_active();service_registered=0;
+#ifdef CLARICE_COMMAND_PROFILE
+ cp_entry=TickCount();
+#endif
  status=((int (*)(int,char**))(file+entry))(argc,command_argv)&255;
+#ifdef CLARICE_COMMAND_PROFILE
+ cp_return=TickCount();
+#endif
  service_loading=0;
  if(service_registered){/* Registration succeeds only after native setup completes. */
   if(service_registered==2)serial_service_image=(Ptr)file;else service_image=(Ptr)file;file=0;service_registered=0;
  }
 #endif
 close:
+#ifdef CLARICE_COMMAND_PROFILE
+ cp_switch(CP_UNLOAD);
+#endif
  module_fast=fast;module_header_ticks=header_time;module_record_ticks=record_time;module_payload_ticks=payload_time;module_metadata_ticks=metadata_time;module_structure_ticks=structure_time;
  if(command_argv)DisposePtr((Ptr)command_argv);if(ref>=0){int closed=FSClose(ref);if(!e)e=closed;}if(meta&&!embedded)DisposePtr((Ptr)meta);if(file&&!embedded)DisposePtr((Ptr)file);
  if(status==126&&e!=memFullErr&&!executed&&!embedded&&!resolve(path,native)){
@@ -235,8 +320,17 @@ close:
 #endif
  app_screen_close();app_activity_interactive(0);app_serial_input(0);module_ticks=TickCount()-started;}
  module_native_error=status==130?userCanceledErr:status==126&&!executed?(e?e:paramErr):0;
+ #ifdef CLARICE_COMMAND_PROFILE
+ cp_switch(cp_parent);
+#endif
  return status;
 }
+/* Selection and loading are synchronous: no event yield separates them.
+   Keep legacy internal callers and embedded loading on their existing path. */
+static int module_load_source(const char *path,int argc,char **argv,int execute,unsigned char *embedded,long embedded_size){return module_load_selected_source(path,argc,argv,execute,embedded,embedded_size,0);}
+static int module_load_selected(const char *path,int argc,char **argv,const char *native){return module_load_selected_source(path,argc,argv,1,0,0,native);}
 static int module_load(const char *path,int argc,char **argv,int execute){return module_load_source(path,argc,argv,execute,0,0);}
+#ifdef CLX_HOST_TEST
 static int module_run(const char *path,int argc,char **argv){return module_load(path,argc,argv,1);}
+#endif
 #include "command-install.inc"
