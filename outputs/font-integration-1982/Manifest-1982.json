@@ -1,0 +1,174 @@
+{
+  "163cfdfbbbdbac3d1f9d4fd1.clx": {
+    "bytes": 12688,
+    "sha256": "163cfdfbbbdbac3d1f9d4fd15a1ea9cb2cc3444d6800fc3e783e453b91bed874"
+  },
+  "2074a1285165003f9c58d1e4.clx": {
+    "bytes": 15008,
+    "sha256": "2074a1285165003f9c58d1e4f123e55757b5716105799447aa6eed4eaeb7d9da"
+  },
+  "20c4d1dcd9aa443007e30b57.clx": {
+    "bytes": 21212,
+    "sha256": "20c4d1dcd9aa443007e30b578c9ab237f4f0819c9a52d48209ca68f70fd7b53f"
+  },
+  "21096639dd1a61e8e9c18137.clx": {
+    "bytes": 24868,
+    "sha256": "21096639dd1a61e8e9c181375f8ac3657bffa5afe1cb3c67b69a4b5843007098"
+  },
+  "22927399cdb11bb9c012f5dc.clx": {
+    "bytes": 22612,
+    "sha256": "22927399cdb11bb9c012f5dccb308fa3186fc50818d90d4d553ba0dc462f214e"
+  },
+  "258d2f22b68c592342ae1014.clx": {
+    "bytes": 13800,
+    "sha256": "258d2f22b68c592342ae1014c8ca429b7bff57c5acdd924e8359b8e8806d6b4a"
+  },
+  "373f78ee0a64e0b21d65ebe7.clx": {
+    "bytes": 42368,
+    "sha256": "373f78ee0a64e0b21d65ebe776ec3a3bb0c3df47d90b3fcf8070ef2edaf7871d"
+  },
+  "3a433e44a9b39e59ac7d1ab9.clx": {
+    "bytes": 18524,
+    "sha256": "3a433e44a9b39e59ac7d1ab9f1340c94d5026e873d5c719e6ea927e4f4bd29e6"
+  },
+  "3a501da9e4672237d9f7bd66.clx": {
+    "bytes": 26640,
+    "sha256": "3a501da9e4672237d9f7bd661fe584987a87a4d95fcad65a3412779657b2acd5"
+  },
+  "43740925ff2c6da4c77aeecc.clx": {
+    "bytes": 17152,
+    "sha256": "43740925ff2c6da4c77aeecc878b8fa7d51e4b934a3f48684b5e9cd6a906e475"
+  },
+  "4854f76402106648a8e18172.clx": {
+    "bytes": 3560,
+    "sha256": "4854f76402106648a8e181728d5a638cbbe006fff3c8da1754f97adc9a607699"
+  },
+  "4f4f321314dfeb83020636cb.clx": {
+    "bytes": 40736,
+    "sha256": "4f4f321314dfeb83020636cbf1e47c48cb45a8c070c95bd4d2f401656fe03ca8"
+  },
+  "51be99c37ff074dc896bc29b.clx": {
+    "bytes": 47028,
+    "sha256": "51be99c37ff074dc896bc29bdca912606cc288fae5faa6499f9bfac6b28780d7"
+  },
+  "5abe0ec95c8e3c301585bc76.clx": {
+    "bytes": 66648,
+    "sha256": "5abe0ec95c8e3c301585bc76ef3b7bbeeb616aaaec4640db7f4f1c66f9496bb8"
+  },
+  "603dede6517cf5ff690865c3.clx": {
+    "bytes": 52308,
+    "sha256": "603dede6517cf5ff690865c3298f9ab538042f2956fd4d50758e26c62923c574"
+  },
+  "648c50ceea087f5926bd6169.clx": {
+    "bytes": 2676,
+    "sha256": "648c50ceea087f5926bd6169ab4d1ff1f9ba4662566fa9361b140e106f4003ad"
+  },
+  "69fef7d1e4627e9ed3b65543.clx": {
+    "bytes": 13256,
+    "sha256": "69fef7d1e4627e9ed3b65543b9479c3619ee0b07de96a3c8e8b69a8526ffd789"
+  },
+  "710aa1e91b3e2508e7602207.clx": {
+    "bytes": 7184,
+    "sha256": "710aa1e91b3e2508e76022079ef2519e06bd6a9e4b0e4391f6a9e9d360216f91"
+  },
+  "8fbaab86db258ce1fabbacd4.clx": {
+    "bytes": 14036,
+    "sha256": "8fbaab86db258ce1fabbacd48d6992e04cc9df1f1307c30369fe679a4c260193"
+  },
+  "9fefb6fb6cb325d7420313f3.clx": {
+    "bytes": 18692,
+    "sha256": "9fefb6fb6cb325d7420313f3170ca209dae400e31ac4c02a3e7265c5b42c32a5"
+  },
+  "Build-1982.txt": {
+    "bytes": 4046,
+    "sha256": "4e3660fb152c03b1166bd27dfdad0ad2b1ca8bb0aaeb9a2281165bf80c1c9414"
+  },
+  "Clarice-1982-Installer.sit.bin": {
+    "bytes": 1539072,
+    "sha256": "bf4627a58b9fb08ef3b3242599acdd00a6e061cddb83d8acea09a6c5bebe8580"
+  },
+  "Clarice-1982-Installer.zip": {
+    "bytes": 1130524,
+    "sha256": "e998985c676dfde54e07dce2880f8ffd7f0e27d27e889a02f15ecdae91dcdc81"
+  },
+  "Clarice-1982.tar": {
+    "bytes": 1679360,
+    "sha256": "24c7028823e581e7275a1a0d5d7cdbaf5d363d92928ddb2b00b830325298e1fd"
+  },
+  "Source-1982.tar.gz": {
+    "bytes": 240260560,
+    "sha256": "ae7c5f2111ec984a04118a5e6789e6befa9f5bad2ddc75a7c9c9a118222e418d"
+  },
+  "a2026da92511ecef6f8a396b.clx": {
+    "bytes": 16188,
+    "sha256": "a2026da92511ecef6f8a396b3717881848d6e9f4fe8f45f1ceb00e730d2aac54"
+  },
+  "a2a3a6a42b9646df7e3938c6.clx": {
+    "bytes": 14284,
+    "sha256": "a2a3a6a42b9646df7e3938c6957e9f577e2b5d1475960350785ee136f258b1af"
+  },
+  "a3dc84052c149b1ee13144b4.clx": {
+    "bytes": 189644,
+    "sha256": "a3dc84052c149b1ee13144b493e63b61eb9b81259e12c4434822989c68771fe5"
+  },
+  "a5721658df4a16baf236928b.clx": {
+    "bytes": 22368,
+    "sha256": "a5721658df4a16baf236928bc536e92a793e4ba9caa50b1a14cd700f576251cf"
+  },
+  "a6e8e0bc545d6b8c2f3ae489.bin": {
+    "bytes": 448256,
+    "sha256": "a6e8e0bc545d6b8c2f3ae489c32b4cd538f0178c848156d55991524150861f24"
+  },
+  "ad3dd673862b53ee145574d3.clx": {
+    "bytes": 16188,
+    "sha256": "ad3dd673862b53ee145574d3a523b265dae97cf5124e736b81c1cb165d6c2638"
+  },
+  "afc73bcc62ce6a2b3462a64e.clx": {
+    "bytes": 10944,
+    "sha256": "afc73bcc62ce6a2b3462a64ebbe96182821b09aa1db1b5af1521420386765e19"
+  },
+  "b0fcbf5020964099df1beb6b.clx": {
+    "bytes": 5708,
+    "sha256": "b0fcbf5020964099df1beb6bdd68b242d9b4514649d4bc2db53e001be5b16734"
+  },
+  "b6c049905968c9cb0f29b540.clx": {
+    "bytes": 33084,
+    "sha256": "b6c049905968c9cb0f29b540338ea4a3b641406a6cd0c0df7058c5e8da3ae165"
+  },
+  "be5c67a6275316d28e85567e.clx": {
+    "bytes": 14204,
+    "sha256": "be5c67a6275316d28e85567e240e9ca9775c33c898227cd5dca0250e2b6884fb"
+  },
+  "c0c6462c1706f516a06e18c1.clx": {
+    "bytes": 27084,
+    "sha256": "c0c6462c1706f516a06e18c1e0f4e734ee05f1b8a01457be966e1d892c1edb4e"
+  },
+  "cebd864a9a8ffeeaa675a9e8.clx": {
+    "bytes": 21176,
+    "sha256": "cebd864a9a8ffeeaa675a9e81e4b56e2475d04ab6de7d91d999e0e7b253d5262"
+  },
+  "d1d076b3f7dd2c45429e7911.clx": {
+    "bytes": 18736,
+    "sha256": "d1d076b3f7dd2c45429e79113884f01c37d9df6f467204e10997fb296c020a27"
+  },
+  "d59f2c0e84b09a9115f10bb9.clx": {
+    "bytes": 12844,
+    "sha256": "d59f2c0e84b09a9115f10bb991c0feae32a29ee80863fe7fe720a8fd95faa713"
+  },
+  "e2d0f9b4559f633b6c21a8ef.clx": {
+    "bytes": 19440,
+    "sha256": "e2d0f9b4559f633b6c21a8ef36dce1f206cbb70c68b39b0a244b9769386b4795"
+  },
+  "e8f28ebabec72ce1369be028.clx": {
+    "bytes": 15280,
+    "sha256": "e8f28ebabec72ce1369be0287d8d642074edda48cae47e5a03a09c78c964649b"
+  },
+  "index.txt": {
+    "bytes": 3364,
+    "sha256": "5db49930db3b018af3048c1d3e2e7dd49d8e2fc2668d767789db3ab49b10ae01"
+  },
+  "seal-2026111982.json": {
+    "bytes": 9976,
+    "sha256": "859d009b08a993011834b03ebd8ab31940b55fd550fcb6ff653600a810daeaeb"
+  }
+}

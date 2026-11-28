@@ -1,0 +1,1 @@
+PASS fresh AFP source copy verified before and after replacement

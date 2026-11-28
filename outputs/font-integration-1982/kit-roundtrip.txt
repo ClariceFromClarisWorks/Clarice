@@ -1,0 +1,7 @@
+Using multiversal interfaces
+/src/work/terminal-phase2/combined-1982-utilities/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sat Nov 28 17:52:43 2026
+Volume has 16964096 bytes free
+PASS native HFS roundtrip:3 APPLs exact forks/type/creator, Release exact,50 tools match seal; no installer execution
