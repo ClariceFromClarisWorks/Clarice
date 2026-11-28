@@ -1,5 +1,124 @@
 # Clarice current state
 
+## Physical SE resize acceptance — 29 November 2026, isolated
+
+Focused physical comparison of **0f6e2b7** against its local span-copy correction
+passes: resize12 median **787→707 guest ticks (10.2% less time)**, worst
+**74→68**; layout/reflow **228→145**. Matched profiled pair, three repetitions;
+no fresh matched comparison with original **0c61cd6** is claimed. Both 15-check
+replays pass and 104,544 viewport pixels match exactly. Native 60×22 geometry
+persists across Quit/reopen, original66×24 restored; warmed heap varies2bytes,
+largest22bytes, owned remaining0. Known-good build and old evidence preserved.
+Normal corrected test app remains open; no main, release, merge, commit or push.
+Ready for integration review when authorised; wider SE instability unresolved.
+[Physical identities, measurements, deployment and limitations](terminal-resize-physical/REPORT.md).
+
+## Targeted terminal resize correction — 28 November 2026, isolated
+
+Local, uncommitted follow-up to accepted **0f6e2b7** on
+`codex/terminal-phase2-20261127`. Reflow copies contiguous spans through wrap
+boundaries instead of individual bytes; geometry persistence and renderers
+remain unchanged. No new buffers/allocation sites; normal CODE **+33 B**, BSS
+unchanged. Matched Snow resize12 **549→482 ticks**, worst **47→41**; original
+renderer is **552**. Editing/scrolling/exposure gains and page/dense/batch
+performance remain; small overlapping movements are documented.
+
+Passed sanitizer reflow/viewport models, 466 main checks, eight cross-build
+viewport comparisons, 752 event assertions, on-disk saved geometry and ordinary
+single Finder/MultiFinder cancellation, recovery and heap checks. Short-history
+resize including Preferences saving is effectively unchanged (**468→464**).
+The physical **725→766** regression did not reproduce in Snow; its particular
+candidate cause is unresolved. Ready for review, with focused physical resize
+confirmation still required before production sign-off. No hardware, main,
+release/distribution, merge, commit or push changes. Stop after this task.
+[Results, identities, limitations and reproduction](terminal-resize/REPORT.md).
+
+## Shared terminal layout — 28 November 2026, isolated
+
+Completed the authorised follow-up to TextView/WASTE review **3c9e22f** on
+`codex/terminal-phase2-20261127`, runtime baseline **c97d6f3**. Pass one native
+paint's unscrolled viewport to scrollbar maintenance, avoiding a second layout.
+No upstream code copied; Joshua Stein and Marco Piovanelli/Dan Crevier credited.
+
+Fresh matched Snow: 100 edit pairs **288→259** ticks (TE32K **279**), long/wrapped
+input **1620→1427**, worst pair **17→15**. One-line scrolling remains **110**;
+page/dense/batch gains remain (**330/180/30**). A second span-arithmetic trial was
+rejected: newline-heavy editing rose **1003→6910** ticks in its checked batch.
+
+Host models, 466 main checks, 103 long-input checks, 752 event assertions,
+144 guard comparisons, 18 first-command checks, 450 exposure comparisons,
+ordinary single Finder/MultiFinder cancellation/recovery and exact cross-build
+pixels pass. A 128-byte initial single-Finder MaxBlock dip met the old strict
+sample cutoff; paired 256-command repetitions confirm a stable warm largest
+block and zero invocation-owned bytes remaining. Details and small timing
+movements are retained rather than hidden in an aggregate score.
+
+CODE **+66 B**, BSS unchanged, no new buffer/allocation site; terminal paint
+locals **+4 B**, composition locals unchanged with one extra 4-byte argument.
+All 35 other worktree heads/recorded renderer hashes match the starting snapshot.
+No main, release, updater, merge, push or physical-hardware changes.
+[Measurements, credits, rejected trial, identities and next review boundary](terminal-layout-share/REPORT.md).
+Physical SE acceptance remains required. This follow-up is complete; stop here.
+
+## TextView / WASTE source review — 28 November 2026, isolated
+
+Reviewed Joshua Stein's TextView amendment 95 and Marco Piovanelli's WASTE 1.3
+source plus the archived 2.0 documentation/interface against **c97d6f3**.
+TextView core has permissive ISC-style notices; WASTE requires System 7 and its
+custom source terms are not cleared for GPL-2.0-only reuse. Contributors and
+exact source identities are recorded. Useful follow-ups are shared per-paint
+input layout, then bounded wrapped-input reflow; scrollbar costs need finer
+profiling. Much of both engines' pixel reuse/batching already exists in Clarice.
+No new performance gain claimed, runtime changes, rebuild, guest/hardware tests,
+merge or push. This review is complete; findings are not implemented automatically.
+[Evidence, credits, licensing and ranked experiments](terminal-text-engines/REPORT.md).
+
+## Bounded terminal small updates — 28 November 2026, isolated
+
+Completed follow-up to **82bace4** on `codex/terminal-phase2-20261127`.
+Bound native model preparation to old/new occupied rows; reuse completed history
+only for guarded input-only changes; normalize prepared-scroll history one row
+at a time. Existing buffers, pixel compositors and full metadata/caret guards
+remain. No TE32K implementation copied.
+
+Matched Snow: 100 edit pairs **368→287** ticks (TE32K 279), dense/sparse single-line
+batches **116/115→110** (TE32K 98/88). A new populated-window pair improves
+**415→290**, worst **5→3**. Full TE32K parity remains unmet. Page/dense/batched
+medians preserve their gains (**329/180/30**); the report records small output,
+resize and quantized worst-case movements explicitly. Fresh main pixels,
+450 exposure checks, 752 event assertions, 144 scrolling/input guard comparisons,
+host models and ordinary single Finder/MultiFinder recovery/heap tests pass.
+
+CODE **+716 B**, BSS **+12 B**, no new buffer/allocation; paint frame unchanged,
+composition locals **+12 B** with additional call arguments. Physical SE acceptance
+is still required. Other 35 worktree heads/renderer files match the accepted
+snapshot; no main/release/updater/hardware changes, merge or push.
+[Measured candidate, identities, limitations and review path](terminal-hybrid/close-gap/REPORT.md).
+This authorized follow-up is complete; stop after validation.
+
+## Hybrid terminal candidate and cross-tree collation — 28 November 2026, isolated
+
+Completed on `codex/terminal-phase2-20261127`, preserving the other 35 worktrees.
+All 14 historical renderer checkpoints are already ancestors of dev main; the
+older Scroll experiment's useful comparator is already included. The combined
+candidate shares prompt/layout preparation, omits unused comparisons during
+forced dense redraws, and prepares the exposed row for both history-scroll
+directions. The follow-up to **ce478aa** changes one runtime file: line scrolls
+**122→116** ticks, worst matched step **6→5**, with page/dense/batch medians
+unchanged. No new buffer or allocation; total CODE **+298 bytes** over the
+accepted combined renderer (**+1,003** over production), BSS unchanged.
+Matched System 6 Snow versus production: 24 line scrolls **134→116**, 100 edit
+pairs **432→368**, 12 dense redraws **194→180**, repeated pages **334→331**;
+batched output stays **30 ticks**. Fresh, byte-verified Phase 1 comparison and
+candidate pixel, exposure, event, cancellation, Finder and memory acceptance pass.
+TE32K still leads small updates; cold first-command output is effectively unchanged.
+[Full measurements and limits](terminal-hybrid/REPORT.md) ·
+[Bidirectional scroll follow-up](terminal-hybrid/scroll-both/REPORT.md) ·
+[All-tree history and disposition](terminal-hybrid/COLLATION.md).
+Physical SE sign-off, especially resize, remains required before integration.
+Main, releases, canonical repositories and hardware untouched; no merge, push or
+publication. This authorized candidate is complete; stop here.
+
 ## Terminal performance integrated into dev — 27 November 2026
 
 User-authorised local integration fast-forwarded dev `main` from **0c61cd6** to

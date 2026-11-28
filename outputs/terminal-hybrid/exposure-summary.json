@@ -1,0 +1,736 @@
+{
+  "cases": {
+    "dense1": {
+      "start": {
+        "ticks": [
+          15,
+          15,
+          15
+        ],
+        "median": 15,
+        "worst": 3,
+        "stage": [
+          0,
+          0,
+          0
+        ]
+      },
+      "candidate": {
+        "ticks": [
+          15,
+          15,
+          14
+        ],
+        "median": 15,
+        "worst": 3,
+        "stage": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "dense2": {
+      "start": {
+        "ticks": [
+          24,
+          24,
+          24
+        ],
+        "median": 24,
+        "worst": 4,
+        "stage": [
+          0,
+          0,
+          0
+        ]
+      },
+      "candidate": {
+        "ticks": [
+          24,
+          24,
+          24
+        ],
+        "median": 24,
+        "worst": 4,
+        "stage": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "dense4": {
+      "start": {
+        "ticks": [
+          15,
+          14,
+          15
+        ],
+        "median": 15,
+        "worst": 3,
+        "stage": [
+          6,
+          6,
+          6
+        ]
+      },
+      "candidate": {
+        "ticks": [
+          14,
+          15,
+          14
+        ],
+        "median": 14,
+        "worst": 3,
+        "stage": [
+          6,
+          6,
+          6
+        ]
+      }
+    },
+    "dense8": {
+      "start": {
+        "ticks": [
+          25,
+          25,
+          24
+        ],
+        "median": 25,
+        "worst": 5,
+        "stage": [
+          6,
+          6,
+          6
+        ]
+      },
+      "candidate": {
+        "ticks": [
+          25,
+          25,
+          25
+        ],
+        "median": 25,
+        "worst": 5,
+        "stage": [
+          6,
+          6,
+          6
+        ]
+      }
+    },
+    "dense14": {
+      "start": {
+        "ticks": [
+          42,
+          42,
+          42
+        ],
+        "median": 42,
+        "worst": 7,
+        "stage": [
+          6,
+          6,
+          6
+        ]
+      },
+      "candidate": {
+        "ticks": [
+          38,
+          42,
+          42
+        ],
+        "median": 42,
+        "worst": 7,
+        "stage": [
+          6,
+          6,
+          6
+        ]
+      }
+    },
+    "dense18": {
+      "start": {
+        "ticks": [
+          52,
+          51,
+          51
+        ],
+        "median": 51,
+        "worst": 9,
+        "stage": [
+          6,
+          6,
+          6
+        ]
+      },
+      "candidate": {
+        "ticks": [
+          51,
+          51,
+          51
+        ],
+        "median": 51,
+        "worst": 9,
+        "stage": [
+          6,
+          6,
+          6
+        ]
+      }
+    },
+    "dense24": {
+      "start": {
+        "ticks": [
+          76,
+          75,
+          75
+        ],
+        "median": 75,
+        "worst": 13,
+        "stage": [
+          6,
+          6,
+          6
+        ]
+      },
+      "candidate": {
+        "ticks": [
+          71,
+          70,
+          70
+        ],
+        "median": 70,
+        "worst": 12,
+        "stage": [
+          6,
+          6,
+          6
+        ]
+      }
+    },
+    "sparse14": {
+      "start": {
+        "ticks": [
+          42,
+          40,
+          40
+        ],
+        "median": 40,
+        "worst": 7,
+        "stage": [
+          6,
+          6,
+          6
+        ]
+      },
+      "candidate": {
+        "ticks": [
+          41,
+          41,
+          41
+        ],
+        "median": 41,
+        "worst": 7,
+        "stage": [
+          6,
+          6,
+          6
+        ]
+      }
+    },
+    "blank14": {
+      "start": {
+        "ticks": [
+          43,
+          42,
+          42
+        ],
+        "median": 42,
+        "worst": 8,
+        "stage": [
+          6,
+          6,
+          6
+        ]
+      },
+      "candidate": {
+        "ticks": [
+          43,
+          43,
+          42
+        ],
+        "median": 43,
+        "worst": 8,
+        "stage": [
+          6,
+          6,
+          6
+        ]
+      }
+    },
+    "dark14": {
+      "start": {
+        "ticks": [
+          46,
+          45,
+          46
+        ],
+        "median": 46,
+        "worst": 8,
+        "stage": [
+          6,
+          6,
+          6
+        ]
+      },
+      "candidate": {
+        "ticks": [
+          46,
+          46,
+          46
+        ],
+        "median": 46,
+        "worst": 8,
+        "stage": [
+          6,
+          6,
+          6
+        ]
+      }
+    },
+    "narrow14": {
+      "start": {
+        "ticks": [
+          39,
+          38,
+          40
+        ],
+        "median": 39,
+        "worst": 7,
+        "stage": [
+          6,
+          6,
+          6
+        ]
+      },
+      "candidate": {
+        "ticks": [
+          39,
+          39,
+          42
+        ],
+        "median": 39,
+        "worst": 7,
+        "stage": [
+          6,
+          6,
+          6
+        ]
+      }
+    },
+    "cold14": {
+      "start": {
+        "ticks": [
+          129,
+          128,
+          130
+        ],
+        "median": 129,
+        "worst": 22,
+        "stage": [
+          0,
+          0,
+          0
+        ]
+      },
+      "candidate": {
+        "ticks": [
+          128,
+          129,
+          128
+        ],
+        "median": 128,
+        "worst": 22,
+        "stage": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "no-stage14": {
+      "start": {
+        "ticks": [
+          128,
+          129,
+          128
+        ],
+        "median": 128,
+        "worst": 22,
+        "stage": [
+          0,
+          0,
+          0
+        ]
+      },
+      "candidate": {
+        "ticks": [
+          128,
+          127,
+          128
+        ],
+        "median": 128,
+        "worst": 22,
+        "stage": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "purged-stage14": {
+      "start": {
+        "ticks": [
+          129,
+          129,
+          129
+        ],
+        "median": 129,
+        "worst": 22,
+        "stage": [
+          0,
+          0,
+          0
+        ]
+      },
+      "candidate": {
+        "ticks": [
+          129,
+          128,
+          129
+        ],
+        "median": 129,
+        "worst": 22,
+        "stage": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "invalid-glyphs14": {
+      "start": {
+        "ticks": [
+          129,
+          128,
+          129
+        ],
+        "median": 129,
+        "worst": 22,
+        "stage": [
+          0,
+          0,
+          0
+        ]
+      },
+      "candidate": {
+        "ticks": [
+          129,
+          128,
+          129
+        ],
+        "median": 129,
+        "worst": 22,
+        "stage": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "purged-planes14": {
+      "start": {
+        "ticks": [
+          127,
+          129,
+          128
+        ],
+        "median": 128,
+        "worst": 22,
+        "stage": [
+          0,
+          0,
+          0
+        ]
+      },
+      "candidate": {
+        "ticks": [
+          128,
+          128,
+          128
+        ],
+        "median": 128,
+        "worst": 22,
+        "stage": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "selection14": {
+      "start": {
+        "ticks": [
+          300,
+          300,
+          300
+        ],
+        "median": 300,
+        "worst": 50,
+        "stage": [
+          0,
+          0,
+          0
+        ]
+      },
+      "candidate": {
+        "ticks": [
+          300,
+          299,
+          300
+        ],
+        "median": 300,
+        "worst": 50,
+        "stage": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "extended-inside": {
+      "start": {
+        "ticks": [
+          129,
+          132,
+          130
+        ],
+        "median": 130,
+        "worst": 22,
+        "stage": [
+          0,
+          0,
+          0
+        ]
+      },
+      "candidate": {
+        "ticks": [
+          130,
+          130,
+          130
+        ],
+        "median": 130,
+        "worst": 22,
+        "stage": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "extended-outside": {
+      "start": {
+        "ticks": [
+          42,
+          42,
+          36
+        ],
+        "median": 42,
+        "worst": 7,
+        "stage": [
+          6,
+          6,
+          6
+        ]
+      },
+      "candidate": {
+        "ticks": [
+          39,
+          42,
+          40
+        ],
+        "median": 40,
+        "worst": 7,
+        "stage": [
+          6,
+          6,
+          6
+        ]
+      }
+    },
+    "live-input": {
+      "start": {
+        "ticks": [
+          51,
+          52,
+          50
+        ],
+        "median": 51,
+        "worst": 9,
+        "stage": [
+          0,
+          0,
+          0
+        ]
+      },
+      "candidate": {
+        "ticks": [
+          50,
+          53,
+          49
+        ],
+        "median": 50,
+        "worst": 9,
+        "stage": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "monaco12": {
+      "start": {
+        "ticks": [
+          111,
+          108,
+          108
+        ],
+        "median": 108,
+        "worst": 19,
+        "stage": [
+          0,
+          0,
+          0
+        ]
+      },
+      "candidate": {
+        "ticks": [
+          109,
+          109,
+          108
+        ],
+        "median": 109,
+        "worst": 19,
+        "stage": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "holes14": {
+      "start": {
+        "ticks": [
+          52,
+          53,
+          53
+        ],
+        "median": 53,
+        "worst": 9,
+        "stage": [
+          6,
+          6,
+          6
+        ]
+      },
+      "candidate": {
+        "ticks": [
+          53,
+          52,
+          53
+        ],
+        "median": 53,
+        "worst": 9,
+        "stage": [
+          6,
+          6,
+          6
+        ]
+      }
+    },
+    "pending-model": {
+      "start": {
+        "ticks": [
+          97,
+          96,
+          96
+        ],
+        "median": 96,
+        "worst": 17,
+        "stage": [
+          6,
+          6,
+          6
+        ]
+      },
+      "candidate": {
+        "ticks": [
+          91,
+          91,
+          91
+        ],
+        "median": 91,
+        "worst": 16,
+        "stage": [
+          6,
+          6,
+          6
+        ]
+      }
+    },
+    "quarter-window": {
+      "start": {
+        "ticks": [
+          81,
+          80,
+          81
+        ],
+        "median": 81,
+        "worst": 7,
+        "stage": [
+          12,
+          12,
+          12
+        ]
+      },
+      "candidate": {
+        "ticks": [
+          81,
+          81,
+          81
+        ],
+        "median": 81,
+        "worst": 7,
+        "stage": [
+          12,
+          12,
+          12
+        ]
+      }
+    }
+  },
+  "completion": {
+    "checks": 450,
+    "pixel_failures": 0,
+    "model_errors": 0,
+    "io_errors": 0,
+    "exposure_errors": 0,
+    "protected_errors": 0,
+    "heap_before": 288256,
+    "heap_after": 288282,
+    "largest_before": 284396,
+    "largest_after": 284396
+  }
+}

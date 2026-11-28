@@ -1,0 +1,27 @@
+theme=0 down=0 repeat=0 new=0 ticks=157 worst=15 prepared=0 prepare=0 exposed=55 exposed_worst=11
+theme=0 down=0 repeat=0 new=1 ticks=129 worst=13 prepared=24 prepare=19 exposed=2 exposed_worst=1
+theme=0 down=0 repeat=1 new=0 ticks=158 worst=16 prepared=0 prepare=0 exposed=57 exposed_worst=12
+theme=0 down=0 repeat=1 new=1 ticks=131 worst=14 prepared=24 prepare=18 exposed=4 exposed_worst=1
+theme=0 down=0 repeat=2 new=0 ticks=159 worst=16 prepared=0 prepare=0 exposed=57 exposed_worst=11
+theme=0 down=0 repeat=2 new=1 ticks=131 worst=14 prepared=24 prepare=21 exposed=3 exposed_worst=1
+theme=0 down=1 repeat=0 new=0 ticks=149 worst=7 prepared=0 prepare=0 exposed=47 exposed_worst=2
+theme=0 down=1 repeat=0 new=1 ticks=122 worst=6 prepared=24 prepare=11 exposed=4 exposed_worst=1
+theme=0 down=1 repeat=1 new=0 ticks=149 worst=7 prepared=0 prepare=0 exposed=46 exposed_worst=2
+theme=0 down=1 repeat=1 new=1 ticks=121 worst=6 prepared=24 prepare=10 exposed=3 exposed_worst=1
+theme=0 down=1 repeat=2 new=0 ticks=149 worst=7 prepared=0 prepare=0 exposed=46 exposed_worst=2
+theme=0 down=1 repeat=2 new=1 ticks=122 worst=6 prepared=24 prepare=12 exposed=4 exposed_worst=1
+theme=1 down=0 repeat=0 new=0 ticks=164 worst=16 prepared=0 prepare=0 exposed=62 exposed_worst=12
+theme=1 down=0 repeat=0 new=1 ticks=135 worst=14 prepared=24 prepare=23 exposed=4 exposed_worst=1
+theme=1 down=0 repeat=1 new=0 ticks=164 worst=16 prepared=0 prepare=0 exposed=63 exposed_worst=12
+theme=1 down=0 repeat=1 new=1 ticks=134 worst=14 prepared=24 prepare=23 exposed=3 exposed_worst=1
+theme=1 down=0 repeat=2 new=0 ticks=165 worst=16 prepared=0 prepare=0 exposed=63 exposed_worst=12
+theme=1 down=0 repeat=2 new=1 ticks=134 worst=14 prepared=24 prepare=24 exposed=3 exposed_worst=1
+theme=1 down=1 repeat=0 new=0 ticks=156 worst=7 prepared=0 prepare=0 exposed=55 exposed_worst=3
+theme=1 down=1 repeat=0 new=1 ticks=123 worst=6 prepared=24 prepare=14 exposed=3 exposed_worst=1
+theme=1 down=1 repeat=1 new=0 ticks=155 worst=7 prepared=0 prepare=0 exposed=53 exposed_worst=3
+theme=1 down=1 repeat=1 new=1 ticks=125 worst=6 prepared=24 prepare=14 exposed=3 exposed_worst=1
+theme=1 down=1 repeat=2 new=0 ticks=157 worst=7 prepared=0 prepare=0 exposed=52 exposed_worst=3
+theme=1 down=1 repeat=2 new=1 ticks=124 worst=6 prepared=24 prepare=16 exposed=3 exposed_worst=1
+SMALL_ROWS checks=32 failures=0
+INPUT_ROWS checks=16 failures=0
+ARROWS checks=96 prepared_unchanged=24 failures=0 cancelled=0

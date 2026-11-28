@@ -1,0 +1,76 @@
+{
+  "dev": "f02cbfe85a8ed16c919ef3d6098b6cd08601541e",
+  "starting_renderer_matches_dev": true,
+  "commits": [
+    {
+      "commit": "7185b68b0144d8c869990f61a6c4a278ca69e367",
+      "title": "Checkpoint validated SE runtime and rendering improvements",
+      "ancestor_of_dev": true
+    },
+    {
+      "commit": "33f0075fb14385cd82d792f611261313b60e1583",
+      "title": "Checkpoint measured QuickDraw row alignment on stock SE",
+      "ancestor_of_dev": true
+    },
+    {
+      "commit": "7eb706487fbca4c7f28a6a2d61a163d092704904",
+      "title": "Checkpoint physical SE build 2026111533 renderer and terminal UX",
+      "ancestor_of_dev": true
+    },
+    {
+      "commit": "96dc862925738d2a44774a7b8fdea2cacef53587",
+      "title": "Preserve viewport experiments and measured SE rendering evidence",
+      "ancestor_of_dev": true
+    },
+    {
+      "commit": "273661d07655995beb26f376b1866afb95d4dd99",
+      "title": "Integrate hash-verified SE build 1713 renderer and regressions",
+      "ancestor_of_dev": true
+    },
+    {
+      "commit": "ce53aa77f73d79e9da4b702cfd5f78a924476db5",
+      "title": "Reduce editor cursor redraw and measure end-to-end response in Snow",
+      "ancestor_of_dev": true
+    },
+    {
+      "commit": "c23d913fa11067e8755a5b818bfb9e5bae1d080e",
+      "title": "Avoid redundant BusyBox vi viewport comparisons for unchanged motions",
+      "ancestor_of_dev": true
+    },
+    {
+      "commit": "2ad0967bb44d9cd4b79d29399e689c3680037ab1",
+      "title": "Reuse accepted glyph compositor for faster full-screen editor rendering",
+      "ancestor_of_dev": true
+    },
+    {
+      "commit": "9444864050115299963de4d675008cd8c5c75b43",
+      "title": "Synchronise terminal grid and native window preferences",
+      "ancestor_of_dev": true
+    },
+    {
+      "commit": "c2c4a0e6bc5cec594b2f176567a1baeea775a8a0",
+      "title": "Fix clipped terminal updates, tracking cancellation and clipboard boundaries",
+      "ancestor_of_dev": true
+    },
+    {
+      "commit": "0689d2470b9dd64ce9553916ce3b9446fdeeb769",
+      "title": "Reuse pixels for wrapped input and skip unchanged preferences",
+      "ancestor_of_dev": true
+    },
+    {
+      "commit": "02fb74f9d4f5977fab80921bb8b2396dd48562e1",
+      "title": "Reduce terminal exposure, wrap and MultiFinder redraw work",
+      "ancestor_of_dev": true
+    },
+    {
+      "commit": "7e75b4ed92af4944cdb85fb387d3d7b7a6b7c01b",
+      "title": "Avoid redundant terminal layout, clearing and row comparison work",
+      "ancestor_of_dev": true
+    },
+    {
+      "commit": "ad1fb0f063f17fd20ba85b6750336d7bf7d7860c",
+      "title": "Batch clean terminal exposure repairs using existing buffers",
+      "ancestor_of_dev": true
+    }
+  ]
+}

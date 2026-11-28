@@ -1,0 +1,54 @@
+{
+  "phase1": {
+    "path": "work/p2-normal-before/Clarice.bin",
+    "MacBinary_bytes": 444160,
+    "MacBinary_sha256": "ca10eea7c769e9fc0eccff17fb957778679184bb14073173ef8325b66abf9b64",
+    "resource_fork_bytes": 443948,
+    "resource_fork_sha256": "2361e640c6d6693fba363f3510f4d1b86b8cb8a9d3ac562d63dba850cbc5ec3f",
+    "CODE1_bytes": 288033,
+    "CODE1_sha256": "a0ee532658a81d63462b660f1e2de28550feeb362440f2fb0b339ef06bd79830",
+    "SIZE_minus1_hex": "5080000c0000000c0000",
+    "BSS_bytes": 41452
+  },
+  "start": {
+    "path": "work/exposure-accepted-normal/Clarice.bin",
+    "MacBinary_bytes": 444544,
+    "MacBinary_sha256": "e8d0f9a58c17575addbf1d49dd4dd691819ab97c827617a2b4b2a49937bf4175",
+    "resource_fork_bytes": 444315,
+    "resource_fork_sha256": "2b62372ca3feef169f80ca72610c0496b872caf4ad7d98b775c6af04f34232b8",
+    "CODE1_bytes": 288400,
+    "CODE1_sha256": "56a9e21f546263d500f6cb71d1b76befba704773cfd3da969efde76f333f8dd7",
+    "SIZE_minus1_hex": "5080000c0000000c0000",
+    "BSS_bytes": 41452
+  },
+  "candidate": {
+    "path": "work/hybrid-a-normal/Clarice.bin",
+    "MacBinary_bytes": 444672,
+    "MacBinary_sha256": "531539d80ac738c823ee2cb8952af4b9574f10b91fcc6589d77456db5367dd14",
+    "resource_fork_bytes": 444481,
+    "resource_fork_sha256": "22e9c063b3aa9a16847df19562a0d4ee5e193ef98e1297efeb8dba41dc2ea1ed",
+    "CODE1_bytes": 288566,
+    "CODE1_sha256": "b316c936063ae886330210058bc2b84d1707a079486b90ff37cf4b4db07b6650",
+    "SIZE_minus1_hex": "5080000c0000000c0000",
+    "BSS_bytes": 41452
+  },
+  "delta_from_phase1": {
+    "CODE1_bytes": 533,
+    "resource_fork_bytes": 533,
+    "MacBinary_bytes": 512,
+    "BSS_bytes": 0
+  },
+  "delta_from_start": {
+    "CODE1_bytes": 166,
+    "resource_fork_bytes": 166,
+    "MacBinary_bytes": 128,
+    "BSS_bytes": 0
+  },
+  "phase1_fresh_rebuild": {
+    "CODE1_sha256": "a0ee532658a81d63462b660f1e2de28550feeb362440f2fb0b339ef06bd79830",
+    "resource_fork_sha256": "2361e640c6d6693fba363f3510f4d1b86b8cb8a9d3ac562d63dba850cbc5ec3f",
+    "resource_fork_bytes": 443948,
+    "CODE1_bytes": 288033
+  },
+  "delta_from_released_production_CODE1_bytes": 871
+}
