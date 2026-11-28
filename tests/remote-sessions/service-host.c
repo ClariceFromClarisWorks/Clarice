@@ -113,7 +113,11 @@ int main(void){char *av[]={"telnetd","--no-password","--peer","10.0.0.1",0};
  session_wire(4,0,0);cancel_auth=interrupted=0;
  hang_send=0;pending_send->ioResult=0;pending_send=0;pump();
  /* Logout must drain both the queue and pending native write before close. */
- text("LOGOUT_LAST");closing=1;pump();pump();pump();assert(failed);poll_service(0);assert(pending_open);complete_open(peer);
+ before=wire_count;
+ text("LOGOUT_LAST");closing=1;pump();pump();pump();assert(failed);
+ assert(wire_count-before==sizeof("LOGOUT_LAST")-1);
+ assert(!memcmp(wire+before,"LOGOUT_LAST",wire_count-before));
+ poll_service(0);assert(pending_open);complete_open(peer);
  feed("bad\003");assert(!line_used&&!ready_used&&!interrupted);
  hang_send=1;text("pending");pump();assert(pending_send);abort_delay=1;assert(stop());assert(driver&&alive&&pending_send);abort_delay=0;assert(!stop());assert(!allocations&&!alive&&!pending_send);
 

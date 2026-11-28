@@ -54,3 +54,31 @@ and (4) sends a line and closes normally. Collect the shell status after each
 command in the guest. Compare the reset against Snow NAT's host-side error
 log. Test local Command-Q while an authenticated client waits at its prompt;
 confirm EOF and visually verify Finder.
+
+For the 41294ba follow-up, generate diagnostic-only C copies on each revision:
+
+    python3 tests/network-reliability/prepare-traces.py work/login-traces
+
+Compile login.c in place of telnetd.c with -iquote src/commands/remote and
+the same compiler, flags, telnet-engine.o, linker and runtime 1.9 as the ordinary
+service. Compile the generated nettcp.c with -iquote src/commands/vendor/mactcp
+in place of nettcp.o in the existing build-telnet.sh link, runtime 1.1.
+Install under separate aliases in a private clone. Start the diagnostic service
+with the same saved protected configuration. Its first post-login command emits
+absolute guest ticks, the number of verifier yields and total ticks in those
+yields. It records no password bytes. Use a fresh empty generation directory
+for each revision. On 41294ba, run the tracked generator from the follow-up
+checkout, using the 41294ba worktree as the working directory.
+
+    /usr/bin/python3 tests/network-reliability/login-timing.py --port 23791 --profile --output work/profile.json
+
+Supply the disposable CLARICE_TEST_PASSWORD through the environment. Omit
+--profile for ordinary builds. The host parser timestamps option callbacks
+when it consumes the stream; options and the prompt may share a single read.
+First-input and CR/LF may likewise share one guest receive batch. All timestamps
+are endpoint observations. They cannot be added across clocks.
+
+For reset discrimination run two instances of close-peer.py on distinct ports,
+one per mode. Direct the local diagnostic client's stderr to separate guest
+files, then collect both files and both exit statuses. Preserve the Snow NAT
+error log and each peer's acceptance log to distinguish which endpoint closed.

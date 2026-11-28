@@ -1,0 +1,9 @@
+[2026-11-28T18:14:06Z DEBUG snow_nat] NAT: New TCP connection from 10.0.0.2:1474 to 192.168.1.112:23795
+[2026-11-28T18:14:06Z DEBUG snow_nat] Created TCP NAT entry: emulator 10.0.0.2:1474 <-> smoltcp <-> OS 192.168.1.112:54235 <-> Internet 192.168.1.112:23795
+[2026-11-28T18:14:09Z DEBUG snow_nat] NAT: New TCP connection from 10.0.0.2:1041 to 192.168.1.112:23796
+[2026-11-28T18:14:09Z DEBUG snow_nat] Created TCP NAT entry: emulator 10.0.0.2:1041 <-> smoltcp <-> OS 192.168.1.112:54238 <-> Internet 192.168.1.112:23796
+[2026-11-28T18:14:09Z WARN  snow_nat] Error receiving from OS socket, closing connection: Connection reset by peer (os error 54)
+[2026-11-28T18:10:38Z DEBUG snow_nat] NAT: New TCP connection from 10.0.0.2:1874 to 192.168.1.112:23794
+[2026-11-28T18:10:43Z ERROR snow_nat] Failed to handle outbound TCP: connection timed out
+[2026-11-28T18:10:43Z DEBUG snow_nat] NAT: New TCP connection from 10.0.0.2:1874 to 192.168.1.112:23794
+[2026-11-28T18:10:48Z ERROR snow_nat] Failed to handle outbound TCP: connection timed out
