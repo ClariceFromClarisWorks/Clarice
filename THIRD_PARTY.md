@@ -100,3 +100,11 @@ ROM, System, Finder or emulator image. Existing private HDA and
 recovery material remain available for their existing use. Apple lists
 licences according to the terms applicable to each product:
 https://www.apple.com/legal/sla/
+
+## NetBSD sort candidate
+
+NetBSD sort lives in `src/vendor/netbsd-sort`, with pinned revision and original
+file hashes in `UPSTREAM.json`, BSD notices in `licenses/netbsd-sort.txt`, and
+adapter details in `src/ports/netbsd-sort/README.md`. It reuses the existing
+public-domain Newlib getopt; the companion header retains Gregory Pietsch's
+notice. The generated local adapter preserves a lone `-` as a stdin operand.

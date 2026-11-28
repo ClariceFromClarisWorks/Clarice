@@ -1,0 +1,290 @@
+[
+  {
+    "tag": "baseline-1024-plain-0",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347654 largest=346284 image=20864 ticks=125 load=60 owned-peak=13516 remaining=0"
+  },
+  {
+    "tag": "candidate-1024-plain-0",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347640 largest=347468 image=30080 ticks=115 load=79 owned-peak=45255 remaining=0"
+  },
+  {
+    "tag": "baseline-1024-plain-1",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347644 largest=346250 image=20864 ticks=142 load=75 owned-peak=13516 remaining=0"
+  },
+  {
+    "tag": "candidate-1024-plain-1",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347638 largest=346214 image=30080 ticks=126 load=82 owned-peak=45255 remaining=0"
+  },
+  {
+    "tag": "baseline-1024-plain-2",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347640 largest=346178 image=20864 ticks=125 load=59 owned-peak=13516 remaining=0"
+  },
+  {
+    "tag": "candidate-1024-plain-2",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347638 largest=347486 image=30080 ticks=111 load=78 owned-peak=45255 remaining=0"
+  },
+  {
+    "tag": "baseline-1024-numeric-0",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347624 largest=346226 image=20864 ticks=201 load=80 owned-peak=13516 remaining=0"
+  },
+  {
+    "tag": "candidate-1024-numeric-0",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347638 largest=346190 image=30080 ticks=147 load=90 owned-peak=46307 remaining=0"
+  },
+  {
+    "tag": "baseline-1024-numeric-1",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347640 largest=346262 image=20864 ticks=190 load=72 owned-peak=13516 remaining=0"
+  },
+  {
+    "tag": "candidate-1024-numeric-1",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347632 largest=347454 image=30080 ticks=117 load=79 owned-peak=46307 remaining=0"
+  },
+  {
+    "tag": "baseline-1024-numeric-2",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347630 largest=346230 image=20864 ticks=185 load=67 owned-peak=13516 remaining=0"
+  },
+  {
+    "tag": "candidate-1024-numeric-2",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347624 largest=346194 image=30080 ticks=130 load=90 owned-peak=46307 remaining=0"
+  },
+  {
+    "tag": "baseline-8192-plain-0",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347638 largest=346258 image=20864 ticks=584 load=68 owned-peak=83596 remaining=0"
+  },
+  {
+    "tag": "candidate-8192-plain-0",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347634 largest=346184 image=30080 ticks=220 load=79 owned-peak=71882 remaining=0"
+  },
+  {
+    "tag": "baseline-8192-plain-1",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347626 largest=347402 image=20864 ticks=562 load=60 owned-peak=83596 remaining=0"
+  },
+  {
+    "tag": "candidate-8192-plain-1",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347622 largest=346236 image=30080 ticks=210 load=82 owned-peak=71882 remaining=0"
+  },
+  {
+    "tag": "baseline-8192-plain-2",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347620 largest=346194 image=20864 ticks=569 load=68 owned-peak=83596 remaining=0"
+  },
+  {
+    "tag": "candidate-8192-plain-2",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347622 largest=346266 image=30080 ticks=215 load=83 owned-peak=71882 remaining=0"
+  },
+  {
+    "tag": "baseline-8192-numeric-0",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347616 largest=346230 image=20864 ticks=1165 load=61 owned-peak=83596 remaining=0"
+  },
+  {
+    "tag": "candidate-8192-numeric-0",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347636 largest=347418 image=30080 ticks=251 load=86 owned-peak=72934 remaining=0"
+  },
+  {
+    "tag": "baseline-8192-numeric-1",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347640 largest=346224 image=20864 ticks=1162 load=58 owned-peak=83596 remaining=0"
+  },
+  {
+    "tag": "candidate-8192-numeric-1",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347638 largest=346188 image=30080 ticks=242 load=78 owned-peak=72934 remaining=0"
+  },
+  {
+    "tag": "baseline-8192-numeric-2",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347636 largest=346280 image=20864 ticks=1169 load=59 owned-peak=83596 remaining=0"
+  },
+  {
+    "tag": "candidate-8192-numeric-2",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347634 largest=347372 image=30080 ticks=244 load=79 owned-peak=72934 remaining=0"
+  },
+  {
+    "tag": "baseline-16384-plain-0",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347632 largest=346234 image=20864 ticks=1080 load=60 owned-peak=159148 remaining=0"
+  },
+  {
+    "tag": "candidate-16384-plain-0",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347634 largest=346198 image=30080 ticks=633 load=79 owned-peak=71882 remaining=0"
+  },
+  {
+    "tag": "baseline-16384-plain-1",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347604 largest=346234 image=20864 ticks=1089 load=60 owned-peak=159148 remaining=0"
+  },
+  {
+    "tag": "candidate-16384-plain-1",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347606 largest=346198 image=30080 ticks=599 load=83 owned-peak=71882 remaining=0"
+  },
+  {
+    "tag": "baseline-16384-plain-2",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347624 largest=347378 image=20864 ticks=1101 load=68 owned-peak=159148 remaining=0"
+  },
+  {
+    "tag": "candidate-16384-plain-2",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347620 largest=346210 image=30080 ticks=630 load=86 owned-peak=71882 remaining=0"
+  },
+  {
+    "tag": "baseline-16384-numeric-0",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347632 largest=346334 image=20864 ticks=2333 load=60 owned-peak=159148 remaining=0"
+  },
+  {
+    "tag": "candidate-16384-numeric-0",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347634 largest=347414 image=30080 ticks=676 load=79 owned-peak=72934 remaining=0"
+  },
+  {
+    "tag": "baseline-16384-numeric-1",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347638 largest=346188 image=20864 ticks=2336 load=60 owned-peak=159148 remaining=0"
+  },
+  {
+    "tag": "candidate-16384-numeric-1",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347636 largest=346342 image=30080 ticks=683 load=79 owned-peak=72934 remaining=0"
+  },
+  {
+    "tag": "baseline-16384-numeric-2",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347630 largest=347382 image=20864 ticks=2322 load=60 owned-peak=159148 remaining=0"
+  },
+  {
+    "tag": "candidate-16384-numeric-2",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347632 largest=346188 image=30080 ticks=733 load=86 owned-peak=72934 remaining=0"
+  },
+  {
+    "tag": "baseline-65536-plain-0",
+    "status": 2,
+    "verified": false,
+    "metrics": " heap=347632 largest=346322 image=20864 ticks=730 load=60 owned-peak=285612 remaining=0"
+  },
+  {
+    "tag": "candidate-65536-plain-0",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347636 largest=347448 image=30080 ticks=2260 load=79 owned-peak=71882 remaining=0"
+  },
+  {
+    "tag": "baseline-65536-plain-1",
+    "status": 2,
+    "verified": false,
+    "metrics": " heap=347576 largest=346160 image=20864 ticks=848 load=107 owned-peak=285612 remaining=0"
+  },
+  {
+    "tag": "candidate-65536-plain-1",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347600 largest=346336 image=30080 ticks=2327 load=79 owned-peak=71882 remaining=0"
+  },
+  {
+    "tag": "baseline-65536-plain-2",
+    "status": 2,
+    "verified": false,
+    "metrics": " heap=347624 largest=347368 image=20864 ticks=753 load=65 owned-peak=285612 remaining=0"
+  },
+  {
+    "tag": "candidate-65536-plain-2",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347620 largest=346200 image=30080 ticks=2239 load=88 owned-peak=71882 remaining=0"
+  },
+  {
+    "tag": "baseline-65536-numeric-0",
+    "status": 2,
+    "verified": false,
+    "metrics": " heap=347628 largest=346330 image=20864 ticks=752 load=60 owned-peak=287660 remaining=0"
+  },
+  {
+    "tag": "candidate-65536-numeric-0",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347632 largest=347412 image=30080 ticks=2601 load=88 owned-peak=74371 remaining=0"
+  },
+  {
+    "tag": "baseline-65536-numeric-1",
+    "status": 2,
+    "verified": false,
+    "metrics": " heap=347626 largest=346176 image=20864 ticks=770 load=77 owned-peak=287660 remaining=0"
+  },
+  {
+    "tag": "candidate-65536-numeric-1",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347636 largest=346342 image=30080 ticks=2620 load=78 owned-peak=74371 remaining=0"
+  },
+  {
+    "tag": "baseline-65536-numeric-2",
+    "status": 2,
+    "verified": false,
+    "metrics": " heap=347636 largest=347388 image=20864 ticks=745 load=65 owned-peak=287660 remaining=0"
+  },
+  {
+    "tag": "candidate-65536-numeric-2",
+    "status": 0,
+    "verified": true,
+    "metrics": " heap=347632 largest=346188 image=30080 ticks=2587 load=84 owned-peak=74371 remaining=0"
+  }
+]

@@ -1,0 +1,67 @@
+[
+  {
+    "file": "sources/NetBSD/sort/Makefile",
+    "url": "https://raw.githubusercontent.com/NetBSD/src/2d14a5ac52347c15248c19373f50b36d52ef8cf4/usr.bin/sort/Makefile",
+    "sha256": "fd3edf74fd9498f154f86891ef460ca18f77870bbbb80463d5f19a162d30bbb5"
+  },
+  {
+    "file": "sources/NetBSD/sort/append.c",
+    "url": "https://raw.githubusercontent.com/NetBSD/src/2d14a5ac52347c15248c19373f50b36d52ef8cf4/usr.bin/sort/append.c",
+    "sha256": "8fc342393bf1a5b744c2fb5b952a7881911a4ac6aa937857a23533fe1516f328"
+  },
+  {
+    "file": "sources/NetBSD/sort/fields.c",
+    "url": "https://raw.githubusercontent.com/NetBSD/src/2d14a5ac52347c15248c19373f50b36d52ef8cf4/usr.bin/sort/fields.c",
+    "sha256": "1396c4839554ce859feb2fbae007427e2f9f81fb36b8cb989f98a56d591a6e0d"
+  },
+  {
+    "file": "sources/NetBSD/sort/files.c",
+    "url": "https://raw.githubusercontent.com/NetBSD/src/2d14a5ac52347c15248c19373f50b36d52ef8cf4/usr.bin/sort/files.c",
+    "sha256": "2a19a6ed027034c77b03f725b02f4b1cc5450f8e6355a9566b34d99b55122f0b"
+  },
+  {
+    "file": "sources/NetBSD/sort/fsort.c",
+    "url": "https://raw.githubusercontent.com/NetBSD/src/2d14a5ac52347c15248c19373f50b36d52ef8cf4/usr.bin/sort/fsort.c",
+    "sha256": "4c49f88b5cd198d998a44601c1b1bda6c63106c7a05486ec65d41582919e6dfe"
+  },
+  {
+    "file": "sources/NetBSD/sort/fsort.h",
+    "url": "https://raw.githubusercontent.com/NetBSD/src/2d14a5ac52347c15248c19373f50b36d52ef8cf4/usr.bin/sort/fsort.h",
+    "sha256": "06cbe85a6b39a1e058c235516ad7af02db0cc10be24466cb1bba0eb4a1d73112"
+  },
+  {
+    "file": "sources/NetBSD/sort/init.c",
+    "url": "https://raw.githubusercontent.com/NetBSD/src/2d14a5ac52347c15248c19373f50b36d52ef8cf4/usr.bin/sort/init.c",
+    "sha256": "fe31ee0f0f3a9d215f0cb84be96c12ea4f2cb64e493d0d4757b76173854ef820"
+  },
+  {
+    "file": "sources/NetBSD/sort/msort.c",
+    "url": "https://raw.githubusercontent.com/NetBSD/src/2d14a5ac52347c15248c19373f50b36d52ef8cf4/usr.bin/sort/msort.c",
+    "sha256": "b8510f0555d50ef250fc85342873a586cb974bc3b07f8d316ca7fbf91ff4ac7e"
+  },
+  {
+    "file": "sources/NetBSD/sort/pathnames.h",
+    "url": "https://raw.githubusercontent.com/NetBSD/src/2d14a5ac52347c15248c19373f50b36d52ef8cf4/usr.bin/sort/pathnames.h",
+    "sha256": "de4fcf4ed85a6254bb42c206710c85e0877ddd1fff1e976ad880bb9872ca4614"
+  },
+  {
+    "file": "sources/NetBSD/sort/radix_sort.c",
+    "url": "https://raw.githubusercontent.com/NetBSD/src/2d14a5ac52347c15248c19373f50b36d52ef8cf4/usr.bin/sort/radix_sort.c",
+    "sha256": "f77befaceaae152549dc13d4fd6c440369b028416f4bac504d2f4e01474252bd"
+  },
+  {
+    "file": "sources/NetBSD/sort/sort.c",
+    "url": "https://raw.githubusercontent.com/NetBSD/src/2d14a5ac52347c15248c19373f50b36d52ef8cf4/usr.bin/sort/sort.c",
+    "sha256": "775fd690843db088e6348703f25d9349c2c6170cfb7128906dc16cb4242be72b"
+  },
+  {
+    "file": "sources/NetBSD/sort/sort.h",
+    "url": "https://raw.githubusercontent.com/NetBSD/src/2d14a5ac52347c15248c19373f50b36d52ef8cf4/usr.bin/sort/sort.h",
+    "sha256": "d0e6e4022c76ce5bf96f797a96f5eb6756a6ebf18dc9e91f164e9178675e9cae"
+  },
+  {
+    "file": "sources/NetBSD/sort/tmp.c",
+    "url": "https://raw.githubusercontent.com/NetBSD/src/2d14a5ac52347c15248c19373f50b36d52ef8cf4/usr.bin/sort/tmp.c",
+    "sha256": "c4a97d109b9d58be11b2cf638d5d6095b5bd72f22fd34f5d76edfb7d90b773ee"
+  }
+]

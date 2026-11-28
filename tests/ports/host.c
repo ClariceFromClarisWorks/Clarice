@@ -17,13 +17,19 @@ void cli_port_stats(unsigned long peak,unsigned long remaining){if(remaining||ho
 static unsigned long polls;
 int app_yield(void){const char *s=getenv("CLARICE_CANCEL_AFTER");return s&&++polls>=strtoul(s,0,10);}
 int cli_isatty(int fd){return isatty(fd);}
-long cli_read(int fd,void *p,unsigned long n){return read(fd,p,n);}
+long cli_read(int fd,void *p,unsigned long n){if(getenv("CLARICE_FAIL_READ")){errno=EIO;return -1;}return read(fd,p,n);}
 long cli_write(int fd,const void *p,unsigned long n){if(getenv("CLARICE_FAIL_WRITE")&&fd==1){errno=ENOSPC;return -1;}return write(fd,p,n);}
 int cli_file_open(const char *p,const char *m){return open(p,(strchr(m,'+')?O_RDWR:m[0]=='r'?O_RDONLY:O_WRONLY)|(m[0]=='r'?0:O_CREAT|(m[0]=='a'?O_APPEND:m[0]=='x'?O_EXCL:m[0]=='c'?0:O_TRUNC)),0600);}
-long cli_file_read(int fd,void *p,unsigned long n){return read(fd,p,n);}
+long cli_file_read(int fd,void *p,unsigned long n){if(getenv("CLARICE_FAIL_READ")){errno=EIO;return -1;}return read(fd,p,n);}
 long cli_file_write(int fd,const void *p,unsigned long n){static unsigned writes;const char *fail=getenv("CLARICE_FAIL_FILE_WRITE");if(fail&&++writes>=strtoul(fail,0,10)){errno=ENOSPC;return -1;}return write(fd,p,n);}
 int cli_file_close(int fd){return close(fd);}
-int main(int argc,char **argv){return clarice_main(argc,argv);}
+int main(int argc,char **argv){
+ char **saved=NULL;
+ if(getenv("CLARICE_TEST_ARGV")){saved=calloc(argc,sizeof *saved);if(!saved)abort();for(int i=0;i<argc;i++){saved[i]=strdup(argv[i]);if(!saved[i])abort();}}
+ int rc=clarice_main(argc,argv);
+ if(saved){for(int i=0;i<argc;i++){if(strcmp(saved[i],argv[i]))abort();free(saved[i]);}free(saved);}
+ return rc;
+}
 #include <sys/stat.h>
 #include <time.h>
 int cli_environment(int index,char *out,unsigned long cap){

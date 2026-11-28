@@ -29,13 +29,13 @@ rm -f $w/objects/libc_a-getopt.o
 compile src/vendor/newlib-getopt/getopt.c $w/objects/getopt.o -I/src/src/ports/terminal -include /src/src/ports/terminal/ncurses-compat.h
 compile src/ports/terminal/platform.c $w/objects/env-platform.o -I/src/src/ports/terminal
 (cd $w/objects; m68k-apple-macos-ar x $(m68k-apple-macos-gcc -print-file-name=libc.a) libc_a-strspn.o libc_a-strsep.o libc_a-strtok_r.o)
-for name in wc tr sort; do
+for name in wc tr; do
 extra=""; case "$name" in sed|grep) extra="-Dregexec=port_regexec";; esac
 compile $w/$name.c $w/$name.o $extra
 compile src/ports/busybox-tools/entry.c $w/entry-$name.o -DAPPLET=$name
 m68k-apple-macos-gcc -m68000 -nostdlib -r -Wl,-d,--gc-sections,-u,clarice_main $w/$name.o $w/entry-$name.o $w/objects/*.o -lgcc -o $w/bb$name.o
 done
 '
-for name in wc tr sort; do
+for name in wc tr; do
 python3 "$ROOT/scripts/pack-command.py" "$ROOT/work/busybox-tools/bb$name.o.gdb" "$ROOT/work/busybox-tools/bb$name.clx" --runtime 1.9
 done
