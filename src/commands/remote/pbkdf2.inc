@@ -19,6 +19,13 @@
 #include <string.h>
 /* Portable byte stores also support unaligned 68000 buffers. */
 
+/* The 68000 Telnet verifier spends most of its time in this compression
+ * loop. Optimize this one function for speed within the size-built module. */
+#if defined(__GNUC__) && !defined(__clang__) && defined(__m68k__) && !defined(REMOTE_SERIAL)
+struct sha256;
+static void processblock(struct sha256 *, const uint8_t *)
+  __attribute__((optimize("O3","unroll-loops")));
+#endif
 #include "../../update/vendor/libutil/sha256.c"
 
 /* --- MSVC doesn't support C99 --- */
