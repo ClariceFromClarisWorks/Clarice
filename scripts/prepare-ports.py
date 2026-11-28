@@ -22,6 +22,16 @@ text=(root/'src/vendor/sbase/sed.c').read_text()
 old='for (pc = prog; !gflags.halt; pc++)\n\t\tpc->fninfo->fn(pc);'
 assert old in text
 text=text.replace(old,'for (pc = prog; !gflags.halt; pc++) { port_poll(); pc->fninfo->fn(pc); }')
+# Store the fast-path length in the existing substitution flags. Keep an
+# ordinary compiled regex for addresses, // reuse, and all fallback inputs.
+flags='unsigned int  p:1;'
+assert text.count(flags)==1
+text=text.replace(flags, 'unsigned int  p:1, literal_length:4;')
+start=text.index('static char *\nget_s_arg(')
+text=text[:start]+(root/'src/ports/sed-literal.inc').read_text()+'\n'+text[start:]
+start=text.index('c->u.s.re = emalloc(')
+end=text.index(';',text.index('eregcomp(c->u.s.re',start))+1
+text=text[:start]+'c->u.s.re = compile_substitution_regex(&c->u.s, s, gflags.E ? REG_EXTENDED : 0);'+text[end:]
 # Keep upstream pristine. Substitution has one append-only output buffer.
 start=text.index('static void\ncmd_s(Cmd *c)')
 end=text.index('\nstatic void',start+1)
@@ -33,6 +43,10 @@ body=body.replace('strnacat(&genbuf, ', 'substitution_append(&genbuf, &generated
 body=body.replace('stracat(&genbuf, s);', 'substitution_append(&genbuf, &generated, s, strlen(s));')
 body=body.replace('s += pmatch[0].rm_eo;\n\t}',
                   's += pmatch[0].rm_eo;\n\t\tif (c->u.s.occurrence && matches >= c->u.s.occurrence) break;\n\t}')
+body=body.replace('s = patt.str;', 's = patt.str;\n\tconst char *literal = substitution_literal(&c->u.s, s);')
+body=body.replace('!regexec(re, s, plen, pmatch, cflags)',
+                  '(literal ? literal_match(s, literal, c->u.s.literal_length, pmatch) : !regexec(re, s, plen, pmatch, cflags))')
+assert 'substitution_literal(&c->u.s, s)' in body and 'literal_match(s, literal,' in body
 assert 'size_t generated = 0' in body and 'substitution_append' in body
 text=text[:start]+(root/'src/ports/sed-append.inc').read_text()+'\n'+body+text[end:]
 text='#include <stdint.h>\n'+text
