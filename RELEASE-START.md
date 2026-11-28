@@ -1,11 +1,12 @@
-Clarice 0.5.1 installer
+Clarice development installer
 =======================
 
 See Third Party.txt for licence and attribution details.
 Use an existing System 6.0.8 HFS installation on a 68000 with 4 MiB RAM.
-Build 2026111979 includes BusyBox vi and 49 other utilities.
+Build 2026111980 includes NetBSD sort, BusyBox vi and 48 other utilities.
+This development kit is unpublished; physical acceptance is pending.
 
-On the Macintosh, expand Clarice-1979-Installer.sit.bin with a
+On the Macintosh, expand Clarice-1980-Installer.sit.bin with a
 StuffIt-compatible extractor. The applications in that archive are
 already decoded. Keep the extracted folder together and open
 Install Clarice after quitting the current Core.

@@ -40,8 +40,9 @@ private images are outside the installer ZIP.
   and inspection/change of type, creator, Locked and Invisible with
   `hfsattrib`. HFS volumes are available under `/mnt`. Use `df` to see
   filesystem allocation space. It does not report raw device capacity.
-- One True Awk, sbase grep/sed and everyday tools. Standard `wc`, `tr` and
-  `sort` are BusyBox port builds, with distinct `*-sbase` alternatives.
+- One True Awk, sbase grep/sed and everyday tools. Standard `wc` and `tr`
+  are BusyBox ports; `sort` is NetBSD's radix/merge implementation with
+  disk spilling. Distinct `*-sbase` alternatives remain available.
   `wc -m` on the BusyBox build counts bytes; its `tr` is byte-oriented.
   The complete list is in [the installer inventory](src/standard-commands.inc).
 - `ipconfig`, ICMP `ping`, HTTP `wget`, passive binary `ftp`, and the
