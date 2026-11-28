@@ -1,0 +1,36 @@
+Using multiversal interfaces
+/src/work/terminal-phase2/integrated-utilities-checked/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Thu Nov 26 10:15:01 2026
+Volume has 18371072 bytes free
+Using multiversal interfaces
+/src/work/terminal-phase2/integrated-utilities-checked/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sat Nov 28 14:39:26 2026
+Volume has 18369536 bytes free
+Using multiversal interfaces
+/src/work/terminal-phase2/integrated-utilities-checked/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sat Nov 28 14:39:26 2026
+Volume has 18370048 bytes free
+Using multiversal interfaces
+Volume name is "Phase2"
+Volume was created on Sat Nov 28 14:39:27 2026
+Volume was last modified on Sat Nov 28 14:39:27 2026
+Volume has 1030144 bytes free
+Using multiversal interfaces
+/src/work/terminal-phase2/integrated-utilities-checked/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sat Nov 28 14:39:27 2026
+Volume has 18369536 bytes free
+Using multiversal interfaces
+/src/work/terminal-phase2/integrated-utilities-checked/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sat Nov 28 14:39:43 2026
+Volume has 17181184 bytes free
+PASS all 50 accepted standard utilities through actual guest loader, pipeline execution, zero retained invocation memory

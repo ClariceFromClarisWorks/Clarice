@@ -1,5 +1,24 @@
 # Clarice current state
 
+## Corrected terminal integration — 29 November 2026
+
+Accepted corrected candidate **2c2bcad** (Phase 1/2 through **0f6e2b7** plus
+physically validated resize correction) is integrated by product **a74171f**.
+Runtime matches accepted source/resources exactly; newer main documentation and
+unrelated local work preserved. Loader, CLX interfaces and all 50 standard utility
+sources remain unchanged; no release/version bump or publication.
+
+Fresh matched Snow: edit100 **260**, dense/sparse scroll24 **110/109**,
+partial-expose12 **80**, resize12 **482**, repeated-page24 **331**, dense-redraw12
+**180**, batched100 **30** guest ticks. No material loss versus accepted candidate.
+Fourteen supported host suites, 466 main checks, 12 cross-build viewports, 752
+event assertions, both Finder-mode input/cancel/recovery/heap checks and all 50
+current standard CLX payloads through the real guest loader pass. Normal CODE
++1113 B/BSS +12 B versus prior main; no additional cost versus accepted candidate.
+Prior physical SE acceptance applies to identical resources; no hardware accessed.
+[Integration identities, results, preserved work and limits](terminal-final-integration/REPORT.md).
+Stop after local integration. No push, tags, canonical packages or release changes.
+
 ## Physical SE resize acceptance — 29 November 2026, isolated
 
 Focused physical comparison of **0f6e2b7** against its local span-copy correction

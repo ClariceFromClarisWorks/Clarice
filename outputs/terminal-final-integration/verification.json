@@ -1,0 +1,455 @@
+{
+  "build": 2026111979,
+  "product_commit": "a74171f6a496eac0ae2fe41d4748172cf29fe291",
+  "binaries": {
+    "normal": {
+      "sha256": "adabdf79686801bc7908f9c5037128f14907ef28cccb5dc2aaf7009b35bdd216",
+      "bytes": 445568,
+      "resource_bytes": 445428,
+      "resource_sha256": "da1b50ad48e8fc9911406742fcd5a8fd61070507193cfa3761cc11794ab65091",
+      "CODE1_bytes": 289513,
+      "CODE1_sha256": "6a3ec5d9abdab6a69cb497acefa55de75a5e693431a33e43240a4ddd975b08da",
+      "SIZE": "5080000c0000000c0000",
+      "accepted_resource_equivalent": true
+    },
+    "bench": {
+      "sha256": "47654a1562235f60063fd69d84dc697ac9979e585537dad3e4e50f684ab4f453",
+      "bytes": 451712,
+      "resource_bytes": 451505,
+      "resource_sha256": "22fb2be940774c1bdc33cdaf9837a33406cc9d7aff59cab5e55ac15c7477a881",
+      "CODE1_bytes": 295590,
+      "CODE1_sha256": "b6aeab285ebd8e44eb528d9bb8ac740833e4ad02beef3c64c27912090dc57ec4",
+      "SIZE": "5080000c0000000c0000",
+      "accepted_resource_equivalent": true
+    },
+    "events": {
+      "sha256": "d7bfc104a569ca474f75af9561c25b7a4cb5ca47fc8acc514d3440c107c59bb7",
+      "bytes": 493952,
+      "resource_bytes": 493754,
+      "resource_sha256": "8e59b5e0243a564599314d42cc274fe0c365a97b3f35238d8d1c38f267910e6e",
+      "CODE1_bytes": 337839,
+      "CODE1_sha256": "d684f1ad5eac6ec378c52b3a7bdabb9ff9f8767d68cc7c84dd48b64fa2305e2a",
+      "SIZE": "5080000c0000000c0000",
+      "accepted_resource_equivalent": true
+    }
+  },
+  "utilities": [
+    {
+      "name": "ls",
+      "payload": "2074a1285165003f9c58d1e4.clx",
+      "sha256": "2074a1285165003f9c58d1e4f123e55757b5716105799447aa6eed4eaeb7d9da",
+      "imports": 41,
+      "format": 2
+    },
+    {
+      "name": "df",
+      "payload": "2074a1285165003f9c58d1e4.clx",
+      "sha256": "2074a1285165003f9c58d1e4f123e55757b5716105799447aa6eed4eaeb7d9da",
+      "imports": 41,
+      "format": 2
+    },
+    {
+      "name": "cat",
+      "payload": "2074a1285165003f9c58d1e4.clx",
+      "sha256": "2074a1285165003f9c58d1e4f123e55757b5716105799447aa6eed4eaeb7d9da",
+      "imports": 41,
+      "format": 2
+    },
+    {
+      "name": "benchls",
+      "payload": "2074a1285165003f9c58d1e4.clx",
+      "sha256": "2074a1285165003f9c58d1e4f123e55757b5716105799447aa6eed4eaeb7d9da",
+      "imports": 41,
+      "format": 2
+    },
+    {
+      "name": "benchscan",
+      "payload": "2074a1285165003f9c58d1e4.clx",
+      "sha256": "2074a1285165003f9c58d1e4f123e55757b5716105799447aa6eed4eaeb7d9da",
+      "imports": 41,
+      "format": 2
+    },
+    {
+      "name": "grep",
+      "payload": "51be99c37ff074dc896bc29b.clx",
+      "sha256": "51be99c37ff074dc896bc29bdca912606cc288fae5faa6499f9bfac6b28780d7",
+      "imports": 57,
+      "format": 1
+    },
+    {
+      "name": "sed",
+      "payload": "5abe0ec95c8e3c301585bc76.clx",
+      "sha256": "5abe0ec95c8e3c301585bc76ef3b7bbeeb616aaaec4640db7f4f1c66f9496bb8",
+      "imports": 62,
+      "format": 1
+    },
+    {
+      "name": "awk",
+      "payload": "a3dc84052c149b1ee13144b4.clx",
+      "sha256": "a3dc84052c149b1ee13144b493e63b61eb9b81259e12c4434822989c68771fe5",
+      "imports": 64,
+      "format": 1
+    },
+    {
+      "name": "serial",
+      "payload": "afc73bcc62ce6a2b3462a64e.clx",
+      "sha256": "afc73bcc62ce6a2b3462a64ebbe96182821b09aa1db1b5af1521420386765e19",
+      "imports": 22,
+      "format": 2
+    },
+    {
+      "name": "wc",
+      "payload": "be1aba852c3d229fb4f30bce.clx",
+      "sha256": "be1aba852c3d229fb4f30bceea2cba2343f19f81b803ee35bbba8ccb13dc6758",
+      "imports": 37,
+      "format": 2
+    },
+    {
+      "name": "wc-sbase",
+      "payload": "ad3dd673862b53ee145574d3.clx",
+      "sha256": "ad3dd673862b53ee145574d3a523b265dae97cf5124e736b81c1cb165d6c2638",
+      "imports": 34,
+      "format": 2
+    },
+    {
+      "name": "head",
+      "payload": "a2026da92511ecef6f8a396b.clx",
+      "sha256": "a2026da92511ecef6f8a396b3717881848d6e9f4fe8f45f1ceb00e730d2aac54",
+      "imports": 36,
+      "format": 2
+    },
+    {
+      "name": "cut",
+      "payload": "e2d0f9b4559f633b6c21a8ef.clx",
+      "sha256": "e2d0f9b4559f633b6c21a8ef36dce1f206cbb70c68b39b0a244b9769386b4795",
+      "imports": 38,
+      "format": 2
+    },
+    {
+      "name": "tr",
+      "payload": "db67663cca77fc7e55323c32.clx",
+      "sha256": "db67663cca77fc7e55323c322e055d61ff3adce778426a412034814ff9f6696b",
+      "imports": 37,
+      "format": 2
+    },
+    {
+      "name": "tr-sbase",
+      "payload": "b6c049905968c9cb0f29b540.clx",
+      "sha256": "b6c049905968c9cb0f29b540338ea4a3b641406a6cd0c0df7058c5e8da3ae165",
+      "imports": 35,
+      "format": 2
+    },
+    {
+      "name": "uniq",
+      "payload": "43740925ff2c6da4c77aeecc.clx",
+      "sha256": "43740925ff2c6da4c77aeecc878b8fa7d51e4b934a3f48684b5e9cd6a906e475",
+      "imports": 38,
+      "format": 2
+    },
+    {
+      "name": "tee",
+      "payload": "8fbaab86db258ce1fabbacd4.clx",
+      "sha256": "8fbaab86db258ce1fabbacd48d6992e04cc9df1f1307c30369fe679a4c260193",
+      "imports": 32,
+      "format": 2
+    },
+    {
+      "name": "tail",
+      "payload": "3a433e44a9b39e59ac7d1ab9.clx",
+      "sha256": "3a433e44a9b39e59ac7d1ab9f1340c94d5026e873d5c719e6ea927e4f4bd29e6",
+      "imports": 37,
+      "format": 2
+    },
+    {
+      "name": "sort",
+      "payload": "77a13ca7a26821796fa34d58.clx",
+      "sha256": "77a13ca7a26821796fa34d587a9b4b6334fd386e9b3e970f44a283292177d5e1",
+      "imports": 41,
+      "format": 2
+    },
+    {
+      "name": "sort-sbase",
+      "payload": "4f4f321314dfeb83020636cb.clx",
+      "sha256": "4f4f321314dfeb83020636cbf1e47c48cb45a8c070c95bd4d2f401656fe03ca8",
+      "imports": 42,
+      "format": 2
+    },
+    {
+      "name": "cp",
+      "payload": "20c4d1dcd9aa443007e30b57.clx",
+      "sha256": "20c4d1dcd9aa443007e30b578c9ab237f4f0819c9a52d48209ca68f70fd7b53f",
+      "imports": 45,
+      "format": 2
+    },
+    {
+      "name": "mv",
+      "payload": "20c4d1dcd9aa443007e30b57.clx",
+      "sha256": "20c4d1dcd9aa443007e30b578c9ab237f4f0819c9a52d48209ca68f70fd7b53f",
+      "imports": 45,
+      "format": 2
+    },
+    {
+      "name": "touch",
+      "payload": "20c4d1dcd9aa443007e30b57.clx",
+      "sha256": "20c4d1dcd9aa443007e30b578c9ab237f4f0819c9a52d48209ca68f70fd7b53f",
+      "imports": 45,
+      "format": 2
+    },
+    {
+      "name": "rmdir",
+      "payload": "20c4d1dcd9aa443007e30b57.clx",
+      "sha256": "20c4d1dcd9aa443007e30b578c9ab237f4f0819c9a52d48209ca68f70fd7b53f",
+      "imports": 45,
+      "format": 2
+    },
+    {
+      "name": "mkdir",
+      "payload": "20c4d1dcd9aa443007e30b57.clx",
+      "sha256": "20c4d1dcd9aa443007e30b578c9ab237f4f0819c9a52d48209ca68f70fd7b53f",
+      "imports": 45,
+      "format": 2
+    },
+    {
+      "name": "rm",
+      "payload": "20c4d1dcd9aa443007e30b57.clx",
+      "sha256": "20c4d1dcd9aa443007e30b578c9ab237f4f0819c9a52d48209ca68f70fd7b53f",
+      "imports": 45,
+      "format": 2
+    },
+    {
+      "name": "ln",
+      "payload": "20c4d1dcd9aa443007e30b57.clx",
+      "sha256": "20c4d1dcd9aa443007e30b578c9ab237f4f0819c9a52d48209ca68f70fd7b53f",
+      "imports": 45,
+      "format": 2
+    },
+    {
+      "name": "readlink",
+      "payload": "20c4d1dcd9aa443007e30b57.clx",
+      "sha256": "20c4d1dcd9aa443007e30b578c9ab237f4f0819c9a52d48209ca68f70fd7b53f",
+      "imports": 45,
+      "format": 2
+    },
+    {
+      "name": "hfsattrib",
+      "payload": "20c4d1dcd9aa443007e30b57.clx",
+      "sha256": "20c4d1dcd9aa443007e30b578c9ab237f4f0819c9a52d48209ca68f70fd7b53f",
+      "imports": 45,
+      "format": 2
+    },
+    {
+      "name": "find",
+      "payload": "a2a3a6a42b9646df7e3938c6.clx",
+      "sha256": "a2a3a6a42b9646df7e3938c6957e9f577e2b5d1475960350785ee136f258b1af",
+      "imports": 26,
+      "format": 1
+    },
+    {
+      "name": "du",
+      "payload": "a2a3a6a42b9646df7e3938c6.clx",
+      "sha256": "a2a3a6a42b9646df7e3938c6957e9f577e2b5d1475960350785ee136f258b1af",
+      "imports": 26,
+      "format": 1
+    },
+    {
+      "name": "file",
+      "payload": "a2a3a6a42b9646df7e3938c6.clx",
+      "sha256": "a2a3a6a42b9646df7e3938c6957e9f577e2b5d1475960350785ee136f258b1af",
+      "imports": 26,
+      "format": 1
+    },
+    {
+      "name": "od",
+      "payload": "710aa1e91b3e2508e7602207.clx",
+      "sha256": "710aa1e91b3e2508e76022079ef2519e06bd6a9e4b0e4391f6a9e9d360216f91",
+      "imports": 24,
+      "format": 1
+    },
+    {
+      "name": "more",
+      "payload": "710aa1e91b3e2508e7602207.clx",
+      "sha256": "710aa1e91b3e2508e76022079ef2519e06bd6a9e4b0e4391f6a9e9d360216f91",
+      "imports": 24,
+      "format": 1
+    },
+    {
+      "name": "basename",
+      "payload": "d59f2c0e84b09a9115f10bb9.clx",
+      "sha256": "d59f2c0e84b09a9115f10bb991c0feae32a29ee80863fe7fe720a8fd95faa713",
+      "imports": 32,
+      "format": 2
+    },
+    {
+      "name": "dirname",
+      "payload": "163cfdfbbbdbac3d1f9d4fd1.clx",
+      "sha256": "163cfdfbbbdbac3d1f9d4fd15a1ea9cb2cc3444d6800fc3e783e453b91bed874",
+      "imports": 32,
+      "format": 2
+    },
+    {
+      "name": "kermit",
+      "payload": "c0c6462c1706f516a06e18c1.clx",
+      "sha256": "c0c6462c1706f516a06e18c1e0f4e734ee05f1b8a01457be966e1d892c1edb4e",
+      "imports": 37,
+      "format": 2
+    },
+    {
+      "name": "wget",
+      "payload": "21096639dd1a61e8e9c18137.clx",
+      "sha256": "21096639dd1a61e8e9c181375f8ac3657bffa5afe1cb3c67b69a4b5843007098",
+      "imports": 34,
+      "format": 2
+    },
+    {
+      "name": "cmp",
+      "payload": "be5c67a6275316d28e85567e.clx",
+      "sha256": "be5c67a6275316d28e85567e240e9ca9775c33c898227cd5dca0250e2b6884fb",
+      "imports": 33,
+      "format": 2
+    },
+    {
+      "name": "cksum",
+      "payload": "e8f28ebabec72ce1369be028.clx",
+      "sha256": "e8f28ebabec72ce1369be0287d8d642074edda48cae47e5a03a09c78c964649b",
+      "imports": 32,
+      "format": 2
+    },
+    {
+      "name": "free",
+      "payload": "4854f76402106648a8e18172.clx",
+      "sha256": "4854f76402106648a8e181728d5a638cbbe006fff3c8da1754f97adc9a607699",
+      "imports": 10,
+      "format": 2
+    },
+    {
+      "name": "sleep",
+      "payload": "69fef7d1e4627e9ed3b65543.clx",
+      "sha256": "69fef7d1e4627e9ed3b65543b9479c3619ee0b07de96a3c8e8b69a8526ffd789",
+      "imports": 33,
+      "format": 2
+    },
+    {
+      "name": "printenv",
+      "payload": "258d2f22b68c592342ae1014.clx",
+      "sha256": "258d2f22b68c592342ae1014c8ca429b7bff57c5acdd924e8359b8e8806d6b4a",
+      "imports": 32,
+      "format": 2
+    },
+    {
+      "name": "mktemp",
+      "payload": "9fefb6fb6cb325d7420313f3.clx",
+      "sha256": "9fefb6fb6cb325d7420313f3170ca209dae400e31ac4c02a3e7265c5b42c32a5",
+      "imports": 40,
+      "format": 2
+    },
+    {
+      "name": "dd",
+      "payload": "d1d076b3f7dd2c45429e7911.clx",
+      "sha256": "d1d076b3f7dd2c45429e79113884f01c37d9df6f467204e10997fb296c020a27",
+      "imports": 37,
+      "format": 2
+    },
+    {
+      "name": "ipconfig",
+      "payload": "648c50ceea087f5926bd6169.clx",
+      "sha256": "648c50ceea087f5926bd6169ab4d1ff1f9ba4662566fa9361b140e106f4003ad",
+      "imports": 12,
+      "format": 2
+    },
+    {
+      "name": "ping",
+      "payload": "b0fcbf5020964099df1beb6b.clx",
+      "sha256": "b0fcbf5020964099df1beb6bdd68b242d9b4514649d4bc2db53e001be5b16734",
+      "imports": 14,
+      "format": 2
+    },
+    {
+      "name": "ftp",
+      "payload": "cebd864a9a8ffeeaa675a9e8.clx",
+      "sha256": "cebd864a9a8ffeeaa675a9e81e4b56e2475d04ab6de7d91d999e0e7b253d5262",
+      "imports": 30,
+      "format": 2
+    },
+    {
+      "name": "telnet",
+      "payload": "3a501da9e4672237d9f7bd66.clx",
+      "sha256": "3a501da9e4672237d9f7bd661fe584987a87a4d95fcad65a3412779657b2acd5",
+      "imports": 25,
+      "format": 2
+    },
+    {
+      "name": "vi",
+      "payload": "603dede6517cf5ff690865c3.clx",
+      "sha256": "603dede6517cf5ff690865c3298f9ab538042f2956fd4d50758e26c62923c574",
+      "imports": 56,
+      "format": 2
+    }
+  ],
+  "cost_vs_previous_main": {
+    "CODE1_delta": 1113,
+    "resource_delta": 1113,
+    "MacBinary_delta": 1024,
+    "BSS_before": 41452,
+    "BSS_after": 41464,
+    "application_partition_KiB": 768,
+    "persistent_buffers_added": 0
+  },
+  "included_commits": {
+    "0c61cd6": "0c61cd6f1164d7f2db4cc8c48d33c576552ff8c9",
+    "02fb74f": "02fb74f9d4f5977fab80921bb8b2396dd48562e1",
+    "7e75b4e": "7e75b4ed92af4944cdb85fb387d3d7b7a6b7c01b",
+    "ad1fb0f": "ad1fb0f063f17fd20ba85b6750336d7bf7d7860c",
+    "ce478aa": "ce478aa6b39499f38e316f6111d2a03fcd6cbee5",
+    "82bace4": "82bace4c25b826582545d6690908a863fcc7890c",
+    "c97d6f3": "c97d6f318d4ffca2c8b76b1e881c8fda80c62b5f",
+    "0f6e2b7": "0f6e2b77df5b9a41a67be656e4c18ff1bd5fae9f",
+    "2c2bcad": "2c2bcad5ce3d180007fe767cb1316b53997c3784"
+  },
+  "previous_main": "f02cbfe",
+  "accepted_candidate": "2c2bcad5ce3d180007fe767cb1316b53997c3784",
+  "integration_source_commit": "a74171f6a496eac0ae2fe41d4748172cf29fe291",
+  "preserved_1979_release_assets": {
+    "release-kit/Clarice-0.5.1-2026111979-Installer.zip": "09688198f11cf8d56da24c8f6e84bd892298c1d37c5cf62d365d19353777d55a",
+    "release-kit/Clarice-0.5.1-2026111979-Source.tar.gz": "a72f5cbba062056ae7bcbf758a9e1754994d3be95d69aa2be864b5fd9b0ffbb0",
+    "native-kit/Clarice-1979-Installer.sit": "9b34df78a19a75782a8f7a146df9af1b9a316b96b572826d42dd71ddeeb98236",
+    "native-kit/Clarice-1979-Installer.sit.bin": "f3213ed44bb9677083cf49e00451368a64ba59ccfbb96b1005261afff2329f20",
+    "tree/work/distribution/Clarice-release.tar": "3e68e9fab78d137e3a8d2091da5f1a060a8fe559e1f08a95a1866cd7f5a12e44",
+    "repository/163cfdfbbbdbac3d1f9d4fd1.clx": "163cfdfbbbdbac3d1f9d4fd15a1ea9cb2cc3444d6800fc3e783e453b91bed874",
+    "repository/2074a1285165003f9c58d1e4.clx": "2074a1285165003f9c58d1e4f123e55757b5716105799447aa6eed4eaeb7d9da",
+    "repository/20c4d1dcd9aa443007e30b57.clx": "20c4d1dcd9aa443007e30b578c9ab237f4f0819c9a52d48209ca68f70fd7b53f",
+    "repository/21096639dd1a61e8e9c18137.clx": "21096639dd1a61e8e9c181375f8ac3657bffa5afe1cb3c67b69a4b5843007098",
+    "repository/258d2f22b68c592342ae1014.clx": "258d2f22b68c592342ae1014c8ca429b7bff57c5acdd924e8359b8e8806d6b4a",
+    "repository/3a433e44a9b39e59ac7d1ab9.clx": "3a433e44a9b39e59ac7d1ab9f1340c94d5026e873d5c719e6ea927e4f4bd29e6",
+    "repository/3a501da9e4672237d9f7bd66.clx": "3a501da9e4672237d9f7bd661fe584987a87a4d95fcad65a3412779657b2acd5",
+    "repository/43740925ff2c6da4c77aeecc.clx": "43740925ff2c6da4c77aeecc878b8fa7d51e4b934a3f48684b5e9cd6a906e475",
+    "repository/4854f76402106648a8e18172.clx": "4854f76402106648a8e181728d5a638cbbe006fff3c8da1754f97adc9a607699",
+    "repository/4f4f321314dfeb83020636cb.clx": "4f4f321314dfeb83020636cbf1e47c48cb45a8c070c95bd4d2f401656fe03ca8",
+    "repository/51be99c37ff074dc896bc29b.clx": "51be99c37ff074dc896bc29bdca912606cc288fae5faa6499f9bfac6b28780d7",
+    "repository/5abe0ec95c8e3c301585bc76.clx": "5abe0ec95c8e3c301585bc76ef3b7bbeeb616aaaec4640db7f4f1c66f9496bb8",
+    "repository/603dede6517cf5ff690865c3.clx": "603dede6517cf5ff690865c3298f9ab538042f2956fd4d50758e26c62923c574",
+    "repository/648c50ceea087f5926bd6169.clx": "648c50ceea087f5926bd6169ab4d1ff1f9ba4662566fa9361b140e106f4003ad",
+    "repository/69fef7d1e4627e9ed3b65543.clx": "69fef7d1e4627e9ed3b65543b9479c3619ee0b07de96a3c8e8b69a8526ffd789",
+    "repository/710aa1e91b3e2508e7602207.clx": "710aa1e91b3e2508e76022079ef2519e06bd6a9e4b0e4391f6a9e9d360216f91",
+    "repository/77a13ca7a26821796fa34d58.clx": "77a13ca7a26821796fa34d587a9b4b6334fd386e9b3e970f44a283292177d5e1",
+    "repository/8fbaab86db258ce1fabbacd4.clx": "8fbaab86db258ce1fabbacd48d6992e04cc9df1f1307c30369fe679a4c260193",
+    "repository/9fefb6fb6cb325d7420313f3.clx": "9fefb6fb6cb325d7420313f3170ca209dae400e31ac4c02a3e7265c5b42c32a5",
+    "repository/a2026da92511ecef6f8a396b.clx": "a2026da92511ecef6f8a396b3717881848d6e9f4fe8f45f1ceb00e730d2aac54",
+    "repository/a2a3a6a42b9646df7e3938c6.clx": "a2a3a6a42b9646df7e3938c6957e9f577e2b5d1475960350785ee136f258b1af",
+    "repository/a3dc84052c149b1ee13144b4.clx": "a3dc84052c149b1ee13144b493e63b61eb9b81259e12c4434822989c68771fe5",
+    "repository/ad3dd673862b53ee145574d3.clx": "ad3dd673862b53ee145574d3a523b265dae97cf5124e736b81c1cb165d6c2638",
+    "repository/afc73bcc62ce6a2b3462a64e.clx": "afc73bcc62ce6a2b3462a64ebbe96182821b09aa1db1b5af1521420386765e19",
+    "repository/b0fcbf5020964099df1beb6b.clx": "b0fcbf5020964099df1beb6bdd68b242d9b4514649d4bc2db53e001be5b16734",
+    "repository/b6c049905968c9cb0f29b540.clx": "b6c049905968c9cb0f29b540338ea4a3b641406a6cd0c0df7058c5e8da3ae165",
+    "repository/be1aba852c3d229fb4f30bce.clx": "be1aba852c3d229fb4f30bceea2cba2343f19f81b803ee35bbba8ccb13dc6758",
+    "repository/be5c67a6275316d28e85567e.clx": "be5c67a6275316d28e85567e240e9ca9775c33c898227cd5dca0250e2b6884fb",
+    "repository/c0c6462c1706f516a06e18c1.clx": "c0c6462c1706f516a06e18c1e0f4e734ee05f1b8a01457be966e1d892c1edb4e",
+    "repository/c3db5221a990a9b2aa3f4b80.bin": "c3db5221a990a9b2aa3f4b803e8baf4622c6d04b81c23ae04c4bb0fb9a9d281a",
+    "repository/cebd864a9a8ffeeaa675a9e8.clx": "cebd864a9a8ffeeaa675a9e81e4b56e2475d04ab6de7d91d999e0e7b253d5262",
+    "repository/d1d076b3f7dd2c45429e7911.clx": "d1d076b3f7dd2c45429e79113884f01c37d9df6f467204e10997fb296c020a27",
+    "repository/d59f2c0e84b09a9115f10bb9.clx": "d59f2c0e84b09a9115f10bb991c0feae32a29ee80863fe7fe720a8fd95faa713",
+    "repository/db67663cca77fc7e55323c32.clx": "db67663cca77fc7e55323c322e055d61ff3adce778426a412034814ff9f6696b",
+    "repository/e2d0f9b4559f633b6c21a8ef.clx": "e2d0f9b4559f633b6c21a8ef36dce1f206cbb70c68b39b0a244b9769386b4795",
+    "repository/e8f28ebabec72ce1369be028.clx": "e8f28ebabec72ce1369be0287d8d642074edda48cae47e5a03a09c78c964649b",
+    "repository/index.txt": "ce15e68044bf8ae40b2efe580382f857b3437cdbedc3cd385a5422c0fb87377e"
+  }
+}

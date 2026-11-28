@@ -1,0 +1,137 @@
+engine=Core system=0607 font=Monaco9 cell=6 line=11 columns=66 rows=24 ticks=60Hz normal-video
+alloc=NewHandle,SetHandleSize,DisposeHandle,NewPtr,DisposePtr,NewRgn,DisposeRgn; explicit source calls only; first/worst ticks are per operation; allocations exclude setup/oracle; memory includes harness; no internal Toolbox peak estimate
+start pass=0 case=initial24
+pass=0 case=initial24 n=1 ticks=24 first=24 worst=24 pixel=0 model=0 setup=0 retained=24328 cleanup=0 largest=307564 textbytes=16896 indexbytes=128 alloc=1,0,0,0,0,0,0
+start pass=0 case=append1
+pass=0 case=append1 n=1 ticks=15 first=15 worst=15 pixel=0 model=0 setup=8 retained=24336 cleanup=-8 largest=307564 textbytes=16896 indexbytes=128 alloc=1,0,0,0,0,0,0
+start pass=0 case=append100_paint_each
+progress pass=0 case=append100_paint_each step=25 ticks=196
+progress pass=0 case=append100_paint_each step=50 ticks=385
+progress pass=0 case=append100_paint_each step=75 ticks=574
+progress pass=0 case=append100_paint_each step=100 ticks=763
+pass=0 case=append100_paint_each n=100 ticks=763 first=15 worst=15 pixel=0 model=0 setup=0 retained=24328 cleanup=0 largest=307564 textbytes=16896 indexbytes=128 alloc=1,0,0,0,0,0,0
+start pass=0 case=append100_paint_once
+pass=0 case=append100_paint_once n=1 ticks=30 first=30 worst=30 pixel=0 model=0 setup=0 retained=24328 cleanup=0 largest=307564 textbytes=16896 indexbytes=128 alloc=1,0,0,0,0,0,0
+start pass=0 case=scroll1
+pass=0 case=scroll1 n=24 ticks=110 first=4 worst=5 pixel=0 model=0 setup=46224 retained=46224 cleanup=0 largest=261340 textbytes=16896 indexbytes=128 alloc=0,0,0,0,0,0,0
+start pass=0 case=scroll_page
+pass=0 case=scroll_page n=1 ticks=13 first=13 worst=13 pixel=0 model=0 setup=46224 retained=46224 cleanup=0 largest=261340 textbytes=16896 indexbytes=128 alloc=0,0,0,0,0,0,0
+start pass=0 case=repeated_pages
+pass=0 case=repeated_pages n=24 ticks=331 first=13 worst=14 pixel=0 model=0 setup=46224 retained=46224 cleanup=0 largest=261340 textbytes=16896 indexbytes=128 alloc=0,0,0,0,0,0,0
+start pass=0 case=expose_quarter
+pass=0 case=expose_quarter n=12 ticks=80 first=7 worst=7 pixel=0 model=0 setup=46224 retained=46190 cleanup=34 largest=261340 textbytes=16896 indexbytes=128 alloc=0,0,0,0,0,0,0
+start pass=0 case=full_redraw
+pass=0 case=full_redraw n=12 ticks=180 first=15 worst=15 pixel=0 model=0 setup=46224 retained=46224 cleanup=0 largest=261340 textbytes=16896 indexbytes=128 alloc=0,0,0,0,0,0,0
+start pass=0 case=selection
+progress pass=0 case=selection step=25 ticks=4
+progress pass=0 case=selection step=50 ticks=9
+progress pass=0 case=selection step=75 ticks=13
+progress pass=0 case=selection step=100 ticks=17
+pass=0 case=selection n=100 ticks=17 first=0 worst=1 pixel=0 model=0 setup=46224 retained=46224 cleanup=0 largest=261340 textbytes=16896 indexbytes=128 alloc=0,0,0,0,0,0,0
+start pass=0 case=insert_delete
+progress pass=0 case=insert_delete step=25 ticks=62
+progress pass=0 case=insert_delete step=50 ticks=126
+progress pass=0 case=insert_delete step=75 ticks=190
+progress pass=0 case=insert_delete step=100 ticks=255
+pass=0 case=insert_delete n=100 ticks=255 first=3 worst=3 pixel=0 model=0 setup=0 retained=0 cleanup=0 largest=307564 textbytes=16896 indexbytes=128 alloc=0,0,0,0,0,0,0
+start pass=0 case=resize_reflow
+pass=0 case=resize_reflow n=12 ticks=482 first=41 worst=41 pixel=0 model=0 setup=46224 retained=46258 cleanup=-34 largest=261340 textbytes=16896 indexbytes=128 alloc=0,0,0,12,12,0,0
+start pass=0 case=sparse_full
+pass=0 case=sparse_full n=12 ticks=183 first=15 worst=16 pixel=0 model=0 setup=46190 retained=46190 cleanup=34 largest=261340 textbytes=16896 indexbytes=128 alloc=0,0,0,0,0,0,0
+start pass=0 case=sparse_scroll1
+pass=0 case=sparse_scroll1 n=24 ticks=109 first=5 worst=5 pixel=0 model=0 setup=46224 retained=46224 cleanup=0 largest=261340 textbytes=16896 indexbytes=128 alloc=0,0,0,0,0,0,0
+start pass=1 case=initial24
+pass=1 case=initial24 n=1 ticks=24 first=24 worst=24 pixel=0 model=0 setup=0 retained=24328 cleanup=0 largest=307564 textbytes=16896 indexbytes=128 alloc=1,0,0,0,0,0,0
+start pass=1 case=append1
+pass=1 case=append1 n=1 ticks=16 first=16 worst=16 pixel=0 model=0 setup=0 retained=24328 cleanup=0 largest=307564 textbytes=16896 indexbytes=128 alloc=1,0,0,0,0,0,0
+start pass=1 case=append100_paint_each
+progress pass=1 case=append100_paint_each step=25 ticks=197
+progress pass=1 case=append100_paint_each step=50 ticks=386
+progress pass=1 case=append100_paint_each step=75 ticks=575
+progress pass=1 case=append100_paint_each step=100 ticks=763
+pass=1 case=append100_paint_each n=100 ticks=763 first=15 worst=15 pixel=0 model=0 setup=0 retained=24328 cleanup=0 largest=307564 textbytes=16896 indexbytes=128 alloc=1,0,0,0,0,0,0
+start pass=1 case=append100_paint_once
+pass=1 case=append100_paint_once n=1 ticks=30 first=30 worst=30 pixel=0 model=0 setup=0 retained=24328 cleanup=0 largest=307564 textbytes=16896 indexbytes=128 alloc=1,0,0,0,0,0,0
+start pass=1 case=scroll1
+pass=1 case=scroll1 n=24 ticks=111 first=5 worst=5 pixel=0 model=0 setup=46224 retained=46224 cleanup=0 largest=261340 textbytes=16896 indexbytes=128 alloc=0,0,0,0,0,0,0
+start pass=1 case=scroll_page
+pass=1 case=scroll_page n=1 ticks=14 first=14 worst=14 pixel=0 model=0 setup=46224 retained=46224 cleanup=0 largest=261340 textbytes=16896 indexbytes=128 alloc=0,0,0,0,0,0,0
+start pass=1 case=repeated_pages
+pass=1 case=repeated_pages n=24 ticks=332 first=14 worst=14 pixel=0 model=0 setup=46224 retained=46224 cleanup=0 largest=261340 textbytes=16896 indexbytes=128 alloc=0,0,0,0,0,0,0
+start pass=1 case=expose_quarter
+pass=1 case=expose_quarter n=12 ticks=81 first=7 worst=7 pixel=0 model=0 setup=46224 retained=46224 cleanup=0 largest=261340 textbytes=16896 indexbytes=128 alloc=0,0,0,0,0,0,0
+start pass=1 case=full_redraw
+pass=1 case=full_redraw n=12 ticks=180 first=15 worst=15 pixel=0 model=0 setup=46224 retained=46224 cleanup=0 largest=261340 textbytes=16896 indexbytes=128 alloc=0,0,0,0,0,0,0
+start pass=1 case=selection
+progress pass=1 case=selection step=25 ticks=5
+progress pass=1 case=selection step=50 ticks=8
+progress pass=1 case=selection step=75 ticks=13
+progress pass=1 case=selection step=100 ticks=18
+pass=1 case=selection n=100 ticks=18 first=0 worst=1 pixel=0 model=0 setup=46224 retained=46224 cleanup=0 largest=261340 textbytes=16896 indexbytes=128 alloc=0,0,0,0,0,0,0
+start pass=1 case=insert_delete
+progress pass=1 case=insert_delete step=25 ticks=65
+progress pass=1 case=insert_delete step=50 ticks=130
+progress pass=1 case=insert_delete step=75 ticks=195
+progress pass=1 case=insert_delete step=100 ticks=260
+pass=1 case=insert_delete n=100 ticks=260 first=3 worst=3 pixel=0 model=0 setup=0 retained=0 cleanup=0 largest=307564 textbytes=16896 indexbytes=128 alloc=0,0,0,0,0,0,0
+start pass=1 case=resize_reflow
+pass=1 case=resize_reflow n=12 ticks=482 first=41 worst=41 pixel=0 model=0 setup=46224 retained=46258 cleanup=-34 largest=261340 textbytes=16896 indexbytes=128 alloc=0,0,0,12,12,0,0
+start pass=1 case=sparse_full
+pass=1 case=sparse_full n=12 ticks=184 first=15 worst=16 pixel=0 model=0 setup=46190 retained=46190 cleanup=34 largest=261340 textbytes=16896 indexbytes=128 alloc=0,0,0,0,0,0,0
+start pass=1 case=sparse_scroll1
+pass=1 case=sparse_scroll1 n=24 ticks=109 first=5 worst=5 pixel=0 model=0 setup=46224 retained=46224 cleanup=0 largest=261340 textbytes=16896 indexbytes=128 alloc=0,0,0,0,0,0,0
+start pass=2 case=initial24
+pass=2 case=initial24 n=1 ticks=23 first=23 worst=23 pixel=0 model=0 setup=0 retained=24328 cleanup=0 largest=307564 textbytes=16896 indexbytes=128 alloc=1,0,0,0,0,0,0
+start pass=2 case=append1
+pass=2 case=append1 n=1 ticks=16 first=16 worst=16 pixel=0 model=0 setup=0 retained=24328 cleanup=0 largest=307564 textbytes=16896 indexbytes=128 alloc=1,0,0,0,0,0,0
+start pass=2 case=append100_paint_each
+progress pass=2 case=append100_paint_each step=25 ticks=196
+progress pass=2 case=append100_paint_each step=50 ticks=383
+progress pass=2 case=append100_paint_each step=75 ticks=570
+progress pass=2 case=append100_paint_each step=100 ticks=759
+pass=2 case=append100_paint_each n=100 ticks=759 first=15 worst=15 pixel=0 model=0 setup=0 retained=24328 cleanup=0 largest=307564 textbytes=16896 indexbytes=128 alloc=1,0,0,0,0,0,0
+start pass=2 case=append100_paint_once
+pass=2 case=append100_paint_once n=1 ticks=30 first=30 worst=30 pixel=0 model=0 setup=0 retained=24328 cleanup=0 largest=307564 textbytes=16896 indexbytes=128 alloc=1,0,0,0,0,0,0
+start pass=2 case=scroll1
+pass=2 case=scroll1 n=24 ticks=109 first=5 worst=5 pixel=0 model=0 setup=46224 retained=46224 cleanup=0 largest=261340 textbytes=16896 indexbytes=128 alloc=0,0,0,0,0,0,0
+start pass=2 case=scroll_page
+pass=2 case=scroll_page n=1 ticks=14 first=14 worst=14 pixel=0 model=0 setup=46224 retained=46224 cleanup=0 largest=261340 textbytes=16896 indexbytes=128 alloc=0,0,0,0,0,0,0
+start pass=2 case=repeated_pages
+pass=2 case=repeated_pages n=24 ticks=331 first=14 worst=14 pixel=0 model=0 setup=46224 retained=46224 cleanup=0 largest=261340 textbytes=16896 indexbytes=128 alloc=0,0,0,0,0,0,0
+start pass=2 case=expose_quarter
+pass=2 case=expose_quarter n=12 ticks=80 first=7 worst=7 pixel=0 model=0 setup=46224 retained=46224 cleanup=0 largest=261340 textbytes=16896 indexbytes=128 alloc=0,0,0,0,0,0,0
+start pass=2 case=full_redraw
+pass=2 case=full_redraw n=12 ticks=180 first=15 worst=15 pixel=0 model=0 setup=46224 retained=46224 cleanup=0 largest=261340 textbytes=16896 indexbytes=128 alloc=0,0,0,0,0,0,0
+start pass=2 case=selection
+progress pass=2 case=selection step=25 ticks=4
+progress pass=2 case=selection step=50 ticks=9
+progress pass=2 case=selection step=75 ticks=13
+progress pass=2 case=selection step=100 ticks=18
+pass=2 case=selection n=100 ticks=18 first=0 worst=1 pixel=0 model=0 setup=46224 retained=46224 cleanup=0 largest=261340 textbytes=16896 indexbytes=128 alloc=0,0,0,0,0,0,0
+start pass=2 case=insert_delete
+progress pass=2 case=insert_delete step=25 ticks=66
+progress pass=2 case=insert_delete step=50 ticks=130
+progress pass=2 case=insert_delete step=75 ticks=195
+progress pass=2 case=insert_delete step=100 ticks=260
+pass=2 case=insert_delete n=100 ticks=260 first=3 worst=3 pixel=0 model=0 setup=0 retained=0 cleanup=0 largest=307564 textbytes=16896 indexbytes=128 alloc=0,0,0,0,0,0,0
+start pass=2 case=resize_reflow
+pass=2 case=resize_reflow n=12 ticks=482 first=41 worst=41 pixel=0 model=0 setup=46224 retained=46258 cleanup=-34 largest=261340 textbytes=16896 indexbytes=128 alloc=0,0,0,12,12,0,0
+start pass=2 case=sparse_full
+pass=2 case=sparse_full n=12 ticks=184 first=16 worst=16 pixel=0 model=0 setup=46190 retained=46190 cleanup=34 largest=261340 textbytes=16896 indexbytes=128 alloc=0,0,0,0,0,0,0
+start pass=2 case=sparse_scroll1
+pass=2 case=sparse_scroll1 n=24 ticks=110 first=4 worst=5 pixel=0 model=0 setup=46224 retained=46224 cleanup=0 largest=261340 textbytes=16896 indexbytes=128 alloc=0,0,0,0,0,0,0
+replay=initial24 frames=1 pixel_failures=0 model=0
+replay=append1 frames=1 pixel_failures=0 model=0
+replay=append100_paint_each frames=100 pixel_failures=0 model=0
+replay=append100_paint_once frames=1 pixel_failures=0 model=0
+replay=scroll1 frames=24 pixel_failures=0 model=0
+replay=scroll_page frames=1 pixel_failures=0 model=0
+replay=repeated_pages frames=24 pixel_failures=0 model=0
+replay=expose_quarter frames=12 pixel_failures=0 model=0
+replay=full_redraw frames=12 pixel_failures=0 model=0
+replay=selection frames=100 pixel_failures=0 model=0
+replay=insert_delete frames=100 pixel_failures=0 model=0
+replay=resize_reflow frames=12 pixel_failures=0 model=0
+replay=sparse_full frames=12 pixel_failures=0 model=0
+replay=sparse_scroll1 frames=24 pixel_failures=0 model=0
+END checks=466 pixel_failures=0 model_errors=0 io_errors=0 exposure_errors=0 heap_before=311376 heap_after=311402 largest_before=307564 largest_after=307564
