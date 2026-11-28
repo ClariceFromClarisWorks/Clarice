@@ -21,7 +21,13 @@ static Rect bench_area;
 static WindowPtr bench_win,cover;
 static long fixture_len,append_len;
 static int bench_line_length(int row){return bench_sparse?7+(row*11)%50:62;}
+#ifdef CLARICE_RESIZE_PROFILE
+static unsigned long resize_stage_ticks[3];
+#endif
 static int bench_selected_case(int id){
+#ifdef CLARICE_RESIZE_PROFILE
+ return id==B_RESIZE;
+#endif
 #ifdef CLARICE_EDIT_HISTORY_BENCH
  return id==B_EDIT;
 #elif defined(CLARICE_SMALL_UPDATE_BENCH)
@@ -95,6 +101,9 @@ static void bench_run(unsigned short system){
   if(!PtInRgn(tl,bench_win->visRgn)||!PtInRgn(br,bench_win->visRgn)||FrontWindow()!=bench_win){used+=snprintf(report+used,sizeof report-used,"ABORT: hidden viewport pass=%d case=%s\n",pass,bnames[id]);bench_save();return;}
   used+=snprintf(report+used,sizeof report-used,"start pass=%d case=%s\n",pass,bnames[id]);bench_save();
   unsigned long ticks=0,first=0,worst=0;memset(&bench_counts,0,sizeof bench_counts);
+#ifdef CLARICE_RESIZE_PROFILE
+  memset(resize_stage_ticks,0,sizeof resize_stage_ticks);
+#endif
 #ifdef CLARICE_PHASE2_PROFILE
   p2_reset();memset(profile,0,sizeof profile);memset(jump_detail,0,sizeof jump_detail);draw_bar_ticks=0;
 #endif
@@ -104,6 +113,9 @@ static void bench_run(unsigned short system){
    ticks+=dt;if(!i)first=dt;if(dt>worst)worst=dt;
    if((i+1)%25==0){used+=snprintf(report+used,sizeof report-used,"progress pass=%d case=%s step=%d ticks=%lu\n",pass,bnames[id],i+1,ticks);bench_save();}
   }
+#ifdef CLARICE_RESIZE_PROFILE
+  used+=snprintf(report+used,sizeof report-used,"RESIZE pass=%d size=%lu layout=%lu paint=%lu prefs=0\n",pass,resize_stage_ticks[0],resize_stage_ticks[1],resize_stage_ticks[2]);
+#endif
   BenchCounts counts=bench_counts;long end=FreeMem(),textbytes=bench_text_bytes(),indexbytes=bench_index_bytes();
 #ifdef CLARICE_PHASE2_PROFILE
   used+=snprintf(report+used,sizeof report-used,"PROFILE pass=%d case=%s ticks=%lu,%lu,%lu,%lu,%lu,%lu,%lu,%lu calls=%lu,%lu,%lu,%lu,%lu,%lu,%lu,%lu native=%lu,%lu,%lu,%lu plan=%lu prepare=%lu glyph=%lu rows=%lu bar=%lu\n",pass,bnames[id],

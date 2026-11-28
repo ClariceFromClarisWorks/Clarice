@@ -50,7 +50,16 @@ static void bench_step(int id,int i){
  case B_FULL:case B_SPARSEFULL:bench_full();break;
  case B_SELECT:selection_extend((i&1)?30:50);break;
  case B_EDIT:key('X',0);draw();if(strlen(input)!=bench_edit_length+1||input[bench_edit_cursor]!='X')model_errors++;key(8,0);draw();break;
- case B_RESIZE:{int width=(i&1)?66:50;SizeWindow(win,20+width*6,24*line_h,0);layout();bench_area.right=4+width*6;draw();break;}
+ case B_RESIZE:{int width=(i&1)?66:50;
+#ifdef CLARICE_RESIZE_PROFILE
+  unsigned long stage=TickCount();SizeWindow(win,20+width*6,24*line_h,0);
+  resize_stage_ticks[0]+=TickCount()-stage;stage=TickCount();layout();
+  resize_stage_ticks[1]+=TickCount()-stage;bench_area.right=4+width*6;stage=TickCount();draw();
+  resize_stage_ticks[2]+=TickCount()-stage;
+#else
+  SizeWindow(win,20+width*6,24*line_h,0);layout();bench_area.right=4+width*6;draw();
+#endif
+  break;}
  }
 }
 static int bench_model(int id,int steps){
