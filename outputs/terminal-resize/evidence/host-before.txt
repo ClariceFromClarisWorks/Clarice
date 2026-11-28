@@ -1,0 +1,2 @@
+Reflow PASS: soft joins, hard breaks, exact-width lines, blanks, spaces, bounded eviction and anchored views.
+PASS 20000 differential reflows: widths, hard/soft/empty/exact/full rows, ring eviction, anchors, extended bytes

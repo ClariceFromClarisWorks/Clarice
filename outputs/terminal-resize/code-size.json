@@ -1,0 +1,18 @@
+{
+  "accepted": {
+    "macbinary_bytes": 445568,
+    "macbinary_sha256": "8ca87f421acd1cc828009a1bc2c83711c68cc9a97b8d0eff1dde7106090cbe2f",
+    "resource_bytes": 445395,
+    "CODE1_bytes": 289480,
+    "CODE1_sha256": "5e0d4f0e5f83a262b8912d2d6240e43ff18922355843c44f30d5b7917975f2db",
+    "SIZE": "5080000c0000000c0000"
+  },
+  "corrected": {
+    "macbinary_bytes": 445568,
+    "macbinary_sha256": "16907cf038d26ba071dbdd5e4f632fc6a00a067cdb2d31fbbca8cfb6deb85ea3",
+    "resource_bytes": 445428,
+    "CODE1_bytes": 289513,
+    "CODE1_sha256": "6a3ec5d9abdab6a69cb497acefa55de75a5e693431a33e43240a4ddd975b08da",
+    "SIZE": "5080000c0000000c0000"
+  }
+}

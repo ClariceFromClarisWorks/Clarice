@@ -1,5 +1,38 @@
 # Clarice current state
 
+## Physical SE resize acceptance — 29 November 2026, isolated
+
+Focused physical comparison of **0f6e2b7** against its local span-copy correction
+passes: resize12 median **787→707 guest ticks (10.2% less time)**, worst
+**74→68**; layout/reflow **228→145**. Matched profiled pair, three repetitions;
+no fresh matched comparison with original **0c61cd6** is claimed. Both 15-check
+replays pass and 104,544 viewport pixels match exactly. Native 60×22 geometry
+persists across Quit/reopen, original66×24 restored; warmed heap varies2bytes,
+largest22bytes, owned remaining0. Known-good build and old evidence preserved.
+Normal corrected test app remains open; no main, release, merge, commit or push.
+Ready for integration review when authorised; wider SE instability unresolved.
+[Physical identities, measurements, deployment and limitations](terminal-resize-physical/REPORT.md).
+
+## Targeted terminal resize correction — 28 November 2026, isolated
+
+Local, uncommitted follow-up to accepted **0f6e2b7** on
+`codex/terminal-phase2-20261127`. Reflow copies contiguous spans through wrap
+boundaries instead of individual bytes; geometry persistence and renderers
+remain unchanged. No new buffers/allocation sites; normal CODE **+33 B**, BSS
+unchanged. Matched Snow resize12 **549→482 ticks**, worst **47→41**; original
+renderer is **552**. Editing/scrolling/exposure gains and page/dense/batch
+performance remain; small overlapping movements are documented.
+
+Passed sanitizer reflow/viewport models, 466 main checks, eight cross-build
+viewport comparisons, 752 event assertions, on-disk saved geometry and ordinary
+single Finder/MultiFinder cancellation, recovery and heap checks. Short-history
+resize including Preferences saving is effectively unchanged (**468→464**).
+The physical **725→766** regression did not reproduce in Snow; its particular
+candidate cause is unresolved. Ready for review, with focused physical resize
+confirmation still required before production sign-off. No hardware, main,
+release/distribution, merge, commit or push changes. Stop after this task.
+[Results, identities, limitations and reproduction](terminal-resize/REPORT.md).
+
 ## Shared terminal layout — 28 November 2026, isolated
 
 Completed the authorised follow-up to TextView/WASTE review **3c9e22f** on
