@@ -714,10 +714,16 @@ static void paint_window(const Rect *damage){if(!win)return;if(editor_screen){dr
 #endif
  paint_ticks+=TickCount()-start;}
 static void draw(void){
+#ifdef CLARICE_COMMAND_PROFILE
+ extern void shell_startup_paint(int);shell_startup_paint(1);
+#endif
 #ifdef CLARICE_PHASE2_PROFILE
  P2_START(p2_paint);
 #endif
 paint_window(0);
+#ifdef CLARICE_COMMAND_PROFILE
+ shell_startup_paint(0);
+#endif
 #ifdef CLARICE_PHASE2_PROFILE
  P2_END(p2_paint,P2Paint);
 #endif

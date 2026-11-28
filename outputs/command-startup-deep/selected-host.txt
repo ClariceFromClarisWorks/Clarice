@@ -1,0 +1,1 @@
+PASS: 92 loader/installer scenarios; no leaked allocations or descriptors

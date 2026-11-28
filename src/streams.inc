@@ -14,7 +14,14 @@ static long stream_write(short ref,const void *data,unsigned long count){
 #ifdef SH_HOST_TEST
  fwrite(data,1,count,ref==-3?stderr:stdout);
 #else
- if(app_screen_active())return app_screen_write(data,count);term_write(data,count);
+ if(app_screen_active())return app_screen_write(data,count);
+#ifdef CLARICE_COMMAND_PROFILE
+ int cp_out_old=cp_switch(CP_OUTPUT);
+#endif
+ term_write(data,count);
+#ifdef CLARICE_COMMAND_PROFILE
+ cp_switch(cp_out_old);
+#endif
 #endif
  return count;}
  unsigned long done=0;while(done<count){long n=count-done;int e=FSWrite(ref,&n,(const char*)data+done);done+=n;if(e||!n){output_error=1;return -1;}}return done;

@@ -41,6 +41,9 @@ char unixdir[PATH_CAP];
 #endif
 struct sh_function *functions;};
 static struct sh_saved *sh_saved_frames;
+#ifdef CLARICE_COMMAND_PROFILE
+#define sh_save sh_save_impl
+#endif
 static struct sh_saved *sh_save(void){
 #ifndef SH_HOST_TEST
  if(!native_heap_room(0,65536L,1))return 0;
@@ -54,6 +57,14 @@ if(!native_heap_room(0,65536L,1)){env_free(s->env);free(s->args);free(s);return 
 s->session_exit=session_exit_requested;
 #endif
 if(sh_functions_clone(sh_functions,&s->functions)){env_free(s->env);free(s->args);free(s);return 0;}s->saved_next=sh_saved_frames;sh_saved_frames=s;return s;}
+#ifdef CLARICE_COMMAND_PROFILE
+#undef sh_save
+static struct sh_saved * sh_save(void){int old=cp_switch(CP_CONTEXT);struct sh_saved *result=sh_save_impl();cp_switch(old);return result;}
+#endif
+
+#ifdef CLARICE_COMMAND_PROFILE
+#define sh_restore sh_restore_impl
+#endif
 static void sh_restore(struct sh_saved *s){
 sh_saved_frames=s->saved_next;
 #if !defined(SH_HOST_TEST)||defined(SH_SESSION_HOST_TEST)
@@ -64,6 +75,11 @@ sh_env_defaults=s->env_defaults;env_free(sh_env);sh_env=s->env;free(sh_owned_arg
 strcpy(unix_cwd,s->unixdir);
 #endif
 sh_functions_free(sh_functions);sh_functions=s->functions;free(s);}
+#ifdef CLARICE_COMMAND_PROFILE
+#undef sh_restore
+static void sh_restore(struct sh_saved *s){int old=cp_switch(CP_CONTEXT);sh_restore_impl(s);cp_switch(old);}
+#endif
+
 static unsigned long sh_temp_serial;
 static int sh_temp(short *ref,unsigned char *name){char path[PATH_CAP];int e,i;for(i=0;i<100;i++){snprintf(path,sizeof path,"%.220stmp:clarice-pipe-%lu",home_path,++sh_temp_serial);pstr(name,path);e=HCreate(0,0,name,'S6UX','TEXT');if(!e){e=HOpen(0,0,name,fsRdWrPerm,ref);if(e)HDelete(0,0,name);return e;}if(e!=dupFNErr)return e;}return dupFNErr;}
 static void sh_temp_close(short ref,unsigned char *name){if(ref>=0)FSClose(ref);HDelete(0,0,name);}
@@ -247,7 +263,13 @@ static int sh_scoped_utility(struct sh_args *a,int timed){
   rc=output_error?1:0;goto done;
  }
  {struct sh_args child=*a;child.n=n-at;child.v=v+at;unsigned long started=TickCount();
+#ifdef CLARICE_COMMAND_PROFILE
+  int cp_timed=timed&&!cp_active&&*env_get("STARTUP_TIME_PROFILE");if(cp_timed)cp_begin();
+#endif
   sh_depth++;script_depth++;sh_flow=0;rc=sh_dispatch(&child);script_depth--;sh_depth--;
+#ifdef CLARICE_COMMAND_PROFILE
+  if(cp_timed)cp_report_time(rc);
+#endif
   if(timed){unsigned long ticks=TickCount()-started;char b[64];snprintf(b,sizeof b,"real %lu.%02lu s\n",ticks/60,(ticks%60)*100/60);errsay(b);}
  }
 done:sh_restore(saved);sh_flow=oldflow;sh_flow_status=oldstatus;return rc;
@@ -296,16 +318,17 @@ static int sh_dispatch(struct sh_args *a){int i,n=a->n;char **v=a->v;if(!n)retur
  return run_args(n,v);}
 #else
  for(i=0;commands[i];i++)if(!strcmp(commands[i],v[0]))return run_args(n,v);
- char candidate[PATH_CAP];int kind=0;
+ /* Native HFS paths are bounded to 255 bytes by resolve_full. */
+ char candidate[PATH_CAP],selected_native[256];int kind=0;
 #ifdef CLARICE_DRAW_DIAGNOSTICS
  unsigned long dispatch_start=TickCount();
 #endif
  #ifdef CLARICE_COMMAND_PROFILE
- unsigned long cp_lookup=TickCount();
+ unsigned long cp_lookup=TickCount();int cp_path_old=cp_switch(CP_PATH);
 #endif
- int found=command_path(v[0],candidate,&kind);
+ int found=command_path_native(v[0],candidate,&kind,selected_native);
 #ifdef CLARICE_COMMAND_PROFILE
- cp_path+=TickCount()-cp_lookup;
+ cp_path+=TickCount()-cp_lookup;cp_switch(cp_path_old);
 #endif
 #ifdef CLARICE_DRAW_DIAGNOSTICS
  dispatch_path_ticks=TickCount()-dispatch_start;dispatch_start=TickCount();
@@ -319,7 +342,7 @@ static int sh_dispatch(struct sh_args *a){int i,n=a->n;char **v=a->v;if(!n)retur
  const char *owner_base=strrchr(candidate,'/');owner_base=owner_base?owner_base+1:candidate;
  if(!session_io&&serial_service_image&&(!strcmp(owner_base,"serial")||!strcmp(owner_base,"kermit"))){errsay("serial remote service owns the port; disable it before local serial/Kermit use\n");return 2;}
 #endif
- if(session_io&&!(n==2&&!strcmp(v[1],"--help"))){const char *base=strrchr(candidate,'/');base=base?base+1:candidate;if(!strcmp(base,"clarice")||!strcmp(base,"serial")||!strcmp(base,"telnet")||!strcmp(base,"nano")||!strcmp(base,"nano-profile")){errsay("command currently requires local input ownership\n");return 2;}}shell_commands++;return kind==2?module_run(candidate,n,v):sh_file(candidate,n,v,0);}
+ if(session_io&&!(n==2&&!strcmp(v[1],"--help"))){const char *base=strrchr(candidate,'/');base=base?base+1:candidate;if(!strcmp(base,"clarice")||!strcmp(base,"serial")||!strcmp(base,"telnet")||!strcmp(base,"nano")||!strcmp(base,"nano-profile")){errsay("command currently requires local input ownership\n");return 2;}}shell_commands++;return kind==2?module_load_selected(candidate,n,v,selected_native):sh_file(candidate,n,v,0);}
  if(!strcmp(v[0],"chmod")){errsay("chmod: command not found; did you mean hfsattrib?\n");return 127;}
  errsay("command not found: ");errsay(v[0]);errsay("\n");command_install_hint(v[0]);return 127;}
 #endif
@@ -378,11 +401,11 @@ if(sh_depth>=SH_DEPTH||sh_source_depth>=8)return sh_fail("source nesting limit")
     parsing the remaining source, rather than silently dropping later commands. */
  while(!sh_flow){
 #ifdef CLARICE_COMMAND_PROFILE
- unsigned long cp_p=TickCount();
+ unsigned long cp_p=TickCount();int cp_parse_old=cp_switch(CP_PARSE);
 #endif
  program=mrsh_parse_program(parser);
 #ifdef CLARICE_COMMAND_PROFILE
- cp_parse+=TickCount()-cp_p;
+ cp_parse+=TickCount()-cp_p;cp_switch(cp_parse_old);
 #endif
 if(mrsh_parser_error(parser,0)){rc=sh_fail(mrsh_parser_error(parser,0));mrsh_program_destroy(program);break;}if(!program){rc=sh_fail("parser allocation failed");break;}int empty=!program->body.len;rc=sh_array(&program->body);mrsh_program_destroy(program);if(mrsh_parser_eof(parser))break;if(empty){rc=sh_fail("unconsumed source");break;}}
  mrsh_parser_destroy(parser);sh_source_depth--;if(sh_flow==3||sh_flow==4)rc=sh_flow_status;return rc;}

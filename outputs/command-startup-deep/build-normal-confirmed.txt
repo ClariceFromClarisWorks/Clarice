@@ -1,0 +1,13 @@
+Using multiversal interfaces
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /src/work/startup-deep-normal
+Scanning dependencies of target Clarice
+Consolidate compiler generated dependencies of target Clarice
+[  4%] Building C object CMakeFiles/Clarice.dir/shell.c.obj
+[  9%] Linking C executable Clarice.code.bin
+[ 81%] Built target Clarice
+[ 86%] Generating Clarice.bin, Clarice.APPL, Clarice.dsk, Clarice.ad, %Clarice.ad
+[100%] Built target Clarice_APPL
+   text	   data	    bss	    dec	    hex	filename
+ 243420	  35276	  41464	 320160	  4e2a0	/src/work/startup-deep-normal/Clarice.code.bin.gdb

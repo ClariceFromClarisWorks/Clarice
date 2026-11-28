@@ -1,7 +1,11 @@
 static unsigned long cli_ticks(void){return TickCount();}
 static int cli_isatty(int fd){short ref=fd==0?input_ref:fd==1?output_ref:fd==2?error_ref:-2;return ref==-1||ref==-3;}
 static unsigned long port_peak,port_remaining,module_ticks,module_bytes,module_load_ticks;
-static void cli_port_stats(unsigned long peak,unsigned long remaining){port_peak=peak;port_remaining=remaining;}
+static void cli_port_stats(unsigned long peak,unsigned long remaining){
+#ifdef CLARICE_COMMAND_PROFILE
+ if(peak==0xffffffffUL){cp_switch((int)remaining);return;}
+#endif
+ port_peak=peak;port_remaining=remaining;}
 /* Keep error reporting, cancellation and file cleanup viable under pressure.
    No reserved block or permanent arena; the stack has its own launch reserve. */
 #ifdef CLARICE_NANO_PERF

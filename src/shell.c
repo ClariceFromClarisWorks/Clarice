@@ -27,6 +27,9 @@ static int session_exit_requested;
 #include <locale.h>
 #include <langinfo.h>
 #include <strings.h>
+#ifdef CLARICE_COMMAND_PROFILE
+#include "../tests/command-startup-deep/timing.inc"
+#endif
 
 char shell_cwd[PATH_CAP];
 int shell_status;
@@ -70,11 +73,13 @@ static int program_kind_native(const char *path,const char *native){short ref;un
 /* Reuse the resolved path while choosing an executable; no resident cache. */
 static int program_kind(const char *path){char native[PATH_CAP];if(resolve(path,native))return 0;return program_kind_native(path,native);}
 static int path_entry(const char **cursor,char *out){while(*cursor){const char *p=*cursor,*end=strchr(p,':');size_t n=end?(size_t)(end-p):strlen(p);*cursor=end?end+1:0;if(n>=PATH_CAP)continue;memcpy(out,p,n);out[n]=0;if(!n)strcpy(out,".");return 1;}return 0;}
-static int command_path(const char *name,char *out,int *kind){char native[PATH_CAP];CInfoPBRec pb;int rejected=0;
- if(strchr(name,'/')||!strncmp(name,"native:",7)){if(strlen(name)>=PATH_CAP)return -1;strcpy(out,name);if(resolve(out,native)||info(native,&pb))return 0;if(!(pb.hFileInfo.ioFlAttrib&16)){int k=dispatch_legacy?program_kind(out):program_kind_native(out,native);if(k){if(kind)*kind=k;return 1;}}errsay("command is not an executable command\n");return -1;}
- const char *p=env_get("PATH");while(path_entry(&p,out)){size_t n=strlen(out);if(n+strlen(name)+2>=PATH_CAP)continue;strcat(out,"/");strcat(out,name);if(resolve(out,native)||info(native,&pb))continue;if(!(pb.hFileInfo.ioFlAttrib&16)){int k=dispatch_legacy?program_kind(out):program_kind_native(out,native);if(k){if(kind)*kind=k;return 1;}}rejected=1;}
+static int command_path_native(const char *name,char *out,int *kind,char *native){CInfoPBRec pb;int rejected=0;
+ if(strchr(name,'/')||!strncmp(name,"native:",7)){if(strlen(name)>=PATH_CAP)return -1;strcpy(out,name);if(cli_resolve_info(out,native,0,&pb))return 0;if(!(pb.hFileInfo.ioFlAttrib&16)){int k=dispatch_legacy?program_kind(out):program_kind_native(out,native);if(k){if(kind)*kind=k;return 1;}}errsay("command is not an executable command\n");return -1;}
+ const char *p=env_get("PATH");while(path_entry(&p,out)){size_t n=strlen(out);if(n+strlen(name)+2>=PATH_CAP)continue;strcat(out,"/");strcat(out,name);if(cli_resolve_info(out,native,0,&pb))continue;if(!(pb.hFileInfo.ioFlAttrib&16)){int k=dispatch_legacy?program_kind(out):program_kind_native(out,native);if(k){if(kind)*kind=k;return 1;}}rejected=1;}
  if(rejected)errsay("PATH command found, but it is not an executable command\n");return rejected?-1:0;
 }
+/* Resolution metadata belongs to this selection only, never to a cache. */
+static int command_path(const char *name,char *out,int *kind){char native[PATH_CAP];return command_path_native(name,out,kind,native);}
 static int stream_input_open(const char *path,short *ref){char native[PATH_CAP],canonical[PATH_CAP];unsigned char name[256];int e=resolve_ex(path,native,canonical,1);if(e)return e;int kind=vstream_kind(canonical);if(kind){*ref=-(kind*4+1);return 0;}pstr(name,native);return HOpen(0,0,name,fsRdPerm,ref);}
 static int redirect(const char *s,int append){char p[PATH_CAP],canonical[PATH_CAP];unsigned char n[256];int e=resolve_ex(s,p,canonical,1);if(e)return e;int kind=vstream_kind(canonical);if(kind){output_ref=-(kind*4+2);return 0;}pstr(n,p);e=HOpen(0,0,n,fsWrPerm,&output_ref);if(e==fnfErr){e=HCreate(0,0,n,'S6UX','TEXT');if(!e)e=HOpen(0,0,n,fsWrPerm,&output_ref);}if(e){output_ref=-1;return e;}e=append?SetFPos(output_ref,fsFromLEOF,0):SetEOF(output_ref,0);if(e){FSClose(output_ref);output_ref=-1;}return e;}
 /* Fixed-slot disk ring: 128 x 1028 byte records + header. A record is committed by writing its sequence last. */
@@ -220,5 +225,5 @@ static void complete_functions(Completion *c){int n=0;for(struct sh_function *f=
 #endif
 
 #ifdef CLARICE_COMMAND_PROFILE
-#include "../tests/command-startup/probe.inc"
+#include "../tests/command-startup-deep/probe.inc"
 #endif

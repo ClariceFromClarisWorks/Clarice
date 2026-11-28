@@ -1,5 +1,22 @@
 # Clarice current state
 
+## Isolated deeper command-startup pass — 29 November 2026
+
+Continues **2a5240a** on `codex/command-startup-20261129`: command selection
+reuses final catalog metadata, passes its native pathname into the loader, and
+identity checking reuses the bound volume reference. No ABI, cache, allocation,
+verification or ownership change. Matched normal Snow original **15f6d41** →
+candidate ten-command medians: basename **764→676**, ls **713→626**, cat
+**726→641**, awk **1465→1380**, pipeline **1475→1296** ticks. Short commands
+improve 11.5–12.2% cumulatively; builtins unchanged. Full lifecycle profiling also
+identifies a large retained-script/native-allocation cost, separate from CLX I/O.
+Loader faults, all 50 pinned images/imports, shell and normal Snow output/status/
+pipeline/cancellation/recovery/heap checks pass. Low-memory tests preserve receipts
+and recovery headroom on both loader entries. Normal resource fork −4 B vs 2a5240a,
+BSS unchanged; no new persistent allocation. Physical A/B remains recommended.
+[Detailed evidence and limits](command-startup-deep/REPORT.md). No main/release/
+canonical-package/hardware change or push; no automatic integration or further work.
+
 ## Isolated command-startup correction — 29 November 2026
 
 Baseline main15f6d41; `codex/command-startup-20261129` reuses the loader's already
