@@ -1,0 +1,34 @@
+Using multiversal interfaces
+/src/work/terminal-phase2/integrated-normal-single/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Thu Nov 26 10:15:01 2026
+Volume has 18371072 bytes free
+Using multiversal interfaces
+/src/work/terminal-phase2/integrated-normal-single/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sat Nov 28 14:37:57 2026
+Volume has 18369536 bytes free
+Using multiversal interfaces
+/src/work/terminal-phase2/integrated-normal-single/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sat Nov 28 14:37:57 2026
+Volume has 18370048 bytes free
+Using multiversal interfaces
+Volume name is "Phase2"
+Volume was created on Sat Nov 28 14:37:58 2026
+Volume was last modified on Sat Nov 28 14:37:58 2026
+Volume has 1030144 bytes free
+Runtime: heap=3300148 largest=3299914 image=10056 ticks=37 load=32 owned-peak=0 remaining=0
+Loader ticks: read=9 validate=0 imports=1 relocations=1 prepare=12 events=0 (events included above)
+Verification ticks: mode=fast header=0 record=9 payload=0 metadata=0 structure=1 (structure included in relocations)
+Runtime: heap=3300122 largest=3299896 image=10056 ticks=29 load=24 owned-peak=0 remaining=0
+Loader ticks: read=9 validate=0 imports=1 relocations=1 prepare=4 events=0 (events included above)
+Verification ticks: mode=fast header=0 record=9 payload=0 metadata=0 structure=1 (structure included in relocations)
+Runtime: heap=3300130 largest=3299896 image=10056 ticks=30 load=24 owned-peak=0 remaining=0
+Loader ticks: read=9 validate=0 imports=2 relocations=1 prepare=2 events=0 (events included above)
+Verification ticks: mode=fast header=0 record=10 payload=0 metadata=0 structure=0 (structure included in relocations)
+
+PASS normal input, cancellation 130, next command, heap recovery and quit; integrated-normal-single
