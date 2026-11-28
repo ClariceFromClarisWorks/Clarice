@@ -161,9 +161,10 @@ its own applicable packaging/release checks.
 
 ## Integration and preservation
 
-All review/regression criteria passed. The prepared product is ready to advance
-local main through the existing sequential fast-forward workflow. The final
-applied verification record names the resulting main HEAD and checks unchanged
+All review/regression criteria passed. Local main fast-forwarded from **f02cbfe**
+to **8f8bdd7**, containing product **a74171f** and the acceptance record. A final
+documentation-only checkpoint records this outcome. The
+[applied verification record](integration-applied.json) checks unchanged
 unrelated files, release tags, release assets and source identities. No push,
 release tag, publication, canonical package change or hardware deployment is
 included. Stop after this integration; no further renderer work is authorised.
