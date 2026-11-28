@@ -1,0 +1,9 @@
+SCROLL_TEST FAIL (155 failures)
+90 frames per run; 60 ticks/sec; 66 columns, 23 rows
+native ticks: 344 345 344; max frame ticks: 3 3 3
+cached C ticks: 743 742 742; max frame ticks: 8 8 8
+cached ASM ticks: 643 641 641; max frame ticks: 7 7 7
+ASM phase ticks screen/shift/paint/present: 122 690 711 95
+Cache allocation heap delta 29704; four release cycles stable
+Presentation totals: direct 0, clipped QuickDraw 581
+System 0607; processor 1; free heap 297962

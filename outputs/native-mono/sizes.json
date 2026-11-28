@@ -1,0 +1,21 @@
+{
+  "before": {
+    "sha256": "11e773c1432a325807f22762b61bdc04fc7b10773870014e9562928a7a3f0ff0",
+    "bytes": 448384,
+    "resource_bytes": 448225,
+    "CODE1_bytes": 292314,
+    "SIZE": "5080000c0000000c0000"
+  },
+  "after": {
+    "sha256": "4ad54e31cd5f72f59258aa1507d9bfd5837c3e02164a8886d48196fd60ce4e5e",
+    "bytes": 448256,
+    "resource_bytes": 448034,
+    "CODE1_bytes": 292139,
+    "SIZE": "5080000c0000000c0000"
+  },
+  "delta": {
+    "bytes": -128,
+    "resource_bytes": -191,
+    "CODE1_bytes": -175
+  }
+}

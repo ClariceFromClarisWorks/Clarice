@@ -865,7 +865,7 @@ static void load_preferences(void){
   memcpy(p.font,d+9,d[8]);p.font[d[8]]=0;p.size=d[4];p.inverse=d[5];if(n>=48){p.retained=d[7];}
   p.width=d[40]*256+d[41];p.height=d[42]*256+d[43];if(n==52){p.x=(short)((d[48]<<8)|d[49]);p.y=(short)((d[50]<<8)|d[51]);}legacy=1;
  }else if(!prefs_parse(&p,data,n))return;
- short id;pstr(name,p.font);if(installed_font(name,&id))font_id=id;int selected=font_native_selection(&font_id,p.size,0);font_size=selected?selected:font_size;int adjusted=font_size!=p.size;inverse=p.inverse;retained=p.retained;control_mode=p.control;
+ short id;pstr(name,p.font);int found_font=installed_font(name,&id);if(found_font)font_id=id;int selected=font_native_selection(&font_id,found_font?p.size:9,0);font_size=selected?selected:font_size;int adjusted=!found_font||font_size!=p.size||font_id!=id;inverse=p.inverse;retained=p.retained;control_mode=p.control;
  {Point origin={0,0};SetPort(win);LocalToGlobal(&origin);if(origin.h!=p.x||origin.v!=p.y)MoveWindow(win,p.x,p.y,1);}fit_window(p.width,p.height);
  if(p.fill)fill_window();preferences_unsaved=legacy||recovered||adjusted;if(legacy)save_preferences();
 }
@@ -943,9 +943,9 @@ void app_remote_indicator(int transport,int connected){
  if(next==state)return;state=next;unsigned char name[64];
  pstr(name,state==3?"Clarice [Telnet + Serial]":state==2?"Clarice [Serial]":state==1?"Clarice [Telnet]":"Clarice");SetWTitle(win,name);
 }
-static MenuHandle pref_popup_menus[5];
-static int pref_popup_choices[5];
-static int popup_slot(int item){return item==5?0:item==12?1:item==15?2:item==7?3:4;}
+static MenuHandle pref_popup_menus[4];
+static int pref_popup_choices[4];
+static int popup_slot(int item){return item==5?0:item==12?1:item==15?2:3;}
 static pascal void draw_pref_popup(DialogPtr d,short item){
  short type;Handle h;Rect r;GrafPtr old;unsigned char title[256];int k=popup_slot(item);if(!pref_popup_menus[k])return;
  GetPort(&old);SetPort(d);GetDialogItem(d,item,&type,&h,&r);EraseRect(&r);FrameRect(&r);GetMenuItemText(pref_popup_menus[k],pref_popup_choices[k],title);
@@ -956,15 +956,12 @@ static void popup_title(DialogPtr d,int item,MenuHandle m,int selected){short ty
 #include "font-preferences.inc"
 static void preferences_window(void){
  sync_window_geometry();DialogPtr d=GetNewDialog(140,0,(WindowPtr)-1);if(!d){SysBeep(1);return;}
- MenuHandle lines=GetMenuHandle(134),controls=GetMenuHandle(136),fonts=0,sizes=0,categories=0;
- unsigned char name[256];char b[256];short item=0;int chosen=1,size_choice=1,fixed,cap=retained==32?1:retained==64?2:3,ctrl=control_mode+1;
- native_font_choices(font_id,&fixed,0);int category=fixed?1:2;
- fonts=font_family_menu(category,font_id,&chosen);sizes=font_size_menu(font_id,font_size,&size_choice);
- categories=NewMenu(212,(const unsigned char*)"\pFont category");
- if(categories){AppendMenu(categories,(const unsigned char*)"\pMonospaced;Proportional");if(CountMItems(categories)!=2){DisposeMenu(categories);categories=0;}}
- if(!fonts||!sizes||!categories){font_dialog_dispose(d,fonts,sizes,categories);SysBeep(1);return;}
- InsertMenu(fonts,-1);InsertMenu(sizes,-1);InsertMenu(categories,-1);
- popup_title(d,20,categories,category);popup_title(d,5,fonts,chosen);popup_title(d,7,sizes,size_choice);
+ MenuHandle lines=GetMenuHandle(134),controls=GetMenuHandle(136),fonts=0,sizes=0;
+ unsigned char name[256];char b[256];short item=0;int chosen=1,size_choice=1,cap=retained==32?1:retained==64?2:3,ctrl=control_mode+1;
+ fonts=font_family_menu(font_id,&chosen);sizes=font_size_menu(font_id,font_size,&size_choice);
+ if(!fonts||!sizes){font_dialog_dispose(d,fonts,sizes);SysBeep(1);return;}
+ InsertMenu(fonts,-1);InsertMenu(sizes,-1);
+ popup_title(d,5,fonts,chosen);popup_title(d,7,sizes,size_choice);
  snprintf(b,sizeof b,"%d",columns);dialog_text(d,9,b);snprintf(b,sizeof b,"%d",visible+1);dialog_text(d,19,b);
  SetControlValue(dialog_control(d,10),inverse);SetControlValue(dialog_control(d,13),filled);popup_title(d,12,lines,cap);popup_title(d,15,controls,ctrl);
  SelectDialogItemText(d,9,0,32767);
@@ -975,18 +972,14 @@ static void preferences_window(void){
   ModalDialog(0,&item);
   if(item==16||item==17){shell_run(item==16?"/bin/telnetd --preferences":"/bin/seriald --preferences");SetPort(d);}
   if(item==10||item==13){ControlHandle c=dialog_control(d,item);SetControlValue(c,!GetControlValue(c));}
-  if(item==5||item==20){
-   int next_category=category,next_chosen=chosen;MenuHandle next_fonts=fonts;
-   if(item==20){next_category=dialog_popup(d,20,categories,category);if(next_category==category)continue;
-    next_fonts=font_family_menu(next_category,font_id,&next_chosen);if(!next_fonts){SysBeep(1);continue;}}
-   else {next_chosen=dialog_popup(d,5,fonts,chosen);if(next_chosen==chosen)continue;}
-   short id;GetMenuItemText(next_fonts,next_chosen,name);int next_size=1;
+  if(item==5){
+   int next_chosen=dialog_popup(d,5,fonts,chosen);if(next_chosen==chosen)continue;
+   short id;GetMenuItemText(fonts,next_chosen,name);int next_size=1;
    MenuHandle next_sizes=installed_font(name,&id)?font_size_menu(id,font_menu_size(sizes,size_choice),&next_size):0;
-   if(!next_sizes){if(next_fonts!=fonts)font_menu_dispose(next_fonts);SysBeep(1);continue;}
-   if(next_fonts!=fonts){DeleteMenu(210);font_menu_dispose(fonts);fonts=next_fonts;InsertMenu(fonts,-1);}
+   if(!next_sizes){SysBeep(1);continue;}
    DeleteMenu(211);font_menu_dispose(sizes);sizes=next_sizes;InsertMenu(sizes,-1);
-   category=next_category;chosen=next_chosen;size_choice=next_size;
-   popup_title(d,20,categories,category);popup_title(d,5,fonts,chosen);popup_title(d,7,sizes,size_choice);
+   chosen=next_chosen;size_choice=next_size;
+   popup_title(d,5,fonts,chosen);popup_title(d,7,sizes,size_choice);
   }
   if(item==7){size_choice=dialog_popup(d,7,sizes,size_choice);popup_title(d,7,sizes,size_choice);}
   if(item==12){cap=dialog_popup(d,12,lines,cap);popup_title(d,12,lines,cap);}
@@ -998,12 +991,12 @@ static void preferences_window(void){
    if(change_grid&&want_fill==filled&&id==font_id&&n==font_size&&same_grid(count,rowcount,cell_w,line_h))change_grid=0;
    if(!change_grid&&id==font_id&&n==font_size&&want_fill==filled&&dark==inverse&&
       retained==(cap==1?32:cap==2?64:128)&&control_mode==ctrl-1){
-    font_dialog_dispose(d,fonts,sizes,categories);unchanged_preferences();return;
+    font_dialog_dispose(d,fonts,sizes);unchanged_preferences();return;
    }
    SetPort(win);TextFont(id);TextSize(n);FontInfo f;GetFontInfo(&f);int width=CharWidth('M'),fixed=1;
    for(int c=32;c<127;c++)if(CharWidth(c)!=width)fixed=0;if(!fixed)width=f.widMax;if(width<1)width=6;
    int height=f.ascent+f.descent+f.leading;if(height<1)height=12;TextFont(font_id);TextSize(font_size);
-   font_dialog_dispose(d,fonts,sizes,categories);Point previous={0,0};LocalToGlobal(&previous);int was_filled=filled;Rect saved=normal_bounds;
+   font_dialog_dispose(d,fonts,sizes);Point previous={0,0};LocalToGlobal(&previous);int was_filled=filled;Rect saved=normal_bounds;
    if(filled&&!want_fill&&!change_grid)set_fill_window();
    if(change_grid){grid_window(count,rowcount,width,height);want_fill=0;}
    font_id=id;font_size=n;
@@ -1017,7 +1010,7 @@ static void preferences_window(void){
   }
  }
  /* Window Manager invalidation restores only the covered area on Cancel. */
- font_dialog_dispose(d,fonts,sizes,categories);
+ font_dialog_dispose(d,fonts,sizes);
 }
 
 int app_preferences(int argc,char **argv){char b[256];if(argc==1){unsigned char name[256];GetFontName(font_id,name);if(name[0]>31)name[0]=31;name[name[0]+1]=0;snprintf(b,sizeof b,"Font %.31s, %d point; %d columns x %d rows\nColours %s\n",name+1,font_size,columns,visible+1,inverse?"white on black":"black on white");term_puts(b);snprintf(b,sizeof b,"Scrollback %d lines; rendering automatic\nControl key: %s (physical Control always works)\n",retained,control_name(control_mode));term_puts(b);return 0;}
@@ -1026,7 +1019,7 @@ int app_preferences(int argc,char **argv){char b[256];if(argc==1){unsigned char 
  if(!strcmp(argv[1],"fonts")){MenuHandle m=GetMenuHandle(132);short i;for(i=1;i<=CountMItems(m);i++){unsigned char name[256];GetMenuItemText(m,i,name);term_write((char*)name+1,name[0]);term_puts("\n");}return 0;}
  Point previous={0,0};SetPort(win);LocalToGlobal(&previous);
  if(!strcmp(argv[1],"fill")){if(!fill_window())return 1;}
- else if(argc==3&&!strcmp(argv[1],"font")){unsigned char name[256];short id;pstr(name,argv[2]);if(!installed_font(name,&id)){term_puts("Font is not installed. Use prefs fonts.\n");return 2;}short chosen=id;int size=font_native_selection(&chosen,font_size,0);if(!size||chosen!=id){term_puts("Font has no supported bitmap size.\n");return 2;}if(id==font_id&&size==font_size)return unchanged_preferences();font_id=id;font_size=size;}
+ else if(argc==3&&!strcmp(argv[1],"font")){unsigned char name[256];short id;pstr(name,argv[2]);if(!installed_font(name,&id)){term_puts("Font is not installed. Use prefs fonts.\n");return 2;}short chosen=id;int size=font_native_selection(&chosen,font_size,0);if(!size||chosen!=id){term_puts("Font has no native monospaced bitmap size.\n");return 2;}if(id==font_id&&size==font_size)return unchanged_preferences();font_id=id;font_size=size;}
  else if(argc==3&&!strcmp(argv[1],"size")){int size=preference_number(argv[2]);if(size<6||size>24)return 2;short id=font_id;size=font_native_selection(&id,size,0);if(!size)return 2;if(size==font_size&&id==font_id)return unchanged_preferences();font_id=id;font_size=size;}
  else if(argc==3&&!strcmp(argv[1],"colours")){int dark;if(!strcmp(argv[2],"dark"))dark=1;else if(!strcmp(argv[2],"light"))dark=0;else return 2;if(dark==inverse)return unchanged_preferences();inverse=dark;}
  else if(argc==3&&!strcmp(argv[1],"control")){int k=control_parse(argv[2]);if(k<0)return 2;if(k==control_mode)return unchanged_preferences();control_mode=k;}
@@ -1363,7 +1356,7 @@ int main(void){Rect r;MenuHandle m;EventRecord ev;unsigned long launch=TickCount
 #ifndef CLARICE_OFFLINE_INSTALLER
  load_preferences();
 #endif
- font_layout();
+ if(!font_layout()){ParamText((const unsigned char*)"\pNo usable native monospaced bitmap font. Install Monaco 9 or another fixed-width bitmap font.",0,0,0);StopAlert(151,0);return 1;}
  welcome();busy=1;
 #ifndef CLARICE_OFFLINE_INSTALLER
  {char pending[PATH_CAP];unsigned char pn[256];short ref;

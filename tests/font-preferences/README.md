@@ -1,21 +1,24 @@
 # Font Preferences qualification
 
-The category is derived from installed fonts, not stored in a new preference
-format. The existing fixed terminal cells still render proportional families.
-Native plain bitmap sizes are offered within the existing supported 6–24 range;
-this does not imply larger installed strikes are absent. Unsupported scaled sizes
-map to the nearest installed native size (ties prefer the smaller size). Saved
-Monaco 11 therefore uses Monaco 12 on the stock fixture. Families without a
-supported bitmap fall back to Monaco, then the system font. Preferences OK saves
-the normalised choice; Cancel does not rewrite the existing preference file.
+Terminal Preferences offers only dynamically discovered monospaced families and
+plain installed bitmap strikes within the existing supported 6–24 point range.
+The category popup is removed. Every offered strike must have a FONT/NFNT
+resource, pass RealFont and have equal positive printable ASCII widths at that
+size. Names and the FOND fixed-width declaration alone are insufficient.
+Unsupported sizes map to the nearest valid strike (ties prefer smaller).
+Saved Monaco 11 maps to Monaco 12 on the stock fixture. Invalid/proportional
+families fall back to Monaco 9 when installed, then another valid monospaced
+family. An empty inventory fails configuration safely; startup reports an error.
+Valid saved values remain valid; OK saves migrated values and Cancel does not
+rewrite the preference file. See tests/native-mono/README.md for acceptance.
 
 Native API basis: Apple's [Font Family resource](https://leopard-adc.pepas.com/documentation/mac/Text/Text-269.html)
 and [Font Manager structures](https://leopard-adc.pepas.com/documentation/mac/Text/Text-277.html).
 Only the documented bounded FOND association table is interpreted. Positive,
 plain association entries must have a FONT/NFNT resource. RealFont alone can
 accept outline sizes on later systems, so it is not the bitmap inventory.
-Old FONDs can omit the fixed-width flag: the same printable glyph-width test as
-the renderer supplies the classification. No Apple implementation code is copied.
+The printable glyph-width test supplies the classification even when a FOND flag
+is absent or misleading. No Apple implementation code is copied.
 Borrowed resource handles retain their original lock/purge state; only temporary
 menus are disposed. Discovery occurs only when configuring fonts or opening/changing Preferences,
 never during typing, scrolling or glyph drawing.

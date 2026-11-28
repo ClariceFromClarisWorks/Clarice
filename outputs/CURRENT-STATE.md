@@ -2509,3 +2509,14 @@ Repeated heap400166/400168/400166; largest399480, no progressive loss observed.
 Matched short-session median165vs163 guest ticks; loader53vs48. Network deadline
 included, not a CPU speed claim. All-system peak and physical performance pending.
 Existing ASCII/renderer, binary-refusal and no-urgent-SYNCH limitations remain.
+
+## Isolated native monospaced Preferences — 29 November 2026
+
+Based on verified c5482f6 / 2026111981: category popup removed; installed families
+and native plain bitmap strikes are filtered by RealFont plus positive equal
+printable glyph widths. Saved valid choices persist; invalid/proportional families
+fall back to Monaco9, scaled Monaco11 to native12. Snow fixture offers Monaco9/12;
+Geneva/Chicago excluded, Courier/Times absent. Host, 305 guest correctness checks,
+ordinary migration/persistence and three native-scroll pixel checks pass. Normal
+MacBinary −128 B, CODE1 −175 B, BSS/768KiB partition unchanged. No physical/main/
+release modification. [Evidence and limits](native-mono/REPORT.md).

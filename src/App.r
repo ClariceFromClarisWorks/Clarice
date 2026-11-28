@@ -13,7 +13,7 @@ resource 'DLOG' (140) {
 resource 'DITL' (140) {{
  {238, 260, 260, 340}, Button { enabled, "OK" };
  {238, 168, 260, 248}, Button { enabled, "Cancel" };
- {10, 16, 28, 125}, StaticText { disabled, "Font category:" };
+ {10, 16, 28, 125}, StaticText { disabled, "Bitmap fonts" };
  {38, 16, 56, 125}, StaticText { disabled, "Installed font:" };
  {36, 132, 58, 338}, UserItem { enabled };
  {70, 16, 88, 120}, StaticText { disabled, "Size (6-24):" };
@@ -29,8 +29,7 @@ resource 'DITL' (140) {{
  {154, 16, 176, 172}, Button { enabled, "Telnet server..." };
  {154, 180, 176, 338}, Button { enabled, "Serial server..." };
  {98, 190, 116, 275}, StaticText { disabled, "Rows:" };
- {98, 290, 116, 338}, EditText { enabled, "24" };
- {8, 132, 30, 338}, UserItem { enabled }
+ {98, 290, 116, 338}, EditText { enabled, "24" }
 }};
 resource 'ALRT' (141) {{100, 65, 220, 445}, 141, {OK, visible, sound1, OK, visible, sound1, OK, visible, sound1, OK, visible, sound1}, 0};
 resource 'DITL' (141) {{
