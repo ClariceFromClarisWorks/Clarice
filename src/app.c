@@ -70,14 +70,14 @@ static unsigned char prompt_pixels[STRIDE*64] __attribute__((aligned(2)));
 static int frame_ready,glyph_ready,render_mode=0;
 static RgnHandle transfer_region,visible_region;
 static ControlHandle history_bar;
-static void sync_history_bar(int force);
+static void sync_history_bar(int force,long live_first);
 static unsigned char bar_pixels[4*342];
 static Ptr tall_bar_pixels;static int tall_bar_rows;
 static int bar_testing,bar_failures,bar_checks;
 static int bar_snapshot(unsigned short *,int);
 static int scroll_limit(void);
 static void build_font_cache(void);
-static void draw_native(int first_row,int end_row);
+static void draw_native(int first_row,int end_row,long *live_first);
 static int region_contains(RgnHandle,const Rect *);
 extern void asm_copy_rows(unsigned char *,const unsigned char *,long,long,long,long);
 static long current_line,oldest_line;
@@ -193,7 +193,7 @@ static long viewport_live_first(void){
 }
 static int compose_input_rows(char screen[40][COLS],long *first,int *prompt,
                              long previous_first,int previous_rows,int previous_prompt,
-                             int *begin,int *extent){
+                             int *begin,int *extent,long *live_first){
 #ifdef CLARICE_PHASE2_PROFILE
  P2_START(p2_compose);
 #endif
@@ -207,6 +207,9 @@ static int compose_input_rows(char screen[40][COLS],long *first,int *prompt,
  *first=current_line-visible;
  if(editing){base=(int)strlen(text[current_line%ROWS]);lead=prompt_prefix(prefix);length=(int)strlen(input);*first=input_viewport_first(base+lead,length,&input_rows);}
  if(*first<oldest_line)*first=oldest_line;
+ /* Return the unscrolled viewport from this same layout pass. Scrollbar
+    maintenance must not infer it from the clamped, scrolled first row. */
+ if(live_first)*live_first=*first;
  *first-=scrollback;if(*first<oldest_line)*first=oldest_line;
  *prompt=(int)(current_line-*first);
  /* Keep both old and new occupied rows: deleting a wrapped suffix must
@@ -257,7 +260,7 @@ static int compose_input_rows(char screen[40][COLS],long *first,int *prompt,
 #endif
  return rows;
 }
-static void compose_input(char screen[40][COLS],long *first,int *prompt){int begin,extent;compose_input_rows(screen,first,prompt,-1,-1,-1,&begin,&extent);}
+static void compose_input(char screen[40][COLS],long *first,int *prompt){int begin,extent;compose_input_rows(screen,first,prompt,-1,-1,-1,&begin,&extent,0);}
 static void pstr(unsigned char *p,const char *s){size_t n=strlen(s);if(n>255)n=255;p[0]=(unsigned char)n;memcpy(p+1,s,n);}
 static void clear_terminal_row(char *row){
 #ifdef CLARICE_DRAW_DIAGNOSTICS
@@ -489,9 +492,9 @@ static int input_wrap_scroll(char screen[40][COLS],long first,int prompt){
  return !scrollback&&(rows==1||rows==-1)&&first-drawn_first==rows&&
   last_screen[visible][COLS-1]&&screen[visible][COLS-1];
 }
-static void draw_native(int first_row,int end_row){unsigned long exposed_start=0;int row,x,extent;char screen[40][COLS] __attribute__((aligned(2)));long first=current_line-visible+1-scrollback;int prompt_row=visible;if(first<0){first=0;prompt_row=(int)current_line;}int selection_a=select_start<select_end?select_start:select_end,selection_b=select_start>select_end?select_start:select_end;
+static void draw_native(int first_row,int end_row,long *live_first){unsigned long exposed_start=0;int row,x,extent;char screen[40][COLS] __attribute__((aligned(2)));long first=current_line-visible+1-scrollback;int prompt_row=visible;if(first<0){first=0;prompt_row=(int)current_line;}int selection_a=select_start<select_end?select_start:select_end,selection_b=select_start>select_end?select_start:select_end;
  if(!win)return;SetPort(win);ForeColor(inverse?whiteColor:blackColor);BackColor(inverse?blackColor:whiteColor);DRAW_STAMP(native_stage);
- int begin,rows=compose_input_rows(screen,&first,&prompt_row,drawn_first,force_draw||select_start>=0?-1:drawn_rows,input_only?drawn_prompt:-1,&begin,&extent);
+ int begin,rows=compose_input_rows(screen,&first,&prompt_row,drawn_first,force_draw||select_start>=0?-1:drawn_rows,input_only?drawn_prompt:-1,&begin,&extent,live_first);
  if(first_row<begin)first_row=begin;
  if(end_row>rows)end_row=rows;DRAW_ADD(0,native_stage);
 #ifdef CLARICE_DRAW_DIAGNOSTICS
@@ -560,7 +563,8 @@ extern void asm_copy_rows(unsigned char *,const unsigned char *,long,long,long,l
 static void cells_c(unsigned char *dst,const unsigned char *s,const unsigned char *glyph,long n,long h,long w){
  long c,y;for(c=0;c<n;c++){unsigned int bit=c*w,shift=bit&7;unsigned char *d=dst+(bit>>3);const unsigned char *g=glyph+((unsigned long)s[c]<<5);for(y=0;y<h;y++){d[y*STRIDE]|=g[y]>>shift;if(shift)d[y*STRIDE+1]|=g[y]<<(8-shift);}}
 }
-static int scroll_limit(void){long newest=viewport_live_first(),oldest=oldest_line;if(newest<0)newest=0;if(oldest<0)oldest=0;return newest>oldest?(int)(newest-oldest):0;}
+static int scroll_limit_from(long newest){long oldest=oldest_line;if(newest<0)newest=0;if(oldest<0)oldest=0;return newest>oldest?(int)(newest-oldest):0;}
+static int scroll_limit(void){return scroll_limit_from(viewport_live_first());}
 /* Test-only readback: verify that composing text/control updates never
    changes the live bar before the single completed-control copy. */
 static int bar_snapshot(unsigned short *saved,int compare){
@@ -574,8 +578,8 @@ static int bar_snapshot(unsigned short *saved,int compare){
 }
 /* Control Manager setters erase before redrawing. Compose the complete
    16-pixel control offscreen, then copy it once; never hide the live control. */
-static void sync_history_bar(int force){
- if(!history_bar||!transfer_region)return;int limit=scroll_limit();if(scrollback>limit)scrollback=limit;int value=limit-scrollback;
+static void sync_history_bar(int force,long live_first){
+ if(!history_bar||!transfer_region)return;int limit=live_first<0?scroll_limit():scroll_limit_from(live_first);if(scrollback>limit)scrollback=limit;int value=limit-scrollback;
  if(!force&&GetControlMaximum(history_bar)==limit&&GetControlValue(history_bar)==value)return;
  SetPort(win);ForeColor(blackColor);BackColor(whiteColor);Rect r=(*history_bar)->contrlRect;
  int height=r.bottom-r.top;Ptr pixels=(Ptr)bar_pixels;long bytes=sizeof bar_pixels;
@@ -688,7 +692,7 @@ static void draw_cached(void){
 static unsigned long paint_ticks,event_ticks;
 void app_profile(unsigned long *paint,unsigned long *events){*paint=paint_ticks;*events=event_ticks;}
 #include "direct-view.inc"
-static void paint_window(const Rect *damage){if(!win)return;if(editor_screen){draw_editor();return;}activity_hide();unsigned long start=TickCount();int full=force_draw;hide_caret();unsigned short before[342];if(bar_testing)bar_snapshot(before,0);if(render_mode&&frame_pixels)draw_cached();
+static void paint_window(const Rect *damage){if(!win)return;if(editor_screen){draw_editor();return;}long live_first=-1;activity_hide();unsigned long start=TickCount();int full=force_draw;hide_caret();unsigned short before[342];if(bar_testing)bar_snapshot(before,0);if(render_mode&&frame_pixels)draw_cached();
  else{
   int first=0,end=visible+1;
   int partial=damage&&(damage->top>TEXT_TOP||damage->bottom<TEXT_TOP+end*line_h);
@@ -700,11 +704,11 @@ static void paint_window(const Rect *damage){if(!win)return;if(editor_screen){dr
   }
   /* One staging call lets the compiler share the existing compositor stack
      space. Clean partial exposures never move pixels by scrolling. */
-  if((partial||!prepared_scroll_draw())&&!direct_stage_draw_rows(first,end))draw_native(first,end);
+  if((partial||!prepared_scroll_draw())&&!direct_stage_draw_rows(first,end))draw_native(first,end,&live_first);
  }
  input_only=0;
  if(bar_testing){bar_checks++;if(bar_snapshot(before,1))bar_failures++;}DRAW_STAMP(bar_start);
- if(!damage||(history_bar&&RectInRgn(&(*history_bar)->contrlRect,win->visRgn)))sync_history_bar(full);
+ if(!damage||(history_bar&&RectInRgn(&(*history_bar)->contrlRect,win->visRgn)))sync_history_bar(full,live_first);
 #ifdef CLARICE_DRAW_DIAGNOSTICS
  draw_bar_ticks+=TickCount()-bar_start;draw_frames++;
 #endif

@@ -10,8 +10,8 @@ static void viewport_probe(void){
  used+=snprintf(report+used,sizeof report-used,"height anchor before=%ld after=%ld %s\n",before,after,before==after?"PASS":"FAIL");
  SizeWindow(win,oldw,oldh,1);layout();force_draw=dirty=1;draw();
  /* A narrow update outside the bar must not poison its staging bitmap. */
- RgnHandle original=NewRgn();GetClip(original);Rect tiny;SetRect(&tiny,TEXT_LEFT,TEXT_TOP,TEXT_LEFT+8,TEXT_TOP+8);ClipRect(&tiny);sync_history_bar(1);SetClip(original);
- scrollback++;sync_history_bar(0);unsigned short snapshot[342];bar_snapshot(snapshot,0);sync_history_bar(1);int mismatch=bar_snapshot(snapshot,1);
+ RgnHandle original=NewRgn();GetClip(original);Rect tiny;SetRect(&tiny,TEXT_LEFT,TEXT_TOP,TEXT_LEFT+8,TEXT_TOP+8);ClipRect(&tiny);sync_history_bar(1,-1);SetClip(original);
+ scrollback++;sync_history_bar(0,-1);unsigned short snapshot[342];bar_snapshot(snapshot,0);sync_history_bar(1,-1);int mismatch=bar_snapshot(snapshot,1);
  used+=snprintf(report+used,sizeof report-used,"bar clipped-staging vs full rebuild %s\n",mismatch?"FAIL":"PASS");DisposeRgn(original);
  for(int theme=0;theme<2;theme++){
   char *args[]={"prefs","colours",theme?"dark":"light"};int rc=app_preferences(3,args);SetPort(win);int pixel=GetPixel(TEXT_LEFT-1,line_h*3);

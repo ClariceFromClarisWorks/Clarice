@@ -1,5 +1,32 @@
 # Clarice current state
 
+## Shared terminal layout — 28 November 2026, isolated
+
+Completed the authorised follow-up to TextView/WASTE review **3c9e22f** on
+`codex/terminal-phase2-20261127`, runtime baseline **c97d6f3**. Pass one native
+paint's unscrolled viewport to scrollbar maintenance, avoiding a second layout.
+No upstream code copied; Joshua Stein and Marco Piovanelli/Dan Crevier credited.
+
+Fresh matched Snow: 100 edit pairs **288→259** ticks (TE32K **279**), long/wrapped
+input **1620→1427**, worst pair **17→15**. One-line scrolling remains **110**;
+page/dense/batch gains remain (**330/180/30**). A second span-arithmetic trial was
+rejected: newline-heavy editing rose **1003→6910** ticks in its checked batch.
+
+Host models, 466 main checks, 103 long-input checks, 752 event assertions,
+144 guard comparisons, 18 first-command checks, 450 exposure comparisons,
+ordinary single Finder/MultiFinder cancellation/recovery and exact cross-build
+pixels pass. A 128-byte initial single-Finder MaxBlock dip met the old strict
+sample cutoff; paired 256-command repetitions confirm a stable warm largest
+block and zero invocation-owned bytes remaining. Details and small timing
+movements are retained rather than hidden in an aggregate score.
+
+CODE **+66 B**, BSS unchanged, no new buffer/allocation site; terminal paint
+locals **+4 B**, composition locals unchanged with one extra 4-byte argument.
+All 35 other worktree heads/recorded renderer hashes match the starting snapshot.
+No main, release, updater, merge, push or physical-hardware changes.
+[Measurements, credits, rejected trial, identities and next review boundary](terminal-layout-share/REPORT.md).
+Physical SE acceptance remains required. This follow-up is complete; stop here.
+
 ## TextView / WASTE source review — 28 November 2026, isolated
 
 Reviewed Joshua Stein's TextView amendment 95 and Marco Piovanelli's WASTE 1.3
