@@ -111,7 +111,10 @@ static int module_load_source(const char *path,int argc,char **argv,int execute,
  if(embedded){
   total=embedded_size;if(total<32)goto close;memcpy(header,embedded,32);
  }else{
-  if((e=open_path(path,fsRdPerm,&ref))){ref=-1;reason="cannot open installed command";goto close;}
+  /* Keep this invocation's resolved name for receipt/identity checks. No
+     yield occurs between resolution/open and the first identity check. */
+  unsigned char pn[256];e=resolve(path,native);if(!e){pstr(pn,native);e=HOpen(0,0,pn,fsRdPerm,&ref);}
+  if(e){ref=-1;reason="cannot open installed command";goto close;}
   e=FSRead(ref,&length,header);if(e||length!=32)goto close;if((e=GetEOF(ref,&total)))goto close;
  }
  version=clx_u32(header+4);
@@ -131,7 +134,7 @@ static int module_load_source(const char *path,int argc,char **argv,int execute,
   if(clx_u32(header+40)&~CLX_CAPABILITIES){reason="required runtime capabilities unavailable";goto close;}
  }
  header_time=TickCount()-phase;validation+=header_time;phase=TickCount();
- if(!embedded&&!resolve(path,native)&&clx_record_path(native,receipt_path)&&clx_identity(ref,native,identity)){
+ if(!embedded&&clx_record_path(native,receipt_path)&&clx_identity(ref,native,identity)){
   eligible=1;
   if(clx_receipt_read(receipt_path,receipt)&&!memcmp(receipt+8,identity,32)&&!memcmp(receipt+40,header,48)&&memchr(receipt+88,0,256)&&!strcmp((char*)receipt+88,native))matched=1;
  }
@@ -146,7 +149,13 @@ static int module_load_source(const char *path,int argc,char **argv,int execute,
   e=module_verify_payload(ref,size,nr,ni,clx_u32(header+24),eligible&&!matched?&metadata_hash:0,&reason);
   if(e){if(e==userCanceledErr)status=130;goto close;}goto verified;
  }
+#ifdef CLARICE_COMMAND_PROFILE
+ unsigned long cp_s=TickCount();
+#endif
  if(execute&&cli_prepare_stdio()){e=memFullErr;reason="insufficient stdio memory";goto close;}
+#ifdef CLARICE_COMMAND_PROFILE
+ cp_stdio+=TickCount()-cp_s;
+#endif
  if(execute)module_bytes=size;
  /* Reserve the same recovery space as command allocations. NewPtr still
     decides whether each block fits contiguously; no executable-size ceiling. */
@@ -216,7 +225,13 @@ verified:
  status=clx_test_execute(file,size,argc,command_argv);
 #else
  service_loading=!shell_session_active();service_registered=0;
+#ifdef CLARICE_COMMAND_PROFILE
+ cp_entry=TickCount();
+#endif
  status=((int (*)(int,char**))(file+entry))(argc,command_argv)&255;
+#ifdef CLARICE_COMMAND_PROFILE
+ cp_return=TickCount();
+#endif
  service_loading=0;
  if(service_registered){/* Registration succeeds only after native setup completes. */
   if(service_registered==2)serial_service_image=(Ptr)file;else service_image=(Ptr)file;file=0;service_registered=0;

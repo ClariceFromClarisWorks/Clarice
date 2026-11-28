@@ -1,0 +1,44 @@
+Using multiversal interfaces
+/src/work/terminal-phase2/startup-before/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Thu Nov 26 10:15:01 2026
+Volume has 18371072 bytes free
+Using multiversal interfaces
+/src/work/terminal-phase2/startup-before/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sat Nov 28 14:58:25 2026
+Volume has 18368000 bytes free
+Using multiversal interfaces
+/src/work/terminal-phase2/startup-before/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sat Nov 28 14:58:25 2026
+Volume has 18368512 bytes free
+Using multiversal interfaces
+Volume name is "Phase2"
+Volume was created on Sat Nov 28 14:58:25 2026
+Volume was last modified on Sat Nov 28 14:58:25 2026
+Volume has 1030144 bytes free
+Using multiversal interfaces
+/src/work/terminal-phase2/startup-before/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sat Nov 28 14:58:25 2026
+Volume has 18368000 bytes free
+Using multiversal interfaces
+/src/work/terminal-phase2/startup-before/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sat Nov 28 14:58:33 2026
+Volume has 18367488 bytes free
+/Retro68-build/toolchain/bin/hcopy: ":System Folder:Clarice Data:tmp:startup-results": no such file or directory
+Traceback (most recent call last):
+  File "/Users/williamprestwich/Documents/ChatGPT/Clarice-Command-Startup/tests/command-startup/run.py", line 23, in <module>
+    hfs(d/'system.hda',[f'hcopy -r ":System Folder:Clarice Data:tmp:startup-results" /src/outputs/command-startup/{label}.csv'])
+  File "tests/terminal-phase2/media.py", line 12, in hfs
+    subprocess.run(['docker', 'run', '--rm', '--pull', 'never', '--platform', 'linux/amd64', '--network', 'none', '-v', str(ROOT)+':/src', IMAGE, 'sh', '-ec', '\n'.join(['hmount '+local, *commands, 'humount'])], check=True)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 528, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['docker', 'run', '--rm', '--pull', 'never', '--platform', 'linux/amd64', '--network', 'none', '-v', '/Users/williamprestwich/Documents/ChatGPT/Clarice-Command-Startup:/src', 'ghcr.io/autc04/retro68@sha256:dd923969100f408943f73c9618b3c7628686aae819583eecb0ddd1837da6943c', 'sh', '-ec', 'hmount /src/work/terminal-phase2/startup-before/system.hda\nhcopy -r ":System Folder:Clarice Data:tmp:startup-results" /src/outputs/command-startup/startup-before.csv\nhumount']' returned non-zero exit status 1.

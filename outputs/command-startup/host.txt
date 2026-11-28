@@ -1,0 +1,18 @@
+Traceback (most recent call last):
+  File "/Users/williamprestwich/Documents/ChatGPT/Clarice-Command-Startup/tests/commands/updates.py", line 17, in <module>
+    log+=run(['python3','tests/commands/pack.py'])
+  File "/Users/williamprestwich/Documents/ChatGPT/Clarice-Command-Startup/tests/commands/updates.py", line 10, in run
+    if p.returncode:raise RuntimeError(p.stdout+p.stderr)
+RuntimeError: Traceback (most recent call last):
+  File "/Users/williamprestwich/Documents/ChatGPT/Clarice-Command-Startup/tests/commands/pack.py", line 5, in <module>
+    b,names=m.pack('work/build/core.o');assert b==Path('work/build/core.clx').read_bytes()
+  File "scripts/pack-command.py", line 7, in pack
+    b=Path(source).read_bytes()
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1249, in read_bytes
+    with self.open(mode='rb') as f:
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1242, in open
+    return io.open(self, mode, buffering, encoding, errors, newline,
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1110, in _opener
+    return self._accessor.open(self, flags, mode)
+FileNotFoundError: [Errno 2] No such file or directory: 'work/build/core.o'
+

@@ -1,0 +1,2116 @@
+{
+  "startup-before2": {
+    ":": {
+      "first": {
+        "case": ":",
+        "run": "0",
+        "total": "32",
+        "parse": "2",
+        "path": "0",
+        "load": "0",
+        "read": "0",
+        "record": "0",
+        "validate": "0",
+        "imports": "0",
+        "reloc": "0",
+        "prepare": "0",
+        "stdio": "0",
+        "entry_to_return": "0",
+        "teardown": "0",
+        "first_write": "-1",
+        "final_present": "0",
+        "peak": "0",
+        "remaining": "0",
+        "heap": "376980",
+        "largest": "374204",
+        "status": "0"
+      },
+      "warm": {
+        "total": {
+          "median": 3.0,
+          "range": [
+            2,
+            4
+          ]
+        },
+        "parse": {
+          "median": 1.0,
+          "range": [
+            1,
+            2
+          ]
+        },
+        "path": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "load": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "read": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "record": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "validate": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "imports": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "reloc": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "prepare": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "stdio": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "entry_to_return": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "teardown": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "first_write": {
+          "median": -1.0,
+          "range": [
+            -1,
+            -1
+          ]
+        },
+        "final_present": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "peak": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "remaining": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "heap": {
+          "median": 376980.0,
+          "range": [
+            376980,
+            376980
+          ]
+        },
+        "largest": {
+          "median": 374204.0,
+          "range": [
+            374204,
+            374204
+          ]
+        },
+        "status": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "pwd": {
+      "first": {
+        "case": "pwd",
+        "run": "0",
+        "total": "8",
+        "parse": "2",
+        "path": "0",
+        "load": "0",
+        "read": "0",
+        "record": "0",
+        "validate": "0",
+        "imports": "0",
+        "reloc": "0",
+        "prepare": "0",
+        "stdio": "0",
+        "entry_to_return": "0",
+        "teardown": "0",
+        "first_write": "4",
+        "final_present": "4",
+        "peak": "0",
+        "remaining": "0",
+        "heap": "376980",
+        "largest": "374204",
+        "status": "0"
+      },
+      "warm": {
+        "total": {
+          "median": 4.0,
+          "range": [
+            3,
+            5
+          ]
+        },
+        "parse": {
+          "median": 1.0,
+          "range": [
+            1,
+            2
+          ]
+        },
+        "path": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "load": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "read": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "record": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "validate": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "imports": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "reloc": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "prepare": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "stdio": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "entry_to_return": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "teardown": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "first_write": {
+          "median": 3.0,
+          "range": [
+            2,
+            4
+          ]
+        },
+        "final_present": {
+          "median": 1.0,
+          "range": [
+            0,
+            1
+          ]
+        },
+        "peak": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "remaining": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "heap": {
+          "median": 376980.0,
+          "range": [
+            376980,
+            376980
+          ]
+        },
+        "largest": {
+          "median": 374204.0,
+          "range": [
+            374204,
+            374204
+          ]
+        },
+        "status": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "basename /tmp/example": {
+      "first": {
+        "case": "basename /tmp/example",
+        "run": "0",
+        "total": "80",
+        "parse": "3",
+        "path": "9",
+        "load": "63",
+        "read": "8",
+        "record": "25",
+        "validate": "22",
+        "imports": "1",
+        "reloc": "1",
+        "prepare": "6",
+        "stdio": "2",
+        "entry_to_return": "2",
+        "teardown": "0",
+        "first_write": "79",
+        "final_present": "1",
+        "peak": "1620",
+        "remaining": "0",
+        "heap": "375654",
+        "largest": "373154",
+        "status": "0"
+      },
+      "warm": {
+        "total": {
+          "median": 37.5,
+          "range": [
+            36,
+            42
+          ]
+        },
+        "parse": {
+          "median": 3.0,
+          "range": [
+            3,
+            3
+          ]
+        },
+        "path": {
+          "median": 7.0,
+          "range": [
+            7,
+            8
+          ]
+        },
+        "load": {
+          "median": 23.0,
+          "range": [
+            23,
+            25
+          ]
+        },
+        "read": {
+          "median": 9.5,
+          "range": [
+            8,
+            10
+          ]
+        },
+        "record": {
+          "median": 8.5,
+          "range": [
+            8,
+            9
+          ]
+        },
+        "validate": {
+          "median": 0.0,
+          "range": [
+            0,
+            2
+          ]
+        },
+        "imports": {
+          "median": 1.0,
+          "range": [
+            1,
+            2
+          ]
+        },
+        "reloc": {
+          "median": 1.0,
+          "range": [
+            1,
+            2
+          ]
+        },
+        "prepare": {
+          "median": 2.5,
+          "range": [
+            2,
+            4
+          ]
+        },
+        "stdio": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "entry_to_return": {
+          "median": 1.0,
+          "range": [
+            1,
+            3
+          ]
+        },
+        "teardown": {
+          "median": 0.0,
+          "range": [
+            0,
+            1
+          ]
+        },
+        "first_write": {
+          "median": 36.5,
+          "range": [
+            35,
+            41
+          ]
+        },
+        "final_present": {
+          "median": 0.0,
+          "range": [
+            0,
+            1
+          ]
+        },
+        "peak": {
+          "median": 1620.0,
+          "range": [
+            1620,
+            1620
+          ]
+        },
+        "remaining": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "heap": {
+          "median": 375654.0,
+          "range": [
+            375654,
+            375654
+          ]
+        },
+        "largest": {
+          "median": 373154.0,
+          "range": [
+            373154,
+            373154
+          ]
+        },
+        "status": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "/bin/basename /tmp/example": {
+      "first": {
+        "case": "/bin/basename /tmp/example",
+        "run": "0",
+        "total": "37",
+        "parse": "4",
+        "path": "7",
+        "load": "23",
+        "read": "9",
+        "record": "8",
+        "validate": "1",
+        "imports": "1",
+        "reloc": "1",
+        "prepare": "3",
+        "stdio": "0",
+        "entry_to_return": "1",
+        "teardown": "1",
+        "first_write": "36",
+        "final_present": "0",
+        "peak": "1620",
+        "remaining": "0",
+        "heap": "375654",
+        "largest": "373154",
+        "status": "0"
+      },
+      "warm": {
+        "total": {
+          "median": 37.0,
+          "range": [
+            37,
+            39
+          ]
+        },
+        "parse": {
+          "median": 3.0,
+          "range": [
+            3,
+            3
+          ]
+        },
+        "path": {
+          "median": 7.0,
+          "range": [
+            7,
+            8
+          ]
+        },
+        "load": {
+          "median": 23.0,
+          "range": [
+            23,
+            24
+          ]
+        },
+        "read": {
+          "median": 9.0,
+          "range": [
+            9,
+            10
+          ]
+        },
+        "record": {
+          "median": 9.0,
+          "range": [
+            8,
+            9
+          ]
+        },
+        "validate": {
+          "median": 0.5,
+          "range": [
+            0,
+            2
+          ]
+        },
+        "imports": {
+          "median": 1.0,
+          "range": [
+            1,
+            2
+          ]
+        },
+        "reloc": {
+          "median": 1.0,
+          "range": [
+            1,
+            1
+          ]
+        },
+        "prepare": {
+          "median": 2.0,
+          "range": [
+            2,
+            3
+          ]
+        },
+        "stdio": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "entry_to_return": {
+          "median": 1.5,
+          "range": [
+            1,
+            2
+          ]
+        },
+        "teardown": {
+          "median": 0.0,
+          "range": [
+            0,
+            1
+          ]
+        },
+        "first_write": {
+          "median": 36.0,
+          "range": [
+            36,
+            38
+          ]
+        },
+        "final_present": {
+          "median": 0.0,
+          "range": [
+            0,
+            1
+          ]
+        },
+        "peak": {
+          "median": 1620.0,
+          "range": [
+            1620,
+            1620
+          ]
+        },
+        "remaining": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "heap": {
+          "median": 375654.0,
+          "range": [
+            375654,
+            375654
+          ]
+        },
+        "largest": {
+          "median": 373154.0,
+          "range": [
+            373154,
+            373154
+          ]
+        },
+        "status": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "ls /tmp/p2-text": {
+      "first": {
+        "case": "ls /tmp/p2-text",
+        "run": "0",
+        "total": "82",
+        "parse": "3",
+        "path": "8",
+        "load": "64",
+        "read": "9",
+        "record": "25",
+        "validate": "24",
+        "imports": "1",
+        "reloc": "1",
+        "prepare": "4",
+        "stdio": "0",
+        "entry_to_return": "4",
+        "teardown": "0",
+        "first_write": "81",
+        "final_present": "0",
+        "peak": "0",
+        "remaining": "0",
+        "heap": "375654",
+        "largest": "373154",
+        "status": "0"
+      },
+      "warm": {
+        "total": {
+          "median": 42.0,
+          "range": [
+            41,
+            46
+          ]
+        },
+        "parse": {
+          "median": 2.5,
+          "range": [
+            2,
+            3
+          ]
+        },
+        "path": {
+          "median": 7.5,
+          "range": [
+            7,
+            8
+          ]
+        },
+        "load": {
+          "median": 25.0,
+          "range": [
+            24,
+            26
+          ]
+        },
+        "read": {
+          "median": 9.0,
+          "range": [
+            9,
+            10
+          ]
+        },
+        "record": {
+          "median": 10.0,
+          "range": [
+            9,
+            10
+          ]
+        },
+        "validate": {
+          "median": 1.0,
+          "range": [
+            0,
+            2
+          ]
+        },
+        "imports": {
+          "median": 1.5,
+          "range": [
+            1,
+            2
+          ]
+        },
+        "reloc": {
+          "median": 1.0,
+          "range": [
+            1,
+            1
+          ]
+        },
+        "prepare": {
+          "median": 2.5,
+          "range": [
+            2,
+            3
+          ]
+        },
+        "stdio": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "entry_to_return": {
+          "median": 4.5,
+          "range": [
+            4,
+            9
+          ]
+        },
+        "teardown": {
+          "median": 0.0,
+          "range": [
+            0,
+            1
+          ]
+        },
+        "first_write": {
+          "median": 40.0,
+          "range": [
+            39,
+            42
+          ]
+        },
+        "final_present": {
+          "median": 1.0,
+          "range": [
+            0,
+            1
+          ]
+        },
+        "peak": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "remaining": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "heap": {
+          "median": 375654.0,
+          "range": [
+            375654,
+            375654
+          ]
+        },
+        "largest": {
+          "median": 373154.0,
+          "range": [
+            373154,
+            373154
+          ]
+        },
+        "status": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "cat /tmp/p2-text": {
+      "first": {
+        "case": "cat /tmp/p2-text",
+        "run": "0",
+        "total": "78",
+        "parse": "3",
+        "path": "8",
+        "load": "60",
+        "read": "9",
+        "record": "22",
+        "validate": "24",
+        "imports": "1",
+        "reloc": "1",
+        "prepare": "3",
+        "stdio": "0",
+        "entry_to_return": "6",
+        "teardown": "0",
+        "first_write": "77",
+        "final_present": "0",
+        "peak": "0",
+        "remaining": "0",
+        "heap": "375654",
+        "largest": "373154",
+        "status": "0"
+      },
+      "warm": {
+        "total": {
+          "median": 41.5,
+          "range": [
+            41,
+            44
+          ]
+        },
+        "parse": {
+          "median": 3.0,
+          "range": [
+            3,
+            3
+          ]
+        },
+        "path": {
+          "median": 7.0,
+          "range": [
+            7,
+            8
+          ]
+        },
+        "load": {
+          "median": 24.0,
+          "range": [
+            23,
+            25
+          ]
+        },
+        "read": {
+          "median": 10.0,
+          "range": [
+            9,
+            10
+          ]
+        },
+        "record": {
+          "median": 8.0,
+          "range": [
+            8,
+            9
+          ]
+        },
+        "validate": {
+          "median": 0.0,
+          "range": [
+            0,
+            1
+          ]
+        },
+        "imports": {
+          "median": 2.0,
+          "range": [
+            1,
+            2
+          ]
+        },
+        "reloc": {
+          "median": 1.0,
+          "range": [
+            1,
+            1
+          ]
+        },
+        "prepare": {
+          "median": 3.0,
+          "range": [
+            2,
+            3
+          ]
+        },
+        "stdio": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "entry_to_return": {
+          "median": 6.0,
+          "range": [
+            6,
+            7
+          ]
+        },
+        "teardown": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "first_write": {
+          "median": 40.5,
+          "range": [
+            40,
+            43
+          ]
+        },
+        "final_present": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "peak": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "remaining": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "heap": {
+          "median": 375654.0,
+          "range": [
+            375654,
+            375654
+          ]
+        },
+        "largest": {
+          "median": 373154.0,
+          "range": [
+            373154,
+            373154
+          ]
+        },
+        "status": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        }
+      }
+    }
+  },
+  "startup-after": {
+    ":": {
+      "first": {
+        "case": ":",
+        "run": "0",
+        "total": "32",
+        "parse": "2",
+        "path": "0",
+        "load": "0",
+        "read": "0",
+        "record": "0",
+        "validate": "0",
+        "imports": "0",
+        "reloc": "0",
+        "prepare": "0",
+        "stdio": "0",
+        "entry_to_return": "0",
+        "teardown": "0",
+        "first_write": "-1",
+        "final_present": "0",
+        "peak": "0",
+        "remaining": "0",
+        "heap": "376982",
+        "largest": "374204",
+        "status": "0"
+      },
+      "warm": {
+        "total": {
+          "median": 2.5,
+          "range": [
+            2,
+            4
+          ]
+        },
+        "parse": {
+          "median": 2.0,
+          "range": [
+            1,
+            2
+          ]
+        },
+        "path": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "load": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "read": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "record": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "validate": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "imports": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "reloc": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "prepare": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "stdio": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "entry_to_return": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "teardown": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "first_write": {
+          "median": -1.0,
+          "range": [
+            -1,
+            -1
+          ]
+        },
+        "final_present": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "peak": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "remaining": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "heap": {
+          "median": 376982.0,
+          "range": [
+            376982,
+            376982
+          ]
+        },
+        "largest": {
+          "median": 374204.0,
+          "range": [
+            374204,
+            374204
+          ]
+        },
+        "status": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "pwd": {
+      "first": {
+        "case": "pwd",
+        "run": "0",
+        "total": "8",
+        "parse": "2",
+        "path": "0",
+        "load": "0",
+        "read": "0",
+        "record": "0",
+        "validate": "0",
+        "imports": "0",
+        "reloc": "0",
+        "prepare": "0",
+        "stdio": "0",
+        "entry_to_return": "0",
+        "teardown": "0",
+        "first_write": "4",
+        "final_present": "4",
+        "peak": "0",
+        "remaining": "0",
+        "heap": "376982",
+        "largest": "374204",
+        "status": "0"
+      },
+      "warm": {
+        "total": {
+          "median": 3.0,
+          "range": [
+            3,
+            5
+          ]
+        },
+        "parse": {
+          "median": 1.5,
+          "range": [
+            1,
+            2
+          ]
+        },
+        "path": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "load": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "read": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "record": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "validate": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "imports": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "reloc": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "prepare": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "stdio": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "entry_to_return": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "teardown": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "first_write": {
+          "median": 2.0,
+          "range": [
+            2,
+            4
+          ]
+        },
+        "final_present": {
+          "median": 0.0,
+          "range": [
+            0,
+            1
+          ]
+        },
+        "peak": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "remaining": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "heap": {
+          "median": 376982.0,
+          "range": [
+            376982,
+            376982
+          ]
+        },
+        "largest": {
+          "median": 374204.0,
+          "range": [
+            374204,
+            374204
+          ]
+        },
+        "status": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "basename /tmp/example": {
+      "first": {
+        "case": "basename /tmp/example",
+        "run": "0",
+        "total": "76",
+        "parse": "3",
+        "path": "9",
+        "load": "59",
+        "read": "8",
+        "record": "20",
+        "validate": "21",
+        "imports": "2",
+        "reloc": "1",
+        "prepare": "7",
+        "stdio": "3",
+        "entry_to_return": "3",
+        "teardown": "0",
+        "first_write": "75",
+        "final_present": "1",
+        "peak": "1620",
+        "remaining": "0",
+        "heap": "375654",
+        "largest": "373154",
+        "status": "0"
+      },
+      "warm": {
+        "total": {
+          "median": 34.5,
+          "range": [
+            33,
+            38
+          ]
+        },
+        "parse": {
+          "median": 3.0,
+          "range": [
+            3,
+            3
+          ]
+        },
+        "path": {
+          "median": 7.0,
+          "range": [
+            7,
+            8
+          ]
+        },
+        "load": {
+          "median": 20.0,
+          "range": [
+            20,
+            25
+          ]
+        },
+        "read": {
+          "median": 9.5,
+          "range": [
+            9,
+            10
+          ]
+        },
+        "record": {
+          "median": 5.0,
+          "range": [
+            5,
+            6
+          ]
+        },
+        "validate": {
+          "median": 0.0,
+          "range": [
+            0,
+            5
+          ]
+        },
+        "imports": {
+          "median": 1.5,
+          "range": [
+            1,
+            2
+          ]
+        },
+        "reloc": {
+          "median": 1.0,
+          "range": [
+            1,
+            1
+          ]
+        },
+        "prepare": {
+          "median": 2.5,
+          "range": [
+            2,
+            4
+          ]
+        },
+        "stdio": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "entry_to_return": {
+          "median": 1.0,
+          "range": [
+            1,
+            2
+          ]
+        },
+        "teardown": {
+          "median": 0.0,
+          "range": [
+            0,
+            1
+          ]
+        },
+        "first_write": {
+          "median": 33.5,
+          "range": [
+            32,
+            37
+          ]
+        },
+        "final_present": {
+          "median": 1.0,
+          "range": [
+            0,
+            1
+          ]
+        },
+        "peak": {
+          "median": 1620.0,
+          "range": [
+            1620,
+            1620
+          ]
+        },
+        "remaining": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "heap": {
+          "median": 375654.0,
+          "range": [
+            375654,
+            375654
+          ]
+        },
+        "largest": {
+          "median": 373154.0,
+          "range": [
+            373154,
+            373154
+          ]
+        },
+        "status": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "/bin/basename /tmp/example": {
+      "first": {
+        "case": "/bin/basename /tmp/example",
+        "run": "0",
+        "total": "34",
+        "parse": "3",
+        "path": "8",
+        "load": "19",
+        "read": "8",
+        "record": "5",
+        "validate": "1",
+        "imports": "1",
+        "reloc": "1",
+        "prepare": "3",
+        "stdio": "0",
+        "entry_to_return": "2",
+        "teardown": "0",
+        "first_write": "33",
+        "final_present": "0",
+        "peak": "1620",
+        "remaining": "0",
+        "heap": "375654",
+        "largest": "373154",
+        "status": "0"
+      },
+      "warm": {
+        "total": {
+          "median": 34.0,
+          "range": [
+            33,
+            35
+          ]
+        },
+        "parse": {
+          "median": 3.0,
+          "range": [
+            3,
+            3
+          ]
+        },
+        "path": {
+          "median": 7.0,
+          "range": [
+            7,
+            7
+          ]
+        },
+        "load": {
+          "median": 20.0,
+          "range": [
+            20,
+            21
+          ]
+        },
+        "read": {
+          "median": 9.0,
+          "range": [
+            9,
+            9
+          ]
+        },
+        "record": {
+          "median": 5.5,
+          "range": [
+            5,
+            6
+          ]
+        },
+        "validate": {
+          "median": 0.5,
+          "range": [
+            0,
+            1
+          ]
+        },
+        "imports": {
+          "median": 1.0,
+          "range": [
+            1,
+            2
+          ]
+        },
+        "reloc": {
+          "median": 1.0,
+          "range": [
+            1,
+            1
+          ]
+        },
+        "prepare": {
+          "median": 3.0,
+          "range": [
+            2,
+            3
+          ]
+        },
+        "stdio": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "entry_to_return": {
+          "median": 1.0,
+          "range": [
+            1,
+            1
+          ]
+        },
+        "teardown": {
+          "median": 0.5,
+          "range": [
+            0,
+            1
+          ]
+        },
+        "first_write": {
+          "median": 33.0,
+          "range": [
+            32,
+            34
+          ]
+        },
+        "final_present": {
+          "median": 0.5,
+          "range": [
+            0,
+            1
+          ]
+        },
+        "peak": {
+          "median": 1620.0,
+          "range": [
+            1620,
+            1620
+          ]
+        },
+        "remaining": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "heap": {
+          "median": 375654.0,
+          "range": [
+            375654,
+            375654
+          ]
+        },
+        "largest": {
+          "median": 373154.0,
+          "range": [
+            373154,
+            373154
+          ]
+        },
+        "status": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "ls /tmp/p2-text": {
+      "first": {
+        "case": "ls /tmp/p2-text",
+        "run": "0",
+        "total": "79",
+        "parse": "3",
+        "path": "8",
+        "load": "62",
+        "read": "9",
+        "record": "21",
+        "validate": "25",
+        "imports": "2",
+        "reloc": "1",
+        "prepare": "4",
+        "stdio": "0",
+        "entry_to_return": "4",
+        "teardown": "0",
+        "first_write": "78",
+        "final_present": "1",
+        "peak": "0",
+        "remaining": "0",
+        "heap": "375654",
+        "largest": "373154",
+        "status": "0"
+      },
+      "warm": {
+        "total": {
+          "median": 39.0,
+          "range": [
+            37,
+            42
+          ]
+        },
+        "parse": {
+          "median": 3.0,
+          "range": [
+            2,
+            3
+          ]
+        },
+        "path": {
+          "median": 7.0,
+          "range": [
+            7,
+            8
+          ]
+        },
+        "load": {
+          "median": 21.0,
+          "range": [
+            21,
+            26
+          ]
+        },
+        "read": {
+          "median": 10.0,
+          "range": [
+            9,
+            11
+          ]
+        },
+        "record": {
+          "median": 6.0,
+          "range": [
+            6,
+            7
+          ]
+        },
+        "validate": {
+          "median": 0.0,
+          "range": [
+            0,
+            5
+          ]
+        },
+        "imports": {
+          "median": 1.0,
+          "range": [
+            1,
+            2
+          ]
+        },
+        "reloc": {
+          "median": 1.0,
+          "range": [
+            1,
+            1
+          ]
+        },
+        "prepare": {
+          "median": 2.0,
+          "range": [
+            2,
+            3
+          ]
+        },
+        "stdio": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "entry_to_return": {
+          "median": 4.5,
+          "range": [
+            4,
+            5
+          ]
+        },
+        "teardown": {
+          "median": 0.0,
+          "range": [
+            0,
+            1
+          ]
+        },
+        "first_write": {
+          "median": 38.0,
+          "range": [
+            36,
+            41
+          ]
+        },
+        "final_present": {
+          "median": 0.5,
+          "range": [
+            0,
+            1
+          ]
+        },
+        "peak": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "remaining": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "heap": {
+          "median": 375654.0,
+          "range": [
+            375654,
+            375654
+          ]
+        },
+        "largest": {
+          "median": 373154.0,
+          "range": [
+            373154,
+            373154
+          ]
+        },
+        "status": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "cat /tmp/p2-text": {
+      "first": {
+        "case": "cat /tmp/p2-text",
+        "run": "0",
+        "total": "77",
+        "parse": "3",
+        "path": "8",
+        "load": "58",
+        "read": "9",
+        "record": "18",
+        "validate": "25",
+        "imports": "2",
+        "reloc": "0",
+        "prepare": "4",
+        "stdio": "0",
+        "entry_to_return": "6",
+        "teardown": "1",
+        "first_write": "75",
+        "final_present": "0",
+        "peak": "0",
+        "remaining": "0",
+        "heap": "375654",
+        "largest": "373154",
+        "status": "0"
+      },
+      "warm": {
+        "total": {
+          "median": 39.0,
+          "range": [
+            37,
+            40
+          ]
+        },
+        "parse": {
+          "median": 3.0,
+          "range": [
+            2,
+            3
+          ]
+        },
+        "path": {
+          "median": 7.0,
+          "range": [
+            7,
+            8
+          ]
+        },
+        "load": {
+          "median": 20.0,
+          "range": [
+            20,
+            22
+          ]
+        },
+        "read": {
+          "median": 9.5,
+          "range": [
+            9,
+            11
+          ]
+        },
+        "record": {
+          "median": 5.0,
+          "range": [
+            5,
+            6
+          ]
+        },
+        "validate": {
+          "median": 1.0,
+          "range": [
+            0,
+            1
+          ]
+        },
+        "imports": {
+          "median": 2.0,
+          "range": [
+            1,
+            2
+          ]
+        },
+        "reloc": {
+          "median": 1.0,
+          "range": [
+            0,
+            1
+          ]
+        },
+        "prepare": {
+          "median": 2.5,
+          "range": [
+            2,
+            3
+          ]
+        },
+        "stdio": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "entry_to_return": {
+          "median": 6.5,
+          "range": [
+            6,
+            7
+          ]
+        },
+        "teardown": {
+          "median": 0.0,
+          "range": [
+            0,
+            1
+          ]
+        },
+        "first_write": {
+          "median": 37.5,
+          "range": [
+            36,
+            39
+          ]
+        },
+        "final_present": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "peak": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "remaining": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        },
+        "heap": {
+          "median": 375654.0,
+          "range": [
+            375654,
+            375654
+          ]
+        },
+        "largest": {
+          "median": 373154.0,
+          "range": [
+            373154,
+            373154
+          ]
+        },
+        "status": {
+          "median": 0.0,
+          "range": [
+            0,
+            0
+          ]
+        }
+      }
+    }
+  },
+  "startup-normal-before2": {
+    ":": {
+      "first_ticks": 0,
+      "ten_command_batches": [
+        166,
+        162,
+        161
+      ],
+      "median": 162
+    },
+    "pwd": {
+      "first_ticks": 0,
+      "ten_command_batches": [
+        170,
+        191,
+        219
+      ],
+      "median": 191
+    },
+    "basename /tmp/example": {
+      "first_ticks": 107,
+      "ten_command_batches": [
+        691,
+        676,
+        676
+      ],
+      "median": 676
+    },
+    "ls /tmp/p2-text": {
+      "first_ticks": 86,
+      "ten_command_batches": [
+        664,
+        648,
+        648
+      ],
+      "median": 648
+    },
+    "cat /tmp/p2-text": {
+      "first_ticks": 85,
+      "ten_command_batches": [
+        660,
+        671,
+        659
+      ],
+      "median": 660
+    }
+  },
+  "startup-normal-after": {
+    ":": {
+      "first_ticks": 0,
+      "ten_command_batches": [
+        166,
+        161,
+        161
+      ],
+      "median": 161
+    },
+    "pwd": {
+      "first_ticks": 0,
+      "ten_command_batches": [
+        174,
+        191,
+        219
+      ],
+      "median": 191
+    },
+    "basename /tmp/example": {
+      "first_ticks": 101,
+      "ten_command_batches": [
+        672,
+        644,
+        642
+      ],
+      "median": 644
+    },
+    "ls /tmp/p2-text": {
+      "first_ticks": 83,
+      "ten_command_batches": [
+        617,
+        614,
+        614
+      ],
+      "median": 614
+    },
+    "cat /tmp/p2-text": {
+      "first_ticks": 81,
+      "ten_command_batches": [
+        628,
+        637,
+        626
+      ],
+      "median": 628
+    }
+  }
+}

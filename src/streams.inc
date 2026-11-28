@@ -2,6 +2,9 @@
 /* Three standard descriptors. -1/-3 are terminal output/error; -2 is explicitly closed.
    Duplications share a Mac file reference and therefore its current offset. */
 static long stream_write(short ref,const void *data,unsigned long count){
+#ifdef CLARICE_COMMAND_PROFILE
+ if(cp_active&&count&&!cp_first)cp_first=TickCount()-cp_start+1;
+#endif
  if(vstream_code(ref)){long n=vstream_write(ref,count);if(n<0)output_error=1;return n;}
  if(ref==-2){output_error=1;return -1;}
  if(ref<0){

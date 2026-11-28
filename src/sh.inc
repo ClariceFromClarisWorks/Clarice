@@ -300,7 +300,13 @@ static int sh_dispatch(struct sh_args *a){int i,n=a->n;char **v=a->v;if(!n)retur
 #ifdef CLARICE_DRAW_DIAGNOSTICS
  unsigned long dispatch_start=TickCount();
 #endif
+ #ifdef CLARICE_COMMAND_PROFILE
+ unsigned long cp_lookup=TickCount();
+#endif
  int found=command_path(v[0],candidate,&kind);
+#ifdef CLARICE_COMMAND_PROFILE
+ cp_path+=TickCount()-cp_lookup;
+#endif
 #ifdef CLARICE_DRAW_DIAGNOSTICS
  dispatch_path_ticks=TickCount()-dispatch_start;dispatch_start=TickCount();
 #endif
@@ -370,7 +376,15 @@ if(sh_depth>=SH_DEPTH||sh_source_depth>=8)return sh_fail("source nesting limit")
  sh_source_depth++;parser=mrsh_parser_with_data(source,n);rc=0;
  /* mrsh may finish a program at a consumed here-document terminator. Keep
     parsing the remaining source, rather than silently dropping later commands. */
- while(!sh_flow){program=mrsh_parse_program(parser);if(mrsh_parser_error(parser,0)){rc=sh_fail(mrsh_parser_error(parser,0));mrsh_program_destroy(program);break;}if(!program){rc=sh_fail("parser allocation failed");break;}int empty=!program->body.len;rc=sh_array(&program->body);mrsh_program_destroy(program);if(mrsh_parser_eof(parser))break;if(empty){rc=sh_fail("unconsumed source");break;}}
+ while(!sh_flow){
+#ifdef CLARICE_COMMAND_PROFILE
+ unsigned long cp_p=TickCount();
+#endif
+ program=mrsh_parse_program(parser);
+#ifdef CLARICE_COMMAND_PROFILE
+ cp_parse+=TickCount()-cp_p;
+#endif
+if(mrsh_parser_error(parser,0)){rc=sh_fail(mrsh_parser_error(parser,0));mrsh_program_destroy(program);break;}if(!program){rc=sh_fail("parser allocation failed");break;}int empty=!program->body.len;rc=sh_array(&program->body);mrsh_program_destroy(program);if(mrsh_parser_eof(parser))break;if(empty){rc=sh_fail("unconsumed source");break;}}
  mrsh_parser_destroy(parser);sh_source_depth--;if(sh_flow==3||sh_flow==4)rc=sh_flow_status;return rc;}
 int shell_run(const char *source){int rc;history_add(source);sh_flow=0;output_error=0;rc=sh_source(source);if(sh_flow==3||sh_flow==4)rc=sh_flow_status;sh_flow=0;shell_status=rc;return rc;}
 

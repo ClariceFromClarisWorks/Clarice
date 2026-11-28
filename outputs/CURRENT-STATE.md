@@ -1,5 +1,19 @@
 # Clarice current state
 
+## Isolated command-startup correction — 29 November 2026
+
+Baseline main15f6d41; `codex/command-startup-20261129` reuses the loader's already
+resolved native pathname for receipt/identity checks. No cache, new allocation,
+ABI or verification-policy change. Normal Snow three ten-command batches improve
+basename676→644, ls648→614, cat660→628 guest ticks; builtins unchanged.
+92 loader/fault cases,48 shell comparisons/3 host cancels,50 image/import
+validations and ordinary guest output/pipeline/status/cancel/recovery pass.
+BSS/allocation sites unchanged; ordinary resource fork−1 byte; owned remaining0.
+Runtime subphases and exact first framebuffer latency remain bounded, not resolved.
+Merits focused physical SE A/B; no hardware/main/release modification or push.
+[Measurements and limits](command-startup/REPORT.md). Stop after this task.
+
+
 ## Corrected terminal integration — 29 November 2026
 
 Accepted corrected candidate **2c2bcad** (Phase 1/2 through **0f6e2b7** plus
