@@ -2,6 +2,11 @@
 #include "session.h"
 #include "service.h"
 #include "remote-settings.h"
+#ifdef CLARICE_COMMAND_PROFILE
+static unsigned long cp_start,cp_first,cp_parse,cp_path,cp_entry,cp_return,cp_stdio;
+static int cp_active;
+static int command_startup_probe(void);
+#endif
 static const ClariceSessionIO *session_io;
 static int session_exit_requested;
 #include <Files.h>
@@ -186,7 +191,11 @@ say(b);snprintf(b,sizeof b,"Verification ticks: mode=%s header=%lu record=%lu pa
  argc>1&&!strcmp(av[1],"cached")?3:argc>1&&!strcmp(av[1],"native")?2:argc>1&&!strcmp(av[1],"quick"));
  else if(!strcmp(av[0],"prefs"))status=app_preferences(argc,av);
  else if(!strcmp(av[0],"checks"))app_run_checks();
- else if(!strcmp(av[0],"selftest"))status=selftest();
+ else if(!strcmp(av[0],"selftest"))status=
+#ifdef CLARICE_COMMAND_PROFILE
+ argc==2&&!strcmp(av[1],"startup")?command_startup_probe():
+#endif
+ selftest();
  else if(!strcmp(av[0],"exit"))app_quit();
  else {say("command not found: ");say(av[0]);say("\n");command_install_hint(av[0]);status=127;}
  if(output_error)status=1;shell_status=status;return status;
@@ -208,4 +217,8 @@ static void complete_functions(Completion *c){int n=0;for(struct sh_function *f=
 
 #ifdef CLARICE_COMPLETION_DIAGNOSTICS
 #include "../tests/completion/guest.inc"
+#endif
+
+#ifdef CLARICE_COMMAND_PROFILE
+#include "../tests/command-startup/probe.inc"
 #endif

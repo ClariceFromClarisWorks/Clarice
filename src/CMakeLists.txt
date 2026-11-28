@@ -97,3 +97,7 @@ endif()
 add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/SelfUpdate.r.rsrc.bin" APPEND
  DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../work/update-command/clarice.clx"
  "${CMAKE_CURRENT_SOURCE_DIR}/../work/update-command/SelfUpdateData.r")
+
+if(CLARICE_COMMAND_PROFILE)
+ target_compile_definitions(Clarice PRIVATE CLARICE_COMMAND_PROFILE=1)
+endif()
