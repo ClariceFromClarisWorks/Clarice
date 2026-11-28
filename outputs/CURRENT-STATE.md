@@ -1,5 +1,7 @@
 # Clarice current state
 
+Build **2026111981**, product **ed425e4**, combines the native bitmap fallback and complete CLX startup candidate with the accepted terminal and NetBSD sort. System 6 Snow and internal HTTP/AFP package verification passed. [Combined results](consolidation-1981/REPORT.md).
+
 ## Native bitmap font fallback candidate — 29 November 2026
 
 Local, unpublished 1980-based candidate restricts sizes to installed native bitmap
