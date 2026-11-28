@@ -6,7 +6,14 @@ void terminal_reflow(TerminalReflow *out,const char lines[TERM_ROWS][TERM_COLS],
  for(long row=first;row<=last;row++){
   const char *s=lines[row%TERM_ROWS];int n=0;while(n<TERM_COLS&&s[n])n++;
   if(row==anchor)out->anchor=out->end+(out->column==width&&n>0);
-  for(int i=0;i<n;i++){if(out->column==width)advance(out,1);out->lines[out->end%TERM_ROWS][out->column++]=s[i];}
+  /* A source row contains no hard breaks. Copy through the next wrap in
+     one span, preserving the original deferred wrap at exact-width endings. */
+  for(int i=0;i<n;){
+   if(out->column==width)advance(out,1);
+   int span=width-out->column;if(span>n-i)span=n-i;
+   memcpy(out->lines[out->end%TERM_ROWS]+out->column,s+i,span);
+   out->column+=span;i+=span;
+  }
   if(row<last&&!wraps[row%TERM_ROWS])advance(out,0);
  }
  out->oldest=out->end-retained+1;if(out->oldest<0)out->oldest=0;

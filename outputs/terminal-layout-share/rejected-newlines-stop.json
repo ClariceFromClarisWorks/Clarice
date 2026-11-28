@@ -1,0 +1,8 @@
+{
+  "reason": "Decisive newline-heavy regression; intentionally stop after first fully checked 100-pair batch. No completed replay or memory acceptance claimed for this rejected run.",
+  "signal": "SIGINT to owned benchmark driver; its finally block closes the private guest",
+  "observed_complete_records": [
+    "pass=0 case=insert_delete n=100 ticks=6910 first=69 worst=70 pixel=0 model=0 setup=0 retained=0 cleanup=0 largest=308592 textbytes=16896 indexbytes=128 alloc=0,0,0,0,0,0,0"
+  ],
+  "following_repeat": "A second repeat reached a 25-step progress record before the stop; no additional complete batch or final acceptance was recorded."
+}

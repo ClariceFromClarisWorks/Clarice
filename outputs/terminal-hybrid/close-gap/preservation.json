@@ -1,0 +1,7 @@
+{
+  "comparison": "Accepted hybrid preservation snapshot",
+  "other_trees_checked": 35,
+  "HEAD_and_renderer_differences": [],
+  "scope": "Only isolated tree edited; no push, main, release, updater or physical-hardware action",
+  "verified_after_all_guest_runs": true
+}

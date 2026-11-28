@@ -1,0 +1,13 @@
+engine=Core system=0607 font=Monaco9 cell=6 line=11 columns=66 rows=24 ticks=60Hz normal-video
+alloc=NewHandle,SetHandleSize,DisposeHandle,NewPtr,DisposePtr,NewRgn,DisposeRgn; explicit source calls only; first/worst ticks are per operation; allocations exclude setup/oracle; memory includes harness; no internal Toolbox peak estimate
+start pass=0 case=resize_reflow
+RESIZE pass=0 size=316 layout=222 paint=216 prefs=0
+pass=0 case=resize_reflow n=12 ticks=755 first=71 worst=74 pixel=0 model=0 setup=46230 retained=46242 cleanup=-18 largest=262356 textbytes=16896 indexbytes=128 alloc=0,0,0,12,12,0,0
+start pass=1 case=resize_reflow
+RESIZE pass=1 size=333 layout=228 paint=234 prefs=0
+pass=1 case=resize_reflow n=12 ticks=795 first=68 worst=69 pixel=0 model=0 setup=46212 retained=46224 cleanup=0 largest=262356 textbytes=16896 indexbytes=128 alloc=0,0,0,12,12,0,0
+start pass=2 case=resize_reflow
+RESIZE pass=2 size=334 layout=229 paint=223 prefs=0
+pass=2 case=resize_reflow n=12 ticks=787 first=62 worst=71 pixel=0 model=0 setup=46212 retained=46224 cleanup=0 largest=262356 textbytes=16896 indexbytes=128 alloc=0,0,0,12,12,0,0
+replay=resize_reflow frames=12 pixel_failures=0 model=0
+END checks=15 pixel_failures=0 model_errors=0 io_errors=0 exposure_errors=0 heap_before=312448 heap_after=312430 largest_before=308580 largest_after=308580

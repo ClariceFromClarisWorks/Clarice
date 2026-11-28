@@ -1,3 +1,6 @@
+#if defined(CLARICE_LONG_INPUT_BENCH) && !defined(CLARICE_LONG_INPUT_SPACING)
+#define CLARICE_LONG_INPUT_SPACING 97
+#endif
 /* Original, isolated benchmark; no historical TE32K code is distributed here. */
 #include <stdio.h>
 #include <string.h>
@@ -18,8 +21,18 @@ static Rect bench_area;
 static WindowPtr bench_win,cover;
 static long fixture_len,append_len;
 static int bench_line_length(int row){return bench_sparse?7+(row*11)%50:62;}
+#ifdef CLARICE_RESIZE_PROFILE
+static unsigned long resize_stage_ticks[3];
+#endif
 static int bench_selected_case(int id){
-#ifdef BENCH_FOCUS
+#ifdef CLARICE_RESIZE_PROFILE
+ return id==B_RESIZE;
+#endif
+#ifdef CLARICE_EDIT_HISTORY_BENCH
+ return id==B_EDIT;
+#elif defined(CLARICE_SMALL_UPDATE_BENCH)
+ return id==B_LINE||id==B_EDIT||id==B_SPARSELINE;
+#elif defined(BENCH_FOCUS)
  return id==B_APPEND1||id==B_APPEND100||id==B_BATCH100||id==B_EXPOSE||id==B_SPARSEFULL||id==B_SPARSELINE;
 #else
  (void)id;return 1;
@@ -73,6 +86,12 @@ static void bench_run(unsigned short system){
  reference=NewPtr(21888);if(!reference)return;
  used=snprintf(report,sizeof report,"engine=%s system=%04x font=Monaco9 cell=%d line=%d columns=66 rows=24 ticks=60Hz normal-video\n",BENCH_ENGINE,system,bench_cw,bench_lh);
  used+=snprintf(report+used,sizeof report-used,"alloc=NewHandle,SetHandleSize,DisposeHandle,NewPtr,DisposePtr,NewRgn,DisposeRgn; explicit source calls only; first/worst ticks are per operation; allocations exclude setup/oracle; memory includes harness; no internal Toolbox peak estimate\n");
+#ifdef CLARICE_EDIT_HISTORY_BENCH
+ used+=snprintf(report+used,sizeof report-used,"variant=edit-after-100-completed-lines; separate from accepted TE32K empty-window fixture\n");
+#endif
+#ifdef CLARICE_LONG_INPUT_BENCH
+ used+=snprintf(report+used,sizeof report-used,"input=800-bytes cursor=400 newline-every=%d; separate long-input fixture with configurable explicit newlines\n",CLARICE_LONG_INPUT_SPACING);
+#endif
  long overall=FreeMem(),overallblock=MaxBlock();
  if(FrontWindow()!=bench_win){used+=snprintf(report+used,sizeof report-used,"ABORT: benchmark window not frontmost\n");bench_save();DisposePtr(reference);return;}
  for(int pass=0;pass<3;pass++)for(int id=0;id<B_CASES;id++){
@@ -82,6 +101,9 @@ static void bench_run(unsigned short system){
   if(!PtInRgn(tl,bench_win->visRgn)||!PtInRgn(br,bench_win->visRgn)||FrontWindow()!=bench_win){used+=snprintf(report+used,sizeof report-used,"ABORT: hidden viewport pass=%d case=%s\n",pass,bnames[id]);bench_save();return;}
   used+=snprintf(report+used,sizeof report-used,"start pass=%d case=%s\n",pass,bnames[id]);bench_save();
   unsigned long ticks=0,first=0,worst=0;memset(&bench_counts,0,sizeof bench_counts);
+#ifdef CLARICE_RESIZE_PROFILE
+  memset(resize_stage_ticks,0,sizeof resize_stage_ticks);
+#endif
 #ifdef CLARICE_PHASE2_PROFILE
   p2_reset();memset(profile,0,sizeof profile);memset(jump_detail,0,sizeof jump_detail);draw_bar_ticks=0;
 #endif
@@ -91,6 +113,9 @@ static void bench_run(unsigned short system){
    ticks+=dt;if(!i)first=dt;if(dt>worst)worst=dt;
    if((i+1)%25==0){used+=snprintf(report+used,sizeof report-used,"progress pass=%d case=%s step=%d ticks=%lu\n",pass,bnames[id],i+1,ticks);bench_save();}
   }
+#ifdef CLARICE_RESIZE_PROFILE
+  used+=snprintf(report+used,sizeof report-used,"RESIZE pass=%d size=%lu layout=%lu paint=%lu prefs=0\n",pass,resize_stage_ticks[0],resize_stage_ticks[1],resize_stage_ticks[2]);
+#endif
   BenchCounts counts=bench_counts;long end=FreeMem(),textbytes=bench_text_bytes(),indexbytes=bench_index_bytes();
 #ifdef CLARICE_PHASE2_PROFILE
   used+=snprintf(report+used,sizeof report-used,"PROFILE pass=%d case=%s ticks=%lu,%lu,%lu,%lu,%lu,%lu,%lu,%lu calls=%lu,%lu,%lu,%lu,%lu,%lu,%lu,%lu native=%lu,%lu,%lu,%lu plan=%lu prepare=%lu glyph=%lu rows=%lu bar=%lu\n",pass,bnames[id],
