@@ -204,10 +204,11 @@ static long read_session(void *ctx,void *p,unsigned long n){(void)ctx;
 static long write_session(void *ctx,int fd,const void *p,unsigned long n){(void)ctx;(void)fd;unsigned long done=0;
  while(done<n&&!failed&&!interrupted){
   while(used>QUEUE-512&&!failed&&!interrupted){pump();if(app_yield())interrupted=1;}
+  if(failed||interrupted)return -1;
   unsigned count=n-done;if(count>128)count=128;
   terminal_text((const char*)p+done,count);done+=count;pump();if(app_yield())interrupted=1;
  }
- return done==n?(long)n:-1;
+ return !failed&&!interrupted?(long)done:-1;
 }
 static int cancel_session(void *ctx){(void)ctx;pump();return failed||interrupted;}
 #ifdef REMOTE_SERIAL
@@ -294,8 +295,8 @@ static long session_wire(int op,void *data,unsigned long size){
   binary_input=cli_alloc(QUEUE);if(!binary_input)return -1;binary_at=binary_count=0;text("Kermit ready; start the peer transfer now.\n");return 0;}
  if(op==4){if(binary_input)cli_free(binary_input);binary_input=0;binary_at=binary_count=0;if(size)closing=1;return 0;}
  if(!binary_input||failed||interrupted)return -1;
- if(op==2){pump();unsigned n=binary_count;if(size<n)n=size;for(unsigned i=0;i<n;i++)((unsigned char*)data)[i]=binary_input[(binary_at+i)%QUEUE];binary_at=(binary_at+n)%QUEUE;binary_count-=n;return n;}
- if(op==3){unsigned long n=0;while(n<size&&!failed&&!interrupted){while(used>QUEUE-512&&!failed&&!interrupted){pump();if(app_yield())interrupted=1;}unsigned k=size-n;if(k>128)k=128;telnet_send(engine,(char*)data+n,k);n+=k;pump();if(app_yield())interrupted=1;}return !failed&&!interrupted?(long)n:-1;}
+ if(op==2){pump();if(failed||interrupted)return -1;unsigned n=binary_count;if(size<n)n=size;for(unsigned i=0;i<n;i++)((unsigned char*)data)[i]=binary_input[(binary_at+i)%QUEUE];binary_at=(binary_at+n)%QUEUE;binary_count-=n;return n;}
+ if(op==3){unsigned long n=0;while(n<size&&!failed&&!interrupted){while(used>QUEUE-512&&!failed&&!interrupted){pump();if(app_yield())interrupted=1;}if(failed||interrupted)return -1;unsigned k=size-n;if(k>128)k=128;telnet_send(engine,(char*)data+n,k);n+=k;pump();if(app_yield())interrupted=1;}return !failed&&!interrupted?(long)n:-1;}
  return -1;
 }
 static int stop(void){if(running)return -1;if(release_stream())return -1;

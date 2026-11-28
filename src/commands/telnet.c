@@ -121,6 +121,10 @@ static int terminal_key(unsigned c){
  else if(key_state==2){key_state=0;if(c>='A'&&c<='D'){return wire(27)&&wire(vt->appcursor?'O':'[')&&wire(c);}if(!send_key(27)||!send_key('['))return 0;}
  if(c==27){key_state=1;key_tick=cli_ticks();return 1;}return send_key(c);
 }
+static int flush_pending_key(void){
+ int pending=key_state;key_state=0;
+ return !pending||(send_key(27)&&(pending!=2||send_key('[')));
+}
 static void message(const char *s){cli_write(2,s,strlen(s));}
 static const char usage[]="usage: telnet [--dumb] HOST [PORT]\n";
 int clarice_main(int argc,char **argv){
@@ -164,11 +168,11 @@ int clarice_main(int argc,char **argv){
   for(unsigned i=0;i<64;i++){
    int c;if(vt){unsigned char key;if(!app_screen_pending())break;c=cli_read(0,&key,1)==1?key:-2;}else c=app_serial_key();if(c==-1)break;if(c<0){reason="keyboard queue overflow; session stopped";goto end;}
    active=1;
-   if(escaped){escaped=0;if(c=='q'){result=0;goto end;}if(c!=29&&!terminal_key(29))goto end;}
+   if(escaped){escaped=0;if(c=='q'){if(flush_pending_key()&&flush_tx())result=0;goto end;}if(c!=29&&!terminal_key(29))goto end;}
    else if(c==29){escaped=1;continue;}
    if(!terminal_key(c))goto end;
   }
-  if(key_state&&cli_ticks()-key_tick>=3){int pending=key_state;key_state=0;if(!send_key(27)||(pending==2&&!send_key('[')))goto end;}
+  if(key_state&&cli_ticks()-key_tick>=3&&!flush_pending_key())goto end;
   if(!flush_tx())goto end;
   /* Consume burst output before painting; keep a bounded 4 KiB frame budget
      and service keys/cancellation on every 512-byte receive iteration. */

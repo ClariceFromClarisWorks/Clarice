@@ -1,0 +1,1 @@
+[2026-11-28T18:03:35Z WARN  snow_nat] Error receiving from OS socket, closing connection: Connection reset by peer (os error 54)

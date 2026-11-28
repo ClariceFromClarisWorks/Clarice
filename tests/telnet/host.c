@@ -11,7 +11,7 @@ static int active,terminal,connectfail,sendfail,outfail,cancel,overflow,escape_t
 int cli_isatty(int f){(void)f;return ttys;}
 long cli_write(int f,const void *p,unsigned long n){if(f==2)return n;if(outfail)return -1;assert(on+n<sizeof shown);memcpy(shown+on,p,n);on+=n;return n;}
 int app_serial_tty(int x){terminal=x;return 0;}void app_activity_interactive(int x){active=x;}
-int app_serial_key(void){if(overflow)return -2;if(escape_test){int n=escape_test++;if(n==1)return 29;if(n==2)return 'q';}return -1;}
+int app_serial_key(void){if(overflow)return -2;if(escape_test){int n=escape_test++;if(n==1)return 'x';if(n==2)return 29;if(n==3)return 'q';}return -1;}
 static unsigned pauses;
 int cli_pause_ticks(unsigned long n){assert(n==1);pauses++;ticks+=n;return app_yield();}
 unsigned long cli_ticks(void){return ++ticks;}
@@ -46,7 +46,8 @@ int main(void){
  reset();input[in++]=IAC;assert(run()==1&&ticks>=1800);
  reset();cancel=1;assert(run()==130);
  reset();overflow=1;assert(run()==1);
- reset();escape_test=1;assert(run()==0);
+ reset();escape_test=1;assert(run()==0&&sn==1&&sent[0]=='x');
+ reset();escape_test=sendfail=1;assert(run()==1&&!sn);
  reset();status_error=-23012;assert(run()==1&&mac_error==-23012);
  reset();connectfail=1;assert(run()==1);
  reset();input[in++]=IAC;input[in++]=WILL;input[in++]=ECHO;sendfail=1;assert(run()==1);
@@ -66,6 +67,8 @@ int main(void){
  unsigned char opts[]={IAC,DO,TTYPE,IAC,SB,TTYPE,1,IAC,SE,IAC,DO,NAWS};feed(opts,sizeof opts);
  unsigned char vtoptions[]={IAC,WILL,TTYPE,IAC,SB,TTYPE,0,'V','T','1','0','0',IAC,SE,IAC,WILL,NAWS,IAC,SB,NAWS,0,8,0,4,IAC,SE};assert(sn==sizeof vtoptions&&!memcmp(sent,vtoptions,sn));
  sn=0;assert(show(27)&&show('[')&&show('?')&&show('1')&&show('h'));assert(terminal_key(27)&&terminal_key('[')&&terminal_key('A')&&flush_tx());assert(sn==3&&!memcmp(sent,"\033OA",3));
+ sn=0;assert(terminal_key(27)&&terminal_key('[')&&flush_pending_key()&&flush_tx());
+ assert(sn==2&&!memcmp(sent,"\033[",2)&&!key_state);
  /* Present the model through the unchanged Core parser. Dirty contents, all
     cells/attributes and cursor must agree; no bitmap/rendering fork. */
  CliScreen core;screen_init(&core,4,8);memset(core.cells,'z',sizeof core.cells);
