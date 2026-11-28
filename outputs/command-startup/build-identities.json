@@ -1,0 +1,14 @@
+{
+  "before": {
+    "sha256": "adabdf79686801bc7908f9c5037128f14907ef28cccb5dc2aaf7009b35bdd216",
+    "bytes": 445568,
+    "data_bytes": 0,
+    "resource_bytes": 445428
+  },
+  "after": {
+    "sha256": "fdbf827f1f64a72f4827e6b5eadab75b30aec32c7d18001d4c563b95d4af56cf",
+    "bytes": 445568,
+    "data_bytes": 0,
+    "resource_bytes": 445427
+  }
+}

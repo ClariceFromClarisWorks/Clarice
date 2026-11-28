@@ -12,7 +12,8 @@ static int clx_record_path(const char *native,char *out){
 static int clx_identity(short ref,const char *native,unsigned char out[32]){
  FCBPBRec f;CInfoPBRec c;HParamBlockRec v;memset(&f,0,sizeof f);f.ioRefNum=ref;
  if(PBGetFCBInfoSync(&f)||info(native,&c))return 0;
- short volume;if(cli_native_volume(native,&volume)||volume!=f.ioFCBVRefNum||c.hFileInfo.ioDirID!=f.ioFCBFlNm||c.hFileInfo.ioFlParID!=f.ioFCBParID||c.hFileInfo.ioFlLgLen!=f.ioFCBEOF)return 0;
+ /* info already resolved and bound the unique volume for this catalog call. */
+ short volume=c.hFileInfo.ioVRefNum;if(volume!=f.ioFCBVRefNum||c.hFileInfo.ioDirID!=f.ioFCBFlNm||c.hFileInfo.ioFlParID!=f.ioFCBParID||c.hFileInfo.ioFlLgLen!=f.ioFCBEOF)return 0;
  memset(&v,0,sizeof v);v.volumeParam.ioVRefNum=volume;if(PBHGetVInfoSync(&v))return 0;
  clx_put32(out,v.volumeParam.ioVCrDate);clx_put32(out+4,f.ioFCBFlNm);clx_put32(out+8,f.ioFCBParID);
  clx_put32(out+12,c.hFileInfo.ioFlCrDat);clx_put32(out+16,c.hFileInfo.ioFlMdDat);

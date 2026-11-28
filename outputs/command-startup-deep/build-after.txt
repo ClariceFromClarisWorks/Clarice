@@ -1,0 +1,17 @@
+Using multiversal interfaces
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /src/work/startup-deep-after
+Scanning dependencies of target Clarice
+Consolidate compiler generated dependencies of target Clarice
+[  4%] Building C object CMakeFiles/Clarice.dir/vendor/mrsh/parser/arithm.c.obj
+[  9%] Building C object CMakeFiles/Clarice.dir/shell.c.obj
+[ 13%] Linking C executable Clarice.code.bin
+[ 81%] Built target Clarice
+[ 86%] Generating SelfUpdate.r.rsrc.bin
+[ 90%] Generating App.r.rsrc.bin
+[ 95%] Generating Icons.r.rsrc.bin
+[100%] Generating Clarice.bin, Clarice.APPL, Clarice.dsk, Clarice.ad, %Clarice.ad
+[100%] Built target Clarice_APPL
+   text	   data	    bss	    dec	    hex	filename
+ 246384	  35944	  41784	 324112	  4f210	/src/work/startup-deep-after/Clarice.code.bin.gdb
