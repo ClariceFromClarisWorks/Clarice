@@ -1,6 +1,14 @@
 # Clarice current state
 
-Build **2026111981**, product **ed425e4**, combines the native bitmap fallback and complete CLX startup candidate with the accepted terminal and NetBSD sort. System 6 Snow and internal HTTP/AFP package verification passed. [Combined results](consolidation-1981/REPORT.md).
+Build **2026111982**, product **555ffd4**, integrates accepted monospaced-only
+native bitmap Preferences **78859c4** by fast-forward from **c5482f6**. Earlier
+Monaco fallback is retained without replay. All 50 managed utility payloads remain
+byte-identical to 1981; normal 68000 Snow/font/terminal and package checks pass.
+HTTP/AFP **stage-1982** copies are verified separately; active updater index and
+published v0.5.0/v0.5.1 assets/tags remain unchanged. Physical acceptance was
+explicitly waived for this focused change; no hardware accessed.
+[Integration evidence](font-integration-1982/REPORT.md). Stop after local integration
+and package staging; no GitHub push or release publication.
 
 ## Native bitmap font fallback candidate — 29 November 2026
 

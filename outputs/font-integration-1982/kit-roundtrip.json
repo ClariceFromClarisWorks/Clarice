@@ -1,0 +1,42 @@
+{
+  "build": 2026111982,
+  "sealed_identity": "dafcb19de116e56a643874ce8c8df914f4ac8ca425a2cb3884977081f30fd424",
+  "apps": [
+    {
+      "name": "Clarice",
+      "file": "Clarice.bin",
+      "bytes": 448256,
+      "sha256": "a4120bf6de1c6c8426ca16c74b1a64476ebcb2420c6eac8c1a88f7c47bcca828",
+      "source_sha256": "a6e8e0bc545d6b8c2f3ae489c32b4cd538f0178c848156d55991524150861f24",
+      "data_resource_forks_exact": true,
+      "type_creator": "APPLCLRC",
+      "finder_flags_before": "2000",
+      "finder_flags_after": "2000"
+    },
+    {
+      "name": "Install Clarice",
+      "file": "Install.bin",
+      "bytes": 452224,
+      "sha256": "bd716ee8ae3b5603e3fcdd8235c0558cdf8740e66b29d137432fc3028ed76bc7",
+      "source_sha256": "9b456ff5a4f7ba47fb83bad20b5af610884e53eb6d9a3660319fb1631217c91f",
+      "data_resource_forks_exact": true,
+      "type_creator": "APPLCLRC",
+      "finder_flags_before": "0000",
+      "finder_flags_after": "0000"
+    },
+    {
+      "name": "Recover Clarice",
+      "file": "Recover.bin",
+      "bytes": 76416,
+      "sha256": "a24e61f9a4d292de0e6b696c32ffd110bbfc5c91555fafd97dedae1a4d4e359a",
+      "source_sha256": "c8ceece53fa4a2d1413d8b62da666e9302fd0b01e41d2664fb1dc5835a4a5f95",
+      "data_resource_forks_exact": true,
+      "type_creator": "APPLCLUP",
+      "finder_flags_before": "0000",
+      "finder_flags_after": "0000"
+    }
+  ],
+  "commands_verified": 50,
+  "release_sha256": "5ddf508a162d43858080f59d823f1c5ca34a5803709acc801320ffaf1f5306f5",
+  "scope": "Packaging roundtrip only; installer/recovery helper not executed"
+}

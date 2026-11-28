@@ -1,0 +1,4 @@
+patching file 'editors/vi.c'
+work/font-integration-1982/distribution/kit/Clarice-0.5.1-2026111982-Installer.zip: 3 MacBinary apps, 50 utilities, 28 notice files
+work/font-integration-1982/distribution/repository/index.txt
+work/font-integration-1982/distribution/native-kit/Clarice-1982-Installer.sit.bin
