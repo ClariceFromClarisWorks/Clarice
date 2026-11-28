@@ -1,0 +1,33 @@
+{
+  "build": 2026111981,
+  "product": "ed425e4504bf3b70153c52d335a280e9fb7bd1f4",
+  "entries": 51,
+  "payloads": 36,
+  "tools": 50,
+  "source_files": 1306,
+  "native_forks_and_finder": true,
+  "zip_source_tar_and_sit_verified": true,
+  "unrelated_files_preserved": 1,
+  "protected_assets_preserved": 349,
+  "published": true,
+  "physical_hardware": false,
+  "artifacts": {
+    "work/consolidation-1981/distribution/kit/Clarice-0.5.1-2026111981-Installer.zip": {
+      "bytes": 1130625,
+      "sha256": "a1e98e480667a1b8bdd1a85c6ef5d824fd3ff9ab026c8d557838e347e758452e"
+    },
+    "work/consolidation-1981/distribution/kit/Clarice-0.5.1-2026111981-Source.tar.gz": {
+      "bytes": 240257985,
+      "sha256": "f3e38e922f546c83108057d10d8c4683d2fcb158c3036b5f6f35ff541ff4956b"
+    },
+    "work/consolidation-1981/distribution/native-kit/Clarice-1981-Installer.sit.bin": {
+      "bytes": 1539584,
+      "sha256": "54f0e7432c1816c082b788d4d91903fb000c3e5db2bb66e5813e16277a8aee24"
+    },
+    "work/distribution/Clarice-release.tar": {
+      "bytes": 1679360,
+      "sha256": "36fd8d6351ace0d3077d5ded1e29ba0f262e643d319dd8ee3c62cdc2ee68bcbb"
+    }
+  },
+  "publication": "internal HTTP and Macintosh Exchange only"
+}
