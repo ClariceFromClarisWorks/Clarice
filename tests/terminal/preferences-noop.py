@@ -33,6 +33,7 @@ static void geometry_limits(int *w,int *h){*w=416;*h=264;}
 
 static void grid_window(int c,int r,int cw,int lh){(void)cw;(void)lh;columns=c;visible=r-1;}
 static int layout(void){layouts++;return !fail_layout;}
+static int font_native_selection(short *id,int size,unsigned long *bits){(void)id;(void)bits;return size==11?12:size;}
 static int font_layout(void){layouts++;return !fail_layout;}
 static void MoveWindow(void*p,int h,int v,int f){(void)p;(void)h;(void)v;(void)f;}
 static void InvalRect(void*p){(void)p;}
@@ -56,6 +57,7 @@ int main(void){
  fail_save=1;assert(prefs("size","12")!=0&&preferences_unsaved&&layouts==1);int old=saves;
  assert(prefs("size","12")!=0&&saves==old+1&&layouts==1);fail_save=0;
  assert(!prefs("size","12")&&!preferences_unsaved&&layouts==1);old=saves;
+ assert(!prefs("size","11")&&saves==old&&layouts==1);
  assert(!prefs("size","12")&&saves==old&&layouts==1);
  fail_layout=1;assert(!prefs("size","12")&&layouts==1);assert(prefs("rows","20")!=0&&saves==old);
  puts("PASS actual preference dispatcher: seven unchanged settings, minimum/maximum clamped no-ops, validation, first save, failed-save retry, unchanged under memory pressure, changed-layout failure");

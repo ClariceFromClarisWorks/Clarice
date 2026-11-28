@@ -1,0 +1,4 @@
+Using multiversal interfaces
+   text	   data	    bss	    dec	    hex	filename
+ 245568	  35344	  41472	 322384	  4eb50	/src/work/build/Clarice.code.bin.gdb
+ 246028	  35388	  41480	 322896	  4ed50	/src/work/native-font-normal/Clarice.code.bin.gdb

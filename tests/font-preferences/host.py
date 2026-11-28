@@ -29,6 +29,9 @@ static int CountMItems(MenuHandle m){return m->n;}
 static void AppendMenu(MenuHandle m,const unsigned char*p){if(++attempt==fail_at)return;assert(m->n<32);memcpy(m->items[m->n++],p,p[0]+1);}
 static void SetMenuItemText(MenuHandle m,int n,const unsigned char*p){memory_error=0;if(++attempt==fail_at){memory_error=-108;return;}memcpy(m->items[n-1],p,p[0]+1);}
 static void GetMenuItemText(MenuHandle m,int n,unsigned char*p){assert(n>0&&n<=m->n);memcpy(p,m->items[n-1],m->items[n-1][0]+1);}
+static int enabled[8];
+static void EnableItem(MenuHandle m,int n){(void)m;enabled[n]=1;}
+static void DisableItem(MenuHandle m,int n){(void)m;enabled[n]=0;}
 static int MemError(void){return memory_error;}
 static MenuHandle GetMenuHandle(int id){(void)id;return &all;}
 static int installed_font(unsigned char*p,short *id){for(int i=0;i<all.n;i++)if(!memcmp(p,all.items[i],p[0]+1)){*id=i+4;return 1;}return 0;}
@@ -64,16 +67,17 @@ int main(void){
  word(fondbytes[0],0); /* System 6 FOND may omit its fixed-width declaration. */
  assert(native_font_choices(4,&fixed,0)==0&&fixed&&states[0]==0x60);
  word(fondbytes[0]+52,65535);native_font_choices(4,&fixed,0);assert(fixed&&states[0]==0x60);word(fondbytes[0]+52,2);
- MenuHandle fonts=font_family_menu(1,4,&chosen);assert(fonts&&CountMItems(fonts)==1&&chosen==1&&!bitmap_loads);font_menu_dispose(fonts);
- fonts=font_family_menu(2,6,&chosen);assert(fonts&&CountMItems(fonts)==3&&chosen==2&&!bitmap_loads);assert(!memcmp(fonts->items[1],all.items[2],all.items[2][0]+1));font_menu_dispose(fonts);
- MenuHandle sizes=font_size_menu(4,11,1,&chosen);assert(sizes&&CountMItems(sizes)==4&&font_menu_size(sizes,chosen)==11&&states[0]==0x60);
- assert(sizes->items[chosen-1][0]==11&&!memcmp(sizes->items[chosen-1]+1,"11 (scaled)",11));font_menu_dispose(sizes);
- sizes=font_size_menu(5,11,0,&chosen);assert(sizes&&CountMItems(sizes)==3&&font_menu_size(sizes,chosen)==12&&states[1]==0x40);font_menu_dispose(sizes);
- sizes=font_size_menu(7,11,0,&chosen);assert(sizes&&CountMItems(sizes)==1&&font_menu_size(sizes,chosen)==11);font_menu_dispose(sizes);
- missing_bitmap=1;sizes=font_size_menu(4,11,0,&chosen);assert(sizes&&CountMItems(sizes)==1&&font_menu_size(sizes,chosen)==11);font_menu_dispose(sizes);missing_bitmap=0;
+ MenuHandle fonts=font_family_menu(1,4,&chosen);assert(fonts&&CountMItems(fonts)==1&&chosen==1);font_menu_dispose(fonts);
+ fonts=font_family_menu(2,6,&chosen);assert(fonts&&CountMItems(fonts)==2&&chosen==2);assert(!memcmp(fonts->items[1],all.items[2],all.items[2][0]+1));font_menu_dispose(fonts);
+ MenuHandle sizes=font_size_menu(4,11,&chosen);assert(sizes&&CountMItems(sizes)==3&&font_menu_size(sizes,chosen)==12&&states[0]==0x60);
+ assert(sizes->items[chosen-1][0]==2&&!memcmp(sizes->items[chosen-1]+1,"12",2));font_menu_dispose(sizes);
+ sizes=font_size_menu(5,11,&chosen);assert(sizes&&CountMItems(sizes)==3&&font_menu_size(sizes,chosen)==12&&states[1]==0x40);font_menu_dispose(sizes);
+ sizes=font_size_menu(7,11,&chosen);assert(!sizes);
+ short id=7;unsigned long bits;assert(font_native_selection(&id,11,&bits)==12&&id==4);font_view_sizes(bits);assert(enabled[4]&&enabled[5]&&!enabled[6]);
+ missing_bitmap=1;id=4;assert(!font_native_selection(&id,11,0));sizes=font_size_menu(4,11,&chosen);assert(!sizes);missing_bitmap=0;
  for(int fail=1;fail<11;fail++){attempt=0;fail_at=fail;fonts=font_family_menu(2,5,&chosen);font_menu_dispose(fonts);assert(!live);}
- for(int fail=1;fail<11;fail++){attempt=0;fail_at=fail;sizes=font_size_menu(4,11,1,&chosen);font_menu_dispose(sizes);assert(!live);}
- fail_at=0;for(int i=0;i<100;i++){fonts=font_family_menu(1,4,&chosen);sizes=font_size_menu(4,11,1,&chosen);font_dialog_dispose(0,fonts,sizes,0);assert(!live);}
+ for(int fail=1;fail<11;fail++){attempt=0;fail_at=fail;sizes=font_size_menu(4,11,&chosen);font_menu_dispose(sizes);assert(!live);}
+ fail_at=0;for(int i=0;i<100;i++){fonts=font_family_menu(1,4,&chosen);sizes=font_size_menu(4,11,&chosen);font_dialog_dispose(0,fonts,sizes,0);assert(!live);}
  assert(port.txFont==4&&port.txSize==11&&!port.txFace);
  puts("PASS actual native helpers: category, bitmap-only/absent resource, literal names, scaled migration, selected size, allocation failures, lock preservation, 100 clean repeats");
 }

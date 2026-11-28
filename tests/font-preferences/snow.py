@@ -6,8 +6,11 @@ os.environ['P2_BOOT_IMAGE']=pins['event_seed']['path'];os.environ['P2_SNOW_CONTR
 label=sys.argv[1];mode=sys.argv[2];build=sys.argv[3];d=root/'work/terminal-phase2'/label
 subprocess.run([sys.executable,'tests/terminal-phase2/media.py','prepare-events',label,build],check=True)
 hfs=runpy.run_path('tests/terminal-phase2/media.py')['hfs']
-profile=d/'profile';profile.write_text('prefs size '+('9' if mode=='diag' else '11')+'\nprefs >/tmp/font-before\nstatus runtime >/tmp/font-memory-before\n')
+profile=d/'profile';profile.write_text(('' if mode=='migration' else 'prefs size '+('9' if mode=='diag' else '11')+'\n')+'prefs >/tmp/font-before\nstatus runtime >/tmp/font-memory-before\n')
 hfs(d/'system.hda',['hcopy -r /src/'+str(profile.relative_to(root))+' ":System Folder:Clarice Data:etc:profile"'])
+if mode=='migration':
+ config=d/'legacy-font.conf';config.write_text('font=Monaco\nsize=11\nwidth=416\nheight=264\nfill=0\n')
+ hfs(d/'system.hda',['hcopy -r /src/'+str(config.relative_to(root))+' ":System Folder:Clarice Data:etc:clarice:clarice.conf"'])
 sys.argv=[sys.argv[0],label];ctl=runpy.run_path('tests/terminal-phase2/events.py');send,shot,chord,g=[ctl[x] for x in ['send','shot','chord','g']]
 codes={'a':0,'s':1,'d':2,'f':3,'h':4,'g':5,'z':6,'x':7,'c':8,'v':9,'b':11,'q':12,'w':13,'e':14,'r':15,'y':16,'t':17,'1':18,'2':19,'3':20,'4':21,'6':22,'5':23,'9':25,'7':26,'-':27,'8':28,'0':29,'o':31,'u':32,'i':34,'p':35,'l':37,'j':38,'k':40,';':41,',':43,'/':44,'n':45,'m':46,'.':47,' ':49,'\n':36}
 def type_text(text):
