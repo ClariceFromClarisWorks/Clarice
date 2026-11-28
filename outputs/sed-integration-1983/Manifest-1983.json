@@ -1,0 +1,170 @@
+{
+  "0c9bf7a1749883a2d74baa54.clx": {
+    "sha256": "0c9bf7a1749883a2d74baa54b9a9329901844172a5769b8ba43007e8537e6e49",
+    "bytes": 66992
+  },
+  "163cfdfbbbdbac3d1f9d4fd1.clx": {
+    "sha256": "163cfdfbbbdbac3d1f9d4fd15a1ea9cb2cc3444d6800fc3e783e453b91bed874",
+    "bytes": 12688
+  },
+  "2074a1285165003f9c58d1e4.clx": {
+    "sha256": "2074a1285165003f9c58d1e4f123e55757b5716105799447aa6eed4eaeb7d9da",
+    "bytes": 15008
+  },
+  "20c4d1dcd9aa443007e30b57.clx": {
+    "sha256": "20c4d1dcd9aa443007e30b578c9ab237f4f0819c9a52d48209ca68f70fd7b53f",
+    "bytes": 21212
+  },
+  "21096639dd1a61e8e9c18137.clx": {
+    "sha256": "21096639dd1a61e8e9c181375f8ac3657bffa5afe1cb3c67b69a4b5843007098",
+    "bytes": 24868
+  },
+  "22927399cdb11bb9c012f5dc.clx": {
+    "sha256": "22927399cdb11bb9c012f5dccb308fa3186fc50818d90d4d553ba0dc462f214e",
+    "bytes": 22612
+  },
+  "258d2f22b68c592342ae1014.clx": {
+    "sha256": "258d2f22b68c592342ae1014c8ca429b7bff57c5acdd924e8359b8e8806d6b4a",
+    "bytes": 13800
+  },
+  "2d0640eae0cb24f2edbd354b.bin": {
+    "sha256": "2d0640eae0cb24f2edbd354b723781a6f8e7f57f2005c7b0c834ea963650fa5f",
+    "bytes": 448256
+  },
+  "373f78ee0a64e0b21d65ebe7.clx": {
+    "sha256": "373f78ee0a64e0b21d65ebe776ec3a3bb0c3df47d90b3fcf8070ef2edaf7871d",
+    "bytes": 42368
+  },
+  "3a433e44a9b39e59ac7d1ab9.clx": {
+    "sha256": "3a433e44a9b39e59ac7d1ab9f1340c94d5026e873d5c719e6ea927e4f4bd29e6",
+    "bytes": 18524
+  },
+  "3a501da9e4672237d9f7bd66.clx": {
+    "sha256": "3a501da9e4672237d9f7bd661fe584987a87a4d95fcad65a3412779657b2acd5",
+    "bytes": 26640
+  },
+  "43740925ff2c6da4c77aeecc.clx": {
+    "sha256": "43740925ff2c6da4c77aeecc878b8fa7d51e4b934a3f48684b5e9cd6a906e475",
+    "bytes": 17152
+  },
+  "4854f76402106648a8e18172.clx": {
+    "sha256": "4854f76402106648a8e181728d5a638cbbe006fff3c8da1754f97adc9a607699",
+    "bytes": 3560
+  },
+  "4f4f321314dfeb83020636cb.clx": {
+    "sha256": "4f4f321314dfeb83020636cbf1e47c48cb45a8c070c95bd4d2f401656fe03ca8",
+    "bytes": 40736
+  },
+  "51be99c37ff074dc896bc29b.clx": {
+    "sha256": "51be99c37ff074dc896bc29bdca912606cc288fae5faa6499f9bfac6b28780d7",
+    "bytes": 47028
+  },
+  "603dede6517cf5ff690865c3.clx": {
+    "sha256": "603dede6517cf5ff690865c3298f9ab538042f2956fd4d50758e26c62923c574",
+    "bytes": 52308
+  },
+  "648c50ceea087f5926bd6169.clx": {
+    "sha256": "648c50ceea087f5926bd6169ab4d1ff1f9ba4662566fa9361b140e106f4003ad",
+    "bytes": 2676
+  },
+  "69fef7d1e4627e9ed3b65543.clx": {
+    "sha256": "69fef7d1e4627e9ed3b65543b9479c3619ee0b07de96a3c8e8b69a8526ffd789",
+    "bytes": 13256
+  },
+  "710aa1e91b3e2508e7602207.clx": {
+    "sha256": "710aa1e91b3e2508e76022079ef2519e06bd6a9e4b0e4391f6a9e9d360216f91",
+    "bytes": 7184
+  },
+  "8fbaab86db258ce1fabbacd4.clx": {
+    "sha256": "8fbaab86db258ce1fabbacd48d6992e04cc9df1f1307c30369fe679a4c260193",
+    "bytes": 14036
+  },
+  "9fefb6fb6cb325d7420313f3.clx": {
+    "sha256": "9fefb6fb6cb325d7420313f3170ca209dae400e31ac4c02a3e7265c5b42c32a5",
+    "bytes": 18692
+  },
+  "Clarice-1983-Installer.sit.bin": {
+    "sha256": "69316e7a28c3e49938eaf062b0cc87fe994967cc963800edb15f57d984d996ab",
+    "bytes": 1539200
+  },
+  "Clarice-1983-Installer.zip": {
+    "sha256": "71b40867412753243dffc9d752cafd6abb1cda2bc588d9d6e2f4362f1dea6cdb",
+    "bytes": 1130745
+  },
+  "Clarice-1983.tar": {
+    "sha256": "2a0048a85d029f4ef8623618366d8578832a6668f47c84affd9be498ae858e01",
+    "bytes": 1679360
+  },
+  "Source-1983.tar.gz": {
+    "sha256": "197f7d252c8ce87f2e3706f2bf64bf7aa3dcb7756ec2511b201ba59da7818196",
+    "bytes": 240276748
+  },
+  "a2026da92511ecef6f8a396b.clx": {
+    "sha256": "a2026da92511ecef6f8a396b3717881848d6e9f4fe8f45f1ceb00e730d2aac54",
+    "bytes": 16188
+  },
+  "a2a3a6a42b9646df7e3938c6.clx": {
+    "sha256": "a2a3a6a42b9646df7e3938c6957e9f577e2b5d1475960350785ee136f258b1af",
+    "bytes": 14284
+  },
+  "a3dc84052c149b1ee13144b4.clx": {
+    "sha256": "a3dc84052c149b1ee13144b493e63b61eb9b81259e12c4434822989c68771fe5",
+    "bytes": 189644
+  },
+  "a5721658df4a16baf236928b.clx": {
+    "sha256": "a5721658df4a16baf236928bc536e92a793e4ba9caa50b1a14cd700f576251cf",
+    "bytes": 22368
+  },
+  "ad3dd673862b53ee145574d3.clx": {
+    "sha256": "ad3dd673862b53ee145574d3a523b265dae97cf5124e736b81c1cb165d6c2638",
+    "bytes": 16188
+  },
+  "afc73bcc62ce6a2b3462a64e.clx": {
+    "sha256": "afc73bcc62ce6a2b3462a64ebbe96182821b09aa1db1b5af1521420386765e19",
+    "bytes": 10944
+  },
+  "b0fcbf5020964099df1beb6b.clx": {
+    "sha256": "b0fcbf5020964099df1beb6bdd68b242d9b4514649d4bc2db53e001be5b16734",
+    "bytes": 5708
+  },
+  "b6c049905968c9cb0f29b540.clx": {
+    "sha256": "b6c049905968c9cb0f29b540338ea4a3b641406a6cd0c0df7058c5e8da3ae165",
+    "bytes": 33084
+  },
+  "be5c67a6275316d28e85567e.clx": {
+    "sha256": "be5c67a6275316d28e85567e240e9ca9775c33c898227cd5dca0250e2b6884fb",
+    "bytes": 14204
+  },
+  "c0c6462c1706f516a06e18c1.clx": {
+    "sha256": "c0c6462c1706f516a06e18c1e0f4e734ee05f1b8a01457be966e1d892c1edb4e",
+    "bytes": 27084
+  },
+  "cebd864a9a8ffeeaa675a9e8.clx": {
+    "sha256": "cebd864a9a8ffeeaa675a9e81e4b56e2475d04ab6de7d91d999e0e7b253d5262",
+    "bytes": 21176
+  },
+  "d1d076b3f7dd2c45429e7911.clx": {
+    "sha256": "d1d076b3f7dd2c45429e79113884f01c37d9df6f467204e10997fb296c020a27",
+    "bytes": 18736
+  },
+  "d59f2c0e84b09a9115f10bb9.clx": {
+    "sha256": "d59f2c0e84b09a9115f10bb991c0feae32a29ee80863fe7fe720a8fd95faa713",
+    "bytes": 12844
+  },
+  "e2d0f9b4559f633b6c21a8ef.clx": {
+    "sha256": "e2d0f9b4559f633b6c21a8ef36dce1f206cbb70c68b39b0a244b9769386b4795",
+    "bytes": 19440
+  },
+  "e8f28ebabec72ce1369be028.clx": {
+    "sha256": "e8f28ebabec72ce1369be0287d8d642074edda48cae47e5a03a09c78c964649b",
+    "bytes": 15280
+  },
+  "index.txt": {
+    "sha256": "b6b88f61bc632ecbfb0a0d4f6957aacfc83ed86c9d2023b8036fdf20b57cc023",
+    "bytes": 3364
+  },
+  "seal-2026111983.json": {
+    "sha256": "eb177b3a7775b4226cb5fd1f2efe45f1e470d8188473f9ae42578f726ab9f238",
+    "bytes": 9976
+  }
+}
