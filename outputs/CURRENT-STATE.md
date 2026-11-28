@@ -4,11 +4,13 @@ Build **2026111982**, product **555ffd4**, integrates accepted monospaced-only
 native bitmap Preferences **78859c4** by fast-forward from **c5482f6**. Earlier
 Monaco fallback is retained without replay. All 50 managed utility payloads remain
 byte-identical to 1981; normal 68000 Snow/font/terminal and package checks pass.
-HTTP/AFP **stage-1982** copies are verified separately; active updater index and
-published v0.5.0/v0.5.1 assets/tags remain unchanged. Physical acceptance was
+HTTP/AFP development updaters now actively serve **2026111982**; all51 entries
+and36 distinct payloads passed readback. Previous indexes and recovery files
+are preserved; published v0.5.0/v0.5.1 assets/tags remain unchanged. Physical acceptance was
 explicitly waived for this focused change; no hardware accessed.
-[Integration evidence](font-integration-1982/REPORT.md). Stop after local integration
-and package staging; no GitHub push or release publication.
+[Integration evidence](font-integration-1982/REPORT.md),
+[authorised activation verification](activation-1982/REPORT.md). No GitHub push,
+release publication or physical deployment. Stop after activation.
 
 ## Native bitmap font fallback candidate — 29 November 2026
 

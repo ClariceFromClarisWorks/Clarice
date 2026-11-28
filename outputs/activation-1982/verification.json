@@ -1,0 +1,21 @@
+{
+  "build": 2026111982,
+  "product": "555ffd4",
+  "index_sha256": "5db49930db3b018af3048c1d3e2e7dd49d8e2fc2668d767789db3ab49b10ae01",
+  "entries": 51,
+  "distinct_payloads": 36,
+  "HTTP_index_and_all_payloads_read_back": true,
+  "AFP_index_and_all_payloads_read_back": true,
+  "old_indexes_archived": {
+    "/Users/williamprestwich/Documents/ChatGPT/Clarice-Main-SelfUpdate-Merge/work/publication/http/full": "idx-3775f47adb270c864111.txt",
+    "/Volumes/Private/Macintosh Exchange/Clarice": "idx-3775f47adb270c864111.txt"
+  },
+  "prior_files_preserved": {
+    "/Users/williamprestwich/Documents/ChatGPT/Clarice-Main-SelfUpdate-Merge/work/publication/http/full": 358,
+    "/Volumes/Private/Macintosh Exchange/Clarice": 377
+  },
+  "tags_unchanged": true,
+  "github_push": false,
+  "release_published": false,
+  "physical_hardware_accessed": false
+}
