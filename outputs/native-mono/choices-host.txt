@@ -1,0 +1,1 @@
+PASS bounded FOND: all truncations, count overflow, fixed/proportional, plain bitmap strikes, duplicates, range, nearest and scaled fallback

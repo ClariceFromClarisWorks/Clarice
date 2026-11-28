@@ -16,8 +16,8 @@ typedef struct {short txFont,txSize;Style txFace;} Graf,*GrafPtr;
 static Graf port={4,11,0};
 typedef struct Menu {int n;unsigned char items[32][256];} *MenuHandle;
 typedef int DialogPtr;
-static MenuHandle pref_popup_menus[5];
-static int win,font_size=11,live,attempt,fail_at,missing_bitmap,bitmap_loads,memory_error;
+static MenuHandle pref_popup_menus[4];
+static int win,live,attempt,fail_at,missing_bitmap,bitmap_loads,memory_error,mixed;
 static unsigned char fondbytes[4][72],*fondptr[4];
 static signed char states[4]={0x60,0x40,0,0};
 static struct Menu all;
@@ -45,12 +45,12 @@ static unsigned long GetHandleSize(Handle h){(void)h;return 72;}
 static signed char HGetState(Handle h){return states[h-fondptr];}
 static void HSetState(Handle h,signed char state){states[h-fondptr]=state;}
 static void HLock(Handle h){states[h-fondptr]|=0x80;}
-static int RealFont(short id,int size){(void)id;(void)size;return 0;}
+static int RealFont(short id,int size){(void)id;return size==9||size==12||size==15;}
 static void GetPort(GrafPtr *p){*p=&port;}
 static void TextFont(short id){port.txFont=id;}
 static void TextSize(short size){port.txSize=size;}
 static void TextFace(Style f){port.txFace=f;}
-static int CharWidth(int c){return port.txFont==4?6:c=='i'?3:7;}
+static int CharWidth(int c){if(mixed&&port.txFont==6&&port.txSize==15&&c=='i')return 5;return (port.txFont==4||port.txFont==6)?6:port.txFont==7?0:c=='i'?3:7;}
 static void DeleteMenu(int id){(void)id;}
 static void DisposeDialog(DialogPtr d){(void)d;}
 static void SetPort(int w){(void)w;}
@@ -63,23 +63,25 @@ int main(void){
   pstr(all.items[all.n++],names[i]);fondptr[i]=fondbytes[i];word(fondbytes[i],i==0?0x8000:0);word(fondbytes[i]+52,2);
   for(int j=0;j<3;j++){word(fondbytes[i]+54+j*6,i==3?36:9+j*3);word(fondbytes[i]+58+j*6,100+i);}
  }
- int fixed,chosen;assert(native_font_choices(4,&fixed,0)==0&&fixed&&!bitmap_loads&&states[0]==0x60);
+ word(fondbytes[1],0x8000); /* Misleading family flag must not admit Geneva. */
+ int fixed,chosen;assert(native_font_choices(4,&fixed,0)==0&&fixed&&bitmap_loads&&states[0]==0x60);
  word(fondbytes[0],0); /* System 6 FOND may omit its fixed-width declaration. */
  assert(native_font_choices(4,&fixed,0)==0&&fixed&&states[0]==0x60);
- word(fondbytes[0]+52,65535);native_font_choices(4,&fixed,0);assert(fixed&&states[0]==0x60);word(fondbytes[0]+52,2);
- MenuHandle fonts=font_family_menu(1,4,&chosen);assert(fonts&&CountMItems(fonts)==1&&chosen==1);font_menu_dispose(fonts);
- fonts=font_family_menu(2,6,&chosen);assert(fonts&&CountMItems(fonts)==2&&chosen==2);assert(!memcmp(fonts->items[1],all.items[2],all.items[2][0]+1));font_menu_dispose(fonts);
+ word(fondbytes[0]+52,65535);native_font_choices(4,&fixed,0);assert(!fixed&&states[0]==0x60);word(fondbytes[0]+52,2);
+ MenuHandle fonts=font_family_menu(4,&chosen);assert(fonts&&CountMItems(fonts)==2&&chosen==1);font_menu_dispose(fonts);
+ fonts=font_family_menu(6,&chosen);assert(fonts&&CountMItems(fonts)==2&&chosen==2);assert(!memcmp(fonts->items[1],all.items[2],all.items[2][0]+1));font_menu_dispose(fonts);
  MenuHandle sizes=font_size_menu(4,11,&chosen);assert(sizes&&CountMItems(sizes)==3&&font_menu_size(sizes,chosen)==12&&states[0]==0x60);
  assert(sizes->items[chosen-1][0]==2&&!memcmp(sizes->items[chosen-1]+1,"12",2));font_menu_dispose(sizes);
- sizes=font_size_menu(5,11,&chosen);assert(sizes&&CountMItems(sizes)==3&&font_menu_size(sizes,chosen)==12&&states[1]==0x40);font_menu_dispose(sizes);
+ sizes=font_size_menu(5,11,&chosen);assert(!sizes&&states[1]==0x40);
  sizes=font_size_menu(7,11,&chosen);assert(!sizes);
- short id=7;unsigned long bits;assert(font_native_selection(&id,11,&bits)==12&&id==4);font_view_sizes(bits);assert(enabled[4]&&enabled[5]&&!enabled[6]);
+ short id=7;unsigned long bits;assert(font_native_selection(&id,11,&bits)==9&&id==4);font_view_sizes(bits);assert(enabled[4]&&enabled[5]&&!enabled[6]);
+ mixed=1;sizes=font_size_menu(6,15,&chosen);assert(sizes&&CountMItems(sizes)==2&&font_menu_size(sizes,chosen)==12);font_menu_dispose(sizes);mixed=0;
  missing_bitmap=1;id=4;assert(!font_native_selection(&id,11,0));sizes=font_size_menu(4,11,&chosen);assert(!sizes);missing_bitmap=0;
- for(int fail=1;fail<11;fail++){attempt=0;fail_at=fail;fonts=font_family_menu(2,5,&chosen);font_menu_dispose(fonts);assert(!live);}
+ for(int fail=1;fail<11;fail++){attempt=0;fail_at=fail;fonts=font_family_menu(5,&chosen);font_menu_dispose(fonts);assert(!live);}
  for(int fail=1;fail<11;fail++){attempt=0;fail_at=fail;sizes=font_size_menu(4,11,&chosen);font_menu_dispose(sizes);assert(!live);}
- fail_at=0;for(int i=0;i<100;i++){fonts=font_family_menu(1,4,&chosen);sizes=font_size_menu(4,11,&chosen);font_dialog_dispose(0,fonts,sizes,0);assert(!live);}
+ fail_at=0;for(int i=0;i<100;i++){fonts=font_family_menu(4,&chosen);sizes=font_size_menu(4,11,&chosen);font_dialog_dispose(0,fonts,sizes);assert(!live);}
  assert(port.txFont==4&&port.txSize==11&&!port.txFace);
- puts("PASS actual native helpers: category, bitmap-only/absent resource, literal names, scaled migration, selected size, allocation failures, lock preservation, 100 clean repeats");
+ puts("PASS actual native helpers: monospaced-only, third-party literal family, zero-width rejection, bitmap-only/absent resource, literal names, scaled migration, selected size, allocation failures, lock preservation, 100 clean repeats");
 }
 '''
 p=out/'native-host.c';p.write_text(head+source+main)

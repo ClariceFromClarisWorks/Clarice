@@ -1,0 +1,14 @@
+Using multiversal interfaces
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /src/work/mono-normal
+Scanning dependencies of target Clarice
+Consolidate compiler generated dependencies of target Clarice
+gmake[2]: Warning: File 'CMakeFiles/Clarice.dir/compiler_depend.make' has modification time 0.0012 s in the future
+gmake[2]: warning:  Clock skew detected.  Your build may be incomplete.
+[ 81%] Built target Clarice
+[ 86%] Generating App.r.rsrc.bin
+[ 90%] Generating Clarice.bin, Clarice.APPL, Clarice.dsk, Clarice.ad, %Clarice.ad
+[100%] Built target Clarice_APPL
+   text	   data	    bss	    dec	    hex	filename
+ 245796	  35460	  41464	 322720	  4eca0	/src/work/mono-normal/Clarice.code.bin.gdb
