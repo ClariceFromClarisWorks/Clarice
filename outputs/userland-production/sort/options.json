@@ -1,0 +1,280 @@
+[
+  {
+    "args": [
+      "-c"
+    ],
+    "passed": true,
+    "status": 1,
+    "output": "",
+    "reference": ""
+  },
+  {
+    "args": [
+      "-s"
+    ],
+    "passed": true,
+    "status": 0,
+    "output": "C 1\na 10\na 2\nb 2\nb 2\n",
+    "reference": "C 1\na 10\na 2\nb 2\nb 2\n"
+  },
+  {
+    "args": [
+      "-k",
+      "2,2"
+    ],
+    "passed": true,
+    "status": 0,
+    "output": "C 1\na 10\na 2\nb 2\nb 2\n",
+    "reference": "C 1\na 10\na 2\nb 2\nb 2\n"
+  },
+  {
+    "args": [
+      "-t",
+      " ",
+      "-k",
+      "2,2n"
+    ],
+    "passed": true,
+    "status": 0,
+    "output": "C 1\na 2\nb 2\nb 2\na 10\n",
+    "reference": "C 1\na 2\nb 2\nb 2\na 10\n"
+  },
+  {
+    "args": [
+      "-b"
+    ],
+    "passed": true,
+    "status": 0,
+    "output": "C 1\na 10\na 2\nb 2\nb 2\n",
+    "reference": "C 1\na 10\na 2\nb 2\nb 2\n"
+  },
+  {
+    "args": [
+      "-d"
+    ],
+    "passed": true,
+    "status": 0,
+    "output": "C 1\na 10\na 2\nb 2\nb 2\n",
+    "reference": "C 1\na 10\na 2\nb 2\nb 2\n"
+  },
+  {
+    "args": [
+      "-f"
+    ],
+    "passed": true,
+    "status": 0,
+    "output": "a 10\na 2\nb 2\nb 2\nC 1\n",
+    "reference": "a 10\na 2\nb 2\nb 2\nC 1\n"
+  },
+  {
+    "args": [
+      "-i"
+    ],
+    "passed": true,
+    "status": 0,
+    "output": "C 1\na 10\na 2\nb 2\nb 2\n",
+    "reference": "C 1\na 10\na 2\nb 2\nb 2\n"
+  },
+  {
+    "args": [
+      "-n"
+    ],
+    "passed": true,
+    "status": 0,
+    "output": "C 1\na 10\na 2\nb 2\nb 2\n",
+    "reference": "C 1\na 10\na 2\nb 2\nb 2\n"
+  },
+  {
+    "args": [
+      "-g"
+    ],
+    "passed": true,
+    "status": 0,
+    "output": "C 1\na 10\na 2\nb 2\nb 2\n",
+    "reference": "C 1\na 10\na 2\nb 2\nb 2\n"
+  },
+  {
+    "args": [
+      "-h"
+    ],
+    "passed": true,
+    "status": 0,
+    "output": "C 1\na 10\na 2\nb 2\nb 2\n",
+    "reference": "C 1\na 10\na 2\nb 2\nb 2\n"
+  },
+  {
+    "args": [
+      "-r"
+    ],
+    "passed": true,
+    "status": 0,
+    "output": "b 2\nb 2\na 2\na 10\nC 1\n",
+    "reference": "b 2\nb 2\na 2\na 10\nC 1\n"
+  },
+  {
+    "args": [
+      "-u"
+    ],
+    "passed": true,
+    "status": 0,
+    "output": "C 1\na 10\na 2\nb 2\n",
+    "reference": "C 1\na 10\na 2\nb 2\n"
+  },
+  {
+    "args": [
+      "-z"
+    ],
+    "passed": true,
+    "status": 0,
+    "output": "C 1\u0000a 10\u0000a 2\u0000b 2\u0000b 2\u0000",
+    "reference": "C 1\u0000a 10\u0000a 2\u0000b 2\u0000b 2\u0000"
+  },
+  {
+    "args": [
+      "-k1,1r",
+      "-r"
+    ],
+    "passed": true,
+    "status": 0,
+    "output": "b 2\nb 2\na 2\na 10\nC 1\n",
+    "reference": "b 2\nb 2\na 2\na 10\nC 1\n"
+  },
+  {
+    "args": [
+      "-r",
+      "-k1,1r"
+    ],
+    "passed": true,
+    "status": 0,
+    "output": "b 2\nb 2\na 2\na 10\nC 1\n",
+    "reference": "b 2\nb 2\na 2\na 10\nC 1\n"
+  },
+  {
+    "args": [
+      "-k1,1",
+      "-f"
+    ],
+    "passed": true,
+    "status": 0,
+    "output": "a 10\na 2\nb 2\nb 2\nC 1\n",
+    "reference": "a 10\na 2\nb 2\nb 2\nC 1\n"
+  },
+  {
+    "args": [
+      "-f",
+      "-k1,1"
+    ],
+    "passed": true,
+    "status": 0,
+    "output": "a 10\na 2\nb 2\nb 2\nC 1\n",
+    "reference": "a 10\na 2\nb 2\nb 2\nC 1\n"
+  },
+  {
+    "args": [
+      "-k2,2",
+      "-n"
+    ],
+    "passed": true,
+    "status": 0,
+    "output": "C 1\na 2\nb 2\nb 2\na 10\n",
+    "reference": "C 1\na 2\nb 2\nb 2\na 10\n"
+  },
+  {
+    "args": [
+      "-n",
+      "-k2,2"
+    ],
+    "passed": true,
+    "status": 0,
+    "output": "C 1\na 2\nb 2\nb 2\na 10\n",
+    "reference": "C 1\na 2\nb 2\nb 2\na 10\n"
+  },
+  {
+    "args": [
+      "-k2,2n",
+      "-f"
+    ],
+    "passed": true,
+    "status": 0,
+    "output": "C 1\na 2\nb 2\nb 2\na 10\n",
+    "reference": "C 1\na 2\nb 2\nb 2\na 10\n"
+  },
+  {
+    "args": [
+      "-f",
+      "-k2,2n"
+    ],
+    "passed": true,
+    "status": 0,
+    "output": "C 1\na 2\nb 2\nb 2\na 10\n",
+    "reference": "C 1\na 2\nb 2\nb 2\na 10\n"
+  },
+  {
+    "args": [
+      "-k"
+    ],
+    "passed": true,
+    "status": 2
+  },
+  {
+    "args": [
+      "-t"
+    ],
+    "passed": true,
+    "status": 2
+  },
+  {
+    "args": [
+      "-t",
+      "xx"
+    ],
+    "passed": true,
+    "status": 2
+  },
+  {
+    "args": [
+      "-t",
+      ""
+    ],
+    "passed": true,
+    "status": 2
+  },
+  {
+    "args": [
+      "-k",
+      "0"
+    ],
+    "passed": true,
+    "status": 2
+  },
+  {
+    "args": [
+      "-k",
+      "x"
+    ],
+    "passed": true,
+    "status": 2
+  },
+  {
+    "args": [
+      "-Q"
+    ],
+    "passed": true,
+    "status": 2
+  },
+  {
+    "args": [
+      "--nonexistent"
+    ],
+    "passed": true,
+    "status": 2
+  },
+  {
+    "args": [
+      "-o",
+      "output"
+    ],
+    "passed": true,
+    "status": 2
+  }
+]
