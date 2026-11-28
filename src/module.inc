@@ -229,10 +229,31 @@ if(!meta){e=memFullErr;reason="insufficient relocation memory";goto close;}
 #ifdef CLARICE_COMMAND_PROFILE
  cp_switch(CP_RELOC);
 #endif
- unsigned long previous=0;
- for(unsigned long i=0;i<nr;i++){unsigned char *r=records+i*12;unsigned long at=clx_u32(r),kind=clx_u32(r+4),target=clx_u32(r+8);if((at&1)||at>size-4||(i&&at<previous+4))goto close;previous=at;if(kind==1){if(target>size)goto close;}else if(kind==2){if(target>=ni)goto close;}else goto close;}
+ /* Every destination must be word aligned and must follow the previous
+    four-byte patch. Check the complete table before touching the image. */
+ unsigned long next_offset=0;
+ for(const unsigned char *record=records;record!=names;record+=12){
+  unsigned long offset=clx_u32(record);
+  unsigned long kind=clx_u32(record+4);
+  unsigned long target=clx_u32(record+8);
+  if(offset<next_offset || offset>size-4 || (offset&1))goto close;
+  next_offset=offset+4;
+  if(kind==1){
+   if(target>size)goto close;
+  }else if(kind==2){
+   if(target>=ni)goto close;
+  }else goto close;
+ }
  structure_time=TickCount()-phase;
- if(execute)for(unsigned long i=0;i<nr;i++){unsigned char *r=records+i*12;unsigned long at=clx_u32(r),kind=clx_u32(r+4),target=clx_u32(r+8);clx_put32(file+at,kind==1?(unsigned long)file+target:(unsigned long)imports[target]+clx_u32(file+at));}
+ if(execute){
+  for(const unsigned char *record=records;record!=names;record+=12){
+   unsigned char *site=file+clx_u32(record);
+   unsigned long kind=clx_u32(record+4);
+   unsigned long target=clx_u32(record+8);
+   if(kind==1)clx_put32(site,(unsigned long)file+target);
+   else clx_put32(site,(unsigned long)imports[target]+clx_u32(site));
+  }
+ }
  relocations+=TickCount()-phase;phase=TickCount();
 verified:
 #ifdef CLARICE_COMMAND_PROFILE
