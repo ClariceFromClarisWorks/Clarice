@@ -1,0 +1,89 @@
+{"t": 0.166269791, "event": "listening", "address": "192.168.1.112", "port": 23782}
+{"t": 171.053879375, "event": "connected", "term": null}
+{"t": 171.509013416, "event": "key", "value": 101}
+{"t": 171.509094041, "event": "key", "value": 99}
+{"t": 171.509131291, "event": "key", "value": 104}
+{"t": 171.509160916, "event": "key", "value": 111}
+{"t": 171.509187833, "event": "key", "value": 32}
+{"t": 171.545844791, "event": "key", "value": 72}
+{"t": 171.62526175, "event": "key", "value": 69}
+{"t": 171.714121875, "event": "key", "value": 76}
+{"t": 171.797165625, "event": "key", "value": 76}
+{"t": 171.797261708, "event": "key", "value": 79}
+{"t": 171.904185875, "event": "key", "value": 13}
+{"t": 171.904288583, "event": "command", "text": "echo HELLO"}
+{"t": 171.90433575, "event": "key", "value": 10}
+{"t": 171.904352458, "event": "key", "value": 98}
+{"t": 171.993999875, "event": "key", "value": 117}
+{"t": 171.99408425, "event": "key", "value": 114}
+{"t": 172.101310125, "event": "key", "value": 115}
+{"t": 172.101406166, "event": "key", "value": 116}
+{"t": 172.190313833, "event": "key", "value": 13}
+{"t": 172.19039775, "event": "command", "text": "burst"}
+{"t": 172.190477083, "event": "key", "value": 10}
+{"t": 172.990396375, "event": "key", "value": 99}
+{"t": 173.3020615, "event": "key", "value": 108}
+{"t": 173.3021555, "event": "key", "value": 111}
+{"t": 173.30219775, "event": "key", "value": 115}
+{"t": 173.302232083, "event": "key", "value": 101}
+{"t": 173.302257833, "event": "key", "value": 13}
+{"t": 173.302277, "event": "command", "text": "close"}
+{"t": 173.302357708, "event": "closed"}
+{"t": 178.59130475, "event": "connected", "term": null}
+{"t": 179.036940791, "event": "key", "value": 101}
+{"t": 179.037040375, "event": "key", "value": 99}
+{"t": 179.079014208, "event": "key", "value": 104}
+{"t": 179.163984625, "event": "key", "value": 111}
+{"t": 179.164080541, "event": "key", "value": 32}
+{"t": 179.246247875, "event": "key", "value": 72}
+{"t": 179.330541166, "event": "key", "value": 69}
+{"t": 179.330646458, "event": "key", "value": 76}
+{"t": 179.411013583, "event": "key", "value": 76}
+{"t": 179.494382208, "event": "key", "value": 79}
+{"t": 179.494472708, "event": "key", "value": 13}
+{"t": 179.494497416, "event": "command", "text": "echo HELLO"}
+{"t": 179.494527166, "event": "key", "value": 10}
+{"t": 179.577900958, "event": "key", "value": 98}
+{"t": 179.577988, "event": "key", "value": 117}
+{"t": 179.732496708, "event": "key", "value": 114}
+{"t": 179.732624166, "event": "key", "value": 115}
+{"t": 179.833308916, "event": "key", "value": 116}
+{"t": 179.833407333, "event": "key", "value": 13}
+{"t": 179.833438583, "event": "command", "text": "burst"}
+{"t": 179.833521583, "event": "key", "value": 10}
+{"t": 180.620046416, "event": "key", "value": 120}
+{"t": 180.940497333, "event": "key", "value": 121}
+{"t": 180.940594166, "event": "key", "value": 122}
+{"t": 181.788842875, "event": "closed"}
+{"t": 187.516004666, "event": "connected", "term": null}
+{"t": 187.928945166, "event": "key", "value": 101}
+{"t": 187.929039041, "event": "key", "value": 99}
+{"t": 187.989128708, "event": "key", "value": 104}
+{"t": 188.074167666, "event": "key", "value": 111}
+{"t": 188.074255916, "event": "key", "value": 32}
+{"t": 188.163283458, "event": "key", "value": 72}
+{"t": 188.248887541, "event": "key", "value": 69}
+{"t": 188.249023, "event": "key", "value": 76}
+{"t": 188.334439, "event": "key", "value": 76}
+{"t": 188.334522583, "event": "key", "value": 79}
+{"t": 188.418302875, "event": "key", "value": 13}
+{"t": 188.418387041, "event": "command", "text": "echo HELLO"}
+{"t": 188.418435125, "event": "key", "value": 10}
+{"t": 188.41845175, "event": "key", "value": 98}
+{"t": 188.507918541, "event": "key", "value": 117}
+{"t": 188.508005958, "event": "key", "value": 114}
+{"t": 188.631062333, "event": "key", "value": 115}
+{"t": 188.696831208, "event": "key", "value": 116}
+{"t": 188.696929583, "event": "key", "value": 13}
+{"t": 188.696959875, "event": "command", "text": "burst"}
+{"t": 188.697154458, "event": "key", "value": 10}
+{"t": 190.256189125, "event": "closed"}
+{"t": 212.13216075, "event": "connected", "term": null}
+{"t": 212.552711, "event": "key", "value": 99}
+{"t": 212.552821291, "event": "key", "value": 108}
+{"t": 212.552857208, "event": "key", "value": 111}
+{"t": 212.592772708, "event": "key", "value": 115}
+{"t": 212.592875083, "event": "key", "value": 101}
+{"t": 212.696668666, "event": "key", "value": 13}
+{"t": 212.696825833, "event": "command", "text": "close"}
+{"t": 212.696907666, "event": "closed"}
