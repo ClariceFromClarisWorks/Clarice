@@ -1,0 +1,22 @@
+{
+  "before": {
+    "path": "work/hybrid-c-normal/Clarice.bin",
+    "MacBinary_bytes": 445568,
+    "MacBinary_sha256": "10e16f8f616903ab6bd3e29ef7d29d306f4050927eeac64e391cfed6dd6907a1",
+    "resource_fork_bytes": 445329,
+    "CODE1_bytes": 289414,
+    "CODE1_sha256": "a616603b547201e2d4a9cc8cdcdeb8b3c752d1b6bcea8d93db85c6a033ec7e9d"
+  },
+  "shared": {
+    "path": "work/layout-shared-normal/Clarice.bin",
+    "MacBinary_bytes": 445568,
+    "MacBinary_sha256": "ec06c54e3c62bd8795f741f95875c476b92b8a225a7f073dcfa792ad072c1680",
+    "resource_fork_bytes": 445399,
+    "CODE1_bytes": 289484,
+    "CODE1_sha256": "cda1b22169dc1e710694bfba6b9caafad9b4884a6a44ab7cea1cf9cca5b8e7ef"
+  },
+  "changed_resources": [
+    "CODE:1"
+  ],
+  "CODE1_delta": 70
+}

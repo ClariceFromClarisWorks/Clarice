@@ -1,0 +1,385 @@
+{
+  "compared_worktrees": 35,
+  "changed": [],
+  "scope": "HEAD, branch and recorded renderer file hashes; this task writes only its isolated worktree",
+  "records": [
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice",
+      "HEAD": "c99c6220221c7d855b61cece6c3eced7292a41b8",
+      "renderer": {
+        "src/app.c": "c01a3ef04f32d829c9d711ca658c26ce8cf70bc52040e7ab01c05ef9a9cfac6d"
+      },
+      "branch": "refs/heads/codex/core-distribution-2026111550",
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Builtin-Share",
+      "HEAD": "ceb3094ca74e7add5500096f4fe30571a1b96a07",
+      "renderer": {
+        "src/app.c": "020567ff76d93c03ddf724c413dfa8c712130cdd08817269adba5651b5b66e9e",
+        "src/direct-view.inc": "2557503cfa926beef3df0d4c46917300d922ca7aa93f5860d52a08a6b11de19d",
+        "src/prepared-scroll.inc": "e250966ba2c2cf06e399df2e7bdbdc65db112e2cf3760805efb9b6214171ec8d"
+      },
+      "branch": "refs/heads/codex/builtin-mounted-update-20261119",
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Busybox",
+      "HEAD": "3a34f50b4d5b3f5ccd9cf9a7513f922332609603",
+      "renderer": {
+        "src/app.c": "b7811c589c298c83085db2ee51452be88b025e2a7cec73507565090acb8e22ae",
+        "src/direct-view.inc": "2557503cfa926beef3df0d4c46917300d922ca7aa93f5860d52a08a6b11de19d",
+        "src/prepared-scroll.inc": "e250966ba2c2cf06e399df2e7bdbdc65db112e2cf3760805efb9b6214171ec8d"
+      },
+      "branch": "refs/heads/codex/busybox-vi-completion-20261118",
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Busybox-Additions",
+      "HEAD": "a46168d98dc7b0200cd2e350fd96b2daa378e3e7",
+      "renderer": {
+        "src/app.c": "f88ed59364829f3f6a551848f5574ec1facb35854aacf66c04ea63c339bc0fbb",
+        "src/direct-view.inc": "2557503cfa926beef3df0d4c46917300d922ca7aa93f5860d52a08a6b11de19d",
+        "src/prepared-scroll.inc": "e250966ba2c2cf06e399df2e7bdbdc65db112e2cf3760805efb9b6214171ec8d"
+      },
+      "branch": "refs/heads/codex/busybox-additions-20261118",
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Busybox-Replacements",
+      "HEAD": "6a0546ab182918c39068715082299bf91f0de152",
+      "renderer": {
+        "src/app.c": "f88ed59364829f3f6a551848f5574ec1facb35854aacf66c04ea63c339bc0fbb",
+        "src/direct-view.inc": "2557503cfa926beef3df0d4c46917300d922ca7aa93f5860d52a08a6b11de19d",
+        "src/prepared-scroll.inc": "e250966ba2c2cf06e399df2e7bdbdc65db112e2cf3760805efb9b6214171ec8d"
+      },
+      "branch": "refs/heads/codex/busybox-replacements-20261118",
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Busybox-Tools",
+      "HEAD": "a2a9595d9f2a404439f5b56b540ddd7f655a2556",
+      "renderer": {
+        "src/app.c": "b7811c589c298c83085db2ee51452be88b025e2a7cec73507565090acb8e22ae",
+        "src/direct-view.inc": "2557503cfa926beef3df0d4c46917300d922ca7aa93f5860d52a08a6b11de19d",
+        "src/prepared-scroll.inc": "e250966ba2c2cf06e399df2e7bdbdc65db112e2cf3760805efb9b6214171ec8d"
+      },
+      "branch": "refs/heads/codex/busybox-tools-comparison-20261118",
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-CLX-Memory-Audit",
+      "HEAD": "c99c6220221c7d855b61cece6c3eced7292a41b8",
+      "renderer": {
+        "src/app.c": "c01a3ef04f32d829c9d711ca658c26ce8cf70bc52040e7ab01c05ef9a9cfac6d"
+      },
+      "branch": "refs/heads/codex/clx-memory-audit-20261118",
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Core-Responsiveness",
+      "HEAD": "02fb74f9d4f5977fab80921bb8b2396dd48562e1",
+      "renderer": {
+        "src/app.c": "94c64dc7a10625b6509c145332fe1dd4129c9c91710e02cd6f7b6bb7bd209fc9",
+        "src/direct-view.inc": "8c847daa42300f156aed529789e5913d7de722f43273a90b3d399e1ccce68788",
+        "src/prepared-scroll.inc": "e250966ba2c2cf06e399df2e7bdbdc65db112e2cf3760805efb9b6214171ec8d"
+      },
+      "branch": "refs/heads/codex/terminal-responsiveness",
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Editor-Damage",
+      "HEAD": "2ad0967bb44d9cd4b79d29399e689c3680037ab1",
+      "renderer": {
+        "src/app.c": "bfa2d4b405047cf01c8e9fdb36e2af0c2cb46ddb3a2be61b59960b5b4376c9f8",
+        "src/direct-view.inc": "2557503cfa926beef3df0d4c46917300d922ca7aa93f5860d52a08a6b11de19d",
+        "src/prepared-scroll.inc": "e250966ba2c2cf06e399df2e7bdbdc65db112e2cf3760805efb9b6214171ec8d"
+      },
+      "branch": "refs/heads/codex/editor-damage-20261119",
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-File-Progress",
+      "HEAD": "464e4492ea828a6d1f95d12d92b44f0abbe7e870",
+      "renderer": {
+        "src/app.c": "f88ed59364829f3f6a551848f5574ec1facb35854aacf66c04ea63c339bc0fbb",
+        "src/direct-view.inc": "2557503cfa926beef3df0d4c46917300d922ca7aa93f5860d52a08a6b11de19d",
+        "src/prepared-scroll.inc": "e250966ba2c2cf06e399df2e7bdbdc65db112e2cf3760805efb9b6214171ec8d"
+      },
+      "branch": "refs/heads/codex/ls-file-codes-20261118",
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Filesystem-Fixes",
+      "HEAD": "47eb033f372e9696488f9a58a0beef4eef021b56",
+      "renderer": {
+        "src/app.c": "b7811c589c298c83085db2ee51452be88b025e2a7cec73507565090acb8e22ae",
+        "src/direct-view.inc": "2557503cfa926beef3df0d4c46917300d922ca7aa93f5860d52a08a6b11de19d",
+        "src/prepared-scroll.inc": "e250966ba2c2cf06e399df2e7bdbdc65db112e2cf3760805efb9b6214171ec8d"
+      },
+      "branch": "refs/heads/codex/filesystem-audit-fixes-20261118",
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Integration-Filesystem",
+      "HEAD": "47eb033f372e9696488f9a58a0beef4eef021b56",
+      "renderer": {
+        "src/app.c": "f88ed59364829f3f6a551848f5574ec1facb35854aacf66c04ea63c339bc0fbb",
+        "src/direct-view.inc": "2557503cfa926beef3df0d4c46917300d922ca7aa93f5860d52a08a6b11de19d",
+        "src/prepared-scroll.inc": "e250966ba2c2cf06e399df2e7bdbdc65db112e2cf3760805efb9b6214171ec8d"
+      },
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Ls-Asm",
+      "HEAD": "4cc7eb6a46e5825f04e86fe7e020fea6daa8fc87",
+      "renderer": {
+        "src/app.c": "f88ed59364829f3f6a551848f5574ec1facb35854aacf66c04ea63c339bc0fbb",
+        "src/direct-view.inc": "2557503cfa926beef3df0d4c46917300d922ca7aa93f5860d52a08a6b11de19d",
+        "src/prepared-scroll.inc": "e250966ba2c2cf06e399df2e7bdbdc65db112e2cf3760805efb9b6214171ec8d"
+      },
+      "branch": "refs/heads/codex/ls-asm-investigation-20261118",
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Main",
+      "HEAD": "464e4492ea828a6d1f95d12d92b44f0abbe7e870",
+      "renderer": {
+        "src/app.c": "f88ed59364829f3f6a551848f5574ec1facb35854aacf66c04ea63c339bc0fbb",
+        "src/direct-view.inc": "2557503cfa926beef3df0d4c46917300d922ca7aa93f5860d52a08a6b11de19d",
+        "src/prepared-scroll.inc": "e250966ba2c2cf06e399df2e7bdbdc65db112e2cf3760805efb9b6214171ec8d"
+      },
+      "branch": "refs/heads/codex/coherent-deployment",
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Main-SelfUpdate-Merge",
+      "HEAD": "f02cbfe85a8ed16c919ef3d6098b6cd08601541e",
+      "renderer": {
+        "src/app.c": "97f4c130a84a98ea4c6e68f15c026d1b9bdabd62c0c4cad3663dbc9bb47eb1ec",
+        "src/direct-view.inc": "e6325fca229b3e10de9538a768a3be95347727d8d9bb8e9c4c32aaf326248287",
+        "src/prepared-scroll.inc": "a45198e807b39349b0efe4ab4155c45cfc8beffc3a77cf82b06e8835406e4360"
+      },
+      "branch": "refs/heads/main",
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Nano",
+      "HEAD": "d69b3311e10dce79f2203b29ccc47f10cac08164",
+      "renderer": {
+        "src/app.c": "f88ed59364829f3f6a551848f5574ec1facb35854aacf66c04ea63c339bc0fbb",
+        "src/direct-view.inc": "2557503cfa926beef3df0d4c46917300d922ca7aa93f5860d52a08a6b11de19d",
+        "src/prepared-scroll.inc": "e250966ba2c2cf06e399df2e7bdbdc65db112e2cf3760805efb9b6214171ec8d"
+      },
+      "branch": "refs/heads/codex/nano-startup-20261118",
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Network",
+      "HEAD": "2df1684d7889fdaa71eac2f62252c988758e4c56",
+      "renderer": {
+        "src/app.c": "c01a3ef04f32d829c9d711ca658c26ce8cf70bc52040e7ab01c05ef9a9cfac6d"
+      },
+      "branch": "refs/heads/codex/release-0.5.0-rc",
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Scroll",
+      "HEAD": "464e4492ea828a6d1f95d12d92b44f0abbe7e870",
+      "renderer": {
+        "src/app.c": "bf000c380c2089b9b2ef0011709ad22579557fb2d5bacce408ea87836a992a42",
+        "src/direct-view.inc": "2557503cfa926beef3df0d4c46917300d922ca7aa93f5860d52a08a6b11de19d",
+        "src/prepared-scroll.inc": "84a39bf0e7a798b1085929e58250da7659be0daa3f6d0235a9d80dd73f3f1b0d"
+      },
+      "branch": "refs/heads/codex/incremental-scroll-20261119",
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-SE-Ls-Acceptance",
+      "HEAD": "464e4492ea828a6d1f95d12d92b44f0abbe7e870",
+      "renderer": {
+        "src/app.c": "f88ed59364829f3f6a551848f5574ec1facb35854aacf66c04ea63c339bc0fbb",
+        "src/direct-view.inc": "2557503cfa926beef3df0d4c46917300d922ca7aa93f5860d52a08a6b11de19d",
+        "src/prepared-scroll.inc": "e250966ba2c2cf06e399df2e7bdbdc65db112e2cf3760805efb9b6214171ec8d"
+      },
+      "branch": "refs/heads/codex/se-ls-acceptance-20261118",
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-SE-Performance",
+      "HEAD": "7e3e0363b02e422ae3067197ae9f9db023f2787a",
+      "renderer": {
+        "src/app.c": "f88ed59364829f3f6a551848f5574ec1facb35854aacf66c04ea63c339bc0fbb",
+        "src/direct-view.inc": "2557503cfa926beef3df0d4c46917300d922ca7aa93f5860d52a08a6b11de19d",
+        "src/prepared-scroll.inc": "e250966ba2c2cf06e399df2e7bdbdc65db112e2cf3760805efb9b6214171ec8d"
+      },
+      "branch": "refs/heads/codex/se-performance-20261118",
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Self-Update",
+      "HEAD": "ed74f56ced42c3cf2c8592c740c918889117a748",
+      "renderer": {
+        "src/app.c": "020567ff76d93c03ddf724c413dfa8c712130cdd08817269adba5651b5b66e9e",
+        "src/direct-view.inc": "2557503cfa926beef3df0d4c46917300d922ca7aa93f5860d52a08a6b11de19d",
+        "src/prepared-scroll.inc": "e250966ba2c2cf06e399df2e7bdbdc65db112e2cf3760805efb9b6214171ec8d"
+      },
+      "branch": "refs/heads/codex/self-update-20261118",
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Serial-Throughput",
+      "HEAD": "a9fe185b36b8c942ba2610adb8dc04d84b084566",
+      "renderer": {
+        "src/app.c": "f88ed59364829f3f6a551848f5574ec1facb35854aacf66c04ea63c339bc0fbb",
+        "src/direct-view.inc": "2557503cfa926beef3df0d4c46917300d922ca7aa93f5860d52a08a6b11de19d",
+        "src/prepared-scroll.inc": "e250966ba2c2cf06e399df2e7bdbdc65db112e2cf3760805efb9b6214171ec8d"
+      },
+      "branch": "refs/heads/codex/serial-throughput-20261118",
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-TE32K",
+      "HEAD": "2fb2b2772f9aab127d2558f6482a6cdbe5eb9942",
+      "renderer": {
+        "src/app.c": "7bb2605fd36075106b839e0666b8536b9bfa4b1b271134f4170eb3db783c43dc",
+        "src/direct-view.inc": "2557503cfa926beef3df0d4c46917300d922ca7aa93f5860d52a08a6b11de19d",
+        "src/prepared-scroll.inc": "e250966ba2c2cf06e399df2e7bdbdc65db112e2cf3760805efb9b6214171ec8d"
+      },
+      "branch": "refs/heads/codex/te32k-comparison-20261127",
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Telnet",
+      "HEAD": "7e3e0363b02e422ae3067197ae9f9db023f2787a",
+      "renderer": {
+        "src/app.c": "ccc71290143eb045e9df8035e1128357c5e2c889de05f51898a2a8f1ad03597d",
+        "src/direct-view.inc": "2557503cfa926beef3df0d4c46917300d922ca7aa93f5860d52a08a6b11de19d",
+        "src/prepared-scroll.inc": "e250966ba2c2cf06e399df2e7bdbdc65db112e2cf3760805efb9b6214171ec8d"
+      },
+      "branch": "refs/heads/codex/telnet-fullscreen-20261118",
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Telnet-Rearm",
+      "HEAD": "a9fe185b36b8c942ba2610adb8dc04d84b084566",
+      "renderer": {
+        "src/app.c": "f88ed59364829f3f6a551848f5574ec1facb35854aacf66c04ea63c339bc0fbb",
+        "src/direct-view.inc": "2557503cfa926beef3df0d4c46917300d922ca7aa93f5860d52a08a6b11de19d",
+        "src/prepared-scroll.inc": "e250966ba2c2cf06e399df2e7bdbdc65db112e2cf3760805efb9b6214171ec8d"
+      },
+      "branch": "refs/heads/codex/telnet-rearm-investigation-20261118",
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Terminal",
+      "HEAD": "273661d07655995beb26f376b1866afb95d4dd99",
+      "renderer": {
+        "src/app.c": "7986a06b552a63b455eb7250db66c2f5bfafccc9125b62f865fa4092f82cfb20",
+        "src/direct-view.inc": "2557503cfa926beef3df0d4c46917300d922ca7aa93f5860d52a08a6b11de19d",
+        "src/prepared-scroll.inc": "e250966ba2c2cf06e399df2e7bdbdc65db112e2cf3760805efb9b6214171ec8d"
+      },
+      "branch": "refs/heads/codex/terminal-viewport",
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Terminal-Integration-Review",
+      "HEAD": "5067b18d4d926cfba1234b4db6475fb84375dbbd",
+      "renderer": {
+        "src/app.c": "97f4c130a84a98ea4c6e68f15c026d1b9bdabd62c0c4cad3663dbc9bb47eb1ec",
+        "src/direct-view.inc": "e6325fca229b3e10de9538a768a3be95347727d8d9bb8e9c4c32aaf326248287",
+        "src/prepared-scroll.inc": "a45198e807b39349b0efe4ab4155c45cfc8beffc3a77cf82b06e8835406e4360"
+      },
+      "branch": "refs/heads/codex/terminal-integration-review-20261127",
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Terminal-SE-Baseline",
+      "HEAD": "a4a2326d881c830b45eb013c80c2a147313850bc",
+      "renderer": {
+        "src/app.c": "7bb2605fd36075106b839e0666b8536b9bfa4b1b271134f4170eb3db783c43dc",
+        "src/direct-view.inc": "2557503cfa926beef3df0d4c46917300d922ca7aa93f5860d52a08a6b11de19d",
+        "src/prepared-scroll.inc": "e250966ba2c2cf06e399df2e7bdbdc65db112e2cf3760805efb9b6214171ec8d"
+      },
+      "branch": "refs/heads/codex/terminal-se-baseline-20261127",
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Terminal-SE-Validation",
+      "HEAD": "a7028124977f1bf3f76db5c38d81ec7b6c6b3631",
+      "renderer": {
+        "src/app.c": "97f4c130a84a98ea4c6e68f15c026d1b9bdabd62c0c4cad3663dbc9bb47eb1ec",
+        "src/direct-view.inc": "e6325fca229b3e10de9538a768a3be95347727d8d9bb8e9c4c32aaf326248287",
+        "src/prepared-scroll.inc": "a45198e807b39349b0efe4ab4155c45cfc8beffc3a77cf82b06e8835406e4360"
+      },
+      "branch": "refs/heads/codex/terminal-se-validation-20261127",
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Update-Source",
+      "HEAD": "d69b3311e10dce79f2203b29ccc47f10cac08164",
+      "renderer": {
+        "src/app.c": "f88ed59364829f3f6a551848f5574ec1facb35854aacf66c04ea63c339bc0fbb",
+        "src/direct-view.inc": "2557503cfa926beef3df0d4c46917300d922ca7aa93f5860d52a08a6b11de19d",
+        "src/prepared-scroll.inc": "e250966ba2c2cf06e399df2e7bdbdc65db112e2cf3760805efb9b6214171ec8d"
+      },
+      "branch": "refs/heads/codex/update-mounted-source-20261118",
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Vi",
+      "HEAD": "d20c41a4fc2d5d7280878da256159483a2eee04d",
+      "renderer": {
+        "src/app.c": "b7811c589c298c83085db2ee51452be88b025e2a7cec73507565090acb8e22ae",
+        "src/direct-view.inc": "2557503cfa926beef3df0d4c46917300d922ca7aa93f5860d52a08a6b11de19d",
+        "src/prepared-scroll.inc": "e250966ba2c2cf06e399df2e7bdbdc65db112e2cf3760805efb9b6214171ec8d"
+      },
+      "branch": "refs/heads/codex/upstream-vi-comparison-20261118",
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Vi-Logic",
+      "HEAD": "c23d913fa11067e8755a5b818bfb9e5bae1d080e",
+      "renderer": {
+        "src/app.c": "b7811c589c298c83085db2ee51452be88b025e2a7cec73507565090acb8e22ae",
+        "src/direct-view.inc": "2557503cfa926beef3df0d4c46917300d922ca7aa93f5860d52a08a6b11de19d",
+        "src/prepared-scroll.inc": "e250966ba2c2cf06e399df2e7bdbdc65db112e2cf3760805efb9b6214171ec8d"
+      },
+      "branch": "refs/heads/codex/vi-refresh-audit-20261119",
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Vi-Response",
+      "HEAD": "ce53aa77f73d79e9da4b702cfd5f78a924476db5",
+      "renderer": {
+        "src/app.c": "afb64a955550bc362d727a16dce002fcc45a04f4fbe3ad1cf3330414dcf64ba7",
+        "src/direct-view.inc": "2557503cfa926beef3df0d4c46917300d922ca7aa93f5860d52a08a6b11de19d",
+        "src/prepared-scroll.inc": "e250966ba2c2cf06e399df2e7bdbdc65db112e2cf3760805efb9b6214171ec8d"
+      },
+      "branch": "refs/heads/codex/vi-response-audit-20261119",
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Wallops",
+      "HEAD": "464e4492ea828a6d1f95d12d92b44f0abbe7e870",
+      "renderer": {
+        "src/app.c": "8340642b4b752e7e8fbd6aec3e7290cd3e1da6dc6f33821a0c1b330a09729095",
+        "src/direct-view.inc": "2557503cfa926beef3df0d4c46917300d922ca7aa93f5860d52a08a6b11de19d",
+        "src/prepared-scroll.inc": "e250966ba2c2cf06e399df2e7bdbdc65db112e2cf3760805efb9b6214171ec8d"
+      },
+      "branch": "refs/heads/codex/wallops-comparison-20261118",
+      "unchanged": true
+    },
+    {
+      "worktree": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Xvi",
+      "HEAD": "79a10007e25440c6eae79ef58a14d098714f2736",
+      "renderer": {
+        "src/app.c": "b7811c589c298c83085db2ee51452be88b025e2a7cec73507565090acb8e22ae",
+        "src/direct-view.inc": "2557503cfa926beef3df0d4c46917300d922ca7aa93f5860d52a08a6b11de19d",
+        "src/prepared-scroll.inc": "e250966ba2c2cf06e399df2e7bdbdc65db112e2cf3760805efb9b6214171ec8d"
+      },
+      "branch": "refs/heads/codex/xvi-investigation-20261118",
+      "unchanged": true
+    }
+  ]
+}

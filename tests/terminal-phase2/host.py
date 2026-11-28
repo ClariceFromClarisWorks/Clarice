@@ -42,8 +42,9 @@ int main(void){
   /* The bounded native path commits only the returned interval. Everything
      below both old/new extents must already be blank in the previous model.
      Exercise shortening, growth, viewport moves, paging and caret removal. */
-  int old_extent,extent,begin;
-  assert(compose_input_rows(after,&b,&bp,-1,-1,-1,&begin,&old_extent)==visible+1);
+  int old_extent,extent,begin;long live;
+  assert(compose_input_rows(after,&b,&bp,-1,-1,-1,&begin,&old_extent,&live)==visible+1);
+  assert(live==old_viewport_live_first());
   long previous=b;int previous_prompt=bp;
   n=test%3?next()%1024:0;
   for(int i=0;i<n;i++)input[i]=next()%12?'y':'\n';input[n]=0;cursor=next()%(n+1);
@@ -54,7 +55,8 @@ int main(void){
   if(test%7==0){text[oldest_line%ROWS][0]='!';previous_prompt=-1;}
   if(test%2==0)previous_prompt=-1;
   old_compose_input(before,&a,&ap);
-  int prepared=compose_input_rows(after,&b,&bp,previous,old_extent,previous_prompt,&begin,&extent);
+  int prepared=compose_input_rows(after,&b,&bp,previous,old_extent,previous_prompt,&begin,&extent,&live);
+  assert(live==old_viewport_live_first());
   assert(prepared>=extent&&prepared<=visible+1&&begin>=0&&begin<prepared);
   assert(a==b&&ap==bp&&!memcmp(before,after,(visible+1)*COLS));
   for(int row=extent;row<=visible;row++)for(int x=0;x<COLS;x++)assert(!after[row][x]);

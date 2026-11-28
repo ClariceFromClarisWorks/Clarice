@@ -1,3 +1,6 @@
+#if defined(CLARICE_LONG_INPUT_BENCH) && !defined(CLARICE_LONG_INPUT_SPACING)
+#define CLARICE_LONG_INPUT_SPACING 97
+#endif
 /* Original, isolated benchmark; no historical TE32K code is distributed here. */
 #include <stdio.h>
 #include <string.h>
@@ -79,6 +82,9 @@ static void bench_run(unsigned short system){
  used+=snprintf(report+used,sizeof report-used,"alloc=NewHandle,SetHandleSize,DisposeHandle,NewPtr,DisposePtr,NewRgn,DisposeRgn; explicit source calls only; first/worst ticks are per operation; allocations exclude setup/oracle; memory includes harness; no internal Toolbox peak estimate\n");
 #ifdef CLARICE_EDIT_HISTORY_BENCH
  used+=snprintf(report+used,sizeof report-used,"variant=edit-after-100-completed-lines; separate from accepted TE32K empty-window fixture\n");
+#endif
+#ifdef CLARICE_LONG_INPUT_BENCH
+ used+=snprintf(report+used,sizeof report-used,"input=800-bytes cursor=400 newline-every=%d; separate long-input fixture with configurable explicit newlines\n",CLARICE_LONG_INPUT_SPACING);
 #endif
  long overall=FreeMem(),overallblock=MaxBlock();
  if(FrontWindow()!=bench_win){used+=snprintf(report+used,sizeof report-used,"ABORT: benchmark window not frontmost\n");bench_save();DisposePtr(reference);return;}
