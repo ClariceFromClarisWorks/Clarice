@@ -1,3 +1,16 @@
+# Unpublished development build 2026111980
+
+Product `691d187` combines the accepted terminal baseline, NetBSD sort and native
+font categories/bitmap-size menus. The standard collection remains 50 utilities.
+Host and System 6 Snow acceptance applies; this build has not been tested on
+physical hardware. BusyBox less remains isolated because its new runtime import
+requires an upgrade-compatibility step before it can become a managed utility.
+Scaled Monaco 11-point rendering limitations predate this change; native bitmap
+sizes are recommended.
+
+The following notes describe the previous published release, not hardware
+acceptance of this development build.
+
 # Clarice 0.5.1
 
 Build **2026111979**, product commit **d44e891**, installs BusyBox 1.37.0

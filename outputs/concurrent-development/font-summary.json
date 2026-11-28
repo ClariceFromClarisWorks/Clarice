@@ -1,0 +1,25 @@
+{
+  "normal": {
+    "path": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Main-SelfUpdate-Merge/work/build/Clarice.bin",
+    "sha256": "8df8f24efbd081915763c055c1a6113f4e0d529ba34c5f26b1ea792b6e4cc05b",
+    "MacBinary": 447872,
+    "CODE1": 291792,
+    "SIZE": "5080000c0000000c0000",
+    "build": 2026111980
+  },
+  "diagnostic": {
+    "path": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Main-SelfUpdate-Merge/work/concurrent-font-diag/Clarice.bin",
+    "sha256": "4f67ea2cab6346a239e30aaf143a90020e0bb11cb6f15518ea4007f5f94339a9",
+    "MacBinary": 464384,
+    "CODE1": 308273,
+    "SIZE": "5080000c0000000c0000",
+    "build": 2026111980
+  },
+  "product_commit": "691d1874b0e7eff95da43cd706cc079a06058e38",
+  "PASS": 305,
+  "pixel_checks": 143,
+  "normal_echo_exact": true,
+  "normal_remaining": 0,
+  "guest": "Macintosh Plus68000,4MiB,System6.0.8,768KiB Core partition",
+  "normal_notes": "Native menus, preserved11scaled choice,Cancel,Command-period partial-input cancellation,prompt and redirected echo recovery. No scaled11 renderer acceptance claim."
+}

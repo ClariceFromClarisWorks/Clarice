@@ -1,5 +1,17 @@
 # Clarice current state
 
+## Combined sort and font development — 29 November 2026
+
+Local product **691d187**, build **2026111980**, integrates accepted NetBSD sort
+(**6b921a5**) then native font categories/bitmap-size Preferences (**5a009bb**).
+Clean50-tool seal and combined host/System6Snow acceptance pass. The native
+`.sit.bin`, source companion and repository are prepared locally only; published
+HTTP/AFP and recovery material unchanged. Less remains isolated at **a06aa72**
+because its new runtime import needs an old-Core upgrade bridge. No updater
+changes, physical access, push or publication. Existing scaledMonaco11 rendering
+limits remain documented. [Results and costs](concurrent-development/REPORT.md).
+
+
 ## Corrected terminal integration — 29 November 2026
 
 Accepted corrected candidate **2c2bcad** (Phase 1/2 through **0f6e2b7** plus
