@@ -1,0 +1,10 @@
+{
+  "entries": 51,
+  "distinct_payloads": 36,
+  "files_verified": 43,
+  "manifest_sha256": "61766e0b585b1b5425ccf659dbddb1de900b528225c8ce3d8c911672fb20e974",
+  "index_sha256": "b6b88f61bc632ecbfb0a0d4f6957aacfc83ed86c9d2023b8036fdf20b57cc023",
+  "active_index_sha256": "5db49930db3b018af3048c1d3e2e7dd49d8e2fc2668d767789db3ab49b10ae01",
+  "http": "http://192.168.1.112:8089/full/stage-1983/",
+  "afp": "/Volumes/Private/Macintosh Exchange/Clarice/stage-1983"
+}

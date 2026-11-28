@@ -1,0 +1,11 @@
+{
+  "tags": "db8477d71c6cab55861e79cb8bb39dbb191a9800 refs/tags/v0.1.0\n73a89fc42cc4b46552ddfd36e3be713533ac865a refs/tags/v0.2.0\nac3d15d0e7970f4eaa59eaca40e928c81174711d refs/tags/v0.3.0\n2ad760dd907c9ccb0a41347f80f33778afe0c29c refs/tags/v0.4.0\n53b08a0c3d09946091bf65d2f3c93a16b85b4449 refs/tags/v0.5.0\n029675ba94c6eccbe03f8fbe04faa430f4c6fe8b refs/tags/v0.5.1\n",
+  "protected": {
+    "/Users/williamprestwich/Documents/ChatGPT/Clarice-Main-SelfUpdate-Merge/work/consolidation-1981/distribution/native-kit/Clarice 1981 Installer/Recover Clarice": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "/Users/williamprestwich/Documents/ChatGPT/Clarice-Main-SelfUpdate-Merge/work/consolidation-1981/distribution/extracted/Clarice 1981 Installer/Recover Clarice.rsrc": "9b043b12efa96989f38085dbe06e0f4e5cca44d04eb44223f49c22cec98180b7",
+    "/Users/williamprestwich/Documents/ChatGPT/Clarice-Main-SelfUpdate-Merge/work/publication/http/full/index.txt": "5db49930db3b018af3048c1d3e2e7dd49d8e2fc2668d767789db3ab49b10ae01",
+    "/Users/williamprestwich/Documents/ChatGPT/Clarice-Main-SelfUpdate-Merge/work/publication/http/full/stage-1982/index.txt": "5db49930db3b018af3048c1d3e2e7dd49d8e2fc2668d767789db3ab49b10ae01",
+    "/Volumes/Private/Macintosh Exchange/Clarice/index.txt": "5db49930db3b018af3048c1d3e2e7dd49d8e2fc2668d767789db3ab49b10ae01",
+    "/Volumes/Private/Macintosh Exchange/Clarice/stage-1982/index.txt": "5db49930db3b018af3048c1d3e2e7dd49d8e2fc2668d767789db3ab49b10ae01"
+  }
+}

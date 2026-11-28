@@ -1,0 +1,212 @@
+[
+  {
+    "size": 0,
+    "expression": "s/x/y/",
+    "host_seconds": 0.037483667,
+    "stats": "PORT_STATS peak=13592 remaining=0"
+  },
+  {
+    "size": 0,
+    "expression": "s/x/y/g",
+    "host_seconds": 0.03637,
+    "stats": "PORT_STATS peak=13592 remaining=0"
+  },
+  {
+    "size": 0,
+    "expression": "s/x/y/2",
+    "host_seconds": 0.03654420800000001,
+    "stats": "PORT_STATS peak=13592 remaining=0"
+  },
+  {
+    "size": 0,
+    "expression": "s/z/y/g",
+    "host_seconds": 0.03581991600000001,
+    "stats": "PORT_STATS peak=13592 remaining=0"
+  },
+  {
+    "size": 0,
+    "expression": "s/x*/Q/g",
+    "host_seconds": 0.036366290999999995,
+    "stats": "PORT_STATS peak=14936 remaining=0"
+  },
+  {
+    "size": 0,
+    "expression": "s/$/END/",
+    "host_seconds": 0.036264041000000025,
+    "stats": "PORT_STATS peak=13592 remaining=0"
+  },
+  {
+    "size": 0,
+    "expression": "s/^/BEGIN/",
+    "host_seconds": 0.03987583300000003,
+    "stats": "PORT_STATS peak=13592 remaining=0"
+  },
+  {
+    "size": 1,
+    "expression": "s/x/y/",
+    "host_seconds": 0.04207150000000004,
+    "stats": "PORT_STATS peak=13592 remaining=0"
+  },
+  {
+    "size": 1,
+    "expression": "s/x/y/g",
+    "host_seconds": 0.03929633300000002,
+    "stats": "PORT_STATS peak=13592 remaining=0"
+  },
+  {
+    "size": 1,
+    "expression": "s/x/y/2",
+    "host_seconds": 0.03671329099999998,
+    "stats": "PORT_STATS peak=13592 remaining=0"
+  },
+  {
+    "size": 1,
+    "expression": "s/z/y/g",
+    "host_seconds": 0.04009474999999996,
+    "stats": "PORT_STATS peak=13592 remaining=0"
+  },
+  {
+    "size": 1,
+    "expression": "s/x*/Q/g",
+    "host_seconds": 0.03643254099999993,
+    "stats": "PORT_STATS peak=14936 remaining=0"
+  },
+  {
+    "size": 1,
+    "expression": "s/$/END/",
+    "host_seconds": 0.03713654200000005,
+    "stats": "PORT_STATS peak=13592 remaining=0"
+  },
+  {
+    "size": 1,
+    "expression": "s/^/BEGIN/",
+    "host_seconds": 0.037555499999999964,
+    "stats": "PORT_STATS peak=13592 remaining=0"
+  },
+  {
+    "size": 127,
+    "expression": "s/x/y/",
+    "host_seconds": 0.04094370800000002,
+    "stats": "PORT_STATS peak=13592 remaining=0"
+  },
+  {
+    "size": 127,
+    "expression": "s/x/y/g",
+    "host_seconds": 0.03891533299999994,
+    "stats": "PORT_STATS peak=13592 remaining=0"
+  },
+  {
+    "size": 127,
+    "expression": "s/x/y/2",
+    "host_seconds": 0.03646512499999999,
+    "stats": "PORT_STATS peak=13592 remaining=0"
+  },
+  {
+    "size": 127,
+    "expression": "s/z/y/g",
+    "host_seconds": 0.03798374999999998,
+    "stats": "PORT_STATS peak=13592 remaining=0"
+  },
+  {
+    "size": 127,
+    "expression": "s/x*/Q/g",
+    "host_seconds": 0.03646241700000008,
+    "stats": "PORT_STATS peak=14936 remaining=0"
+  },
+  {
+    "size": 127,
+    "expression": "s/$/END/",
+    "host_seconds": 0.036244166999999994,
+    "stats": "PORT_STATS peak=13592 remaining=0"
+  },
+  {
+    "size": 127,
+    "expression": "s/^/BEGIN/",
+    "host_seconds": 0.03675279199999992,
+    "stats": "PORT_STATS peak=13592 remaining=0"
+  },
+  {
+    "size": 16384,
+    "expression": "s/x/y/",
+    "host_seconds": 0.04026733300000007,
+    "stats": "PORT_STATS peak=64913 remaining=0"
+  },
+  {
+    "size": 16384,
+    "expression": "s/x/y/g",
+    "host_seconds": 0.04281962500000014,
+    "stats": "PORT_STATS peak=98272 remaining=0"
+  },
+  {
+    "size": 16384,
+    "expression": "s/x/y/2",
+    "host_seconds": 0.04571754099999992,
+    "stats": "PORT_STATS peak=64913 remaining=0"
+  },
+  {
+    "size": 16384,
+    "expression": "s/z/y/g",
+    "host_seconds": 0.03931404099999991,
+    "stats": "PORT_STATS peak=64912 remaining=0"
+  },
+  {
+    "size": 16384,
+    "expression": "s/x*/Q/g",
+    "host_seconds": 0.03769012499999991,
+    "stats": "PORT_STATS peak=62120 remaining=0"
+  },
+  {
+    "size": 16384,
+    "expression": "s/$/END/",
+    "host_seconds": 0.03785325000000017,
+    "stats": "PORT_STATS peak=97723 remaining=0"
+  },
+  {
+    "size": 16384,
+    "expression": "s/^/BEGIN/",
+    "host_seconds": 0.03718808299999998,
+    "stats": "PORT_STATS peak=64918 remaining=0"
+  },
+  {
+    "size": 65536,
+    "expression": "s/x/y/",
+    "host_seconds": 0.0376257499999999,
+    "stats": "PORT_STATS peak=212369 remaining=0"
+  },
+  {
+    "size": 65536,
+    "expression": "s/x/y/g",
+    "host_seconds": 0.060537749999999946,
+    "stats": "PORT_STATS peak=344032 remaining=0"
+  },
+  {
+    "size": 65536,
+    "expression": "s/x/y/2",
+    "host_seconds": 0.12044904199999973,
+    "stats": "PORT_STATS peak=212369 remaining=0"
+  },
+  {
+    "size": 65536,
+    "expression": "s/z/y/g",
+    "host_seconds": 0.042050458999999485,
+    "stats": "PORT_STATS peak=212368 remaining=0"
+  },
+  {
+    "size": 65536,
+    "expression": "s/x*/Q/g",
+    "host_seconds": 0.041522583999999974,
+    "stats": "PORT_STATS peak=209576 remaining=0"
+  },
+  {
+    "size": 65536,
+    "expression": "s/$/END/",
+    "host_seconds": 0.038410749999999716,
+    "stats": "PORT_STATS peak=343483 remaining=0"
+  },
+  {
+    "size": 65536,
+    "expression": "s/^/BEGIN/",
+    "host_seconds": 0.0375864159999999,
+    "stats": "PORT_STATS peak=212374 remaining=0"
+  }
+]
