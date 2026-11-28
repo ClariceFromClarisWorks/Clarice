@@ -1,0 +1,369 @@
+CASE 6 0 basename /tmp/example | cat
+total=260 first=176 frame=256 status=0 heap=317048 largest=314870 peak=0 remaining=0 new=9 dispose=9 malloc=16 free=18
+shell=32 native=11 alloc=13
+parse=27 native=0 alloc=0
+path=13 native=10 alloc=0
+open=4 native=4 alloc=0
+header=0 native=0 alloc=0
+record=40 native=37 alloc=0
+prepare=48 native=4 alloc=18
+read=8 native=8 alloc=0
+verify=42 native=0 alloc=0
+imports=2 native=0 alloc=0
+reloc=2 native=0 alloc=0
+runtime=11 native=0 alloc=5
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=0 native=0 alloc=0
+paint=4 native=0 alloc=0
+events=19 native=0 alloc=0
+context=8 native=0 alloc=8
+calls open=11 read=16 close=11 eof=6 catalog=10 volume=28 fcb=4 write=3 flush=2
+extra create=1 delete=1 seek=1 seteof=2
+CASE 6 1 basename /tmp/example | cat
+total=137 first=93 frame=131 status=0 heap=317048 largest=314870 peak=0 remaining=0 new=9 dispose=9 malloc=16 free=18
+shell=33 native=12 alloc=13
+parse=26 native=0 alloc=0
+path=13 native=11 alloc=0
+open=4 native=4 alloc=0
+header=0 native=0 alloc=0
+record=12 native=11 alloc=0
+prepare=12 native=3 alloc=8
+read=8 native=8 alloc=0
+verify=0 native=0 alloc=0
+imports=3 native=0 alloc=0
+reloc=3 native=0 alloc=0
+runtime=11 native=0 alloc=5
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=0 native=0 alloc=0
+paint=0 native=0 alloc=0
+events=2 native=0 alloc=0
+context=10 native=0 alloc=10
+calls open=7 read=14 close=7 eof=4 catalog=8 volume=20 fcb=4 write=1 flush=0
+extra create=1 delete=1 seek=1 seteof=0
+CASE 6 2 basename /tmp/example | cat
+total=136 first=93 frame=131 status=0 heap=317048 largest=314870 peak=0 remaining=0 new=9 dispose=9 malloc=16 free=18
+shell=32 native=13 alloc=12
+parse=26 native=0 alloc=0
+path=12 native=10 alloc=0
+open=5 native=5 alloc=0
+header=0 native=0 alloc=0
+record=11 native=9 alloc=0
+prepare=15 native=4 alloc=11
+read=7 native=7 alloc=0
+verify=1 native=0 alloc=0
+imports=3 native=0 alloc=0
+reloc=2 native=0 alloc=0
+runtime=10 native=0 alloc=5
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=0 native=0 alloc=0
+paint=0 native=0 alloc=0
+events=2 native=0 alloc=0
+context=10 native=0 alloc=9
+calls open=7 read=14 close=7 eof=4 catalog=8 volume=20 fcb=4 write=1 flush=0
+extra create=1 delete=1 seek=1 seteof=0
+CASE 6 3 basename /tmp/example | cat
+total=137 first=93 frame=131 status=0 heap=317048 largest=314870 peak=0 remaining=0 new=9 dispose=9 malloc=16 free=18
+shell=34 native=12 alloc=15
+parse=27 native=0 alloc=0
+path=13 native=10 alloc=0
+open=4 native=4 alloc=0
+header=0 native=0 alloc=0
+record=12 native=11 alloc=0
+prepare=12 native=4 alloc=8
+read=8 native=8 alloc=0
+verify=0 native=0 alloc=0
+imports=4 native=0 alloc=0
+reloc=2 native=0 alloc=0
+runtime=12 native=2 alloc=4
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=0 native=0 alloc=0
+paint=0 native=0 alloc=0
+events=1 native=0 alloc=0
+context=8 native=0 alloc=8
+calls open=7 read=14 close=7 eof=4 catalog=8 volume=20 fcb=4 write=1 flush=0
+extra create=1 delete=1 seek=1 seteof=0
+CASE 9 0 sh -c ":"
+total=79 first=-1 frame=-1 status=0 heap=317048 largest=314796 peak=0 remaining=0 new=0 dispose=0 malloc=15 free=17
+shell=27 native=0 alloc=16
+parse=38 native=0 alloc=0
+path=0 native=0 alloc=0
+open=0 native=0 alloc=0
+header=0 native=0 alloc=0
+record=0 native=0 alloc=0
+prepare=0 native=0 alloc=0
+read=0 native=0 alloc=0
+verify=0 native=0 alloc=0
+imports=0 native=0 alloc=0
+reloc=0 native=0 alloc=0
+runtime=0 native=0 alloc=0
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=0 native=0 alloc=0
+paint=0 native=0 alloc=0
+events=6 native=0 alloc=0
+context=8 native=0 alloc=8
+calls open=0 read=0 close=0 eof=0 catalog=0 volume=0 fcb=0 write=0 flush=0
+extra create=0 delete=0 seek=0 seteof=0
+CASE 9 1 sh -c ":"
+total=72 first=-1 frame=-1 status=0 heap=317048 largest=314796 peak=0 remaining=0 new=0 dispose=0 malloc=15 free=17
+shell=26 native=0 alloc=18
+parse=37 native=0 alloc=0
+path=0 native=0 alloc=0
+open=0 native=0 alloc=0
+header=0 native=0 alloc=0
+record=0 native=0 alloc=0
+prepare=0 native=0 alloc=0
+read=0 native=0 alloc=0
+verify=0 native=0 alloc=0
+imports=0 native=0 alloc=0
+reloc=0 native=0 alloc=0
+runtime=0 native=0 alloc=0
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=0 native=0 alloc=0
+paint=0 native=0 alloc=0
+events=2 native=0 alloc=0
+context=7 native=0 alloc=6
+calls open=0 read=0 close=0 eof=0 catalog=0 volume=0 fcb=0 write=0 flush=0
+extra create=0 delete=0 seek=0 seteof=0
+CASE 9 2 sh -c ":"
+total=73 first=-1 frame=-1 status=0 heap=317048 largest=314870 peak=0 remaining=0 new=0 dispose=0 malloc=15 free=17
+shell=28 native=0 alloc=19
+parse=37 native=0 alloc=0
+path=0 native=0 alloc=0
+open=0 native=0 alloc=0
+header=0 native=0 alloc=0
+record=0 native=0 alloc=0
+prepare=0 native=0 alloc=0
+read=0 native=0 alloc=0
+verify=0 native=0 alloc=0
+imports=0 native=0 alloc=0
+reloc=0 native=0 alloc=0
+runtime=0 native=0 alloc=0
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=0 native=0 alloc=0
+paint=0 native=0 alloc=0
+events=2 native=0 alloc=0
+context=6 native=0 alloc=6
+calls open=0 read=0 close=0 eof=0 catalog=0 volume=0 fcb=0 write=0 flush=0
+extra create=0 delete=0 seek=0 seteof=0
+CASE 9 3 sh -c ":"
+total=72 first=-1 frame=-1 status=0 heap=317048 largest=314796 peak=0 remaining=0 new=0 dispose=0 malloc=15 free=17
+shell=28 native=0 alloc=15
+parse=37 native=0 alloc=0
+path=0 native=0 alloc=0
+open=0 native=0 alloc=0
+header=0 native=0 alloc=0
+record=0 native=0 alloc=0
+prepare=0 native=0 alloc=0
+read=0 native=0 alloc=0
+verify=0 native=0 alloc=0
+imports=0 native=0 alloc=0
+reloc=0 native=0 alloc=0
+runtime=0 native=0 alloc=0
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=0 native=0 alloc=0
+paint=0 native=0 alloc=0
+events=0 native=0 alloc=0
+context=7 native=0 alloc=7
+calls open=0 read=0 close=0 eof=0 catalog=0 volume=0 fcb=0 write=0 flush=0
+extra create=0 delete=0 seek=0 seteof=0
+CASE 10 0 sh -c "for i in 1 2 3 4 5 6 7 8 9 10; do :; done"
+total=265 first=-1 frame=-1 status=0 heap=317048 largest=314796 peak=0 remaining=0 new=0 dispose=0 malloc=73 free=86
+shell=148 native=0 alloc=115
+parse=103 native=0 alloc=0
+path=0 native=0 alloc=0
+open=0 native=0 alloc=0
+header=0 native=0 alloc=0
+record=0 native=0 alloc=0
+prepare=0 native=0 alloc=0
+read=0 native=0 alloc=0
+verify=0 native=0 alloc=0
+imports=0 native=0 alloc=0
+reloc=0 native=0 alloc=0
+runtime=0 native=0 alloc=0
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=0 native=0 alloc=0
+paint=0 native=0 alloc=0
+events=7 native=0 alloc=0
+context=7 native=0 alloc=7
+calls open=0 read=0 close=0 eof=0 catalog=0 volume=0 fcb=0 write=0 flush=0
+extra create=0 delete=0 seek=0 seteof=0
+CASE 10 1 sh -c "for i in 1 2 3 4 5 6 7 8 9 10; do :; done"
+total=267 first=-1 frame=-1 status=0 heap=317048 largest=314796 peak=0 remaining=0 new=0 dispose=0 malloc=73 free=86
+shell=150 native=0 alloc=116
+parse=102 native=0 alloc=0
+path=0 native=0 alloc=0
+open=0 native=0 alloc=0
+header=0 native=0 alloc=0
+record=0 native=0 alloc=0
+prepare=0 native=0 alloc=0
+read=0 native=0 alloc=0
+verify=0 native=0 alloc=0
+imports=0 native=0 alloc=0
+reloc=0 native=0 alloc=0
+runtime=0 native=0 alloc=0
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=0 native=0 alloc=0
+paint=0 native=0 alloc=0
+events=8 native=0 alloc=0
+context=7 native=0 alloc=7
+calls open=0 read=0 close=0 eof=0 catalog=0 volume=0 fcb=0 write=0 flush=0
+extra create=0 delete=0 seek=0 seteof=0
+CASE 10 2 sh -c "for i in 1 2 3 4 5 6 7 8 9 10; do :; done"
+total=263 first=-1 frame=-1 status=0 heap=317048 largest=314796 peak=0 remaining=0 new=0 dispose=0 malloc=73 free=86
+shell=149 native=0 alloc=116
+parse=102 native=0 alloc=0
+path=0 native=0 alloc=0
+open=0 native=0 alloc=0
+header=0 native=0 alloc=0
+record=0 native=0 alloc=0
+prepare=0 native=0 alloc=0
+read=0 native=0 alloc=0
+verify=0 native=0 alloc=0
+imports=0 native=0 alloc=0
+reloc=0 native=0 alloc=0
+runtime=0 native=0 alloc=0
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=0 native=0 alloc=0
+paint=0 native=0 alloc=0
+events=6 native=0 alloc=0
+context=6 native=0 alloc=6
+calls open=0 read=0 close=0 eof=0 catalog=0 volume=0 fcb=0 write=0 flush=0
+extra create=0 delete=0 seek=0 seteof=0
+CASE 10 3 sh -c "for i in 1 2 3 4 5 6 7 8 9 10; do :; done"
+total=263 first=-1 frame=-1 status=0 heap=317048 largest=314796 peak=0 remaining=0 new=0 dispose=0 malloc=73 free=86
+shell=149 native=0 alloc=112
+parse=103 native=0 alloc=0
+path=0 native=0 alloc=0
+open=0 native=0 alloc=0
+header=0 native=0 alloc=0
+record=0 native=0 alloc=0
+prepare=0 native=0 alloc=0
+read=0 native=0 alloc=0
+verify=0 native=0 alloc=0
+imports=0 native=0 alloc=0
+reloc=0 native=0 alloc=0
+runtime=0 native=0 alloc=0
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=0 native=0 alloc=0
+paint=0 native=0 alloc=0
+events=4 native=0 alloc=0
+context=7 native=0 alloc=7
+calls open=0 read=0 close=0 eof=0 catalog=0 volume=0 fcb=0 write=0 flush=0
+extra create=0 delete=0 seek=0 seteof=0
+CASE 11 0 sh -c "for i in 1 2 3 4 5 6 7 8 9 10; do basename /tmp/example; done"
+total=721 first=242 frame=245 status=0 heap=317048 largest=314796 peak=1620 remaining=0 new=60 dispose=60 malloc=93 free=106
+shell=184 native=0 alloc=146
+parse=111 native=0 alloc=0
+path=56 native=53 alloc=0
+open=21 native=20 alloc=0
+header=1 native=0 alloc=0
+record=62 native=53 alloc=0
+prepare=86 native=29 alloc=54
+read=37 native=37 alloc=0
+verify=0 native=0 alloc=0
+imports=13 native=0 alloc=0
+reloc=10 native=0 alloc=0
+runtime=105 native=0 alloc=51
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=2 native=0 alloc=1
+output=0 native=0 alloc=0
+paint=6 native=0 alloc=0
+events=20 native=0 alloc=0
+context=7 native=0 alloc=7
+calls open=30 read=60 close=30 eof=20 catalog=40 volume=100 fcb=20 write=0 flush=0
+extra create=0 delete=0 seek=0 seteof=0
+CASE 11 1 sh -c "for i in 1 2 3 4 5 6 7 8 9 10; do basename /tmp/example; done"
+total=708 first=231 frame=234 status=0 heap=317048 largest=314796 peak=1620 remaining=0 new=60 dispose=60 malloc=93 free=106
+shell=184 native=0 alloc=150
+parse=112 native=0 alloc=0
+path=57 native=49 alloc=0
+open=22 native=21 alloc=0
+header=0 native=0 alloc=0
+record=60 native=50 alloc=0
+prepare=83 native=28 alloc=53
+read=34 native=34 alloc=0
+verify=1 native=0 alloc=0
+imports=12 native=0 alloc=0
+reloc=11 native=0 alloc=0
+runtime=104 native=0 alloc=52
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=1 native=0 alloc=0
+output=1 native=0 alloc=0
+paint=6 native=0 alloc=0
+events=14 native=0 alloc=0
+context=6 native=0 alloc=6
+calls open=30 read=60 close=30 eof=20 catalog=40 volume=100 fcb=20 write=0 flush=0
+extra create=0 delete=0 seek=0 seteof=0
+CASE 11 2 sh -c "for i in 1 2 3 4 5 6 7 8 9 10; do basename /tmp/example; done"
+total=715 first=237 frame=240 status=0 heap=317048 largest=314796 peak=1620 remaining=0 new=60 dispose=60 malloc=93 free=106
+shell=186 native=0 alloc=154
+parse=110 native=0 alloc=0
+path=57 native=51 alloc=0
+open=22 native=20 alloc=0
+header=1 native=0 alloc=0
+record=60 native=51 alloc=0
+prepare=81 native=28 alloc=49
+read=39 native=39 alloc=0
+verify=0 native=0 alloc=0
+imports=13 native=0 alloc=0
+reloc=11 native=0 alloc=0
+runtime=105 native=0 alloc=51
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=0 native=0 alloc=0
+output=1 native=0 alloc=0
+paint=6 native=0 alloc=0
+events=16 native=0 alloc=0
+context=7 native=0 alloc=7
+calls open=30 read=60 close=30 eof=20 catalog=40 volume=100 fcb=20 write=0 flush=0
+extra create=0 delete=0 seek=0 seteof=0
+CASE 11 3 sh -c "for i in 1 2 3 4 5 6 7 8 9 10; do basename /tmp/example; done"
+total=709 first=233 frame=236 status=0 heap=317038 largest=314796 peak=1620 remaining=0 new=60 dispose=60 malloc=93 free=106
+shell=185 native=0 alloc=148
+parse=110 native=0 alloc=0
+path=58 native=47 alloc=0
+open=21 native=20 alloc=0
+header=0 native=0 alloc=0
+record=60 native=51 alloc=0
+prepare=81 native=28 alloc=52
+read=37 native=37 alloc=0
+verify=0 native=0 alloc=0
+imports=11 native=0 alloc=0
+reloc=11 native=0 alloc=0
+runtime=103 native=0 alloc=51
+utility=0 native=0 alloc=0
+portclean=0 native=0 alloc=0
+unload=1 native=0 alloc=0
+output=0 native=0 alloc=0
+paint=6 native=0 alloc=0
+events=18 native=0 alloc=0
+context=7 native=0 alloc=7
+calls open=30 read=60 close=30 eof=20 catalog=40 volume=100 fcb=20 write=0 flush=0
+extra create=0 delete=0 seek=0 seteof=0
+STARTUP DONE

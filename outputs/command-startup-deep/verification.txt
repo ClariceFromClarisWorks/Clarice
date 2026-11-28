@@ -1,0 +1,13 @@
+PASS final normal resources exactly match tested candidate; only CODE:1 differs from both baselines; release tag refs preserved
+{
+  "delta_vs_2a5240a": {
+    "bytes": 0,
+    "resource_bytes": -4,
+    "CODE1_bytes": -4
+  },
+  "delta_vs_original": {
+    "bytes": 0,
+    "resource_bytes": -5,
+    "CODE1_bytes": -5
+  }
+}
