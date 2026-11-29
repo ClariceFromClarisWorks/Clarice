@@ -1,5 +1,14 @@
 # Clarice current state
 
+## 2026-11-29 — development1986 staged, updater not activated
+
+Authorised versioned HTTP/AFP stage-1986 now contains verified build2026111986,
+product137a1ff. All45files and51repository entries match across both destinations
+and complete HTTP downloads. Earlier recovery generations preserved; canonical
+HTTP/AFP indexes remain identical at1983. No GitHub push, release/tag, activation
+or SE access. Product/source and build unchanged; no rebuild for staging.
+[Locations, checksums and preservation evidence](development-1986/STAGING.md).
+
 ## 2026-11-29 — coherent local development build2026111986
 
 From mainf86fdb4, product137a1ff changes only the build stamp and retains the
