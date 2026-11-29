@@ -12,7 +12,9 @@ enum {memFullErr=-108,bdNamErr=-37,fnfErr=-43,paramErr=-50,nsvErr=-35};
 typedef struct {unsigned char *ioNamePtr;short ioVRefNum,ioFDirIndex;long ioDirID;int ioFlAttrib,link;unsigned long ioFlPyLen,ioFlRPyLen;} HInfo;
 typedef union {HInfo hFileInfo;struct {unsigned char *name;short volume,index;long ioDrDirID;} dirInfo;} CInfoPBRec;
 static int live,attempts,fail_at=-1,cancel_at=-1,polls,fault,output_error,resolves,infos,zero_volume,oversize;
-static char output[8192];
+short output_ref=-1;
+static char output[8192];static int writes,write_fault;
+static void emit(const char *s,long n){if(++writes==write_fault){output_error=1;return;}size_t off=strlen(output);assert(n>=0&&off+n<sizeof output);memcpy(output+off,s,n);output[off+n]=0;}
 static void *cli_alloc(size_t n){if(attempts++==fail_at)return NULL;void *p=malloc(n);if(p)live++;return p;}
 static void cli_free(void *p){if(p){live--;free(p);}}
 static void error(const char *s,int e){(void)s;(void)e;}
@@ -53,6 +55,11 @@ int main(void){unsigned long long total;
  assert(selected("/root/file9","file9",0,0));assert(!selected("/root/9file","9file",0,0));
  char *escaped[]={"-name","a\\*"};predicates=escaped;predicate_count=2;
  assert(selected("/root/a*","a*",0,0));assert(!selected("/root/abc","abc",0,0));predicate_count=0;
+ char expected[8192];reset();assert(!walk("/mnt/Test 2",0,0,&total));strcpy(expected,output);
+ output_ref=4;for(int i=-1;i<3;i++){reset();fail_at=i;writes=0;assert(!walk("/mnt/Test 2",0,0,&total)&&!strcmp(expected,output)&&!live);}
+ reset();writes=0;write_fault=1;assert(walk("/mnt/Test 2",0,0,&total)==1&&!live);write_fault=0;
+ reset();cancel_at=3;assert(walk("/mnt/Test 2",0,0,&total)==130&&!live);
+ reset();assert(!walk("/mnt/Test 2",0,0,&total)&&!strcmp(expected,output)&&!live);
  puts("PASS traversal: two volumes, raw/encoded names, nested directories, links, fork sizes, allocation failures, cancellation, catalog error, missing root, cleanup/recovery");
 }
 '''

@@ -1,5 +1,11 @@
+#ifdef CLARICE_CATALOG_TIMINGS
+#include "catalog-probe.inc"
+#endif
 /* Test-only matched guest timing; no normal-build command or state. */
 static int completion_probe(void){
+#ifdef CLARICE_CATALOG_TIMINGS
+ if(catalog_witness())return 1;
+#endif
  static const int sizes[]={1,10,100,1000};char line[LINE_CAP],report[256];
  for(int run=0;run<3;run++)for(int k=0;k<4;k++){
   snprintf(line,sizeof line,"cat /tmp/completion/n%d/e",sizes[k]);int cursor=strlen(line);long heap=FreeMem(),largest=MaxBlock();unsigned long t=TickCount();int n=shell_complete(line,&cursor);unsigned long dt=TickCount()-t;
@@ -7,6 +13,9 @@ static int completion_probe(void){
   t=TickCount();n=shell_complete(line,&cursor);dt=TickCount()-t;
   snprintf(report,sizeof report,"second run=%d entries=%d matches=%d ticks=%lu\n",run,sizes[k],n,dt);say(report);
  }
+#ifdef CLARICE_CATALOG_TIMINGS
+ catalog_queries();
+#endif
  for(int n=8;n<=64;n*=2){unsigned long t=TickCount();for(int i=0;i<n;i++)term_puts("entry-000000  ");term_puts("\n");term_present();snprintf(report,sizeof report,"display entries=%d ticks=%lu\n",n,TickCount()-t);say(report);}
  for(int mode=0;mode<2;mode++){
   {char reset[LINE_CAP]="cat /tmp/completion/no-such";int pos=strlen(reset);shell_complete(reset,&pos);}

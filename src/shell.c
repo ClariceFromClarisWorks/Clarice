@@ -59,7 +59,7 @@ static int info(const char *path,CInfoPBRec *pb){
  pstr(n,path);pb->hFileInfo.ioNamePtr=n;pb->hFileInfo.ioVRefNum=vol;
  return PBGetCatInfoSync(pb);
 }
-static int directory(const char *s,short *vol,long *id){char p[PATH_CAP];CInfoPBRec pb;int e=resolve(s,p);if(e)return e;e=info(p,&pb);if(e)return e;if(!(pb.hFileInfo.ioFlAttrib&16))return dirNFErr;*id=pb.dirInfo.ioDrDirID;*vol=pb.dirInfo.ioVRefNum;return 0;}
+static int directory(const char *s,short *vol,long *id){char p[PATH_CAP];CInfoPBRec pb;int e=cli_resolve_info(s,p,0,&pb);if(e)return e;if(!(pb.hFileInfo.ioFlAttrib&16))return dirNFErr;*id=pb.dirInfo.ioDrDirID;*vol=pb.dirInfo.ioVRefNum;return 0;}
 static int open_path(const char *s,short perm,short *ref){char p[PATH_CAP];unsigned char n[256];int e=resolve(s,p);if(e)return e;pstr(n,p);return HOpen(0,0,n,perm,ref);}
 #ifdef CLARICE_DRAW_DIAGNOSTICS
 static int dispatch_legacy;
@@ -69,7 +69,8 @@ void shell_dispatch_legacy(int old){dispatch_legacy=old;}
 #define dispatch_legacy 0
 #endif
 /* Accept CLX1 native commands and explicitly supported shell scripts. */
-static int program_kind_native(const char *path,const char *native){short ref;unsigned char pn[256];char head[96];long n=sizeof head-1;pstr(pn,native);int e=HOpen(0,0,pn,fsRdPerm,&ref);if(e)return 0;e=FSRead(ref,&n,head);FSClose(ref);if(e&&e!=eofErr)return 0;head[n]=0;if(n>=4&&!memcmp(head,"CLX1",4))return 2;if(memchr(head,0,n))return 0;if(n>=2&&head[0]=='#'&&head[1]=='!'){char *end=strpbrk(head,"\r\n");if(!end)return 0;*end=0;return !strcmp(head+2,"/bin/sh")||!strcmp(head+2,"/usr/bin/sh");}size_t len=strlen(path);return len>=3&&!strcmp(path+len-3,".sh");}
+static int program_kind_at(const char *path,short volume,long parent,unsigned char *name){short ref;char head[96];long n=sizeof head-1;int e=HOpen(volume,parent,name,fsRdPerm,&ref);if(e)return 0;e=FSRead(ref,&n,head);FSClose(ref);if(e&&e!=eofErr)return 0;head[n]=0;if(n>=4&&!memcmp(head,"CLX1",4))return 2;if(memchr(head,0,n))return 0;if(n>=2&&head[0]=='#'&&head[1]=='!'){char *end=strpbrk(head,"\r\n");if(!end)return 0;*end=0;return !strcmp(head+2,"/bin/sh")||!strcmp(head+2,"/usr/bin/sh");}size_t len=strlen(path);return len>=3&&!strcmp(path+len-3,".sh");}
+static int program_kind_native(const char *path,const char *native){unsigned char name[256];pstr(name,native);return program_kind_at(path,0,0,name);}
 /* Reuse the resolved path while choosing an executable; no resident cache. */
 static int program_kind(const char *path){char native[PATH_CAP];if(resolve(path,native))return 0;return program_kind_native(path,native);}
 static int path_entry(const char **cursor,char *out){while(*cursor){const char *p=*cursor,*end=strchr(p,':');size_t n=end?(size_t)(end-p):strlen(p);*cursor=end?end+1:0;if(n>=PATH_CAP)continue;memcpy(out,p,n);out[n]=0;if(!n)strcpy(out,".");return 1;}return 0;}
@@ -204,6 +205,13 @@ say(b);snprintf(b,sizeof b,"Verification ticks: mode=%s header=%lu record=%lu pa
  else if(!strcmp(av[0],"exit"))app_quit();
  else {say("command not found: ");say(av[0]);say("\n");command_install_hint(av[0]);status=127;}
  if(output_error)status=1;shell_status=status;return status;
+}
+#include "catalog-prefix.h"
+static int classic_catalog_order(short volume){
+ SysEnvRec env;HParamBlockRec pb;
+ if(SysEnvirons(1,&env)||env.systemVersion<0x0600||env.systemVersion>=0x0700)return 0;
+ memset(&pb,0,sizeof pb);pb.volumeParam.ioVRefNum=volume;
+ return !PBHGetVInfoSync(&pb)&&pb.volumeParam.ioVFSID==0&&pb.volumeParam.ioVSigWord==0x4244;
 }
 #include "completion.inc"
 

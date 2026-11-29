@@ -53,7 +53,8 @@ static int resolve_full(const char *s,char *native,char *canonical,int follow,CI
   if(is_link(&pb)&&(*pending||follow)){have_info=0;if(++links>16)return paramErr;e=link_target(native,target);if(e)return e;if(strlen(target)+strlen(pending)>=PATH_CAP)return bdNamErr;strcat(target,pending);strcpy(pending,target);done[old]=0;if(*target=='/')strcpy(done,"/");continue;}
   if(*pending&&!(pb.hFileInfo.ioFlAttrib&16))return dirNFErr;
  }
- int e=native_path(done,native);if(!e&&result){if(have_info)*result=pb;else e=info(native,result);}if(!e&&canonical)strcpy(canonical,done);return e;
+ /* A successful final lookup already produced this native path. */
+ int e=have_info?0:native_path(done,native);if(!e&&result){if(have_info)*result=pb;else e=info(native,result);}if(!e&&canonical)strcpy(canonical,done);return e;
 }
 static int resolve_ex(const char *s,char *native,char *canonical,int follow){return resolve_full(s,native,canonical,follow,0);}
 /* Same-operation metadata only: no retained pathname/catalog cache. */

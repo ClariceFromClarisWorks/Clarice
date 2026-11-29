@@ -15,19 +15,35 @@ static void completion_item(Completion *c,const char *name){
 static void complete_functions(Completion *);
 static int builtin_name(const char *s){int i;for(i=0;commands[i];i++)if(!strcmp(commands[i],s))return 1;return 0;}
 static void complete_directory(const char *dir,Completion *c,int command){
- char native[PATH_CAP],canonical[PATH_CAP],candidate[100],full[PATH_CAP];short vol;long id;int index=1,e;
- if(c->stop||resolve_ex(dir,native,canonical,1))return;
- if(!strcmp(canonical,"/mnt")){char name[32];while(!c->stop&&!volume_name(index++,name)){if(app_completion_poll()){c->stop=2;break;}if(encode_name(name,candidate,sizeof candidate))continue;strcat(candidate,"/");completion_item(c,candidate);}return;}
- if(directory(dir,&vol,&id))return;
+ char native[PATH_CAP],canonical[PATH_CAP],candidate[100],full[PATH_CAP];
+ CInfoPBRec pb;unsigned char name[256];int index=1,e,ordered=0;size_t dir_length=strlen(dir);
+ if(c->stop)return;
+ e=cli_resolve_info(dir,native,canonical,&pb);
+ if(e&&(e!=fnfErr||resolve_ex(dir,native,canonical,1)||strcmp(canonical,"/mnt")))return;
+ if(!strcmp(canonical,"/mnt")){char volume[32];while(!c->stop&&!volume_name(index++,volume)){if(app_completion_poll()){c->stop=2;break;}if(encode_name(volume,candidate,sizeof candidate))continue;strcat(candidate,"/");completion_item(c,candidate);}return;}
+ if(!(pb.hFileInfo.ioFlAttrib&16))return;
+ short vol=pb.dirInfo.ioVRefNum;long id=pb.dirInfo.ioDrDirID;
+ size_t native_length=strlen(native);if(native_length&&native[native_length-1]!=':')native_length++;
+ memset(&pb,0,sizeof pb);
  while(!c->stop){
-  /* Yield on scanned entries, including nonmatches, not only displayed names. */
   if(index>1&&!((index-1)%COMPLETION_SCAN_BATCH)&&app_completion_poll()){c->stop=2;break;}
-  if(index>32767){c->stop=2;break;} /* Native signed catalog index. */
-  CInfoPBRec pb;unsigned char name[256];memset(&pb,0,sizeof pb);pb.hFileInfo.ioNamePtr=name;pb.hFileInfo.ioVRefNum=vol;pb.hFileInfo.ioDirID=id;pb.hFileInfo.ioFDirIndex=index++;e=PBGetCatInfoSync(&pb);if(e){if(e!=fnfErr)c->stop=2;break;}
-  name[name[0]+1]=0;if(encode_name((char*)name+1,candidate,sizeof candidate)||!completion_prefix(candidate,c->prefix))continue;
-  if(strlen(dir)+strlen(candidate)+2>=sizeof full)continue;strcpy(full,dir);strcat(full,"/");strcat(full,candidate);
-  if(command){char selected[PATH_CAP];if(builtin_name(candidate)||(pb.hFileInfo.ioFlAttrib&16)||!program_kind(full))continue;if(command_path(candidate,selected,0)!=1||strcmp(selected,full))continue;}
-  else{int folder=pb.hFileInfo.ioFlAttrib&16;if(!folder&&is_link(&pb)){short v;long d;folder=!directory(full,&v,&d);}if(folder)strcat(candidate,"/");}
+  if(index==9&&catalog_alnum((unsigned char)c->prefix[0]))ordered=classic_catalog_order(vol);
+  if(index>32767){c->stop=2;break;}
+  pb.hFileInfo.ioNamePtr=name;pb.hFileInfo.ioVRefNum=vol;pb.hFileInfo.ioDirID=id;pb.hFileInfo.ioFDirIndex=index++;
+  e=PBGetCatInfoSync(&pb);if(e){if(e!=fnfErr)c->stop=2;break;}
+  if(name[0]>31){c->stop=2;break;}name[name[0]+1]=0;
+  if(ordered&&catalog_past_prefix(name+1,c->prefix))break;
+  if(encode_name((char*)name+1,candidate,sizeof candidate)||!completion_prefix(candidate,c->prefix))continue;
+  size_t length=strlen(candidate);if(dir_length+length+2>=sizeof full)continue;
+  int folder=pb.hFileInfo.ioFlAttrib&16,link=is_link(&pb);
+  if(link||command>1){memcpy(full,dir,dir_length);full[dir_length]='/';memcpy(full+dir_length+1,candidate,length+1);}
+  if(command){
+   if(folder||builtin_name(candidate)||(!link&&native_length+name[0]>=255))continue;
+   /* The first PATH directory has no earlier executable to shadow this entry.
+      Open its catalog leaf directly; Clarice links still use normal resolution. */
+   if(!(link?program_kind(full):program_kind_at(candidate,vol,id,name)))continue;
+   if(command>1){char selected[PATH_CAP];if(command_path(candidate,selected,0)!=1||strcmp(selected,full))continue;}
+  }else{if(link){short v;long d;folder=!directory(full,&v,&d);}if(folder)strcat(candidate,"/");}
   completion_item(c,candidate);
  }
 }
@@ -38,7 +54,7 @@ int shell_complete(char *line,int *cursor){
  char token[PATH_CAP],dir[PATH_CAP],encoded[LINE_CAP];int start=0,q=0,j=0,i,cmd=1;const char *base;
  for(i=0;i<*cursor;i++){char ch=line[i];if(ch=='\\'&&q!=1){i++;continue;}if(ch=='\''&&q!=2){q=q==1?0:1;continue;}if(ch=='"'&&q!=1){q=q==2?0:2;continue;}if(!q&&(ch==' '||ch=='\t')){start=i+1;cmd=0;}}
  q=0;for(i=start;i<*cursor;i++){char ch=line[i];if(ch=='\''&&q!=2){q=q==1?0:1;continue;}if(ch=='"'&&q!=1){q=q==2?0:2;continue;}if(ch=='\\'&&q!=1&&i+1<*cursor)ch=line[++i];if(j>=PATH_CAP-2){previous_cursor=-1;return 0;}token[j++]=ch;}token[j]=0;
- if(cmd&&!strchr(token,'/')){c.prefix=token;for(i=0;commands[i]&&!c.stop;i++)completion_item(&c,commands[i]);complete_functions(&c);const char *path=env_get("PATH");while(!c.stop&&path_entry(&path,dir))complete_directory(dir,&c,1);}
+ if(cmd&&!strchr(token,'/')){c.prefix=token;for(i=0;commands[i]&&!c.stop;i++)completion_item(&c,commands[i]);complete_functions(&c);const char *path=env_get("PATH");int position=1;while(!c.stop&&path_entry(&path,dir)){complete_directory(dir,&c,position);position=2;}}
  else{char *slash=strrchr(token,'/');if(slash){size_t n=(size_t)(slash-token)+1;memcpy(dir,token,n);dir[n]=0;base=slash+1;}else{strcpy(dir,".");base=token;}c.prefix=base;complete_directory(dir,&c,0);
   if(c.count&&slash){size_t n=(size_t)(slash-token)+1;if(n+strlen(c.common)>=PATH_CAP){previous_cursor=-1;return 0;}memmove(c.common+n,c.common,strlen(c.common)+1);memcpy(c.common,token,n);}}
  if(c.shown)term_puts("\n");
