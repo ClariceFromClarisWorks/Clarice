@@ -1,0 +1,7 @@
+{
+  "command": "cksum /bin/telnetd /tmp/accept1986/sort8 /tmp/accept1986/sort64 /tmp/accept1986/shell /tmp/accept1986/append-data /tmp/accept1986/recheck-plain; wc -l /tmp/accept1986/ls-1000; cmp /etc/clarice/clarice.conf /tmp/accept1986/preferences-before.conf; echo PREFS:$?; status runtime",
+  "status": 0,
+  "output": "cksum /bin/telnetd /tmp/accept1986/sort8 /tmp/accept1986/sort64 /tmp/accept1986/shell /tmp/accept1986/append-data /tmp/accept1986/recheck-plain; wc -l /tmp/accept1986/ls-1000; cmp /etc/clarice/clarice.conf /tmp/accept1986/preferences-before.conf; echo PREFS:$?; status runtime; printf '\\nREMOTE_END_1:%d\\n' $?\r\n856735251 44284 /bin/telnetd\r\n966809210 8192 /tmp/accept1986/sort8\r\n314666908 65536 /tmp/accept1986/sort64\r\n2320906858 600 /tmp/accept1986/shell\r\n1950863270 126 /tmp/accept1986/append-data\r\n4058584199 6000 /tmp/accept1986/recheck-plain\r\n1002 /tmp/accept1986/ls-1000\r\nPREFS:0\r\nRuntime: heap=290440 largest=278540 image=8960 ticks=67 load=26 owned-peak=4748 remaining=0\r\nLoader ticks: read=7 validate=5 imports=2 relocations=1 prepare=4 events=5 (events included above)\r\nVerification ticks: mode=fast header=0 record=7 payload=0 metadata=5 structure=0 (structure included in relocations)\r\n\r\nREMOTE_END_1:0\r\n/ > ",
+  "host_elapsed_seconds": 28.556661291999998,
+  "timing_scope": "Endpoint time includes transport/authentication; not Macintosh rendering time"
+}

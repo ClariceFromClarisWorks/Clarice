@@ -1,0 +1,18 @@
+if test -e /tmp/accept1986; then echo 'Acceptance directory already exists; stopped'; exit 2; fi
+mkdir /tmp/accept1986 || exit 1
+remote status
+prefs > /tmp/accept1986/preferences-before.txt
+cp -p /etc/clarice/clarice.conf /tmp/accept1986/preferences-before.conf || exit 1
+cp -p /etc/clarice/installed.catalog /tmp/accept1986/catalog-before.txt || exit 1
+ls -l '/mnt/Macintosh SE/Clarice' '/mnt/Macintosh SE/Clarice pre-1985' > /tmp/accept1986/apps-before.txt || exit 1
+if test -e '/mnt/Macintosh SE/Clarice pre-1986'; then echo 'Backup name already exists; stopped'; exit 2; fi
+cp -p '/mnt/Macintosh SE/Clarice' '/mnt/Macintosh SE/Clarice pre-1986' || exit 1
+ls -l '/mnt/Macintosh SE/Clarice pre-1986' || exit 1
+if test -e /etc/clarice/telnet.conf; then
+ cp -p /etc/clarice/telnet.conf /tmp/accept1986/telnet-original.conf || exit 1
+ echo present > /tmp/accept1986/config-original-state
+else
+ echo absent > /tmp/accept1986/config-original-state
+fi
+clarice update --check --source http://192.168.1.112:8089/full/index.txt || exit 1
+echo PREFLIGHT-PASS

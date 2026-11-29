@@ -1,0 +1,13 @@
+for trial in 1 2 3; do
+ echo TRIAL-$trial
+ echo PLAIN
+ time ls -1 /tmp/accept1985/n1000 >/tmp/accept1986/recheck-plain
+ echo rc=$?
+ status runtime
+ echo LONG
+ time ls -lah /tmp/accept1985/n1000 >/tmp/accept1986/recheck-long
+ echo rc=$?
+ status runtime
+done
+echo QUIET-LISTING-DONE
+/tmp/accept1986/telnetd || exit 1

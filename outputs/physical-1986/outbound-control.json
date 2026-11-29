@@ -1,0 +1,173 @@
+[
+  {
+    "arguments": [
+      "type",
+      " telnet 192.168.1.112 8128 2>/tmp/accept1986/local-cancel2.err",
+      "--enter"
+    ],
+    "result": {
+      "ok": true,
+      "queued": 63,
+      "delivery": "verify screenshot; not an application acknowledgement"
+    }
+  },
+  {
+    "arguments": [
+      "key",
+      "cmd+."
+    ],
+    "result": {
+      "ok": true,
+      "queued": 1,
+      "delivery": "verify screenshot; not an application acknowledgement"
+    }
+  },
+  {
+    "arguments": [
+      "type",
+      " echo $? >/tmp/accept1986/local-cancel2.rc",
+      "--enter"
+    ],
+    "result": {
+      "ok": true,
+      "queued": 43,
+      "delivery": "verify screenshot; not an application acknowledgement"
+    }
+  },
+  {
+    "arguments": [
+      "type",
+      " telnet 192.168.1.112 8128 2>/tmp/accept1986/local-cancel3.err",
+      "--enter"
+    ],
+    "result": {
+      "ok": true,
+      "queued": 63,
+      "delivery": "verify screenshot; not an application acknowledgement"
+    }
+  },
+  {
+    "arguments": [
+      "key",
+      "cmd+."
+    ],
+    "result": {
+      "ok": true,
+      "queued": 1,
+      "delivery": "verify screenshot; not an application acknowledgement"
+    }
+  },
+  {
+    "arguments": [
+      "type",
+      " echo $? >/tmp/accept1986/local-cancel3.rc",
+      "--enter"
+    ],
+    "result": {
+      "ok": true,
+      "queued": 43,
+      "delivery": "verify screenshot; not an application acknowledgement"
+    }
+  },
+  {
+    "arguments": [
+      "type",
+      " telnet 192.168.1.112 8128 2>/tmp/accept1986/local-close.err",
+      "--enter"
+    ],
+    "result": {
+      "ok": true,
+      "queued": 61,
+      "delivery": "verify screenshot; not an application acknowledgement"
+    }
+  },
+  {
+    "arguments": [
+      "type",
+      "echo SE1986-REMOTE",
+      "--enter"
+    ],
+    "result": {
+      "ok": true,
+      "queued": 19,
+      "delivery": "verify screenshot; not an application acknowledgement"
+    }
+  },
+  {
+    "arguments": [
+      "key",
+      "ctrl+c"
+    ],
+    "result": {
+      "ok": true,
+      "queued": 1,
+      "delivery": "verify screenshot; not an application acknowledgement"
+    }
+  },
+  {
+    "arguments": [
+      "type",
+      "close",
+      "--enter"
+    ],
+    "result": {
+      "ok": true,
+      "queued": 6,
+      "delivery": "verify screenshot; not an application acknowledgement"
+    }
+  },
+  {
+    "arguments": [
+      "type",
+      " echo $? >/tmp/accept1986/local-close.rc",
+      "--enter"
+    ],
+    "result": {
+      "ok": true,
+      "queued": 41,
+      "delivery": "verify screenshot; not an application acknowledgement"
+    }
+  },
+  {
+    "arguments": [
+      "type",
+      " telnet 192.168.1.112 8129 2>/tmp/accept1986/local-refused.err; echo $? >/tmp/accept1986/local-refused.rc",
+      "--enter"
+    ],
+    "result": {
+      "ok": true,
+      "queued": 106,
+      "delivery": "verify screenshot; not an application acknowledgement"
+    }
+  },
+  {
+    "arguments": [
+      "type",
+      " /tmp/accept1986/telnetd",
+      "--enter"
+    ],
+    "result": {
+      "ok": true,
+      "queued": 25,
+      "delivery": "verify screenshot; not an application acknowledgement"
+    }
+  },
+  {
+    "arguments": [
+      "shot",
+      "outputs/physical-1986/outbound-returned.png"
+    ],
+    "result": {
+      "ok": true,
+      "action": "capture",
+      "file": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Main-SelfUpdate-Merge/outputs/physical-1986/outbound-returned.png",
+      "seconds": 1.516903791999539,
+      "guest_capture_ticks": 9,
+      "guest_free_heap_with_snapshot": 4896,
+      "frame_sha256": "6b59faecb3feede6ad903bc145c749327fefec81cf7e95b88290fdf22b935950",
+      "bytes": 21888,
+      "width": 512,
+      "height": 342
+    }
+  }
+]

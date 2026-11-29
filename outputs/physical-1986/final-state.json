@@ -1,0 +1,25 @@
+{
+  "installed_build": 2026111986,
+  "product": "137a1ffc7ae96ed580a1a5c9e2e3ff53508c2832",
+  "telnetd_installed": "/bin/telnetd",
+  "telnetd_sha256": "49eee5469b5581524ad446dc84aecbeabf1c2b7cea09de3078aea775fff7b288",
+  "telnet_enabled": false,
+  "serial_enabled": false,
+  "original_preferences_restored": true,
+  "original_telnet_configuration_restored_absent": true,
+  "temporary_guest_verifier_deleted": true,
+  "last_command_owned_allocations": 0,
+  "last_command_free_heap": 316212,
+  "last_command_largest_block": 316204,
+  "native_backups_preserved": [
+    "Macintosh SE:Clarice pre-1986",
+    "Macintosh SE:Clarice pre-1985"
+  ],
+  "native_installer": "Macintosh SE:SE-1986.sit.bin",
+  "task_http_and_telnet_peers_stopped": true,
+  "secontrol_socket": "/Users/williamprestwich/Documents/ChatGPT/Clarice-Main-SelfUpdate-Merge/work/activation-1986/control.sock",
+  "active_repository_build": 2026111986,
+  "published_release": false,
+  "github_pushed": false,
+  "production_source_changed_by_this_task": false
+}

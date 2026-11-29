@@ -1,0 +1,35 @@
+remote off || exit 1
+/tmp/accept1986/heap
+test -d /tmp/accept1985/n1000 || exit 1
+test -f /tmp/accept1985/sort64 || exit 1
+for trial in 1 2 3; do
+ echo TRIAL-$trial
+ for size in 10 1000; do
+  echo LIST-$size
+  time ls -lah /tmp/accept1985/n$size >/tmp/accept1986/ls-$size
+  echo rc=$?
+  status runtime
+ done
+ echo SORT8
+ time sort -n /tmp/accept1985/sort8 >/tmp/accept1986/sort8
+ echo rc=$?
+ status runtime
+ echo APPENDS
+ time sh /tmp/accept1986/appends >/tmp/accept1986/append-log
+ echo rc=$?
+ status runtime
+ /tmp/accept1986/heap
+done
+echo SHELL
+time sh /tmp/accept1985/shell-loop >/tmp/accept1986/shell
+echo rc=$?
+status runtime
+echo SORT64
+ time sort -n /tmp/accept1985/sort64 >/tmp/accept1986/sort64
+ echo rc=$?
+ status runtime
+ echo MEASUREMENTS-DONE
+
+/tmp/accept1986/heap
+/tmp/accept1986/telnetd || exit 1
+echo LOCAL-MEASUREMENTS-RETURNED

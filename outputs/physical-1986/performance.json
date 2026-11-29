@@ -1,0 +1,173 @@
+{
+  "raw": [
+    {
+      "trial": 1,
+      "workload": "LIST-10",
+      "guest_seconds": 1.78,
+      "guest_ticks": 107
+    },
+    {
+      "trial": 1,
+      "workload": "LIST-1000",
+      "guest_seconds": 20.31,
+      "guest_ticks": 1219
+    },
+    {
+      "trial": 1,
+      "workload": "SORT8",
+      "guest_seconds": 8.63,
+      "guest_ticks": 518
+    },
+    {
+      "trial": 1,
+      "workload": "APPENDS",
+      "guest_seconds": 13.26,
+      "guest_ticks": 796
+    },
+    {
+      "trial": 2,
+      "workload": "LIST-10",
+      "guest_seconds": 0.93,
+      "guest_ticks": 56
+    },
+    {
+      "trial": 2,
+      "workload": "LIST-1000",
+      "guest_seconds": 21.06,
+      "guest_ticks": 1264
+    },
+    {
+      "trial": 2,
+      "workload": "SORT8",
+      "guest_seconds": 6.35,
+      "guest_ticks": 381
+    },
+    {
+      "trial": 2,
+      "workload": "APPENDS",
+      "guest_seconds": 11.71,
+      "guest_ticks": 703
+    },
+    {
+      "trial": 3,
+      "workload": "LIST-10",
+      "guest_seconds": 1.08,
+      "guest_ticks": 65
+    },
+    {
+      "trial": 3,
+      "workload": "LIST-1000",
+      "guest_seconds": 21.21,
+      "guest_ticks": 1273
+    },
+    {
+      "trial": 3,
+      "workload": "SORT8",
+      "guest_seconds": 4.78,
+      "guest_ticks": 287
+    },
+    {
+      "trial": 3,
+      "workload": "APPENDS",
+      "guest_seconds": 12.21,
+      "guest_ticks": 733
+    },
+    {
+      "trial": 1,
+      "workload": "SHELL",
+      "guest_seconds": 54.98,
+      "guest_ticks": 3299
+    },
+    {
+      "trial": 1,
+      "workload": "SORT64",
+      "guest_seconds": 66.46,
+      "guest_ticks": 3988
+    }
+  ],
+  "summary": {
+    "APPENDS": {
+      "samples": [
+        796,
+        703,
+        733
+      ],
+      "median_ticks": 733,
+      "range_ticks": [
+        703,
+        796
+      ],
+      "worst_ticks": 796
+    },
+    "LIST-10": {
+      "samples": [
+        107,
+        56,
+        65
+      ],
+      "median_ticks": 65,
+      "range_ticks": [
+        56,
+        107
+      ],
+      "worst_ticks": 107
+    },
+    "LIST-1000": {
+      "samples": [
+        1219,
+        1264,
+        1273
+      ],
+      "median_ticks": 1264,
+      "range_ticks": [
+        1219,
+        1273
+      ],
+      "worst_ticks": 1273
+    },
+    "SHELL": {
+      "samples": [
+        3299
+      ],
+      "median_ticks": 3299,
+      "range_ticks": [
+        3299,
+        3299
+      ],
+      "worst_ticks": 3299
+    },
+    "SORT64": {
+      "samples": [
+        3988
+      ],
+      "median_ticks": 3988,
+      "range_ticks": [
+        3988,
+        3988
+      ],
+      "worst_ticks": 3988
+    },
+    "SORT8": {
+      "samples": [
+        518,
+        381,
+        287
+      ],
+      "median_ticks": 381,
+      "range_ticks": [
+        287,
+        518
+      ],
+      "worst_ticks": 518
+    }
+  },
+  "method": "Guest TickCount-derived full operations, normal68000, serial/Telnet off. Occasional background SEControl capture; not a fresh controlled A/B. First trial retained. SHELL/SORT64 are single focused completion samples.",
+  "retained_command_allocations": 0,
+  "system_free_off_samples": [
+    61344,
+    61344,
+    61344,
+    61344,
+    61344
+  ]
+}

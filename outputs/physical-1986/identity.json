@@ -1,0 +1,15 @@
+{
+  "target": "Macintosh SE,8MHz68000,4MiB,System6.0.8",
+  "before_reported_build": 2026111985,
+  "source_product": "137a1ffc7ae96ed580a1a5c9e2e3ff53508c2832",
+  "candidate_build": 2026111986,
+  "native_backup": "Macintosh SE:Clarice pre-1986",
+  "older_backup": "Macintosh SE:Clarice pre-1985",
+  "font": "Monaco9",
+  "columns": 69,
+  "rows": 26,
+  "scrollback": 128,
+  "serial_enabled": false,
+  "installation_remote_sessions": false,
+  "secontrol_recovery": "Existing HIL2 pairing token selected for the configured5972port; no guest config changes"
+}

@@ -1,0 +1,39 @@
+{
+  "scope": "Installed /bin/telnetd; idle enable/disable; observed screenshot installed-server-state.png",
+  "baseline": {
+    "app_free": 311472,
+    "app_largest": 310428,
+    "system_free": 51156,
+    "system_largest": 23932
+  },
+  "cycles": [
+    {
+      "trial": 1,
+      "idle_app_free": 279460,
+      "off_app_free": 311348,
+      "idle_system_free": 30456,
+      "idle_system_largest": 23592,
+      "off_system_free": 51156,
+      "off_system_largest": 23932
+    },
+    {
+      "trial": 2,
+      "idle_app_free": 279450,
+      "off_app_free": 311338,
+      "idle_system_free": 30456,
+      "idle_system_largest": 23592,
+      "off_system_free": 51156,
+      "off_system_largest": 23932
+    },
+    {
+      "trial": 3,
+      "idle_app_free": 279460,
+      "off_app_free": 311348,
+      "idle_system_free": 30456,
+      "idle_system_largest": 23592,
+      "off_system_free": 51156,
+      "off_system_largest": 23932
+    }
+  ],
+  "native_system_loss_after_three_stops": 0
+}
