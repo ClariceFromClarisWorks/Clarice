@@ -1,72 +1,119 @@
-# Unpublished development build 2026111980
+# Clarice 0.6.0
 
-Product `691d187` combines the accepted terminal baseline, NetBSD sort and native
-font categories/bitmap-size menus. The standard collection remains 50 utilities.
-Host and System 6 Snow acceptance applies; this build has not been tested on
-physical hardware. BusyBox less remains isolated because its new runtime import
-requires an upgrade-compatibility step before it can become a managed utility.
-Scaled Monaco 11-point rendering limitations predate this change; native bitmap
-sizes are recommended.
+Clarice 0.6.0 packages accepted build **2026111986**, product
+**137a1ffc7ae96ed580a1a5c9e2e3ff53508c2832**. Core and the 50 managed utilities
+are the same sealed binaries used for focused physical Macintosh SE acceptance.
+This release changes packaging and documentation, not the accepted runtime.
 
-The following notes describe the previous published release, not hardware
-acceptance of this development build.
+## Highlights
 
-# Clarice 0.5.1
+- Faster terminal character editing, one-line scrolling and partial exposure,
+  preserving page scrolling and dense redraw. The final resize correction avoids
+  repeated per-character reflow work.
+- Faster command startup through same-invocation pathname/catalog reuse and a
+  bounded two-pass relocation walk. Shell allocation and statement-lifetime
+  improvements reduce repeated-command and script overhead.
+- NetBSD sort replaces standard sort, with disk spilling, elastic long records
+  and numeric/general/human numeric keys. The sbase alternative remains available.
+  Sed accelerates eligible ASCII literal substitutions with its regex fallback intact.
+- Native File Manager directory walks and bounded Tab completion avoid redundant
+  lookups while retaining live visibility of Finder changes.
+- Font Preferences discovers installed monospaced bitmap families and offers only
+  native strikes. Valid saved choices persist; invalid/proportional choices migrate
+  safely. The tested System 6 fixture offers Monaco 9 and 12, not 11.
+- Telnet preserves final output and reports cancellation correctly. Optional
+  Telnetd repairs reconnect/listener lifetime and cleanup, with faster password
+  verification and legacy verifier compatibility. It remains separately installed
+  and disabled by default; no server is added to Core at startup.
 
-Build **2026111979**, product commit **d44e891**, installs BusyBox 1.37.0
-`vi` as `/bin/vi`. The standard installer and managed updater now
-provide 50 utilities. The editor loads only when invoked.
+## Measured performance
 
-## Macintosh SE acceptance
+Focused stock 8 MHz SE renderer A/B results against original renderer `0c61cd6`:
 
-The validated target is a stock Macintosh SE with an 8 MHz Motorola
-68000, 4 MiB RAM and System 6.0.8. System 7 and PowerBook acceptance
-remain deferred.
-
-The physical SE completed a managed upgrade from build 2026111978.
-Core relaunched and all 50 installed utility checksums matched the
-candidate. Fresh installation and offline upgrade were verified in
-68000 Snow. The physical session tested empty, 1 KiB, 4 KiB and 8 KiB
-editor sessions, navigation, search, editing, undo, paging, save and
-reopen, discard, cancellation and switching between Finder and Clarice.
-A save preserved the resource fork, Finder information and creation
-date. Safe replacement resets the HFS last-backup date. An unsaved
-edit interrupted with Command-period was recovered byte for byte.
-
-| Physical SE workload | Median guest time | Range, ticks |
+| Workload | Original | Accepted renderer |
 | --- | ---: | ---: |
-| Empty launch and quit | 138 ticks (2.30 s) | 137-152 |
-| Open 8 KiB and quit | 185 ticks (3.08 s) | 184-186 |
-| Open 8 KiB, write and quit | 312 ticks (5.20 s) | 309-317 |
+| 100 insert/delete pairs | 9.27 s | 5.13 s |
+| 24 sparse one-line scrolls | 2.73 s | 2.07 s |
+| 24 dense one-line scrolls | 2.63 s | 2.30 s |
+| 12 partial exposures | 3.77 s | 1.73 s |
 
-Three trials per case measured scripted command completion. Native
-cursor and redraw latency was not isolated. The final idle heap had
-328,672 bytes free, with a 326,604-byte largest block, compared with
-351,456 and 350,890 bytes before testing. After purging, the differences
-were 888 and 2,308 bytes respectively. The nine timed sessions reported
-zero retained editor-owned allocations.
+Page scrolling was unchanged and dense redraw was effectively preserved.
+A separate matched, instrumented physical comparison reduced twelve-resize
+median time from 787 to 707 guest ticks (13.12 to 11.78 s) against the earlier
+candidate `0f6e2b7`; this is not a fresh original-renderer comparison.
 
-## Installation and recovery
+Matched ordinary 68000 Snow evidence records the full shell verification script
+at 30,258 to 13,587 ticks and 100 appends at 8,074 to 2,578 ticks. Earlier CLX
+startup work reduced representative ten-command batches by about 11.5-12.2%.
+These are emulator results, separate from the physical measurements above;
+they are not additive percentages or a claim that every command is faster.
 
-On the Macintosh, expand the `.sit.bin` with a StuffIt-compatible
-extractor. Keep the extracted folder together, quit the running Core,
-and open **Install Clarice**. Use **Install/Upgrade** to retain existing
-Clarice Data. The ZIP provides the same applications in MacBinary
-format for transfer and decoding. Use matching-version media for
-**Repair**. If interrupted, retain the same kit for retry. For rollback,
-use **Recover Clarice** from the installed Data folder's
-**Recovery Previous** snapshot.
+Build 1986's focused physical acceptance verified all 50 installed checksums,
+27 sampled Telnet reconnects with no retry, authentication failures/recovery,
+local/remote cancellation, exact outputs, zero scroll-pixel mismatches and balanced
+service cleanup. No new system error occurred in that session. Evidence and timing
+qualifications are retained in `outputs/physical-1986/REPORT.md`.
+
+## Compatibility and installation
+
+The validated target is a stock Macintosh SE, 8 MHz Motorola 68000, **4 MiB RAM**,
+System **6.0.8**. The ordinary 68000 build retains Macintosh Plus and single-Finder
+compatibility; System 7 and later-machine hardware acceptance remain deferred.
+Core's minimum/preferred application partition remains **768 KiB**.
+Networking uses the installed compatible Macintosh stack and is optional for Core.
+No ROM, System software, Apple driver or disk image is distributed.
+
+On the Macintosh, expand `Clarice-1986-Installer.sit.bin` with a compatible
+StuffIt extractor. Keep the complete folder together, quit the installed Core,
+and open **Install Clarice**. Use **Install/Upgrade** to preserve existing Data
+and preferences. The maintainer ZIP contains the same apps in MacBinary format.
+Repair needs matching-version media. Retain the previous **Recovery Previous**
+snapshot and its own **Recover Clarice** helper. See `RELEASE-START.md` and
+`INSTALL.md`. The separate update USTAR is a machine-readable package, not an
+application to open in Finder or a repository index.
 
 ## Known limitations
 
-`vi` edits byte-oriented text and supports a subset of ex commands.
-Unsaved-text recovery needs writable free space and is best effort.
-See `vi --help` for supported commands. The stock SE can take several
-seconds for editor operations and substantially longer for managed
-upgrades. The historical intermittent physical-SE "Coprocessor not
-installed" exception remains unresolved. It was not observed during
-this focused session, which did not exercise quitting Core.
+- MultiFinder cooperation and busy-cursor responsiveness remain under
+  investigation. No experimental scheduler, direct HFS catalog reader, BusyBox
+  less, new Kermit-over-Telnet prototype or BlueSCSI TLS work is included.
+- Updates, recovery preparation and the first completion pass can take several
+  minutes on the SE. Keep power stable and retain the same kit for retry.
+- Large-directory times depend on workload and storage. Build 1986's quiet
+  1,000-entry long-listing median was 1,240 ticks versus a historical 1,085;
+  ranges overlap, Core/listing code is unchanged, and no fresh controlled A/B
+  attributes that difference. Performance equivalence is not claimed there.
+- SEControl automation has a first-character/foreground input-readiness limitation.
+  Capture/control delay is not Macintosh rendering time. Manual keyboard endurance
+  was not newly qualified in the build 1986 session.
+- Telnet is **unencrypted**. Use it only on a trusted local network, with a unique
+  password and the allowed-peer restriction. New Telnetd passwords use 32
+  PBKDF2-HMAC-SHA256 rounds for this CPU; this deliberately weakens offline guessing
+  resistance and is not modern password hardening. Existing 1,000-round files
+  retain their cost. Older servers reject 32-round files; retain the old
+  configuration for rollback. HFS has no Unix account/permission isolation.
+- Telnetd serves one shared authenticated shell at a time. Full Unix PTYs,
+  job control, concurrent processes/pipelines and remote Tab completion are not
+  supported. Finite shell pipelines use sequential HFS spool files.
+- Serial and Kermit interoperability remain under development. Existing
+  serial/Kermit tools remain in the collection; no new hardware interoperability
+  acceptance is claimed. Serial remained off during the focused network tests.
+- Historical physical-SE system errors remain unresolved outside this focused
+  session. This release makes no claim to repair hardware or power supplies.
 
-The GPL-2.0-only kit includes third-party notices and matching
-corresponding source. Keep that source available alongside the
-installer.
+## Attribution and source
+
+Project credit: **Clarice**. Original contributions within the project owner's
+authority are GPL-2.0-only. Preserve all third-party notices. Credits
+include NetBSD and its per-file authors, BusyBox contributors (including vi authors),
+suckless/sbase developers, One True Awk authors, mrsh, musl/TRE, Frank da Cruz and
+Columbia University's E-Kermit, libtelnet, Macinclaude, picohttpparser, Joseph
+Birr-Pixton's fastpbkdf2, newlib and Retro68/Multiversal contributors. See
+`THIRD_PARTY.md`, `TOOLCHAIN-PROVENANCE.md` and the supplied licence tree.
+TE32K, Joshua Stein's TextView and Marco Piovanelli's WASTE informed the retained
+renderer research; their implementation code was not copied into the renderer.
+
+The matching source companion accompanies the binaries under GPLv2 section 3(a)
+and includes the pinned product, build scripts, adaptations, notices and complete
+pinned runtime source archives. `Package.json`, `SOURCE-MANIFEST.json` and
+`BUILD-SEAL.json` bind source and binaries; `SHA256SUMS.txt` covers release assets.

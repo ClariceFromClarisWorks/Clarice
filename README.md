@@ -2,32 +2,23 @@
 
 Clarice is a native command-line environment for 68k Macintosh computers
 running System 6 or System 7. It uses HFS, the Macintosh Toolbox and the
-installed system fonts. Release 0.5.0 is **build 2026111978**, product
-commit **f571f7c**. The validated target is the stock 8 MHz Macintosh SE
-with 4 MiB RAM and System 6.0.8. System 7 and PowerBook acceptance are
-deferred. The prepared 0.5.1 kit uses build 2026111979 and includes vi
-as its 50th standard utility. See [release notes](RELEASE-NOTES.md) for
-physical acceptance and the unresolved physical-SE exception.
+installed system fonts. Release **0.6.0**, build **2026111986**, uses accepted
+product **137a1ff**. The validated target is the stock 8 MHz Macintosh SE with
+4 MiB RAM and System 6.0.8. System 7 and PowerBook hardware acceptance remain
+deferred. See [release notes](RELEASE-NOTES.md) for physical results and limits.
 
 ## Install and maintain
 
-The [v0.5.0 release](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.5.0)
-provides a native StuffIt installer, installer ZIP, corresponding source
-and SHA-256 checksums. The installer ZIP contains three MacBinary applications, the release
-manifest, all 49 standard utilities and recursively packaged notices.
-[Start Here](RELEASE-START.md) explains how to unpack it, transfer the files
-to HFS and decode the applications with both forks intact. Open **Install
-Clarice** in Finder and keep its files together. On upgrade, quit the running
-Core first. The installer defaults to the startup-volume root for Core and
-the System Folder for Clarice Data. Alternative destinations must share one
-HFS volume. Keep the location record and the selected Data folder intact.
-
-No network is required for this setup. Use matching-Core media for Repair.
-For rollback after an interrupted or failed upgrade, use the snapshot's
-**Recover Clarice** inside **Recovery Previous**. [Installation and recovery
-details](INSTALL.md). The updater's USTAR archive is a separate input with
-the existing Core, Release and Utilities layout. Apple driver-containing
-private images are outside the installer ZIP.
+The [v0.6.0 release](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.6.0)
+provides a native StuffIt installer, a maintainer ZIP, an update USTAR,
+corresponding source, notices and SHA-256 checksums. All 50 standard utilities
+are included. On the Macintosh expand **Clarice-1986-Installer.sit.bin**, quit
+Clarice and open **Install Clarice**. Keep the extracted folder together and
+choose **Install/Upgrade** to preserve existing Data and Preferences.
+[Start Here](RELEASE-START.md) and [installation/recovery details](INSTALL.md)
+explain the offline procedure and the separate private development updater.
+No System software, ROM, Apple driver or disk image is distributed.
+Retain the previous **Recovery Previous** snapshot with its own helper.
 
 ## What you can use
 
@@ -50,8 +41,7 @@ private images are outside the installer ZIP.
   Core itself can work offline. HTTP, FTP and Telnet are plain text. The
   collection also includes `serial` and E-Kermit. Remote server modules
   require independent installation and configuration.
-- The 0.5.1 development kit installs BusyBox 1.37.0 `vi` as its 50th
-  standard utility. The published 0.5.0 kit has 49 utilities.
+- The standard kit installs BusyBox 1.37.0 `vi` as its 50th utility.
   See [editor limits](INSTALL.md) and [attribution](THIRD_PARTY.md).
 
 ## Terminal and capacity

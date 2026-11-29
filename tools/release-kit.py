@@ -43,6 +43,7 @@ NOTICES = {
     'pico-LICENSE.txt': 'src/commands/vendor/picohttpparser/LICENSE',
     'mactcp-LICENSE.txt': 'src/commands/vendor/mactcp/LICENSE',
     'microtar-LICENSE.txt': 'src/update/vendor/microtar/LICENSE',
+    'fastpbkdf2-LICENSE.txt': 'src/commands/remote/vendor/fastpbkdf2/LICENSE',
 }
 
 def git(*args):
@@ -84,6 +85,8 @@ SOURCE_DOCS = (
     'RELEASE-NOTES.md', 'RELEASE-PACKAGING.md', 'SOURCE-BUILD.md',
     'TOOLCHAIN-PROVENANCE.md', 'LICENSING-DECISIONS.md',
     'tools/release-kit.py', 'tools/classic-installer.py',
+    'tests/commands/dispatch-host.py', 'tests/release/update-060.py',
+    'tests/release/verify-060.py',
 )
 BUSYBOX_CHANGES = {
     'sort.c': 'Reject unavailable options and poll cooperatively in key comparison.',

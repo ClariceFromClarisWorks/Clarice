@@ -1,0 +1,8 @@
+{
+  "app_only_uninstall_native_success": true,
+  "core_absent": true,
+  "data_catalog_profile_50_tools_and_recovery_inventory_unchanged": true,
+  "user_sentinel_both_forks_preserved": true,
+  "full_data_removal": "Host sanitizer suite, including55failure boundaries; not executed on guest",
+  "physical_hardware": false
+}

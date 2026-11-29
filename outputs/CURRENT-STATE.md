@@ -1,5 +1,16 @@
 # Clarice current state
 
+## 2026-11-30 — official0.6.0 release qualification
+
+Accepted product137a1ff/build2026111986 is retained byte-for-byte. Release docs,
+NetBSD/fastpbkdf2 notices and a stale host harness are corrected; no runtime change.
+Fresh host/normal68000Snow, actual1979→1986self-update/helper/relaunch,1986no-op,
+native offline upgrade/app-only uninstall,50checksums, source/fork packaging and
+HTTP/AFP parity pass. Existing physical1986evidence is reused with timing caveats.
+768KiB unchanged; old recovery/releases/experimental work preserved. The authorised
+GitHubv0.6.0 publication uses these verified assets; no canonical or SE update.
+[Release qualification and assets](release-0.6.0/REPORT.md).
+
 ## 2026-11-30 — development1986 activated and physically tested
 
 HTTP/AFP canonical updater now serves2026111986, product137a1ff;51entries/36payloads

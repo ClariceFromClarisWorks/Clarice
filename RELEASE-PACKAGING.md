@@ -1,7 +1,8 @@
 # Clarice release packaging
 
-For 0.5.1, use the accepted 2026111979 seal at product commit d44e891.
-Run `tools/release-kit.py --version 0.5.1 --final` with the sealed build,
+For 0.6.0, use the accepted 2026111986 seal at product commit 137a1ff.
+Keep the sealed runtime unchanged; update release documentation outside src/scripts/assets.
+Run `tools/release-kit.py --version 0.6.0 --final` with the sealed build,
 accepted offline readback and matching updater USTAR. Pass the resulting ZIP
 to `tools/classic-installer.py --final`, then independently extract and
 verify all three applications, the 50 utilities and the nested notices.

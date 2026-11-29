@@ -1,4 +1,15 @@
-# Clarice 0.5.0 licensing decisions
+# Clarice licensing decisions
+
+## Release 0.6.0 scope
+
+Build 2026111986, product 137a1ff, retains the original project grant and all
+upstream notices. Standard sort is now NetBSD's BSD-licensed implementation;
+BusyBox wc, tr and vi remain GPL-2.0-only combinations. NetBSD's complete retained
+per-file notice inventory is licenses/netbsd-sort.txt. Optional Telnetd also
+retains Joseph Birr-Pixton's fastpbkdf2 CC0 dedication. The release source contains
+these exact adapted sources and runtime archives. No nano, less, TLS prototype,
+System media or emulator binary is shipped. Earlier decision records below
+identify their historical product scope; they do not change upstream terms.
 
 ## Adopted decision — 26 November 2026
 
@@ -49,7 +60,7 @@ upstream headers and licences remain intact.
 
 ## BusyBox CLX and Core
 
-Standard `wc`, `tr`, `sort` and `vi` are distributed as BusyBox GPL-2.0-only
+Standard `wc`, `tr` and `vi` are distributed as BusyBox GPL-2.0-only
 CLX builds. Each is a relocatable link of the selected
 BusyBox applet/libbb code, Clarice entry and port objects, library objects
 and libgcc as selected by the linker. Clarice Core loads and relocates CLX

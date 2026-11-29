@@ -37,7 +37,7 @@ static void FSClose(short ref){(void)ref;closes++;}
 static void errsay(const char *s){(void)s;}
 static const char *env_get(const char *k){assert(!strcmp(k,"PATH"));return path_env;}
 '''
-source+='\n'.join(function(n) for n in ['program_kind_native','program_kind','path_entry','command_path_native','command_path'])
+source+='\n'.join(function(n) for n in ['program_kind_at','program_kind_native','program_kind','path_entry','command_path_native','command_path'])
 source+=r'''
 static void check(const char *name,int want,int kindwant,const char *path){char out[PATH_CAP];int kind=0;resolves=opens=closes=0;int got=command_path(name,out,&kind);assert(got==want);if(got==1){assert(kind==kindwant);assert(!strcmp(out,path));}assert(opens==closes);}
 int main(void){

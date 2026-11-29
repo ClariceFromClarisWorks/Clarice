@@ -1,17 +1,18 @@
 # Installing Clarice
 
-For the prepared 0.5.1 kit (build 2026111979), start with the included
-**Start Here.txt** and use the matching 0.5.1 installer and source companion.
-The HTTP and AFP paths below refer to the existing private distribution.
-
-Internal installations use the complete System 6-accessible StuffIt/MacBinary
-kit. Download `http://192.168.1.112:8089/full/Clarice-1978-Installer.sit.bin`
-or copy the same file from `Macintosh Exchange/Clarice`. Expand it with
-StuffIt Expander on the Macintosh, quit the installed Clarice, and open
-**Install Clarice** in the extracted folder. Keep the entire folder together.
-The applications already have their native resource forks and Finder types.
-No SD-card removal, HDA mounting or modern-computer extraction is required.
-HDA files retained from older work are recovery/test fixtures, not installer handoffs.
+Release **0.6.0**, accepted build **2026111986**, provides
+**Clarice-1986-Installer.sit.bin** on the
+[GitHub release](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.6.0).
+Expand it with StuffIt Expander on the Macintosh, quit Clarice and open
+**Install Clarice**. Keep the whole folder together and use **Install/Upgrade**
+to retain existing Data and preferences. The applications have native forks and
+Finder types. No SD-card removal, HDA mounting or modern extraction is required.
+The matching source companion and notices accompany the binaries.
+For the private development copy use
+`http://192.168.1.112:8089/full/stage-1986/Clarice-1986-Installer.sit.bin` or
+`Macintosh Exchange/Clarice/stage-1986/Clarice-1986-Installer.sit.bin`.
+That earlier private kit has the same accepted runtime and its original docs;
+use the GitHub kit for the 0.6.0 release documentation.
 
 ## Canonical development distribution
 
