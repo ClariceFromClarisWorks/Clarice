@@ -139,9 +139,10 @@ case MRSH_WORD_COMMAND:{struct mrsh_word_command *c=(void*)node;short ref,old=ou
  if(!e&&memchr(value,0,(size_t)n))e=-1;if(e){free(value);return sh_fail("cannot read command substitution (I/O, binary data or memory)");}while(n&&(value[n-1]=='\n'||value[n-1]=='\r'))n--;value[n]=0;sh_substatus=rc;sh_substitutions++;int result=rc==130?130:sh_append(w,value,quoted?1:2);free(value);return result;}}
 
 return sh_fail("unknown word");}
-struct sh_args {char **v;size_t cap;int n;};
-static void sh_args_free(struct sh_args *a){if(a){for(int i=0;i<a->n;i++)free(a->v[i]);free(a->v);free(a);}}
-static int sh_arg(struct sh_args *a,const char *s){if(a->n==INT_MAX)return sh_fail("too many arguments");if((size_t)a->n+2>a->cap){size_t cap=a->cap?a->cap*2:8;if(cap<a->cap||cap>(size_t)-1/sizeof(char*))return sh_fail("argument storage overflow");char **v=realloc(a->v,cap*sizeof *v);if(!v)return sh_fail("out of memory storing arguments");a->v=v;a->cap=cap;}size_t len=strlen(s)+1;char *copy=malloc(len);if(!copy)return sh_fail("out of memory storing argument");memcpy(copy,s,len);a->v[a->n++]=copy;a->v[a->n]=0;return 0;}
+struct sh_args {char **v,**initial;size_t cap;int n;};
+static void sh_args_clear(struct sh_args *a){for(int i=0;i<a->n;i++)free(a->v[i]);if(a->v!=a->initial)free(a->v);}
+static void sh_args_free(struct sh_args *a){if(a){sh_args_clear(a);free(a);}}
+static int sh_arg(struct sh_args *a,const char *s){if(a->n==INT_MAX)return sh_fail("too many arguments");if((size_t)a->n+2>a->cap){size_t cap=a->cap?a->cap*2:8;if(cap<a->cap||cap>(size_t)-1/sizeof(char*))return sh_fail("argument storage overflow");char **v=realloc(a->v==a->initial?NULL:a->v,cap*sizeof *v);if(!v)return sh_fail("out of memory storing arguments");if(a->v && a->v==a->initial)memcpy(v,a->v,a->n*sizeof *v);a->v=v;a->cap=cap;}size_t len=strlen(s)+1;char *copy=malloc(len);if(!copy)return sh_fail("out of memory storing argument");memcpy(copy,s,len);a->v[a->n++]=copy;a->v[a->n]=0;return 0;}
 static int sh_glob(struct sh_args *a,char *s,unsigned char *mode){int i,has=0,start=a->n;for(i=0;s[i];i++)if(mode[i]!=1&&strchr("*?[",s[i]))has=1;if(!has)return sh_arg(a,s);
 #ifdef SH_HOST_TEST
  return sh_arg(a,s);
@@ -196,7 +197,13 @@ static int sh_argument_word(struct mrsh_word *node,struct sh_word *w,struct sh_a
  }
  return sh_word(node,w,quoted);
 }
-static int sh_expand(struct mrsh_word *node,struct sh_args *a){struct sh_word *w=sh_word_new();if(!w)return sh_fail("out of memory");int rc=sh_argument_word(node,w,a,0);if(!rc)rc=sh_fields(w,a);sh_word_free(w);return rc;}
+static int sh_expand(struct mrsh_word *node,struct sh_args *a){
+ if(node && node->type==MRSH_WORD_STRING){
+  const struct mrsh_word_string *literal=(const struct mrsh_word_string *)node;
+  if(*literal->str && literal->str[0]!='~' && !strpbrk(literal->str,"*?["))
+   return sh_arg(a,literal->str);
+ }
+ struct sh_word *w=sh_word_new();if(!w)return sh_fail("out of memory");int rc=sh_argument_word(node,w,a,0);if(!rc)rc=sh_fields(w,a);sh_word_free(w);return rc;}
 /* Arity-sensitive POSIX test forms. Peel negation/grouping iteratively;
  * binary operators take precedence over treating an operand as syntax. */
 static int sh_test(int n,char **v){int negate=0,result;
@@ -349,7 +356,7 @@ static int sh_dispatch(struct sh_args *a){int i,n=a->n;char **v=a->v;if(!n)retur
 
 static int sh_special(const char *name){const char *names[]={":",".","break","continue","exit","export","return","set","shift","unset",0};for(int i=0;names[i];i++)if(!strcmp(name,names[i]))return 1;return 0;}
 static int sh_assignment_argument(struct mrsh_word *w){if(w->type==MRSH_WORD_LIST){struct mrsh_word_list *l=(void*)w;return l->children.len?sh_assignment_argument(l->children.data[0]):0;}if(w->type!=MRSH_WORD_STRING)return 0;const char *s=((struct mrsh_word_string*)w)->str,*eq=strchr(s,'=');return eq&&env_name(s,(size_t)(eq-s));}
-static int sh_simple(struct mrsh_simple_command *c,struct mrsh_command *compound){struct sh_args *a=calloc(1,sizeof *a);size_t i;short oldin=input_ref,oldout=output_ref,olderr=error_ref;short opened[16];unsigned char temp_names[8][256];short temp_refs[8];int temp_count=0,opened_count=0,rc=0;struct sh_saved *saved=0;if(!a)return sh_fail("out of memory");
+static int sh_simple(struct mrsh_simple_command *c,struct mrsh_command *compound){char *first[8];struct sh_args local={.v=first,.initial=first,.cap=8};struct sh_args *a=&local;size_t i;short oldin=input_ref,oldout=output_ref,olderr=error_ref;short opened[16];unsigned char temp_names[8][256];short temp_refs[8];int temp_count=0,opened_count=0,rc=0;struct sh_saved *saved=0;
  unsigned long substitutions_before=sh_substitutions;output_error=0;
  if(c->name)rc=sh_expand(c->name,a);for(i=0;!rc&&i<c->arguments.len;i++){struct mrsh_word *arg=c->arguments.data[i];if(a->n&&!strcmp(a->v[0],"export")&&sh_assignment_argument(arg)){struct sh_word *w=sh_word_new();if(!w)rc=sh_fail("out of memory");else{rc=sh_word(arg,w,1);if(!rc)rc=sh_arg(a,w->text);sh_word_free(w);}}else rc=sh_expand(arg,a);}
  if(a->n&&c->assignments.len&&!sh_special(a->v[0])){saved=sh_save();if(!saved)rc=sh_fail("out of memory");}
@@ -370,7 +377,7 @@ static int sh_simple(struct mrsh_simple_command *c,struct mrsh_command *compound
  for(i=0;i<c->assignments.len;i++){struct mrsh_assignment *x=c->assignments.data[i];struct sh_env *e=env_take(&saved->env,x->name);if(e)env_put(&sh_env,e);}
  sh_saved_frames=saved->saved_next;
  env_free(saved->env);free(saved->args);sh_functions_free(saved->functions);free(saved);
- }sh_args_free(a);return rc;}
+ }sh_args_clear(a);return rc;}
 /* The existing simple-command redirect owner also scopes compound execution.
    This borrows the AST list; only its normal file/temp cleanup runs here. */
 static int sh_command(struct mrsh_command *cmd){
@@ -390,7 +397,8 @@ case MRSH_FUNCTION_DEFINITION:{struct mrsh_function_definition *c=(void*)cmd;if(
 sh_depth--;shell_status=rc;return rc;}
 static int sh_andor(struct mrsh_and_or_list *node){if(node->type==MRSH_AND_OR_LIST_BINOP){struct mrsh_binop *b=(void*)node;int rc=sh_andor(b->left);if(!sh_flow&&((b->type==MRSH_BINOP_AND&&!rc)||(b->type==MRSH_BINOP_OR&&rc)))rc=sh_andor(b->right);return rc;}
  struct mrsh_pipeline *p=(void*)node;size_t i;int rc=0,spool_error=0;short oldin=input_ref,oldout=output_ref,previous=-1;unsigned char previous_name[256];for(i=0;i<p->commands.len&&!sh_flow;i++){short next=-1;unsigned char name[256];struct sh_saved *saved=p->commands.len>1?sh_save():0;if(p->commands.len>1&&!saved){rc=2;spool_error=1;break;}if(i+1<p->commands.len&&sh_temp(&next,name)){if(saved)sh_restore(saved);rc=sh_fail("cannot create pipeline spool");spool_error=1;break;}input_ref=previous>=0?previous:oldin;output_ref=next>=0?next:oldout;int flow=sh_flow,flow_status=sh_flow_status;if(saved)script_depth++;rc=sh_command(p->commands.data[i]);if(sh_flow==4&&sh_flow_status==130)rc=130;if(saved){script_depth--;sh_restore(saved);sh_flow=flow;sh_flow_status=flow_status;}if(previous>=0)sh_temp_close(previous,previous_name);previous=next;if(next>=0){memcpy(previous_name,name,sizeof name);if(rc!=130&&SetFPos(next,fsFromStart,0)){rc=sh_fail("cannot rewind pipeline spool");spool_error=1;break;}}if(rc==130)break;}if(previous>=0)sh_temp_close(previous,previous_name);input_ref=oldin;output_ref=oldout;return rc==130||spool_error?rc:p->bang?!rc:rc;}
-static int sh_array(struct mrsh_array *a){size_t i;int rc=0;for(i=0;i<a->len&&!sh_flow;i++){struct mrsh_command_list *c=a->data[i];if(c->ampersand)return sh_fail("background jobs are not implemented");rc=sh_andor(c->and_or_list);shell_status=rc;if(rc==130){sh_flow=4;sh_flow_status=130;}}return rc;}
+static int sh_run_lists(struct mrsh_array *a,int consume){size_t i;int rc=0;for(i=0;i<a->len&&!sh_flow;i++){struct mrsh_command_list *c=a->data[i];if(c->ampersand)return sh_fail("background jobs are not implemented");rc=sh_andor(c->and_or_list);if(consume){a->data[i]=NULL;mrsh_command_list_destroy(c);}shell_status=rc;if(rc==130){sh_flow=4;sh_flow_status=130;}}return rc;}
+static int sh_array(struct mrsh_array *a){return sh_run_lists(a,0);}
 static int sh_source(const char *source){struct mrsh_parser *parser;struct mrsh_program *program;int rc;size_t n=strlen(source);
 if(sh_depth>=SH_DEPTH||sh_source_depth>=8)return sh_fail("source nesting limit");
 #ifndef SH_HOST_TEST
@@ -407,7 +415,7 @@ if(sh_depth>=SH_DEPTH||sh_source_depth>=8)return sh_fail("source nesting limit")
 #ifdef CLARICE_COMMAND_PROFILE
  cp_parse+=TickCount()-cp_p;cp_switch(cp_parse_old);
 #endif
-if(mrsh_parser_error(parser,0)){rc=sh_fail(mrsh_parser_error(parser,0));mrsh_program_destroy(program);break;}if(!program){rc=sh_fail("parser allocation failed");break;}int empty=!program->body.len;rc=sh_array(&program->body);mrsh_program_destroy(program);if(mrsh_parser_eof(parser))break;if(empty){rc=sh_fail("unconsumed source");break;}}
+if(mrsh_parser_error(parser,0)){rc=sh_fail(mrsh_parser_error(parser,0));mrsh_program_destroy(program);break;}if(!program){rc=sh_fail("parser allocation failed");break;}int empty=!program->body.len;rc=sh_run_lists(&program->body,program->body.len>=32);mrsh_program_destroy(program);if(mrsh_parser_eof(parser))break;if(empty){rc=sh_fail("unconsumed source");break;}}
  mrsh_parser_destroy(parser);sh_source_depth--;if(sh_flow==3||sh_flow==4)rc=sh_flow_status;return rc;}
 int shell_run(const char *source){int rc;history_add(source);sh_flow=0;output_error=0;rc=sh_source(source);if(sh_flow==3||sh_flow==4)rc=sh_flow_status;sh_flow=0;shell_status=rc;return rc;}
 
