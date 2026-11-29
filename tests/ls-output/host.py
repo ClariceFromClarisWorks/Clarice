@@ -59,7 +59,25 @@ with tempfile.TemporaryDirectory() as d:
         args=[detail,ref,fail,cancel,0,fault,width,one]
         old,om=run(bins[0],args);new,nm=run(bins[1],args)
         projected=b''.join(line[:26]+line[36:] for line in new.splitlines(keepends=True)) if detail==1 else new
-        assert old==projected,(args,len(old),len(new));assert om[0]==nm[0] and om[3]==nm[3],(args,om,nm)
+        if not detail and ref<0 and not one:
+         # New column stops can change line breaks and the row at which a
+         # cancellation poll occurs. Verify complete ordered output on success.
+         if cancel or fault:
+          expected=run(bins[0],[detail,ref,fail,0,0,0,width,one])[0].split()
+          assert new.split()==expected[:len(new.split())]
+          if cancel and nm[4]>=cancel:
+           assert nm[0]==130 and nm[4]==cancel
+          elif fault:
+           assert nm[0]==1 and nm[3]==17
+          else:
+           assert nm[0]==0 and new.split()==expected
+         else:
+          assert new.split()==old.split() and om[0]==nm[0] and om[3]==nm[3],(args,om,nm)
+         assert all(len(line)<=width for line in new.splitlines())
+         for line in new.splitlines():
+          for token in line.split()[1:]:assert line.index(token)%8==0
+        else:
+         assert old==projected,(args,len(old),len(new));assert om[0]==nm[0] and om[3]==nm[3],(args,om,nm)
         assert nm[2]==(4096 if ref>=0 and not fail else 0)
         count+=1
  for detail in [0,1,2]:

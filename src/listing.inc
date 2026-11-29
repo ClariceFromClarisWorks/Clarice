@@ -12,7 +12,7 @@ static int ls_yield(int paged){unsigned long t=TickCount();int rc=paged?app_page
 #endif
 /* Streaming, row-major output. One terminal row plus an optional file-output buffer, never a directory-sized
    array or preliminary metadata pass. Catalog order is retained. */
-typedef struct {int detail,human,paged,multi,used,presented;char row[133],created[17];unsigned long created_seconds;int created_valid;char *buffer;unsigned buffered;} Listing;
+typedef struct {int detail,human,paged,multi,used,presented,since_poll;char row[133],created[17];unsigned long created_seconds,last_poll;int created_valid;char *buffer;unsigned buffered;} Listing;
 #define LIST_BUFFER_SIZE 4096
 static void list_drain(Listing *l){if(l->buffered){if(!output_error)ls_emit(l->buffer,l->buffered);l->buffered=0;}}
 static void list_write(Listing *l,const char *s,unsigned n){
@@ -46,12 +46,18 @@ static int list_item(Listing *l,const char *name,const CInfoPBRec *pb){
  while(name[len]&&len<103){shown[len]=name[len];len++;}
  if(dir&&strcmp(name,".")&&strcmp(name,"..")&&len<103)shown[len++]='/';
  if(!l->multi){shown[len++]='\n';list_write(l,shown,len);return output_error?1:ls_yield(l->paged)?130:0;}
- /* Fixed 16-cell stops keep streaming rows aligned without collecting names. */
- int at=l->used?((l->used+2+15)/16)*16:0;
+ /* Fixed 8-cell stops keep streaming rows aligned without collecting names. */
+ int at=l->used?((l->used+2+7)/8)*8:0;
  if(l->used&&at+len>width){if((e=list_flush(l)))return e;at=0;}
  if(len>width){shown[len++]='\n';list_write(l,shown,len);return output_error?1:ls_yield(l->paged)?130:0;}
  memset(l->row+l->used,' ',at-l->used);memcpy(l->row+at,shown,len);l->used=at+len;
- if(l->used==width)return list_flush(l);return app_yield()?130:0;
+ if(l->used==width)return list_flush(l);
+ /* Poll immediately after a slow catalog call, even on a partial row. */
+ unsigned long now=TickCount();
+ if(++l->since_poll==4||now-l->last_poll>=2){
+  l->since_poll=0;l->last_poll=now;return app_yield()?130:0;
+ }
+ return 0;
 }
 static unsigned long list_ticks,list_first,list_entries;
 static int list_walk(const char *s,int detail,int all,Listing *l){
