@@ -1,0 +1,31 @@
+real 15.73 s
+literal:0
+Runtime: heap=367726 largest=366390 image=46976 ticks=939 load=191 owned-peak=13464 remaining=0
+Loader ticks: read=17 validate=105 imports=3 relocations=4 prepare=42 events=11 (events included above)
+Verification ticks: mode=full header=0 record=20 payload=81 metadata=24 structure=2 (structure included in relocations)
+real 13.40 s
+regex:0
+Runtime: heap=367732 largest=366316 image=46976 ticks=798 load=33 owned-peak=13464 remaining=0
+Loader ticks: read=16 validate=1 imports=2 relocations=5 prepare=4 events=1 (events included above)
+Verification ticks: mode=fast header=0 record=5 payload=0 metadata=1 structure=3 (structure included in relocations)
+real 13.28 s
+literal:0
+Runtime: heap=367732 largest=366316 image=46976 ticks=791 load=40 owned-peak=13464 remaining=0
+Loader ticks: read=17 validate=1 imports=3 relocations=4 prepare=9 events=1 (events included above)
+Verification ticks: mode=fast header=0 record=6 payload=0 metadata=1 structure=3 (structure included in relocations)
+real 13.31 s
+regex:0
+Runtime: heap=367732 largest=366316 image=46976 ticks=793 load=32 owned-peak=13464 remaining=0
+Loader ticks: read=16 validate=0 imports=3 relocations=4 prepare=3 events=0 (events included above)
+Verification ticks: mode=fast header=0 record=6 payload=0 metadata=0 structure=3 (structure included in relocations)
+real 13.16 s
+literal:0
+Runtime: heap=367732 largest=366316 image=46976 ticks=784 load=34 owned-peak=13464 remaining=0
+Loader ticks: read=16 validate=2 imports=3 relocations=4 prepare=3 events=2 (events included above)
+Verification ticks: mode=fast header=0 record=6 payload=0 metadata=2 structure=2 (structure included in relocations)
+real 13.33 s
+regex:0
+Runtime: heap=367732 largest=366316 image=46976 ticks=794 load=33 owned-peak=13464 remaining=0
+Loader ticks: read=16 validate=1 imports=2 relocations=5 prepare=3 events=1 (events included above)
+Verification ticks: mode=fast header=0 record=6 payload=0 metadata=1 structure=3 (structure included in relocations)
+SED-CORE-END

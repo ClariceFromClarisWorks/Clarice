@@ -1,0 +1,17 @@
+Using multiversal interfaces
+Volume name is "Macintosh SE"
+Volume was created on Sun Nov 29 08:06:21 2026
+Volume was last modified on Sun Nov 29 08:06:21 2026
+Volume has 33020416 bytes free
+Using multiversal interfaces
+/src/work/rollup-candidate-small2/other.hda: contains 1 HFS partition
+Volume name is "Macintosh SE"
+Volume was created on Sun Nov 29 08:06:21 2026
+Volume was last modified on Sun Nov 29 08:06:21 2026
+Volume has 33020416 bytes free
+Using multiversal interfaces
+/src/work/rollup-candidate-small2/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sun Nov 29 04:39:29 2026
+Volume has 20173824 bytes free

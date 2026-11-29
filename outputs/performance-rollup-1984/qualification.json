@@ -1,0 +1,23 @@
+{
+  "start": "33ef74f3a2430f376e5a703039fe603829d38838",
+  "candidate": "5f6d6de72f4d140e3ca56bb9109bf9cb61f6ff5e",
+  "trial": "796e3b2",
+  "source_sha256": {
+    "src/sh.inc": "e12f5b0a8f97bfd59924a7723f3c328b6dcb6fe36d65617a6074da7bd1bb96b9",
+    "src/vendor/mrsh/ast.c": "c81bab6c12c82a04a8d0cbbc61b52def0eb84a399415ae1348447e369df5b582",
+    "src/vendor/mrsh/parser/word.c": "f50e4f0e3a3c28556f089a46d1555bf842682e97c23b87c5c4e0ac3b1ac6b023"
+  },
+  "native_ordinary_limits": {
+    "before": true,
+    "after": true
+  },
+  "recursive_lowest_sample_bytes": {
+    "before": 13876,
+    "after": 13248
+  },
+  "simple_command_frame_bytes": {
+    "before": 3456,
+    "after": 3504
+  },
+  "normal_interrupt_statuses": "130\n130\nok\nok\n"
+}

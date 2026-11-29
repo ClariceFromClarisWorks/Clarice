@@ -1,0 +1,31 @@
+real 6.35 s
+literal:0
+Runtime: heap=367392 largest=366020 image=47232 ticks=376 load=193 owned-peak=11416 remaining=0
+Loader ticks: read=16 validate=106 imports=3 relocations=4 prepare=44 events=2 (events included above)
+Verification ticks: mode=full header=0 record=20 payload=82 metadata=24 structure=3 (structure included in relocations)
+real 13.91 s
+regex:0
+Runtime: heap=367392 largest=366020 image=47232 ticks=829 load=37 owned-peak=13464 remaining=0
+Loader ticks: read=16 validate=0 imports=3 relocations=5 prepare=7 events=0 (events included above)
+Verification ticks: mode=fast header=0 record=5 payload=0 metadata=0 structure=3 (structure included in relocations)
+real 3.68 s
+literal:0
+Runtime: heap=367392 largest=366020 image=47232 ticks=215 load=33 owned-peak=11416 remaining=0
+Loader ticks: read=17 validate=0 imports=3 relocations=4 prepare=3 events=0 (events included above)
+Verification ticks: mode=fast header=0 record=6 payload=0 metadata=0 structure=2 (structure included in relocations)
+real 13.83 s
+regex:0
+Runtime: heap=367392 largest=366020 image=47232 ticks=824 load=33 owned-peak=13464 remaining=0
+Loader ticks: read=17 validate=0 imports=2 relocations=5 prepare=4 events=0 (events included above)
+Verification ticks: mode=fast header=0 record=5 payload=0 metadata=0 structure=3 (structure included in relocations)
+real 3.60 s
+literal:0
+Runtime: heap=367392 largest=366020 image=47232 ticks=210 load=34 owned-peak=11416 remaining=0
+Loader ticks: read=16 validate=2 imports=3 relocations=4 prepare=3 events=2 (events included above)
+Verification ticks: mode=fast header=0 record=6 payload=0 metadata=2 structure=2 (structure included in relocations)
+real 13.90 s
+regex:0
+Runtime: heap=367392 largest=366020 image=47232 ticks=829 load=33 owned-peak=13464 remaining=0
+Loader ticks: read=17 validate=0 imports=2 relocations=5 prepare=3 events=0 (events included above)
+Verification ticks: mode=fast header=0 record=6 payload=0 metadata=0 structure=3 (structure included in relocations)
+SED-CORE-END

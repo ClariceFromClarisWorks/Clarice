@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/Users/williamprestwich/Documents/ChatGPT/Clarice-Performance-Rollup/tests/performance-rollup-1984/host.py", line 8, in <module>
+    run(['python3',p])
+  File "/Users/williamprestwich/Documents/ChatGPT/Clarice-Performance-Rollup/tests/performance-rollup-1984/host.py", line 5, in run
+    def run(cmd):subprocess.run(cmd,stdout=log,stderr=subprocess.STDOUT,check=True)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 528, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['python3', 'tests/ports/sed-literal-host.py']' returned non-zero exit status 1.
