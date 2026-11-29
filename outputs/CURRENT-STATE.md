@@ -1,5 +1,15 @@
 # Clarice current state
 
+Development **2026111984**, source product **110dc2a**, is the verified staged
+performance rollup from actual main **33ef74f**. Sed was already integrated via
+846c867; shell5f6d6de is selected as796e3b2 after stack/ownership qualification.
+Normal Snow full verify30258→13587 ticks; append1008074→2578. All50 packages,
+305 terminal/font checks, normal/Single-Finder limits and fork-preserving packages
+pass. CODE+268B, BSS/768KiB partition unchanged. HTTP/AFP stage-1984 matches;
+active updater stays1983. No excluded experiment, hardware change, push or release.
+[Disposition, stack limits, costs and physical plan](performance-rollup-1984/REPORT.md).
+Stop after the verified local development build.
+
 Development build **2026111983**, product **846c867**, integrates the qualified
 sed literal fast path from **ef562ef** on **aa434e2**. The HTTP and AFP development updaters now serve 1983.
 All 51 entries passed [post-activation verification](activation-1983/verification.json). See [1983 acceptance and staging](sed-integration-1983/REPORT.md).

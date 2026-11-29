@@ -1,0 +1,1 @@
+PASS byte-identical staged HTTP/AFP manifest,51 entries and every payload/archive via HTTP readback

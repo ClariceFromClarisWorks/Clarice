@@ -1,0 +1,47 @@
+sh: execution nesting limit
+function:2
+/
+sh: source nesting limit
+source:2
+/
+a b c d
+a b c d
+a b c d
+a b c d
+a b c d
+a b c d
+a b c d
+a b c d
+a b c d
+a b c d
+a b c d
+a b c d
+a b c d
+a b c d
+a b c d
+a b c d
+a b c d
+a b c d
+a b c d
+a b c d
+a b c d
+a b c d
+a b c d
+a b c d
+a b c d
+a b c d
+a b c d
+a b c d
+a b c d
+a b c d
+a b c d
+a b c d
+a b c d
+a b c d
+a b c d
+a b c d
+a b c d
+Runtime: heap=3288042 largest=3277540 image=10056 ticks=58 load=57 owned-peak=0 remaining=0
+Loader ticks: read=6 validate=23 imports=2 relocations=1 prepare=6 events=1 (events included above)
+Verification ticks: mode=full header=0 record=19 payload=18 metadata=5 structure=0 (structure included in relocations)
+LIMITS-END

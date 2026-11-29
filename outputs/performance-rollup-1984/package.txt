@@ -1,0 +1,4 @@
+patching file 'editors/vi.c'
+work/rollup-1984/distribution/kit/Clarice-0.5.1-2026111984-Installer.zip: 3 MacBinary apps, 50 utilities, 28 notice files
+work/rollup-1984/distribution/repository/index.txt
+work/rollup-1984/distribution/native-kit/Clarice-1984-Installer.sit.bin

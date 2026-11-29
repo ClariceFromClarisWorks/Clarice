@@ -1,0 +1,41 @@
+{
+  "actual-main-before": {
+    "sha256": "cdd825875a0aa7a09822570aaeb3968f2514c072dca60faa0956b2a9c44d7a3a",
+    "bytes": 448256,
+    "resource_bytes": 448034,
+    "CODE1_bytes": 292139,
+    "CODE1_sha256": "3f3ffaca075bfd05d3c306ceb28bc2e279fc45b5b8b50d11485dbaa79d4fb5ee",
+    "SIZE": "5080000c0000000c0000"
+  },
+  "shell-candidate": {
+    "sha256": "c8a73d0d7e866a1a939fc415645f913ca57fab673de4226453825eab471123a0",
+    "bytes": 448512,
+    "resource_bytes": 448302,
+    "CODE1_bytes": 292407,
+    "CODE1_sha256": "6463980ca5db81e50408f1863bbffe0dc602c94a763073cf1279fc8336c975e3",
+    "SIZE": "5080000c0000000c0000"
+  },
+  "rollup1984": {
+    "sha256": "a3fd3170be4e44ef5773469284bd21e9710cd07b31edafaedcc3c8ceea779852",
+    "bytes": 448512,
+    "resource_bytes": 448302,
+    "CODE1_bytes": 292407,
+    "CODE1_sha256": "fca9538d50b3925e0c02b452ca6f58cff24afcd9475976e8c7b6f7e778e97a9a",
+    "SIZE": "5080000c0000000c0000"
+  },
+  "CODE_equals_qualified_candidate_except_build_number": true,
+  "delta": {
+    "bytes": 256,
+    "resource_bytes": 268,
+    "CODE1_bytes": 268
+  },
+  "BSS_bytes": 41464,
+  "partition_bytes": 786432,
+  "changed_payloads_vs_published1983": [
+    "telnet"
+  ],
+  "payload_change_note": "Telnet client reflects reviewed changes already in starting main33ef74f; no networking source changed by this rollup.",
+  "seal_identity": "919701a4619712794ba016ab915658c47d60d786d9c521dd97d3c4a17c3cacce",
+  "build": 2026111984,
+  "source_product": "110dc2a"
+}

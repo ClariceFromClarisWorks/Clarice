@@ -1,0 +1,18 @@
+{
+  "Clarice-0.5.1-2026111984-Source.tar.gz": {
+    "bytes": 240298095,
+    "sha256": "a9bc9a9106042741cf0bbd74bd320fb498257ded842e44745411af96e37175f0"
+  },
+  "Clarice-0.5.1-2026111984-Installer.zip": {
+    "bytes": 1131145,
+    "sha256": "f88ea08187fba9c4aba9d9bac5acb1dcfbeac2570bd84b8b360d0736cc0d5702"
+  },
+  "SHA256SUMS.txt": {
+    "bytes": 210,
+    "sha256": "b5c1703b4f5368538804e4a1eca455d68cd8cc59451c37754e24f8dfff49131c"
+  },
+  "Clarice-1984-Installer.sit.bin": {
+    "bytes": 1539840,
+    "sha256": "0e6b3230a4de5703490986009e414cddfef697b258bf90dd1471b763dc0f6c2b"
+  }
+}
