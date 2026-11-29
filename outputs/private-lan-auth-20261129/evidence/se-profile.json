@@ -1,0 +1,71 @@
+[
+  {
+    "sample": 0,
+    "connect_to_prompt_s": 1.895811041,
+    "password_to_prompt_s": 1.257035375,
+    "status": 0,
+    "output": "free -b; status runtime; printf '\\nREMOTE_END_1:%d\\n' $?\r\nPROFILE 496481 496491 496507 496507 496507 496507 496547 496547 496567 496568 496577 1 1\r\nInstalled RAM             4194304 bytes\r\nApplication heap extent   712660 bytes\r\nFree heap                 314162 bytes\r\nLargest free block        312834 bytes\r\nFree after purging        338490 bytes\r\nLargest after purging     337170 bytes\r\nRuntime: heap=316492 largest=315150 image=2308 ticks=62 load=32 owned-peak=0 remaining=0\r\nLoader ticks: read=11 validate=3 imports=1 relocations=0 prepare=5 events=3 (events included above)\r\nVerification ticks: mode=fast header=0 record=12 payload=0 metadata=3 structure=0 (structure included in relocations)\r\n\r\nREMOTE_END_1:0\r\n/ > ",
+    "logout_eof": true,
+    "guest": {
+      "accepted": 496481,
+      "password_queued": 496491,
+      "last_option": 496507,
+      "first_input": 496507,
+      "line_received": 496507,
+      "derive_start": 496507,
+      "derive_end": 496547,
+      "session_ready": 496547,
+      "prompt_queued": 496567,
+      "prompt_submitted": 496568,
+      "send_completed": 496577,
+      "derive_yield_count": 1,
+      "derive_yield_ticks": 1
+    }
+  },
+  {
+    "sample": 1,
+    "connect_to_prompt_s": 1.6656496670000003,
+    "password_to_prompt_s": 1.2101488749999998,
+    "status": 0,
+    "output": "free -b; status runtime; printf '\\nREMOTE_END_1:%d\\n' $?\r\nPROFILE 496940 496950 496966 496966 496966 496966 497003 497003 497023 497024 497033 1 0\r\nInstalled RAM             4194304 bytes\r\nApplication heap extent   712660 bytes\r\nFree heap                 314162 bytes\r\nLargest free block        312834 bytes\r\nFree after purging        338490 bytes\r\nLargest after purging     337170 bytes\r\nRuntime: heap=316492 largest=315150 image=2308 ticks=64 load=33 owned-peak=0 remaining=0\r\nLoader ticks: read=11 validate=4 imports=0 relocations=1 prepare=3 events=4 (events included above)\r\nVerification ticks: mode=fast header=0 record=14 payload=0 metadata=4 structure=1 (structure included in relocations)\r\n\r\nREMOTE_END_1:0\r\n/ > ",
+    "logout_eof": true,
+    "guest": {
+      "accepted": 496940,
+      "password_queued": 496950,
+      "last_option": 496966,
+      "first_input": 496966,
+      "line_received": 496966,
+      "derive_start": 496966,
+      "derive_end": 497003,
+      "session_ready": 497003,
+      "prompt_queued": 497023,
+      "prompt_submitted": 497024,
+      "send_completed": 497033,
+      "derive_yield_count": 1,
+      "derive_yield_ticks": 0
+    }
+  },
+  {
+    "sample": 2,
+    "connect_to_prompt_s": 1.494368999999999,
+    "password_to_prompt_s": 1.2051190829999996,
+    "status": 0,
+    "output": "free -b; status runtime; printf '\\nREMOTE_END_1:%d\\n' $?\r\nPROFILE 497350 497361 497377 497377 497377 497377 497414 497414 497434 497435 497449 1 1\r\nInstalled RAM             4194304 bytes\r\nApplication heap extent   712660 bytes\r\nFree heap                 314162 bytes\r\nLargest free block        312834 bytes\r\nFree after purging        338490 bytes\r\nLargest after purging     337170 bytes\r\nRuntime: heap=316492 largest=315150 image=2308 ticks=67 load=33 owned-peak=0 remaining=0\r\nLoader ticks: read=13 validate=4 imports=0 relocations=0 prepare=4 events=4 (events included above)\r\nVerification ticks: mode=fast header=0 record=12 payload=0 metadata=4 structure=0 (structure included in relocations)\r\n\r\nREMOTE_END_1:0\r\n/ > ",
+    "logout_eof": true,
+    "guest": {
+      "accepted": 497350,
+      "password_queued": 497361,
+      "last_option": 497377,
+      "first_input": 497377,
+      "line_received": 497377,
+      "derive_start": 497377,
+      "derive_end": 497414,
+      "session_ready": 497414,
+      "prompt_queued": 497434,
+      "prompt_submitted": 497435,
+      "send_completed": 497449,
+      "derive_yield_count": 1,
+      "derive_yield_ticks": 1
+    }
+  }
+]

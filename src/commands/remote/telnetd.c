@@ -334,7 +334,11 @@ int clarice_main(int argc,char **argv){int explicit_no_password=0;port=SERVICE_S
   if(!strcmp(argv[i],"--no-password"))explicit_no_password=1;
   else if(!strcmp(argv[i],"--peer")&&i+1<argc)peer=NetParseIP(argv[++i]);
   else if(!strcmp(argv[i],"--port")&&i+1<argc){char *end;unsigned long n=strtoul(argv[++i],&end,10);if(*end||!n||n>65535)return 2;port=n;}
-  else{const char *help="telnetd [--preferences] | --no-password --peer IPv4 [--port N]\nOne supplementary plain-text shell; trusted peer required.\nBare telnetd requires saved password settings. remote off stops it.\nOther peers may complete TCP, but are closed before negotiation or login.\nPassword settings: Preferences > Telnet server, or telnetd --preferences.\n1023-byte lines, 4 KiB pending input, arrows/Home/End, last-command Up/Down; overflow rejected.\nTab is whitespace, not completion. Immediate reconnect may require retry.\nSettings: /etc/clarice/telnet.conf (salted verifier, never plaintext).\nPasswords: 1-127 ASCII bytes; 60-second login timeout, 5-second failure cooldown.\nGUI-only commands/editors remain local. Status: 0 success, 1 failure, 2 usage, 130 cancelled.\n";cli_write(1,help,strlen(help));return !strcmp(argv[i],"--help")?0:2;}
+  else{const char *help="telnetd [--preferences] | --no-password --peer IPv4 [--port N]\nOne supplementary plain-text shell; trusted peer required.\nBare telnetd requires saved password settings. remote off stops it.\nOther peers may complete TCP, but are closed before negotiation or login.\nPassword settings: Preferences > Telnet server, or telnetd --preferences.\n1023-byte lines, 4 KiB pending input, arrows/Home/End, last-command Up/Down; overflow rejected.\nTab is whitespace, not completion. Immediate reconnect may require retry.\nSettings: /etc/clarice/telnet.conf (salted verifier, never plaintext).\nPasswords: 1-127 ASCII bytes; 60-second login timeout, 5-second failure cooldown.\n"
+#ifndef REMOTE_SERIAL
+"Private-LAN passwords: 32 PBKDF2 rounds; existing 1000-round settings kept until password re-entry.\n"
+#endif
+"GUI-only commands/editors remain local. Status: 0 success, 1 failure, 2 usage, 130 cancelled.\n";cli_write(1,help,strlen(help));return !strcmp(argv[i],"--help")?0:2;}
  }
  if(!peer||!explicit_no_password){const char *m="telnetd: require --no-password and --peer IPv4 (trusted local network only)\n";cli_write(2,m,strlen(m));return 2;}
  start:;

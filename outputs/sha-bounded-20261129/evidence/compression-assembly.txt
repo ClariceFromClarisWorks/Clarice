@@ -1,0 +1,345 @@
+Disassembly of section .text.processblock:
+
+00000000 <processblock>:
+   0:	4fef fed4      	lea %sp@(-300),%sp
+   4:	48e7 1f3a      	moveml %d3-%d7/%a2-%a4/%fp,%sp@-
+   8:	4def 0050      	lea %sp@(80),%fp
+   c:	4878 0040      	pea 40 <processblock+0x40>
+  10:	2f2f 015c      	movel %sp@(348),%sp@-
+  14:	2f0e           	movel %fp,%sp@-
+  16:	4eb9 0000 0000 	jsr 0 <processblock>
+  1c:	2a2f 0094      	movel %sp@(148),%d5
+  20:	202f 0098      	movel %sp@(152),%d0
+  24:	222f 005c      	movel %sp@(92),%d1
+  28:	41ee 0004      	lea %fp@(4),%a0
+  2c:	45ef 0120      	lea %sp@(288),%a2
+  30:	4fef 000c      	lea %sp@(12),%sp
+  34:	2810           	movel %a0@,%d4
+  36:	2405           	movel %d5,%d2
+  38:	760f           	moveq #15,%d3
+  3a:	e7ba           	roll %d3,%d2
+  3c:	2e05           	movel %d5,%d7
+  3e:	7c0d           	moveq #13,%d6
+  40:	edbf           	roll %d6,%d7
+  42:	bf82           	eorl %d7,%d2
+  44:	760a           	moveq #10,%d3
+  46:	e6ad           	lsrl %d3,%d5
+  48:	bb82           	eorl %d5,%d2
+  4a:	d4a8 0020      	addl %a0@(32),%d2
+  4e:	2a04           	movel %d4,%d5
+  50:	ee9d           	rorl #7,%d5
+  52:	2e04           	movel %d4,%d7
+  54:	7c0e           	moveq #14,%d6
+  56:	edbf           	roll %d6,%d7
+  58:	bf85           	eorl %d7,%d5
+  5a:	2604           	movel %d4,%d3
+  5c:	e68b           	lsrl #3,%d3
+  5e:	b785           	eorl %d3,%d5
+  60:	2245           	moveal %d5,%a1
+  62:	47f1 2800      	lea %a1@(0,%d2:l),%a3
+  66:	d28b           	addl %a3,%d1
+  68:	2141 003c      	movel %d1,%a0@(60)
+  6c:	2868 0004      	moveal %a0@(4),%a4
+  70:	2400           	movel %d0,%d2
+  72:	7a0d           	moveq #13,%d5
+  74:	ebba           	roll %d5,%d2
+  76:	2e00           	movel %d0,%d7
+  78:	7c0f           	moveq #15,%d6
+  7a:	edbf           	roll %d6,%d7
+  7c:	bf82           	eorl %d7,%d2
+  7e:	7e0a           	moveq #10,%d7
+  80:	eea8           	lsrl %d7,%d0
+  82:	b580           	eorl %d2,%d0
+  84:	d8a8 0024      	addl %a0@(36),%d4
+  88:	2240           	moveal %d0,%a1
+  8a:	47f1 4800      	lea %a1@(0,%d4:l),%a3
+  8e:	200c           	movel %a4,%d0
+  90:	780e           	moveq #14,%d4
+  92:	e9b8           	roll %d4,%d0
+  94:	260c           	movel %a4,%d3
+  96:	ee9b           	rorl #7,%d3
+  98:	b780           	eorl %d3,%d0
+  9a:	240c           	movel %a4,%d2
+  9c:	e68a           	lsrl #3,%d2
+  9e:	b580           	eorl %d2,%d0
+  a0:	d08b           	addl %a3,%d0
+  a2:	2140 0040      	movel %d0,%a0@(64)
+  a6:	2828 0008      	movel %a0@(8),%d4
+  aa:	2601           	movel %d1,%d3
+  ac:	edbb           	roll %d6,%d3
+  ae:	2a01           	movel %d1,%d5
+  b0:	7c0d           	moveq #13,%d6
+  b2:	edbd           	roll %d6,%d5
+  b4:	bb83           	eorl %d5,%d3
+  b6:	eea9           	lsrl %d7,%d1
+  b8:	b781           	eorl %d3,%d1
+  ba:	2241           	moveal %d1,%a1
+  bc:	d3e8 0028      	addal %a0@(40),%a1
+  c0:	2a04           	movel %d4,%d5
+  c2:	ee9d           	rorl #7,%d5
+  c4:	2204           	movel %d4,%d1
+  c6:	7e0e           	moveq #14,%d7
+  c8:	efb9           	roll %d7,%d1
+  ca:	b385           	eorl %d1,%d5
+  cc:	2404           	movel %d4,%d2
+  ce:	e68a           	lsrl #3,%d2
+  d0:	b585           	eorl %d2,%d5
+  d2:	da89           	addl %a1,%d5
+  d4:	da8c           	addl %a4,%d5
+  d6:	2145 0044      	movel %d5,%a0@(68)
+  da:	2228 000c      	movel %a0@(12),%d1
+  de:	2600           	movel %d0,%d3
+  e0:	edbb           	roll %d6,%d3
+  e2:	2e00           	movel %d0,%d7
+  e4:	7c0f           	moveq #15,%d6
+  e6:	edbf           	roll %d6,%d7
+  e8:	bf83           	eorl %d7,%d3
+  ea:	740a           	moveq #10,%d2
+  ec:	e4a8           	lsrl %d2,%d0
+  ee:	b780           	eorl %d3,%d0
+  f0:	d8a8 002c      	addl %a0@(44),%d4
+  f4:	2840           	moveal %d0,%a4
+  f6:	47f4 4800      	lea %a4@(0,%d4:l),%a3
+  fa:	2001           	movel %d1,%d0
+  fc:	780e           	moveq #14,%d4
+  fe:	e9b8           	roll %d4,%d0
+ 100:	2601           	movel %d1,%d3
+ 102:	ee9b           	rorl #7,%d3
+ 104:	b780           	eorl %d3,%d0
+ 106:	2e01           	movel %d1,%d7
+ 108:	e68f           	lsrl #3,%d7
+ 10a:	bf80           	eorl %d7,%d0
+ 10c:	d08b           	addl %a3,%d0
+ 10e:	2140 0048      	movel %d0,%a0@(72)
+ 112:	41e8 0010      	lea %a0@(16),%a0
+ 116:	b1ca           	cmpal %a2,%a0
+ 118:	6600 ff1a      	bnew 34 <processblock+0x34>
+ 11c:	246f 0154      	moveal %sp@(340),%a2
+ 120:	2f6a 0008 0030 	movel %a2@(8),%sp@(48)
+ 126:	2f6a 000c 0034 	movel %a2@(12),%sp@(52)
+ 12c:	2f6a 0010 0038 	movel %a2@(16),%sp@(56)
+ 132:	2f6a 0014 003c 	movel %a2@(20),%sp@(60)
+ 138:	2f6a 0018 0040 	movel %a2@(24),%sp@(64)
+ 13e:	2f6a 001c 0044 	movel %a2@(28),%sp@(68)
+ 144:	2f6a 0020 0048 	movel %a2@(32),%sp@(72)
+ 14a:	2f6a 0024 004c 	movel %a2@(36),%sp@(76)
+ 150:	2f7c 0000 0000 	movel #0,%sp@(44)
+ 156:	002c 
+ 158:	246f 004c      	moveal %sp@(76),%a2
+ 15c:	2c2f 0048      	movel %sp@(72),%d6
+ 160:	2a2f 0044      	movel %sp@(68),%d5
+ 164:	242f 0040      	movel %sp@(64),%d2
+ 168:	2f6f 003c 0024 	movel %sp@(60),%sp@(36)
+ 16e:	2f6f 0038 0028 	movel %sp@(56),%sp@(40)
+ 174:	282f 0034      	movel %sp@(52),%d4
+ 178:	222f 0030      	movel %sp@(48),%d1
+ 17c:	206f 002c      	moveal %sp@(44),%a0
+ 180:	224e           	moveal %fp,%a1
+ 182:	2858           	moveal %a0@+,%a4
+ 184:	d9d9           	addal %a1@+,%a4
+ 186:	2602           	movel %d2,%d3
+ 188:	700b           	moveq #11,%d0
+ 18a:	e0bb           	rorl %d0,%d3
+ 18c:	2e02           	movel %d2,%d7
+ 18e:	ec9f           	rorl #6,%d7
+ 190:	b787           	eorl %d3,%d7
+ 192:	2602           	movel %d2,%d3
+ 194:	ef9b           	roll #7,%d3
+ 196:	b787           	eorl %d3,%d7
+ 198:	47f4 7800      	lea %a4@(0,%d7:l),%a3
+ 19c:	2005           	movel %d5,%d0
+ 19e:	bd80           	eorl %d6,%d0
+ 1a0:	c082           	andl %d2,%d0
+ 1a2:	bd80           	eorl %d6,%d0
+ 1a4:	d08b           	addl %a3,%d0
+ 1a6:	d08a           	addl %a2,%d0
+ 1a8:	2e01           	movel %d1,%d7
+ 1aa:	e49f           	rorl #2,%d7
+ 1ac:	2447           	moveal %d7,%a2
+ 1ae:	2601           	movel %d1,%d3
+ 1b0:	7e0d           	moveq #13,%d7
+ 1b2:	eebb           	rorl %d7,%d3
+ 1b4:	2e0a           	movel %a2,%d7
+ 1b6:	bf83           	eorl %d7,%d3
+ 1b8:	2843           	moveal %d3,%a4
+ 1ba:	2601           	movel %d1,%d3
+ 1bc:	7e0a           	moveq #10,%d7
+ 1be:	efbb           	roll %d7,%d3
+ 1c0:	2e0c           	movel %a4,%d7
+ 1c2:	b787           	eorl %d3,%d7
+ 1c4:	2647           	moveal %d7,%a3
+ 1c6:	2601           	movel %d1,%d3
+ 1c8:	8684           	orl %d4,%d3
+ 1ca:	c6af 0028      	andl %sp@(40),%d3
+ 1ce:	2e01           	movel %d1,%d7
+ 1d0:	ce84           	andl %d4,%d7
+ 1d2:	8687           	orl %d7,%d3
+ 1d4:	45f3 3800      	lea %a3@(0,%d3:l),%a2
+ 1d8:	286f 0024      	moveal %sp@(36),%a4
+ 1dc:	47f4 0800      	lea %a4@(0,%d0:l),%a3
+ 1e0:	d08a           	addl %a2,%d0
+ 1e2:	b1fc 0000 0000 	cmpal #0,%a0
+ 1e8:	6700 0140      	beqw 32a <processblock+0x32a>
+ 1ec:	2458           	moveal %a0@+,%a2
+ 1ee:	d5d9           	addal %a1@+,%a2
+ 1f0:	260b           	movel %a3,%d3
+ 1f2:	ec9b           	rorl #6,%d3
+ 1f4:	2843           	moveal %d3,%a4
+ 1f6:	2e0b           	movel %a3,%d7
+ 1f8:	760b           	moveq #11,%d3
+ 1fa:	e6bf           	rorl %d3,%d7
+ 1fc:	260c           	movel %a4,%d3
+ 1fe:	b787           	eorl %d3,%d7
+ 200:	260b           	movel %a3,%d3
+ 202:	ef9b           	roll #7,%d3
+ 204:	b787           	eorl %d3,%d7
+ 206:	d5c7           	addal %d7,%a2
+ 208:	2e02           	movel %d2,%d7
+ 20a:	bb87           	eorl %d5,%d7
+ 20c:	260b           	movel %a3,%d3
+ 20e:	ce83           	andl %d3,%d7
+ 210:	bb87           	eorl %d5,%d7
+ 212:	49f2 7800      	lea %a2@(0,%d7:l),%a4
+ 216:	45f4 6800      	lea %a4@(0,%d6:l),%a2
+ 21a:	2c00           	movel %d0,%d6
+ 21c:	7e0d           	moveq #13,%d7
+ 21e:	eebe           	rorl %d7,%d6
+ 220:	2e00           	movel %d0,%d7
+ 222:	e49f           	rorl #2,%d7
+ 224:	bd87           	eorl %d6,%d7
+ 226:	2c00           	movel %d0,%d6
+ 228:	760a           	moveq #10,%d3
+ 22a:	e7be           	roll %d3,%d6
+ 22c:	bd87           	eorl %d6,%d7
+ 22e:	2c00           	movel %d0,%d6
+ 230:	8c81           	orl %d1,%d6
+ 232:	cc84           	andl %d4,%d6
+ 234:	2600           	movel %d0,%d3
+ 236:	c681           	andl %d1,%d3
+ 238:	8c83           	orl %d3,%d6
+ 23a:	dc87           	addl %d7,%d6
+ 23c:	262f 0028      	movel %sp@(40),%d3
+ 240:	d68a           	addl %a2,%d3
+ 242:	49f2 6800      	lea %a2@(0,%d6:l),%a4
+ 246:	7e0c           	moveq #12,%d7
+ 248:	dfaf 002c      	addl %d7,%sp@(44)
+ 24c:	2050           	moveal %a0@,%a0
+ 24e:	d1d1           	addal %a1@,%a0
+ 250:	4dee 000c      	lea %fp@(12),%fp
+ 254:	2c03           	movel %d3,%d6
+ 256:	ec9e           	rorl #6,%d6
+ 258:	2246           	moveal %d6,%a1
+ 25a:	2c03           	movel %d3,%d6
+ 25c:	7e0b           	moveq #11,%d7
+ 25e:	eebe           	rorl %d7,%d6
+ 260:	2e09           	movel %a1,%d7
+ 262:	bf86           	eorl %d7,%d6
+ 264:	2e03           	movel %d3,%d7
+ 266:	ef9f           	roll #7,%d7
+ 268:	bf86           	eorl %d7,%d6
+ 26a:	dc88           	addl %a0,%d6
+ 26c:	2e0b           	movel %a3,%d7
+ 26e:	b587           	eorl %d2,%d7
+ 270:	ce83           	andl %d3,%d7
+ 272:	b587           	eorl %d2,%d7
+ 274:	de86           	addl %d6,%d7
+ 276:	2447           	moveal %d7,%a2
+ 278:	43f2 5800      	lea %a2@(0,%d5:l),%a1
+ 27c:	2a0c           	movel %a4,%d5
+ 27e:	7c0d           	moveq #13,%d6
+ 280:	ecbd           	rorl %d6,%d5
+ 282:	2e0c           	movel %a4,%d7
+ 284:	e49f           	rorl #2,%d7
+ 286:	bf85           	eorl %d7,%d5
+ 288:	2c05           	movel %d5,%d6
+ 28a:	2a0c           	movel %a4,%d5
+ 28c:	7e0a           	moveq #10,%d7
+ 28e:	efbd           	roll %d7,%d5
+ 290:	bb86           	eorl %d5,%d6
+ 292:	2046           	moveal %d6,%a0
+ 294:	2a0c           	movel %a4,%d5
+ 296:	8a80           	orl %d0,%d5
+ 298:	ca81           	andl %d1,%d5
+ 29a:	2c0c           	movel %a4,%d6
+ 29c:	cc80           	andl %d0,%d6
+ 29e:	8a86           	orl %d6,%d5
+ 2a0:	d1c5           	addal %d5,%a0
+ 2a2:	2f41 0024      	movel %d1,%sp@(36)
+ 2a6:	2442           	moveal %d2,%a2
+ 2a8:	2c0b           	movel %a3,%d6
+ 2aa:	2a03           	movel %d3,%d5
+ 2ac:	2409           	movel %a1,%d2
+ 2ae:	d484           	addl %d4,%d2
+ 2b0:	2f40 0028      	movel %d0,%sp@(40)
+ 2b4:	280c           	movel %a4,%d4
+ 2b6:	2209           	movel %a1,%d1
+ 2b8:	d288           	addl %a0,%d1
+ 2ba:	206f 002c      	moveal %sp@(44),%a0
+ 2be:	224e           	moveal %fp,%a1
+ 2c0:	2858           	moveal %a0@+,%a4
+ 2c2:	d9d9           	addal %a1@+,%a4
+ 2c4:	2602           	movel %d2,%d3
+ 2c6:	700b           	moveq #11,%d0
+ 2c8:	e0bb           	rorl %d0,%d3
+ 2ca:	2e02           	movel %d2,%d7
+ 2cc:	ec9f           	rorl #6,%d7
+ 2ce:	b787           	eorl %d3,%d7
+ 2d0:	2602           	movel %d2,%d3
+ 2d2:	ef9b           	roll #7,%d3
+ 2d4:	b787           	eorl %d3,%d7
+ 2d6:	47f4 7800      	lea %a4@(0,%d7:l),%a3
+ 2da:	2005           	movel %d5,%d0
+ 2dc:	bd80           	eorl %d6,%d0
+ 2de:	c082           	andl %d2,%d0
+ 2e0:	bd80           	eorl %d6,%d0
+ 2e2:	d08b           	addl %a3,%d0
+ 2e4:	d08a           	addl %a2,%d0
+ 2e6:	2e01           	movel %d1,%d7
+ 2e8:	e49f           	rorl #2,%d7
+ 2ea:	2447           	moveal %d7,%a2
+ 2ec:	2601           	movel %d1,%d3
+ 2ee:	7e0d           	moveq #13,%d7
+ 2f0:	eebb           	rorl %d7,%d3
+ 2f2:	2e0a           	movel %a2,%d7
+ 2f4:	bf83           	eorl %d7,%d3
+ 2f6:	2843           	moveal %d3,%a4
+ 2f8:	2601           	movel %d1,%d3
+ 2fa:	7e0a           	moveq #10,%d7
+ 2fc:	efbb           	roll %d7,%d3
+ 2fe:	2e0c           	movel %a4,%d7
+ 300:	b787           	eorl %d3,%d7
+ 302:	2647           	moveal %d7,%a3
+ 304:	2601           	movel %d1,%d3
+ 306:	8684           	orl %d4,%d3
+ 308:	c6af 0028      	andl %sp@(40),%d3
+ 30c:	2e01           	movel %d1,%d7
+ 30e:	ce84           	andl %d4,%d7
+ 310:	8687           	orl %d7,%d3
+ 312:	45f3 3800      	lea %a3@(0,%d3:l),%a2
+ 316:	286f 0024      	moveal %sp@(36),%a4
+ 31a:	47f4 0800      	lea %a4@(0,%d0:l),%a3
+ 31e:	d08a           	addl %a2,%d0
+ 320:	b1fc 0000 0000 	cmpal #0,%a0
+ 326:	6600 fec4      	bnew 1ec <processblock+0x1ec>
+ 32a:	d0af 0030      	addl %sp@(48),%d0
+ 32e:	2c6f 0154      	moveal %sp@(340),%fp
+ 332:	2d40 0008      	movel %d0,%fp@(8)
+ 336:	d2af 0034      	addl %sp@(52),%d1
+ 33a:	2d41 000c      	movel %d1,%fp@(12)
+ 33e:	d8af 0038      	addl %sp@(56),%d4
+ 342:	2d44 0010      	movel %d4,%fp@(16)
+ 346:	222f 0028      	movel %sp@(40),%d1
+ 34a:	d2af 003c      	addl %sp@(60),%d1
+ 34e:	2d41 0014      	movel %d1,%fp@(20)
+ 352:	d7ef 0040      	addal %sp@(64),%a3
+ 356:	2d4b 0018      	movel %a3,%fp@(24)
+ 35a:	d4af 0044      	addl %sp@(68),%d2
+ 35e:	2d42 001c      	movel %d2,%fp@(28)
+ 362:	daaf 0048      	addl %sp@(72),%d5
+ 366:	2d45 0020      	movel %d5,%fp@(32)
+ 36a:	dcaf 004c      	addl %sp@(76),%d6
+ 36e:	2d46 0024      	movel %d6,%fp@(36)
+ 372:	4cdf 5cf8      	moveml %sp@+,%d3-%d7/%a2-%a4/%fp
+ 376:	4fef 012c      	lea %sp@(300),%sp
+ 37a:	4e75           	rts
+

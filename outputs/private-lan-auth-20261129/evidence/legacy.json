@@ -1,0 +1,5 @@
+{
+  "seconds": 12.239386499999998,
+  "status": 0,
+  "output": "awk '{print $4}' /etc/clarice/telnet.conf; status runtime; printf '\\nREMOTE_END_1:%d\\n' $?\r\n1000\r\nRuntime: heap=316372 largest=314776 image=137960 ticks=148 load=113 owned-peak=16821 remaining=0\r\nLoader ticks: read=71 validate=1 imports=3 relocations=17 prepare=14 events=1 (events included above)\r\nVerification ticks: mode=fast header=0 record=7 payload=0 metadata=1 structure=11 (structure included in relocations)\r\n\r\nREMOTE_END_1:0\r\n/ > "
+}
