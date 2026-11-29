@@ -11,6 +11,9 @@ script+='status runtime\necho LIMITS-END\n'
 (d/'script').write_text(script);(d/'profile').write_text('sh /tmp/rollup-limits >/tmp/limits-results 2>&1\n')
 for i in range(8):(d/f'n{i}').write_text(('true' if i==7 else f'sh /tmp/rl{i+1}')+'\n')
 hfs(d/'system.hda',[f'hcopy -m /src/work/{build}/Clarice.bin :Clarice',f'hcopy -r {loc}profile ":System Folder:Clarice Data:etc:profile"',f'hcopy -r {loc}script ":System Folder:Clarice Data:tmp:rollup-limits"',*[f'hcopy -r {loc}n{i} ":System Folder:Clarice Data:tmp:rl{i}"' for i in range(8)]])
+if 'single' in label:
+ import struct
+ data=bytearray((d/'system.hda').read_bytes());pos=96*512+0x5a;assert data[pos:pos+12]==b'\x0bMultiFinder';data[pos:pos+16]=struct.pack('16p',b'Finder');(d/'system.hda').write_bytes(data)
 g=subprocess.Popen([str(m/'work/managed-1983/net'),'/Users/williamprestwich/Desktop/Hardware ROMs/Old_World_Mac_Roms/128KB ROMs/1986-03 - 4D1F8172 - MacPlus v3.ROM',str(d/'system.hda'),str(d/'other.hda')],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,stderr=(d/'snow.log').open('w'))
 def cmd(s):g.stdin.write(s+'\n');g.stdin.flush();assert g.stdout.readline().strip()=='ok' or s=='quit'
 try:

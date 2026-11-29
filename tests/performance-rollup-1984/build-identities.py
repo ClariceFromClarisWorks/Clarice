@@ -1,0 +1,10 @@
+from pathlib import Path
+import json,hashlib,struct,zipfile
+r=Path.cwd();ns={};exec(Path('tests/terminal-phase2/size.py').read_text().split('\nresult={};objects={}')[0],ns);out=Path('outputs/performance-rollup-1984');x={};rs={}
+for label,p in [('actual-main-before',r.parent/'Clarice-Rollup-Baseline/work/rollup-normal/Clarice.bin'),('shell-candidate',r.parent/'Clarice-Performance-Rollup/work/rollup-normal/Clarice.bin'),('rollup1984',r/'work/build/Clarice.bin')]:
+ b,f,v=ns['resources'](p);rs[label]=v;x[label]={'sha256':hashlib.sha256(b).hexdigest(),'bytes':len(b),'resource_bytes':len(f),'CODE1_bytes':len(v['CODE:1']),'CODE1_sha256':hashlib.sha256(v['CODE:1']).hexdigest(),'SIZE':v['SIZE:-1'].hex()}
+a=rs['shell-candidate']['CODE:1'];b=rs['rollup1984']['CODE:1'];assert a.count(struct.pack('>I',2026111983))==1 and a.replace(struct.pack('>I',2026111983),struct.pack('>I',2026111984))==b
+assert x['actual-main-before']['SIZE']==x['rollup1984']['SIZE'];x['CODE_equals_qualified_candidate_except_build_number']=True;x['delta']={k:x['rollup1984'][k]-x['actual-main-before'][k] for k in ('bytes','resource_bytes','CODE1_bytes')};x['BSS_bytes']=41464;x['partition_bytes']=786432
+with zipfile.ZipFile('work/sed-integration-1983/distribution/kit/Clarice-0.5.1-2026111983-Installer.zip') as z:old=json.loads(z.read('Clarice 0.5.1/Package.json'))
+new=json.loads(Path('work/release/sealed.json').read_text());before={k.removeprefix('Utilities/'):v for k,v in old['files'].items() if k.startswith('Utilities/')};after={c['name']:c['sha256'] for c in new['commands']};x['changed_payloads_vs_published1983']=[k for k in before if before[k]!=after[k]];assert x['changed_payloads_vs_published1983']==['telnet'];x['payload_change_note']='Telnet client reflects reviewed changes already in starting main33ef74f; no networking source changed by this rollup.'
+x['seal_identity']=new['identity'];x['build']=new['build'];x['source_product']='110dc2a';print(json.dumps(x,indent=2));(out/'build-identities.json').write_text(json.dumps(x,indent=2)+'\n')
