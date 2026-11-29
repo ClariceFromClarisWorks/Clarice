@@ -1,0 +1,7 @@
+{
+  "command": "if test -f /bin/telnetd; then cksum /bin/telnetd; else echo OPTIONAL-NOT-INSTALLED; fi; cat /tmp/accept1986/config-original-state; status runtime",
+  "status": 0,
+  "output": "if test -f /bin/telnetd; then cksum /bin/telnetd; else echo OPTIONAL-NOT-INSTALLED; fi; cat /tmp/accept1986/config-original-state; status runtime; printf '\\nREMOTE_END_1:%d\\n' $?\r\nOPTIONAL-NOT-INSTALLED\r\nabsent\r\nRuntime: heap=290958 largest=290922 image=10108 ticks=48 load=27 owned-peak=0 remaining=0\r\nLoader ticks: read=6 validate=5 imports=3 relocations=1 prepare=3 events=5 (events included above)\r\nVerification ticks: mode=fast header=0 record=9 payload=0 metadata=5 structure=1 (structure included in relocations)\r\n\r\nREMOTE_END_1:0\r\n/ > ",
+  "host_elapsed_seconds": 4.184789416999999,
+  "timing_scope": "Endpoint time includes transport/authentication; not Macintosh rendering time"
+}

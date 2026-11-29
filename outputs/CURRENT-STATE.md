@@ -1,5 +1,22 @@
 # Clarice current state
 
+## 2026-11-30 — development1986 activated and physically tested
+
+HTTP/AFP canonical updater now serves2026111986, product137a1ff;51entries/36payloads
+match with1983index/recovery generations preserved. Physical SE updated1985→1986
+via the standard updater and automatic relaunch/finish.50installed images and
+checksums, command outputs,27sampled reconnects without retry, authentication,
+remote/local cancellation and native scroll pixels pass. Installed the previously
+absent optional qualified /bin/telnetd through appinstall; final services off,
+original Preferences/configuration restored. System heap returned exactly after
+3stops;768KiB unchanged. No System/network/serial changes, GitHub push or release.
+Performance caveats remain: long-listing quiet median1240ticks versus historical
+1085(no fresh controlledA/B;Core/listing code unchanged), and recovery/update finish
+cost minutes. SEControl first-character/readiness caveat documented. Functional
+acceptance does not claim new performance equivalence or manual-keyboard endurance.
+[Physical results and limits](physical-1986/REPORT.md),
+[activation/parity](activation-1986/verification.json). Stop here.
+
 ## 2026-11-29 — development1986 staged, updater not activated
 
 Authorised versioned HTTP/AFP stage-1986 now contains verified build2026111986,
