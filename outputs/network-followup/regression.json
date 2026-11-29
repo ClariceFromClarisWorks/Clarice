@@ -1,0 +1,18 @@
+{
+  "closings": "cat /tmp/orderly-log /tmp/orderly-rc /tmp/abort-log /tmp/abort-rc /tmp/refusedfollow; printf '\\nREMOTE_END_1:%d\\n' $?\r\nTelnet connected. Ctrl+] then q exits; Cmd-period cancels.\r\nTCPStatus err=0 state=14 unread=0\r\n\r\nTelnet connection closed.\r\n0\r\nTelnet connected. Ctrl+] then q exits; Cmd-period cancels.\r\nTCPStatus err=0 state=14 unread=0\r\n\r\nTelnet connection closed.\r\n0\r\n\r\ntelnet: opening connection (Mac error -23016)\r\n\r\nREMOTE_END_1:0\r\n/ > ",
+  "client_status": "cat /tmp/client0 /tmp/client1 /tmp/faultfollow; status runtime; printf '\\nREMOTE_END_2:%d\\n' $?\r\n0\r\n130\r\n1\r\n1\r\n1\r\n0\r\nRuntime: heap=293522 largest=291954 image=10056 ticks=59 load=31 owned-peak=0 remaining=0\r\nLoader ticks: read=10 validate=3 imports=2 relocations=1 prepare=4 events=3 (events included above)\r\nVerification ticks: mode=fast header=0 record=11 payload=0 metadata=3 structure=0 (structure included in relocations)\r\n\r\nREMOTE_END_2:0\r\n/ > ",
+  "echo": {
+    "bursts": 2,
+    "last_bytes": [
+      120,
+      121,
+      122
+    ]
+  },
+  "after_output_disconnect": "netheap2; status runtime; printf '\\nREMOTE_END_1:%d\\n' $?\r\napp=293720 largest=291954 system=43142 largest=43070\r\nRuntime: heap=293894 largest=291954 image=164 ticks=18 load=16 owned-peak=0 remaining=0\r\nLoader ticks: read=3 validate=1 imports=0 relocations=0 prepare=4 events=1 (events included above)\r\nVerification ticks: mode=fast header=0 record=8 payload=0 metadata=1 structure=0 (structure included in relocations)\r\n\r\nREMOTE_END_1:0\r\n/ > ",
+  "disable_eof": true,
+  "listener_recovered": "cat /tmp/retryfollow; remote status; printf '\\nREMOTE_END_1:%d\\n' $?\r\nTelnet service retrying (Mac OS -36)\r\nSerial service disabled\r\nTelnet service connected\r\nSerial service disabled\r\n\r\nREMOTE_END_1:0\r\n/ > ",
+  "wrong_password_rejected": true,
+  "normal_restored": "netheap2; status runtime; printf '\\nREMOTE_END_1:%d\\n' $?\r\napp=293720 largest=291954 system=43142 largest=43070\r\nRuntime: heap=293894 largest=291954 image=164 ticks=23 load=21 owned-peak=0 remaining=0\r\nLoader ticks: read=5 validate=0 imports=0 relocations=0 prepare=5 events=0 (events included above)\r\nVerification ticks: mode=fast header=0 record=11 payload=0 metadata=0 structure=0 (structure included in relocations)\r\n\r\nREMOTE_END_1:0\r\n/ > ",
+  "quit_eof": true
+}

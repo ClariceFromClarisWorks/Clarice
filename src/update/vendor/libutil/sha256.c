@@ -32,12 +32,19 @@ processblock(struct sha256 *s, const uint8_t *buf)
 	uint32_t W[64], t1, t2, a, b, c, d, e, f, g, h;
 	int i;
 
+#ifdef CLARICE_SHA256_BIG_ENDIAN_COPY
+	/* Clarice's 68000 verifier: native byte order, existing scratch array.
+	 * memcpy also accepts odd-addressed input; the general API stays byte-safe. */
+	memcpy(W, buf, 16 * sizeof W[0]);
+	i = 16;
+#else
 	for (i = 0; i < 16; i++) {
 		W[i] = (uint32_t)buf[4*i]<<24;
 		W[i] |= (uint32_t)buf[4*i+1]<<16;
 		W[i] |= (uint32_t)buf[4*i+2]<<8;
 		W[i] |= buf[4*i+3];
 	}
+#endif
 	for (; i < 64; i++)
 		W[i] = R1(W[i-2]) + W[i-7] + R0(W[i-15]) + W[i-16];
 	a = s->h[0];
