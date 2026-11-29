@@ -1,0 +1,35 @@
+SMALL-BEGIN
+real 1.83 s
+status:0
+real 7.63 s
+status:0
+real 7.76 s
+status:0
+real 25.61 s
+status:0
+real 1.81 s
+status:0
+real 7.21 s
+status:0
+real 7.38 s
+status:0
+real 23.91 s
+status:0
+real 1.75 s
+status:0
+real 7.25 s
+status:0
+real 7.35 s
+status:0
+real 24.21 s
+status:0
+Runtime: heap=353730 largest=349038 image=30080 ticks=1447 load=27 owned-peak=71882 remaining=0
+Loader ticks: read=12 validate=1 imports=2 relocations=3 prepare=4 events=1 (events included above)
+Verification ticks: mode=fast header=0 record=5 payload=0 metadata=1 structure=2 (structure included in relocations)
+Installed RAM             4096 KiB
+Application heap extent   695 KiB
+Free heap                 343 KiB
+Largest free block        340 KiB
+Free after purging        343 KiB
+Largest after purging     340 KiB
+ORDINARY-END

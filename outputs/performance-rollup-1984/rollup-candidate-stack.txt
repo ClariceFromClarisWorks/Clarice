@@ -1,0 +1,8 @@
+0 status=0 start=70952 sampled_min=55100 guard=0 heap=373832 largest=369212
+1 status=0 start=70952 sampled_min=19980 guard=0 heap=373836 largest=369212
+2 status=2 start=70952 sampled_min=7904 guard=1 heap=373836 largest=369212
+3 status=2 start=70952 sampled_min=7904 guard=1 heap=373836 largest=369212
+4 status=2 start=70952 sampled_min=7904 guard=1 heap=373836 largest=369212
+5 status=2 start=70952 sampled_min=13248 guard=0 heap=349218 largest=344884
+6 status=0 start=70952 sampled_min=62792 guard=0 heap=349218 largest=344884
+STACK-END
