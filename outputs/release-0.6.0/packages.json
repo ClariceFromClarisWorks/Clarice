@@ -1,0 +1,14 @@
+{
+  "build": 2026111986,
+  "product": "137a1ffc7ae96ed580a1a5c9e2e3ff53508c2832",
+  "seal": "e3e6626f446ed7faf07f6c2f922a4d3d692d6dc6fcdbd4ed331f50da7420b301",
+  "managed_utilities": 50,
+  "source_files": 1372,
+  "notices": 29,
+  "source_sha256": "7c51afaf149f7c19feb0c62203023001cf3202e410fd805fd021b6021cc2bae4",
+  "updater_sha256": "247828e2499cc1a02349411cd81b58cf0b8517e2807d7795d42b3b135d1b094b",
+  "native_forks_and_finder_exact": true,
+  "partition": 786432,
+  "runtime_rebuilt_for_release": false,
+  "serial_or_physical_used": false
+}

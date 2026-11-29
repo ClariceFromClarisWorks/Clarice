@@ -1,0 +1,92 @@
+[
+  {
+    "check": "network",
+    "status": 0,
+    "host_seconds": 8.7
+  },
+  {
+    "check": "shell",
+    "status": 0,
+    "host_seconds": 2.98
+  },
+  {
+    "check": "imports",
+    "status": 0,
+    "host_seconds": 1.15
+  },
+  {
+    "check": "release",
+    "status": 0,
+    "host_seconds": 1.84
+  },
+  {
+    "check": "installer",
+    "status": 0,
+    "host_seconds": 1.39
+  },
+  {
+    "check": "recovery",
+    "status": 0,
+    "host_seconds": 7.84
+  },
+  {
+    "check": "repository",
+    "status": 0,
+    "host_seconds": 6.89
+  },
+  {
+    "check": "sha",
+    "status": 0,
+    "host_seconds": 3.2
+  },
+  {
+    "check": "fonts",
+    "status": 0,
+    "host_seconds": 0.63
+  },
+  {
+    "check": "terminal",
+    "status": 0,
+    "host_seconds": 3.41
+  },
+  {
+    "check": "prefs-noop",
+    "status": 0,
+    "host_seconds": 0.58
+  },
+  {
+    "check": "menu-noop",
+    "status": 1,
+    "host_seconds": 0.04
+  },
+  {
+    "check": "menu-noop",
+    "status": 0,
+    "rerun_reason": "initial fresh-worktree output directory absent"
+  },
+  {
+    "check": "dispatch",
+    "status": 1,
+    "rerun_reason": null
+  },
+  {
+    "check": "dispatch",
+    "status": 0,
+    "rerun_reason": "legacy harness omitted current production helper"
+  },
+  {
+    "check": "loader",
+    "status": 0,
+    "rerun_reason": null
+  },
+  {
+    "check": "selected-loader",
+    "status": 0,
+    "rerun_reason": null
+  },
+  {
+    "check": "streams",
+    "status": 0,
+    "rerun_reason": null
+  }
+]

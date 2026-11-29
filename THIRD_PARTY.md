@@ -1,6 +1,6 @@
-# Clarice 0.5.1 attribution and redistribution
+# Clarice 0.6.0 attribution and redistribution
 
-Distribution for the 0.5.1 development build 2026111979.
+Distribution for release 0.6.0, accepted build 2026111986.
 The installed inventory is defined by `src/standard-commands.inc` and
 the release manifest. Retained research source and optional tools have
 separate terms.
@@ -10,6 +10,7 @@ separate terms.
 | Component | Attribution and terms |
 | --- | --- |
 | BusyBox 1.37.0 | BusyBox contributors. Standard **wc, tr and vi** with their selected libbb code are distributed under GPL-2.0-only. Upstream archive SHA-256 `3311dff32e746499f4df0d5df04d7eb396382d7e108bb9250e7b519b837043a4`. See `Licenses/busybox/LICENSE`, `AUTHORS`, `src/ports/busybox-tools` and `scripts/prepare-busybox-tools.py`. |
+| NetBSD sort | The NetBSD Foundation, University of California, Berkeley, Peter McIlroy, Ben Harris, Jaromir Dolecek and the per-file authors retained in `src/vendor/netbsd-sort`. Standard sort uses the BSD-licensed radix/merge implementation at revision `2d14a5ac52347c15248c19373f50b36d52ef8cf4`. Original notices are in `Licenses/netbsd-sort.txt`; separable adapters are in `src/ports/netbsd-sort`. |
 | sbase | suckless developers and per-file authors, MIT/ISC and retained file notices. Provides grep, sed, head, tail, cut, uniq, tee, basename, dirname, cmp, cksum, sleep, printenv, mktemp and dd, plus the explicit wc-sbase, tr-sbase and sort-sbase alternatives. Revision `c546c3a5724c81cee9a11d816a38ccdf17472129`. Preparation and Macintosh adapters are in `scripts/` and `src/ports/`. The bundled ISC strtonum notice credits Ted Unangst and Todd Miller; additional per-file notices are preserved in the kit. |
 | musl regex and fnmatch | Rich Felker and contributors, with Ville Laurikari's TRE-derived regex; retained notices for each snapshot. Regex supports the sbase ports; the byte-oriented fnmatch adaptation serves native file inspection/traversal. See the two musl copyright files and `src/vendor/USERLAND-SOURCES.json`. |
 | One True Awk | Lucent Technologies and authors listed in `src/vendor/awk`. Revision `72e9b56caddb4a6f8d1405315a5183c26b8650a4`. Preparation and Macintosh runtime are in `scripts/prepare-awk.py` and `src/ports/awk-runtime.c`. |
@@ -47,6 +48,7 @@ by the kit.
   `outputs/nano/ADAPTATIONS.md`. Ncurses 6.5 is an experimental
   source dependency with its notice in `src/vendor/ncurses/COPYING`.
   No nano or ncurses binary is in the standard kit.
+- Optional Telnetd uses Joseph Birr-Pixton's fastpbkdf2 (CC0); its complete dedication and retained upstream source accompany the optional package and source companion. The SHA-256 implementation is the retained public-domain libutil implementation. Authentication adaptations preserve the upstream generic HMAC/PBKDF2 algorithm.
 - microtar by rxi (MIT) and the sbase public-domain SHA-256 reference
   are retained in source. Production repository payload checks use CRC-32.
   The SHA-256 source is used by optional remote authentication.
@@ -101,7 +103,7 @@ recovery material remain available for their existing use. Apple lists
 licences according to the terms applicable to each product:
 https://www.apple.com/legal/sla/
 
-## NetBSD sort candidate
+## NetBSD sort in the standard kit
 
 NetBSD sort lives in `src/vendor/netbsd-sort`, with pinned revision and original
 file hashes in `UPSTREAM.json`, BSD notices in `licenses/netbsd-sort.txt`, and

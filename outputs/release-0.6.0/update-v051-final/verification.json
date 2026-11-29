@@ -1,0 +1,12 @@
+{
+  "baseline": "v051",
+  "build": 2026111986,
+  "seed_verified_against_accepted_forks": true,
+  "managed_payloads_exact": 50,
+  "core_forks_and_finder_exact": true,
+  "installed_journal_history_preserved": true,
+  "post_check": 0,
+  "command_allocations_remaining": 0,
+  "physical_hardware": false,
+  "route": "mounted repository; native helper/relaunch for old build, current-generation no-op"
+}
