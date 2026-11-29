@@ -1,0 +1,26 @@
+[
+  {
+    "sample": 0,
+    "connect_to_prompt_s": 0.188845875,
+    "password_to_prompt_s": 0.109476209,
+    "status": 0,
+    "output": "free -b; status runtime; printf '\\nREMOTE_END_1:%d\\n' $?\r\nInstalled RAM             4194304 bytes\r\nApplication heap extent   712660 bytes\r\nFree heap                 313158 bytes\r\nLargest free block        311952 bytes\r\nFree after purging        337486 bytes\r\nLargest after purging     336288 bytes\r\nRuntime: heap=315488 largest=314268 image=2308 ticks=48 load=41 owned-peak=0 remaining=0\r\nLoader ticks: read=4 validate=9 imports=0 relocations=0 prepare=5 events=2 (events included above)\r\nVerification ticks: mode=full header=0 record=23 payload=6 metadata=3 structure=0 (structure included in relocations)\r\n\r\nREMOTE_END_1:0\r\n/ > ",
+    "logout_eof": true
+  },
+  {
+    "sample": 1,
+    "connect_to_prompt_s": 0.19680904099999985,
+    "password_to_prompt_s": 0.09248662499999982,
+    "status": 0,
+    "output": "free -b; status runtime; printf '\\nREMOTE_END_1:%d\\n' $?\r\nInstalled RAM             4194304 bytes\r\nApplication heap extent   712660 bytes\r\nFree heap                 313198 bytes\r\nLargest free block        311952 bytes\r\nFree after purging        337526 bytes\r\nLargest after purging     336288 bytes\r\nRuntime: heap=315528 largest=314268 image=2308 ticks=23 load=16 owned-peak=0 remaining=0\r\nLoader ticks: read=5 validate=1 imports=1 relocations=0 prepare=3 events=0 (events included above)\r\nVerification ticks: mode=fast header=1 record=6 payload=0 metadata=0 structure=0 (structure included in relocations)\r\n\r\nREMOTE_END_1:0\r\n/ > ",
+    "logout_eof": true
+  },
+  {
+    "sample": 2,
+    "connect_to_prompt_s": 0.19968174999999988,
+    "password_to_prompt_s": 0.08717174999999955,
+    "status": 0,
+    "output": "free -b; status runtime; printf '\\nREMOTE_END_1:%d\\n' $?\r\nInstalled RAM             4194304 bytes\r\nApplication heap extent   712660 bytes\r\nFree heap                 313198 bytes\r\nLargest free block        311952 bytes\r\nFree after purging        337526 bytes\r\nLargest after purging     336288 bytes\r\nRuntime: heap=315528 largest=314268 image=2308 ticks=23 load=16 owned-peak=0 remaining=0\r\nLoader ticks: read=6 validate=1 imports=0 relocations=0 prepare=2 events=1 (events included above)\r\nVerification ticks: mode=fast header=0 record=6 payload=0 metadata=1 structure=0 (structure included in relocations)\r\n\r\nREMOTE_END_1:0\r\n/ > ",
+    "logout_eof": true
+  }
+]

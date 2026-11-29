@@ -1,0 +1,2 @@
+PASS: 16 runtime trials plus successful recovery; bounded memory, cancellation, output failure, no retained allocations
+PASS: six command -v comparisons against dash
