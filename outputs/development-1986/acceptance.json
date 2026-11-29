@@ -1,0 +1,27 @@
+{
+  "build": 2026111986,
+  "host": {
+    "network_asan_ubsan": true,
+    "shell": 48,
+    "cancellation": 3,
+    "imports_normal": 203,
+    "imports_profile": 205,
+    "packaging": 10,
+    "installer_recovery_faults": true,
+    "repository_negative_tests": true
+  },
+  "snow": {
+    "managed_images": 50,
+    "logout_reconnects_without_retry": 12,
+    "abrupt_reconnects_without_retry": 12,
+    "authentication_negatives": true,
+    "cancel_status": 130,
+    "false_cleanup_warning": false,
+    "sort_exact_runs": 3,
+    "terminal_pixel_mismatches": 0,
+    "scrollbar_checks": 153,
+    "scrollbar_mismatches": 0,
+    "command_owners_remaining": 0
+  },
+  "hardware_accessed": false
+}

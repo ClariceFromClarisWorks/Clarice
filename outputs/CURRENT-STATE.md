@@ -1,5 +1,20 @@
 # Clarice current state
 
+## 2026-11-29 — coherent local development build2026111986
+
+From mainf86fdb4, product137a1ff changes only the build stamp and retains the
+accepted Telnet lifecycle fixes. Fresh full68000build/seal,50managed images,
+combined System6Snow, host installer/updater/recovery tests and mounted-volume
+upgrade/helper/relaunch pass. Native fork-preserving installer, updater/source
+and checksums verified locally;762protected local files unchanged,566AFP metadata
+records unchanged. Core CODE equals1985except stamp;768KiB partition/BSS unchanged.
+Cleanly rebuilt wc/tr carry the current help formatter,272/224Bsmaller than the
+older cached artifacts; their utility code is unchanged. Optional Telnetd is an
+exact qualified sidecar. Local main integration only: no staging,activation,push,
+release or SE access. Prior main build/seal/recovery outputs remain intact;
+new sealed artifacts are in the isolated Clarice-Dev-1986 worktree.
+[Build/package and acceptance evidence](development-1986/REPORT.md). Stop here.
+
 ## 2026-11-29 — local main Telnet lifecycle integration
 
 Integrated qualified productc1da829 with evidenceba3f189 from exact main3ec781d,
