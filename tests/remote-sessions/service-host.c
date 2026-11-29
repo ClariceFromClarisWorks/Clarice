@@ -28,18 +28,18 @@ int cli_pause_ticks(unsigned long n){assert(n==1);startup_pauses++;ticks++;if(ab
 static void feed_bytes(const char *p,unsigned n){in_count=n;assert(in_count<sizeof incoming);memcpy(incoming,p,in_count);while(in_count||received_count||used)pump();}
 static void feed(const char *p){feed_bytes(p,strlen(p));}
 /* Configuration native boundary: independently exercised in Snow. */
-static char config_fixture[256];
+static char config_fixture[256],saved_config[256];static int save_config,settings_mode;
 int cli_file_open(const char *p,const char *m){(void)p;(void)m;return config_fixture[0]?1:-1;}
 long cli_file_read(int f,void *p,unsigned long n){(void)f;size_t size=strlen(config_fixture);if(size>n)size=n;memcpy(p,config_fixture,size);return size;}
-long cli_file_write(int f,const void *p,unsigned long n){(void)f;(void)p;return n;}
+long cli_file_write(int f,const void *p,unsigned long n){(void)f;if(save_config){assert(n<sizeof saved_config);memcpy(saved_config,p,n);saved_config[n]=0;}return n;}
 int cli_file_close(int f){(void)f;return 0;}
-void *cli_replace_begin(const char *p,char *q,unsigned long n){(void)p;(void)q;(void)n;return 0;}
-int cli_replace_commit(void *p){(void)p;return -1;}
+void *cli_replace_begin(const char *p,char *q,unsigned long n){(void)p;if(save_config){snprintf(q,n,"/tmp/auth-test");return (void*)1;}return 0;}
+int cli_replace_commit(void *p){(void)p;return save_config?0:-1;}
 void cli_replace_abort(void *p){(void)p;}
 unsigned long cli_mac_time(void){return 1;}
-int cli_service_stop_slot(int slot){assert(slot==0);return stop();}
+int cli_service_stop_slot(int slot){assert(slot==0);if(settings_mode){assert(!driver);return 0;}return stop();}
 int cli_service_enabled_slot(int slot){assert(slot==0);return driver!=0;}
-int app_remote_settings(ClariceRemoteSettings *p){(void)p;return 0;}
+int app_remote_settings(ClariceRemoteSettings *p){if(!settings_mode)return 0;p->enabled=0;if(settings_mode==2)strcpy(p->password,"password");return 1;}
 void app_remote_indicator(int slot,int on){(void)slot;if(on)indicator_ons++;}
 int app_serial_remote_settings(ClariceRemoteSettings *p){(void)p;return 0;}
 int cli_session_set_wire(void *s,ClariceSessionWire w){assert(s==(void*)1&&w==session_wire);return 0;}
@@ -101,8 +101,23 @@ int main(void){char *av[]={"telnetd","--no-password","--peer","10.0.0.1",0};
  feed_bytes("\377\375\000",3);pump();assert(clarice_telnet_enabled(engine,TELNET_TELOPT_BINARY,1));
  before=used;terminal_text("a\nb",3);assert(used==before+4&&!memcmp(output+before,"a\r\nb",4));
  before=used;telnet_send(engine,"a\nb",3);assert(used==before+3&&!memcmp(output+before,"a\nb",3));
+ /* Cancellation observed on the last output slice must reach the caller. */
+ cancel_auth=1;assert(write_session(0,1,"x",1)==-1);cancel_auth=interrupted=0;
+ /* Hold a native send, fill the software queue, then cancel the wait.
+    Neither the text writer nor the binary writer may append another byte. */
+ hang_send=1;text("hold");pump();assert(pending_send);
+ used=QUEUE-511;memset(output,'x',used);cancel_auth=1;
+ assert(write_session(0,1,"z",1)==-1&&used==QUEUE-511);
+ interrupted=0;binary_input=cli_alloc(QUEUE);
+ assert(session_wire(3,"z",1)==-1&&used==QUEUE-511);
+ session_wire(4,0,0);cancel_auth=interrupted=0;
+ hang_send=0;pending_send->ioResult=0;pending_send=0;pump();
  /* Logout must drain both the queue and pending native write before close. */
- text("LOGOUT_LAST");closing=1;pump();pump();pump();assert(failed);poll_service(0);assert(pending_open);complete_open(peer);
+ before=wire_count;
+ text("LOGOUT_LAST");closing=1;pump();pump();pump();assert(failed);
+ assert(wire_count-before==sizeof("LOGOUT_LAST")-1);
+ assert(!memcmp(wire+before,"LOGOUT_LAST",wire_count-before));
+ poll_service(0);assert(pending_open);complete_open(peer);
  feed("bad\003");assert(!line_used&&!ready_used&&!interrupted);
  hang_send=1;text("pending");pump();assert(pending_send);abort_delay=1;assert(stop());assert(driver&&alive&&pending_send);abort_delay=0;assert(!stop());assert(!allocations&&!alive&&!pending_send);
 
@@ -118,13 +133,15 @@ int main(void){char *av[]={"telnetd","--no-password","--peer","10.0.0.1",0};
 
  /* PBKDF2 known answer, no shell before auth, no echoed secret, pipelined
     pre-auth command discarded, rejection cooldown, cancellation and cleanup. */
- unsigned char result[32];memset(salt,0,sizeof salt);assert(!derive("password",result));
+ unsigned char result[32];auth_rounds=1000;memset(salt,0,sizeof salt);assert(!derive("password",result));
  char encoded[65];hex(encoded,result,32);
  assert(!strcmp(encoded,"7460518eb1741d7be7b2914828b97011abdb01f2e6e94ff954490a5c74be5554"));
+ auth_rounds=AUTH_ROUNDS;assert(AUTH_ROUNDS==32);assert(!derive("password",result));hex(encoded,result,32);
+ assert(!strcmp(encoded,"6707be99121454d1d42e7a1d6e3bc7405a4c8652c4b76a8b8c73821de954b48d"));
  cancel_auth=1;assert(derive("password",result)==-1);cancel_auth=0;assert(!derive("password",result));
  memcpy(verifier,result,32);protected_login=1;failed=closing=used=auth_retry=0;
  assert(!clarice_main(4,av));complete_open(peer);assert(!session);
- feed("wrong\r\necho good\r\n");assert(auth_pending&&!session&&!ready_used);poll_service(1);assert(closing&&!session);assert(!stop());
+ feed("wrong\r\necho good\r\n");assert(auth_pending&&!session&&!ready_used);poll_service(1);assert(closing&&!session);assert(auth_retry>ticks&&auth_retry-ticks>=299);assert(!stop());
  failed=closing=used=0;auth_pending=auth_length=auth_overflow=0;auth_retry=0;memcpy(verifier,result,32);
  assert(!clarice_main(4,av));complete_open(peer);assert(!session);
  feed("password\r\necho good\r\n");unsigned old_execs=execs;poll_service(1);assert(session&&!ready_used&&execs==old_execs);assert(!password[0]);
@@ -132,6 +149,14 @@ int main(void){char *av[]={"telnetd","--no-password","--peer","10.0.0.1",0};
 
  ClariceRemoteSettings settings;char sh[33],vh[65];hex(sh,salt,16);hex(vh,result,32);
  snprintf(config_fixture,sizeof config_fixture,"CLARICE-TELNET-1 10.0.0.1 2323 1000 %s %s\n",sh,vh);assert(!config_load(&settings));assert(settings.port==2323&&!strcmp(settings.peer,"10.0.0.1"));
+ assert(auth_rounds==1000);save_config=1;assert(!config_save(&settings));assert(strstr(saved_config," 2323 1000 "));assert(!strcmp(saved_config,config_fixture));
+ settings_mode=1;assert(!configure());assert(strstr(saved_config," 2323 1000 "));assert(!strcmp(saved_config,config_fixture));
+ settings_mode=2;assert(!configure());assert(auth_rounds==32&&strstr(saved_config," 2323 32 "));
+ strcpy(config_fixture,saved_config);assert(!config_load(&settings)&&auth_rounds==32);assert(!derive("password",result));assert(!memcmp(result,verifier,32));
+ settings_mode=0;save_config=0;
+ for(unsigned i=0;i<4;i++){unsigned bad[]={0,1,31,1001};snprintf(config_fixture,sizeof config_fixture,"CLARICE-TELNET-1 10.0.0.1 2323 %u %s %s\n",bad[i],sh,vh);assert(config_load(&settings));}
+ snprintf(config_fixture,sizeof config_fixture,"CLARICE-TELNET-1 10.0.0.1 2323 32 %s %s\n",sh,vh);assert(!config_load(&settings));
+ puts("PASS private-LAN 32-round answer, legacy 1000-round load/save, password re-entry migration, unsupported costs rejected, 300-tick failure delay unchanged");
  strcat(config_fixture,"extra");assert(config_load(&settings));strcpy(config_fixture,"CLARICE-TELNET-1 10.0.0.1 2323 1000 broken");assert(config_load(&settings));config_fixture[0]=0;assert(config_load(&settings));
  puts("PASS wildcard listen: twelve unapproved-peer completions rejected before bytes/auth/session/indicator; stream rearmed, allowed peer accepted, no retained allocations");
  puts("PASS authentication: upstream PBKDF2 known answer; no pre-auth shell or pipelined execution; wrong/right password, wiped input, strict missing/malformed config; zero retained allocations");

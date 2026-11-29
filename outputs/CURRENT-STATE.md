@@ -2534,3 +2534,26 @@ Geneva/Chicago excluded, Courier/Times absent. Host, 305 guest correctness check
 ordinary migration/persistence and three native-scroll pixel checks pass. Normal
 MacBinary −128 B, CODE1 −175 B, BSS/768KiB partition unchanged. No physical/main/
 release modification. [Evidence and limits](native-mono/REPORT.md).
+
+## Bounded SHA-256 byte-copy candidate — 29 November 2026
+
+Integrated with the private-LAN policy below: existing native big-endian copy
+replaces byte packing in Telnetd SHA/PBKDF2 only; authentication parameters,
+checks, wipes and yields unchanged. Loaded module −1004 B, no new buffers or
+allocations; compiler/assembly stack bound also decreases. Host and actual
+68000 Snow known-answer/unaligned/cancellation tests and protected rejection/
+recovery pass. Snow full-login median 12.421→11.527 s, but physical stock SE
+21.267→20.916 s has overlapping ranges: **no convincing hardware latency gain**.
+The byte-copy change alone does not resolve slow login; the policy below does.
+[Evidence, memory bounds and limitations](sha-bounded-20261129/REPORT.md).
+
+## Private-LAN password cost candidate — 29 November 2026
+
+Explicitly authorised Telnet-only policy change: new/re-entered passwords use
+32 PBKDF2-SHA256 rounds; existing 1000-round files retain their cost until password
+re-entry. Peer restriction and 300-tick failed-login cooldown unchanged; Seriald
+byte-identical. Host migration/known-answer tests and normal 68000 Snow rejection,
+peer exclusion, cooldown, cancellation and recovery pass. Physical SE verification 37–40 ticks (0.62–0.67 s), full-login median 1.612 s;
+rejection/retry/cancellation recovery pass. See [measurements and cleanup](private-lan-auth-20261129/REPORT.md).
+Integration review passed; merged locally with the tested SHA and Telnet
+reliability prerequisites. Unpublished; no installed production binary replaced.

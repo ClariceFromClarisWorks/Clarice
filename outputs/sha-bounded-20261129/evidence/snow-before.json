@@ -1,0 +1,53 @@
+[
+  {
+    "host_seconds_since_connect_start": {
+      "tcp_connected": 0.004339000000000003,
+      "first_option": 0.265389334,
+      "last_option": 0.26548262499999997,
+      "password_prompt": 0.26587241699999997,
+      "password_written": 0.265914334,
+      "line_terminated": 0.265920167,
+      "shell_prompt": 12.420862375
+    },
+    "heaps": [
+      315636,
+      315228,
+      43142,
+      43070
+    ]
+  },
+  {
+    "host_seconds_since_connect_start": {
+      "tcp_connected": 0.00040362500000057366,
+      "first_option": 0.18178550000000016,
+      "last_option": 0.1819083750000008,
+      "password_prompt": 0.1825905840000015,
+      "password_written": 0.18264600000000009,
+      "line_terminated": 0.18268125000000168,
+      "shell_prompt": 12.671153417000001
+    },
+    "heaps": [
+      315682,
+      315228,
+      43142,
+      43070
+    ]
+  },
+  {
+    "host_seconds_since_connect_start": {
+      "tcp_connected": 0.0008228750000007778,
+      "first_option": 0.18448745899999963,
+      "last_option": 0.18458954199999766,
+      "password_prompt": 0.1850919169999976,
+      "password_written": 0.1851220419999997,
+      "line_terminated": 0.1851277919999994,
+      "shell_prompt": 12.265822249999996
+    },
+    "heaps": [
+      315682,
+      315228,
+      43142,
+      43070
+    ]
+  }
+]

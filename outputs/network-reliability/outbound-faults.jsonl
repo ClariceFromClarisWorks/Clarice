@@ -1,0 +1,4 @@
+{"case": "malformed", "bytes": 5}
+{"case": "oversized", "bytes": 16388}
+{"case": "truncated", "bytes": 2}
+{"case": "recovery", "bytes": 13}

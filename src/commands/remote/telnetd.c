@@ -204,10 +204,11 @@ static long read_session(void *ctx,void *p,unsigned long n){(void)ctx;
 static long write_session(void *ctx,int fd,const void *p,unsigned long n){(void)ctx;(void)fd;unsigned long done=0;
  while(done<n&&!failed&&!interrupted){
   while(used>QUEUE-512&&!failed&&!interrupted){pump();if(app_yield())interrupted=1;}
+  if(failed||interrupted)return -1;
   unsigned count=n-done;if(count>128)count=128;
   terminal_text((const char*)p+done,count);done+=count;pump();if(app_yield())interrupted=1;
  }
- return done==n?(long)n:-1;
+ return !failed&&!interrupted?(long)done:-1;
 }
 static int cancel_session(void *ctx){(void)ctx;pump();return failed||interrupted;}
 #ifdef REMOTE_SERIAL
@@ -294,8 +295,8 @@ static long session_wire(int op,void *data,unsigned long size){
   binary_input=cli_alloc(QUEUE);if(!binary_input)return -1;binary_at=binary_count=0;text("Kermit ready; start the peer transfer now.\n");return 0;}
  if(op==4){if(binary_input)cli_free(binary_input);binary_input=0;binary_at=binary_count=0;if(size)closing=1;return 0;}
  if(!binary_input||failed||interrupted)return -1;
- if(op==2){pump();unsigned n=binary_count;if(size<n)n=size;for(unsigned i=0;i<n;i++)((unsigned char*)data)[i]=binary_input[(binary_at+i)%QUEUE];binary_at=(binary_at+n)%QUEUE;binary_count-=n;return n;}
- if(op==3){unsigned long n=0;while(n<size&&!failed&&!interrupted){while(used>QUEUE-512&&!failed&&!interrupted){pump();if(app_yield())interrupted=1;}unsigned k=size-n;if(k>128)k=128;telnet_send(engine,(char*)data+n,k);n+=k;pump();if(app_yield())interrupted=1;}return !failed&&!interrupted?(long)n:-1;}
+ if(op==2){pump();if(failed||interrupted)return -1;unsigned n=binary_count;if(size<n)n=size;for(unsigned i=0;i<n;i++)((unsigned char*)data)[i]=binary_input[(binary_at+i)%QUEUE];binary_at=(binary_at+n)%QUEUE;binary_count-=n;return n;}
+ if(op==3){unsigned long n=0;while(n<size&&!failed&&!interrupted){while(used>QUEUE-512&&!failed&&!interrupted){pump();if(app_yield())interrupted=1;}if(failed||interrupted)return -1;unsigned k=size-n;if(k>128)k=128;telnet_send(engine,(char*)data+n,k);n+=k;pump();if(app_yield())interrupted=1;}return !failed&&!interrupted?(long)n:-1;}
  return -1;
 }
 static int stop(void){if(running)return -1;if(release_stream())return -1;
@@ -333,7 +334,11 @@ int clarice_main(int argc,char **argv){int explicit_no_password=0;port=SERVICE_S
   if(!strcmp(argv[i],"--no-password"))explicit_no_password=1;
   else if(!strcmp(argv[i],"--peer")&&i+1<argc)peer=NetParseIP(argv[++i]);
   else if(!strcmp(argv[i],"--port")&&i+1<argc){char *end;unsigned long n=strtoul(argv[++i],&end,10);if(*end||!n||n>65535)return 2;port=n;}
-  else{const char *help="telnetd [--preferences] | --no-password --peer IPv4 [--port N]\nOne supplementary plain-text shell; trusted peer required.\nBare telnetd requires saved password settings. remote off stops it.\nOther peers may complete TCP, but are closed before negotiation or login.\nPassword settings: Preferences > Telnet server, or telnetd --preferences.\n1023-byte lines, 4 KiB pending input, arrows/Home/End, last-command Up/Down; overflow rejected.\nTab is whitespace, not completion. Immediate reconnect may require retry.\nSettings: /etc/clarice/telnet.conf (salted verifier, never plaintext).\nPasswords: 1-127 ASCII bytes; 60-second login timeout, 5-second failure cooldown.\nGUI-only commands/editors remain local. Status: 0 success, 1 failure, 2 usage, 130 cancelled.\n";cli_write(1,help,strlen(help));return !strcmp(argv[i],"--help")?0:2;}
+  else{const char *help="telnetd [--preferences] | --no-password --peer IPv4 [--port N]\nOne supplementary plain-text shell; trusted peer required.\nBare telnetd requires saved password settings. remote off stops it.\nOther peers may complete TCP, but are closed before negotiation or login.\nPassword settings: Preferences > Telnet server, or telnetd --preferences.\n1023-byte lines, 4 KiB pending input, arrows/Home/End, last-command Up/Down; overflow rejected.\nTab is whitespace, not completion. Immediate reconnect may require retry.\nSettings: /etc/clarice/telnet.conf (salted verifier, never plaintext).\nPasswords: 1-127 ASCII bytes; 60-second login timeout, 5-second failure cooldown.\n"
+#ifndef REMOTE_SERIAL
+"Private-LAN passwords: 32 PBKDF2 rounds; existing 1000-round settings kept until password re-entry.\n"
+#endif
+"GUI-only commands/editors remain local. Status: 0 success, 1 failure, 2 usage, 130 cancelled.\n";cli_write(1,help,strlen(help));return !strcmp(argv[i],"--help")?0:2;}
  }
  if(!peer||!explicit_no_password){const char *m="telnetd: require --no-password and --peer IPv4 (trusted local network only)\n";cli_write(2,m,strlen(m));return 2;}
  start:;

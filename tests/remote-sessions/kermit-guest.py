@@ -10,6 +10,7 @@ p.add_argument('--peer', required=True)
 p.add_argument('--transport', choices=['telnet', 'serial'], required=True)
 p.add_argument('--pty', default='/dev/ttys000')
 p.add_argument('--output', required=True)
+p.add_argument('--port', type=int, default=23231)
 a = p.parse_args()
 password = os.environ['CLARICE_TEST_PASSWORD']
 assert password.isascii() and all(c.isalnum() or c in '-_.' for c in password), 'use a disposable simple test password'
@@ -17,7 +18,7 @@ if a.transport == 'serial':
     import re
     assert re.fullmatch(r'/dev/ttys\d+', a.pty)
 connect = ('set network type tcp/ip\nset telnet binary-mode required\n'
-           'set host 127.0.0.1 23231 /telnet') if a.transport == 'telnet' else (
+           f'set host 127.0.0.1 {a.port} /telnet') if a.transport == 'telnet' else (
            'set modem type none\nset carrier-watch off\nset flow none\n'
            f'set line {a.pty}\nset speed 57600\noutput \\13')
 header = bytearray(128); header[1] = 7; header[2:9] = b'Fixture'

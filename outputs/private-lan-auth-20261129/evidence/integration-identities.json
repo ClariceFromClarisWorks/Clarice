@@ -1,0 +1,12 @@
+[
+  {
+    "file": "telnetd.clx",
+    "bytes": 42968,
+    "sha256": "bbb034f3c4cc7385393ec8f50d4859d8c44a4f627d9a045c14de52492cc55827"
+  },
+  {
+    "file": "seriald.clx",
+    "bytes": 31888,
+    "sha256": "a2f174a55831203050bc0124e5ab0beeb36116558c8a621f8a122862e1c321fc"
+  }
+]

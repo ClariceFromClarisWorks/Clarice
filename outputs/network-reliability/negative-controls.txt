@@ -1,0 +1,2 @@
+Assertion failed: (write_session(0,1,"x",1)==-1), function main, file service-host.c, line 105.
+Assertion failed: (run()==0&&sn==1&&sent[0]=='x'), function main, file host.c, line 49.
