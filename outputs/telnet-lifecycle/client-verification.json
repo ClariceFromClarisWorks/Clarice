@@ -1,0 +1,11 @@
+{
+  "cancellation_statuses": [
+    130,
+    130,
+    130
+  ],
+  "false_cleanup_warnings": 0,
+  "normal_status": 0,
+  "escape_status": 0,
+  "refused_status": 1
+}

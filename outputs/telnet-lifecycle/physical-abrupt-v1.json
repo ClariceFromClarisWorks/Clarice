@@ -1,0 +1,69 @@
+{
+  "ending": "disconnect",
+  "timing_scope": "host endpoint elapsed, including network/auth; not guest render time",
+  "rows": [
+    {
+      "cycle": 0,
+      "retries": [],
+      "host_login_seconds": 1.5615251669999999,
+      "output": "echo LIFE-0; status runtime; printf '\\nREMOTE_END_1:%d\\n' $?\r\nLIFE-0\r\nRuntime: heap=293018 largest=277900 image=31564 ticks=128 load=112 owned-peak=0 remaining=0\r\nLoader ticks: read=11 validate=76 imports=2 relocations=3 prepare=20 events=15 (events included above)\r\nVerification ticks: mode=full header=0 record=0 payload=76 metadata=0 structure=2 (structure included in relocations)\r\n\r\nREMOTE_END_1:0\r\n/ > ",
+      "logout_tail": ""
+    },
+    {
+      "cycle": 1,
+      "retries": [
+        {
+          "elapsed_seconds": 0.19768970799999996,
+          "error": "ConnectionRefusedError"
+        },
+        {
+          "elapsed_seconds": 0.4622860420000001,
+          "error": "ConnectionRefusedError"
+        }
+      ],
+      "host_login_seconds": 2.3921119579999996,
+      "output": "echo LIFE-1; status runtime; printf '\\nREMOTE_END_1:%d\\n' $?\r\nLIFE-1\r\nRuntime: heap=293018 largest=277900 image=31564 ticks=128 load=112 owned-peak=0 remaining=0\r\nLoader ticks: read=11 validate=76 imports=2 relocations=3 prepare=20 events=15 (events included above)\r\nVerification ticks: mode=full header=0 record=0 payload=76 metadata=0 structure=2 (structure included in relocations)\r\n\r\nREMOTE_END_1:0\r\n/ > ",
+      "logout_tail": ""
+    },
+    {
+      "cycle": 2,
+      "retries": [
+        {
+          "elapsed_seconds": 0.19931312500000065,
+          "error": "ConnectionRefusedError"
+        },
+        {
+          "elapsed_seconds": 0.48643920900000026,
+          "error": "ConnectionRefusedError"
+        }
+      ],
+      "host_login_seconds": 2.1197897500000007,
+      "output": "echo LIFE-2; status runtime; printf '\\nREMOTE_END_1:%d\\n' $?\r\nLIFE-2\r\nRuntime: heap=293018 largest=277900 image=31564 ticks=128 load=112 owned-peak=0 remaining=0\r\nLoader ticks: read=11 validate=76 imports=2 relocations=3 prepare=20 events=15 (events included above)\r\nVerification ticks: mode=full header=0 record=0 payload=76 metadata=0 structure=2 (structure included in relocations)\r\n\r\nREMOTE_END_1:0\r\n/ > ",
+      "logout_tail": ""
+    },
+    {
+      "cycle": 3,
+      "retries": [
+        {
+          "elapsed_seconds": 0.3553701250000003,
+          "error": "ConnectionRefusedError"
+        }
+      ],
+      "host_login_seconds": 2.013621500000001,
+      "output": "echo LIFE-3; status runtime; printf '\\nREMOTE_END_1:%d\\n' $?\r\nLIFE-3\r\nRuntime: heap=293018 largest=277900 image=31564 ticks=128 load=112 owned-peak=0 remaining=0\r\nLoader ticks: read=11 validate=76 imports=2 relocations=3 prepare=20 events=15 (events included above)\r\nVerification ticks: mode=full header=0 record=0 payload=76 metadata=0 structure=2 (structure included in relocations)\r\n\r\nREMOTE_END_1:0\r\n/ > ",
+      "logout_tail": ""
+    },
+    {
+      "cycle": 4,
+      "retries": [
+        {
+          "elapsed_seconds": 0.28335329200000103,
+          "error": "ConnectionRefusedError"
+        }
+      ],
+      "host_login_seconds": 2.4197525420000012,
+      "output": "echo LIFE-4; status runtime; printf '\\nREMOTE_END_1:%d\\n' $?\r\nLIFE-4\r\nRuntime: heap=293018 largest=277900 image=31564 ticks=128 load=112 owned-peak=0 remaining=0\r\nLoader ticks: read=11 validate=76 imports=2 relocations=3 prepare=20 events=15 (events included above)\r\nVerification ticks: mode=full header=0 record=0 payload=76 metadata=0 structure=2 (structure included in relocations)\r\n\r\nREMOTE_END_1:0\r\n/ > ",
+      "logout_tail": ""
+    }
+  ]
+}
