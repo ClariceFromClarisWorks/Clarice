@@ -1,0 +1,46 @@
+{
+  "build": 2026111986,
+  "product": "137a1ffc7ae96ed580a1a5c9e2e3ff53508c2832",
+  "entries": 51,
+  "payloads": 36,
+  "tools": 50,
+  "source_files": 1370,
+  "native_forks_and_finder": true,
+  "zip_source_tar_and_sit_verified": true,
+  "protected_assets_preserved": 762,
+  "remote_files_metadata_unchanged": 566,
+  "distribution_staged": false,
+  "published": false,
+  "physical_hardware": false,
+  "artifacts": {
+    "work/development-1986/distribution/kit/Clarice-0.5.1-2026111986-Installer.zip": {
+      "bytes": 1133764,
+      "sha256": "b4733e8ba9c4c8e3f195eb04bc1a09c28fdf132ec3db38e30fd04dd8b4ea1043"
+    },
+    "work/development-1986/distribution/kit/Clarice-0.5.1-2026111986-Source.tar.gz": {
+      "bytes": 240329027,
+      "sha256": "18bdf438f6ca676ebdc21998bb8a53a2b30c3206214c439cb38d71d02d319490"
+    },
+    "work/development-1986/distribution/native-kit/Clarice-1986-Installer.sit.bin": {
+      "bytes": 1539072,
+      "sha256": "2f540c923ce2efdc2b47ec1d1ddfbcbb5c0eb32043184332395d64c2e61db3e8"
+    },
+    "work/distribution/Clarice-release.tar": {
+      "bytes": 1679360,
+      "sha256": "247828e2499cc1a02349411cd81b58cf0b8517e2807d7795d42b3b135d1b094b"
+    }
+  },
+  "mounted_update": {
+    "build": 2026111986,
+    "route": "mounted-volume native updater and automatic helper/relaunch",
+    "source": "1982 installed base, private Perf repository",
+    "core_forks_and_finder": true,
+    "managed_tools_exact": 50,
+    "catalog_exact": true,
+    "post_relaunch_check": 0,
+    "command_ownership_remaining": 0,
+    "serial_used": false,
+    "physical_hardware": false
+  },
+  "source_notice_files": 28
+}
