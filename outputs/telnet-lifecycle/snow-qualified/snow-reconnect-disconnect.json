@@ -1,0 +1,90 @@
+{
+  "ending": "disconnect",
+  "timing_scope": "host endpoint elapsed, including network/auth; not guest render time",
+  "rows": [
+    {
+      "cycle": 0,
+      "retries": [],
+      "host_login_seconds": 0.164364333,
+      "output": "echo LIFE-0; status runtime; printf '\\nREMOTE_END_1:%d\\n' $?\r\nLIFE-0\r\nRuntime: heap=314832 largest=314496 image=31880 ticks=211 load=134 owned-peak=0 remaining=0\r\nLoader ticks: read=12 validate=97 imports=2 relocations=2 prepare=5 events=28 (events included above)\r\nVerification ticks: mode=full header=0 record=16 payload=82 metadata=15 structure=1 (structure included in relocations)\r\n\r\nREMOTE_END_1:0\r\n/ > ",
+      "logout_tail": ""
+    },
+    {
+      "cycle": 1,
+      "retries": [],
+      "host_login_seconds": 0.11171645799999996,
+      "output": "echo LIFE-1; status runtime; printf '\\nREMOTE_END_1:%d\\n' $?\r\nLIFE-1\r\nRuntime: heap=314832 largest=314496 image=31880 ticks=211 load=134 owned-peak=0 remaining=0\r\nLoader ticks: read=12 validate=97 imports=2 relocations=2 prepare=5 events=28 (events included above)\r\nVerification ticks: mode=full header=0 record=16 payload=82 metadata=15 structure=1 (structure included in relocations)\r\n\r\nREMOTE_END_1:0\r\n/ > ",
+      "logout_tail": ""
+    },
+    {
+      "cycle": 2,
+      "retries": [],
+      "host_login_seconds": 0.11396437500000006,
+      "output": "echo LIFE-2; status runtime; printf '\\nREMOTE_END_1:%d\\n' $?\r\nLIFE-2\r\nRuntime: heap=314832 largest=314496 image=31880 ticks=211 load=134 owned-peak=0 remaining=0\r\nLoader ticks: read=12 validate=97 imports=2 relocations=2 prepare=5 events=28 (events included above)\r\nVerification ticks: mode=full header=0 record=16 payload=82 metadata=15 structure=1 (structure included in relocations)\r\n\r\nREMOTE_END_1:0\r\n/ > ",
+      "logout_tail": ""
+    },
+    {
+      "cycle": 3,
+      "retries": [],
+      "host_login_seconds": 0.11396066699999996,
+      "output": "echo LIFE-3; status runtime; printf '\\nREMOTE_END_1:%d\\n' $?\r\nLIFE-3\r\nRuntime: heap=314832 largest=314496 image=31880 ticks=211 load=134 owned-peak=0 remaining=0\r\nLoader ticks: read=12 validate=97 imports=2 relocations=2 prepare=5 events=28 (events included above)\r\nVerification ticks: mode=full header=0 record=16 payload=82 metadata=15 structure=1 (structure included in relocations)\r\n\r\nREMOTE_END_1:0\r\n/ > ",
+      "logout_tail": ""
+    },
+    {
+      "cycle": 4,
+      "retries": [],
+      "host_login_seconds": 0.11132749999999991,
+      "output": "echo LIFE-4; status runtime; printf '\\nREMOTE_END_1:%d\\n' $?\r\nLIFE-4\r\nRuntime: heap=314832 largest=314496 image=31880 ticks=211 load=134 owned-peak=0 remaining=0\r\nLoader ticks: read=12 validate=97 imports=2 relocations=2 prepare=5 events=28 (events included above)\r\nVerification ticks: mode=full header=0 record=16 payload=82 metadata=15 structure=1 (structure included in relocations)\r\n\r\nREMOTE_END_1:0\r\n/ > ",
+      "logout_tail": ""
+    },
+    {
+      "cycle": 5,
+      "retries": [],
+      "host_login_seconds": 0.11410483400000004,
+      "output": "echo LIFE-5; status runtime; printf '\\nREMOTE_END_1:%d\\n' $?\r\nLIFE-5\r\nRuntime: heap=314832 largest=314496 image=31880 ticks=211 load=134 owned-peak=0 remaining=0\r\nLoader ticks: read=12 validate=97 imports=2 relocations=2 prepare=5 events=28 (events included above)\r\nVerification ticks: mode=full header=0 record=16 payload=82 metadata=15 structure=1 (structure included in relocations)\r\n\r\nREMOTE_END_1:0\r\n/ > ",
+      "logout_tail": ""
+    },
+    {
+      "cycle": 6,
+      "retries": [],
+      "host_login_seconds": 0.11614687499999987,
+      "output": "echo LIFE-6; status runtime; printf '\\nREMOTE_END_1:%d\\n' $?\r\nLIFE-6\r\nRuntime: heap=314832 largest=314496 image=31880 ticks=211 load=134 owned-peak=0 remaining=0\r\nLoader ticks: read=12 validate=97 imports=2 relocations=2 prepare=5 events=28 (events included above)\r\nVerification ticks: mode=full header=0 record=16 payload=82 metadata=15 structure=1 (structure included in relocations)\r\n\r\nREMOTE_END_1:0\r\n/ > ",
+      "logout_tail": ""
+    },
+    {
+      "cycle": 7,
+      "retries": [],
+      "host_login_seconds": 0.11369391699999998,
+      "output": "echo LIFE-7; status runtime; printf '\\nREMOTE_END_1:%d\\n' $?\r\nLIFE-7\r\nRuntime: heap=314832 largest=314496 image=31880 ticks=211 load=134 owned-peak=0 remaining=0\r\nLoader ticks: read=12 validate=97 imports=2 relocations=2 prepare=5 events=28 (events included above)\r\nVerification ticks: mode=full header=0 record=16 payload=82 metadata=15 structure=1 (structure included in relocations)\r\n\r\nREMOTE_END_1:0\r\n/ > ",
+      "logout_tail": ""
+    },
+    {
+      "cycle": 8,
+      "retries": [],
+      "host_login_seconds": 0.11318016700000011,
+      "output": "echo LIFE-8; status runtime; printf '\\nREMOTE_END_1:%d\\n' $?\r\nLIFE-8\r\nRuntime: heap=314832 largest=314496 image=31880 ticks=211 load=134 owned-peak=0 remaining=0\r\nLoader ticks: read=12 validate=97 imports=2 relocations=2 prepare=5 events=28 (events included above)\r\nVerification ticks: mode=full header=0 record=16 payload=82 metadata=15 structure=1 (structure included in relocations)\r\n\r\nREMOTE_END_1:0\r\n/ > ",
+      "logout_tail": ""
+    },
+    {
+      "cycle": 9,
+      "retries": [],
+      "host_login_seconds": 0.11185262500000004,
+      "output": "echo LIFE-9; status runtime; printf '\\nREMOTE_END_1:%d\\n' $?\r\nLIFE-9\r\nRuntime: heap=314832 largest=314496 image=31880 ticks=211 load=134 owned-peak=0 remaining=0\r\nLoader ticks: read=12 validate=97 imports=2 relocations=2 prepare=5 events=28 (events included above)\r\nVerification ticks: mode=full header=0 record=16 payload=82 metadata=15 structure=1 (structure included in relocations)\r\n\r\nREMOTE_END_1:0\r\n/ > ",
+      "logout_tail": ""
+    },
+    {
+      "cycle": 10,
+      "retries": [],
+      "host_login_seconds": 0.1146085830000001,
+      "output": "echo LIFE-10; status runtime; printf '\\nREMOTE_END_1:%d\\n' $?\r\nLIFE-10\r\nRuntime: heap=314832 largest=314496 image=31880 ticks=211 load=134 owned-peak=0 remaining=0\r\nLoader ticks: read=12 validate=97 imports=2 relocations=2 prepare=5 events=28 (events included above)\r\nVerification ticks: mode=full header=0 record=16 payload=82 metadata=15 structure=1 (structure included in relocations)\r\n\r\nREMOTE_END_1:0\r\n/ > ",
+      "logout_tail": ""
+    },
+    {
+      "cycle": 11,
+      "retries": [],
+      "host_login_seconds": 0.11624391699999981,
+      "output": "echo LIFE-11; status runtime; printf '\\nREMOTE_END_1:%d\\n' $?\r\nLIFE-11\r\nRuntime: heap=314832 largest=314496 image=31880 ticks=211 load=134 owned-peak=0 remaining=0\r\nLoader ticks: read=12 validate=97 imports=2 relocations=2 prepare=5 events=28 (events included above)\r\nVerification ticks: mode=full header=0 record=16 payload=82 metadata=15 structure=1 (structure included in relocations)\r\n\r\nREMOTE_END_1:0\r\n/ > ",
+      "logout_tail": ""
+    }
+  ]
+}

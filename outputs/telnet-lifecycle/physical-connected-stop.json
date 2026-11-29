@@ -1,0 +1,7 @@
+{
+  "phase": "stopped",
+  "output": "/tmp/telnet-life/heap; echo waiting-for-local-stop; printf '\\nREMOTE_END_1:%d\\n' $?\r\napp=292520 largest=282814 system=22534 largest=18326\r\nwaiting-for-local-stop\r\n\r\nREMOTE_END_1:0\r\n/ > ",
+  "peer_reset": true,
+  "eof": false,
+  "observation": "Native remote off aborts the active stream; the waiting host received ConnectionResetError. The initial helper expected orderly EOF; reset is recorded explicitly, not hidden."
+}

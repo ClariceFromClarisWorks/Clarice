@@ -1,0 +1,25 @@
+[
+  {
+    "test": "wrong",
+    "rejected": true,
+    "immediate_retry_denied": true,
+    "retry_observation_s": 0.047114458
+  },
+  {
+    "test": "empty",
+    "rejected": true,
+    "immediate_retry_denied": true,
+    "retry_observation_s": 0.047259291999999675
+  },
+  {
+    "test": "overlong",
+    "rejected": true,
+    "immediate_retry_denied": true,
+    "retry_observation_s": 0.0472228329999993
+  },
+  {
+    "test": "cancel-recovery",
+    "status": 0,
+    "output": "echo recovered; free -b; status runtime; printf '\\nREMOTE_END_1:%d\\n' $?\r\nrecovered\r\nInstalled RAM             4194304 bytes\r\nApplication heap extent   712660 bytes\r\nFree heap                 312158 bytes\r\nLargest free block        310948 bytes\r\nFree after purging        336486 bytes\r\nLargest after purging     335284 bytes\r\nRuntime: heap=314488 largest=313264 image=2308 ticks=30 load=22 owned-peak=0 remaining=0\r\nLoader ticks: read=5 validate=3 imports=1 relocations=0 prepare=5 events=3 (events included above)\r\nVerification ticks: mode=fast header=0 record=8 payload=0 metadata=3 structure=0 (structure included in relocations)\r\n\r\nREMOTE_END_1:0\r\n/ > "
+  }
+]
