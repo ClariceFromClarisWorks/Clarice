@@ -16,14 +16,34 @@ static int selected(const char *path,const char *base,int directory,int link){
  }
  return 1;
 }
+/* A native redirect (including a pipeline spool) otherwise writes every path
+   and newline separately. Terminal and device streams keep immediate output. */
+extern short output_ref;
+enum { WALK_BUFFER_SIZE = 4096 };
+static char *walk_buffer;
+static unsigned walk_used;
+static void walk_drain(void){
+ if(walk_used&&!output_error)emit(walk_buffer,walk_used);
+ walk_used=0;
+}
+static void walk_say(const char *s){
+ if(!walk_buffer){say(s);return;}
+ size_t n=strlen(s); /* One path, size field, tab or newline. */
+ if(n>WALK_BUFFER_SIZE-walk_used)walk_drain();
+ if(!output_error){memcpy(walk_buffer+walk_used,s,n);walk_used+=n;}
+}
+static void walk_error(const char *path,int err){
+ walk_drain();error(path,err);
+}
 /* Iterative depth-first traversal: one reclaimable frame per active directory.
    No recursion, directory-wide result array, or arbitrary depth ceiling. */
 typedef struct WalkFrame {struct WalkFrame *parent;char path[PATH_CAP];short volume;long dirid;unsigned long long size;int depth,index,directory;} WalkFrame;
 static WalkFrame *walk_frame(const char *path,int depth,WalkFrame *parent,int du,int *status,const CInfoPBRec *known){
  WalkFrame *f=cli_alloc(sizeof *f);CInfoPBRec pb;char canonical[PATH_CAP],native[PATH_CAP];
- if(!f){error(path,memFullErr);*status=1;return NULL;}
+ if(!f&&walk_buffer){walk_drain();cli_free(walk_buffer);walk_buffer=NULL;f=cli_alloc(sizeof *f);}
+ if(!f){walk_error(path,memFullErr);*status=1;return NULL;}
  memset(f,0,sizeof *f);f->parent=parent;f->depth=depth;f->index=1;
- if(strlen(path)>=PATH_CAP){error(path,bdNamErr);*status=1;cli_free(f);return NULL;}
+ if(strlen(path)>=PATH_CAP){walk_error(path,bdNamErr);*status=1;cli_free(f);return NULL;}
  strcpy(f->path,path);int e=0;
  /* Indexed HFS enumeration already returns both forks and Finder metadata.
     Reuse that snapshot rather than resolving/statting every child again.
@@ -32,23 +52,23 @@ static WalkFrame *walk_frame(const char *path,int depth,WalkFrame *parent,int du
  else {e=resolve_ex(path,native,canonical,0);if(!e)e=info(native,&pb);}
  if(!e){f->volume=parent?parent->volume:pb.hFileInfo.ioVRefNum;
   if(!f->volume)e=nsvErr;} /* Never use the default-volume selector. */
- if(e){error(path,e);*status=1;cli_free(f);return NULL;}
+ if(e){walk_error(path,e);*status=1;cli_free(f);return NULL;}
  f->directory=isdir(&pb);f->dirid=f->directory?pb.dirInfo.ioDrDirID:0;int link=is_link(&pb);
  f->size=f->directory?0:(unsigned long)pb.hFileInfo.ioFlPyLen+(unsigned long long)(unsigned long)pb.hFileInfo.ioFlRPyLen;
  const char *base=strrchr(canonical,'/');base=base&&base[1]?base+1:canonical;
- if(!du&&selected(path,base,f->directory,link)){say(path);say("\n");}
+ if(!du&&selected(path,base,f->directory,link)){walk_say(path);walk_say("\n");}
  return f;
 }
 static void walk_size(const char *path,unsigned long long size){
- char b[64];if(human)format_size(b,size,1);else snprintf(b,sizeof b,"%lu",(unsigned long)((size+unit-1)/unit));say(b);say("\t");say(path);say("\n");
+ char b[64];if(human)format_size(b,size,1);else snprintf(b,sizeof b,"%lu",(unsigned long)((size+unit-1)/unit));walk_say(b);walk_say("\t");walk_say(path);walk_say("\n");
 }
-static int walk(const char *path,int depth,int du,unsigned long long *total){
+static int walk_entries(const char *path,int depth,int du,unsigned long long *total){
  int status=0;*total=0;WalkFrame *f=walk_frame(path,depth,NULL,du,&status,NULL);
  while(f){
   if(app_yield()){status=130;break;}if(output_error){status=1;break;}
   if(f->directory&&f->depth<maxdepth){
    /* The native catalog index is signed 16-bit; fail rather than wrap. */
-   if(f->index>32767){error(f->path,paramErr);status=1;break;}
+   if(f->index>32767){walk_error(f->path,paramErr);status=1;break;}
    CInfoPBRec pb;unsigned char name[256];char leaf[32],enc[100],child[PATH_CAP];
    /* Same native indexed enumeration as ls. Restore explicit parent/volume
       every time: HFS overwrites fields in this result block. */
@@ -58,16 +78,16 @@ static int walk(const char *path,int depth,int du,unsigned long long *total){
    if(!e){if(name[0]>31)e=bdNamErr;else{memcpy(leaf,name+1,name[0]);leaf[name[0]]=0;}}
    if(!e){
     f->index++;e=encode_name(leaf,enc,sizeof enc);if(!e)e=join_path(f->path,enc,child);
-    if(e){error(f->path,e);status=1;}
+    if(e){walk_error(f->path,e);status=1;}
     else if(!isdir(&pb)){
      /* A leaf has no traversal state to retain. Keep the old child yield
         before accounting/output, including cancellation and output errors. */
-     if(!du&&selected(child,enc,0,is_link(&pb))){say(child);say("\n");}
+     if(!du&&selected(child,enc,0,is_link(&pb))){walk_say(child);walk_say("\n");}
      if(app_yield()){status=130;break;}if(output_error){status=1;break;}
      unsigned long long size=(unsigned long)pb.hFileInfo.ioFlPyLen+(unsigned long long)(unsigned long)pb.hFileInfo.ioFlRPyLen;
      f->size+=size;if(du&&all)walk_size(child,size);
     }else{WalkFrame *next=walk_frame(child,f->depth+1,f,du,&status,&pb);if(next){f=next;continue;}}
-   }else if(e!=fnfErr){error(f->path,e);status=1;}
+   }else if(e!=fnfErr){walk_error(f->path,e);status=1;}
    else goto finish;
    if(!e)continue;
   }
@@ -77,6 +97,13 @@ finish:
  }
  while(f){WalkFrame *parent=f->parent;cli_free(f);f=parent;}
  return output_error?1:status;
+}
+static int walk(const char *path,int depth,int du,unsigned long long *total){
+ if(output_ref>=0&&(!du||!summarize))walk_buffer=cli_alloc(WALK_BUFFER_SIZE);
+ int status=walk_entries(path,depth,du,total);
+ walk_drain();
+ if(walk_buffer){cli_free(walk_buffer);walk_buffer=NULL;}
+ return status==130?130:output_error?1:status;
 }
 static void code4(unsigned long x,char *p){for(int i=0;i<4;i++){unsigned char c=x>>(24-8*i);p[i]=c>=32&&c<127?c:'.';}p[4]=0;}
 static int describe(const char *path){char native[PATH_CAP],canonical[PATH_CAP],target[PATH_CAP],type[5],creator[5],buf[160];CInfoPBRec pb;int e=resolve_ex(path,native,canonical,0);if(!e)e=info(native,&pb);if(e){error(path,e);return 1;}if(!brief){say(path);say(": ");}

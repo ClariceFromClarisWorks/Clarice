@@ -6,7 +6,7 @@
 #define PATH_CAP 512
 #define LINE_CAP 1024
 #define fnfErr -43
-typedef struct {struct {unsigned char *ioNamePtr;short ioVRefNum;long ioDirID;short ioFDirIndex;int ioFlAttrib;} hFileInfo;} CInfoPBRec;
+typedef union {struct {unsigned char *ioNamePtr;short ioVRefNum;long ioDirID;short ioFDirIndex;int ioFlAttrib;} hFileInfo;struct {unsigned char *name;short ioVRefNum;long ioDrDirID;} dirInfo;} CInfoPBRec;
 static const char *commands[]={"echo","exit",0};
 static const char *names[1100];static int entries,reads,polls,abort_at,questions,yes_pages,read_error,error_at;
 static char output[32768];
@@ -15,15 +15,22 @@ static int app_completion_poll(void){return abort_at&&++polls>=abort_at;}
 static int app_completion_more(void){questions++;return questions<=yes_pages;}
 static void term_puts(const char *s){assert(strlen(output)+strlen(s)<sizeof output);strcat(output,s);}
 static int resolve_ex(const char *s,char *n,char *c,int x){(void)x;strcpy(n,s);strcpy(c,s);size_t z=strlen(c);if(z>1&&c[z-1]=='/')c[z-1]=0;return 0;}
+static int native_size;
+static int cli_resolve_info(const char *s,char *n,char *c,CInfoPBRec *p){memset(p,0,sizeof *p);resolve_ex(s,n,c,1);if(native_size){memset(n,'x',native_size);n[native_size]=0;}p->hFileInfo.ioFlAttrib=16;p->dirInfo.ioVRefNum=1;p->dirInfo.ioDrDirID=2;return !strcmp(c,"/mnt")?fnfErr:0;}
 static int directory(const char *s,short *v,long *id){(void)s;*v=1;*id=2;return 0;}
 static int volume_name(int i,char *s){if(i>entries)return fnfErr;strcpy(s,names[i-1]);return 0;}
 static int encode_name(const char *s,char *o,size_t n){if(strlen(s)>=n)return 1;strcpy(o,s);return 0;}
-static int PBGetCatInfoSync(CInfoPBRec *p){reads++;if(read_error&&(!error_at||reads==error_at))return read_error;int i=p->hFileInfo.ioFDirIndex-1;if(i>=entries)return fnfErr;size_t n=strlen(names[i]);p->hFileInfo.ioNamePtr[0]=n;memcpy(p->hFileInfo.ioNamePtr+1,names[i],n);return 0;}
-static int program_kind(const char *s){(void)s;return 1;}
-static int command_path(const char *s,char *out,int x){(void)x;snprintf(out,PATH_CAP,"/bin/%s",s);return 1;}
-static int is_link(CInfoPBRec *p){(void)p;return 0;}
+static int PBGetCatInfoSync(CInfoPBRec *p){assert(p->hFileInfo.ioVRefNum==1&&p->hFileInfo.ioDirID==2);p->hFileInfo.ioDirID=1234;p->hFileInfo.ioFlAttrib=0;reads++;if(read_error&&(!error_at||reads==error_at))return read_error;int i=p->hFileInfo.ioFDirIndex-1;if(i>=entries)return fnfErr;size_t n=strlen(names[i]);p->hFileInfo.ioNamePtr[0]=n;memcpy(p->hFileInfo.ioNamePtr+1,names[i],n);return 0;}
+static int linked,link_probes;
+static int program_kind(const char *s){assert(strstr(s,"/grep"));link_probes++;return 1;}
+static int direct_probes,searches;
+static int program_kind_at(const char *s,short v,long id,unsigned char *n){assert(v==1&&id==2&&n[0]==strlen(s));direct_probes++;return strcmp(s,"notes")!=0;}
+static int command_path(const char *s,char *out,int x){(void)x;searches++;snprintf(out,PATH_CAP,"/bin/%s",s);return 1;}
+static int is_link(CInfoPBRec *p){(void)p;return linked;}
 static const char *env_get(const char *n){(void)n;return "/bin";}
 static int path_entry(const char **p,char *out){if(!**p)return 0;strcpy(out,*p);*p="";return 1;}
+#include "../../src/catalog-prefix.h"
+static int ordered;static int classic_catalog_order(short v){assert(v==1);return ordered;}
 #include "../../src/completion.inc"
 static void complete_functions(Completion *c){(void)c;}
 static void setup(void){entries=reads=polls=abort_at=questions=yes_pages=read_error=error_at=0;output[0]=0;}
@@ -48,9 +55,24 @@ int main(void){char line[LINE_CAP];
  setup();read_error=-108;strcpy(line,"cat memory");assert(run(line)==-1&&!strcmp(line,"cat memory"));
  setup();names[0]="file";entries=1;strcpy(line,"cat fi");assert(run(line)==1&&!strcmp(line,"cat file "));
  setup();names[0]="Disk Space";entries=1;strcpy(line,"cd /mnt/disk");assert(run(line)==1&&!strcmp(line,"cd /mnt/Disk\\ Space/"));
- setup();entries=100;for(int i=0;i<100;i++)names[i]="abcdefghijklmnopqrstuvwxy1234567";width=26;
+ setup();entries=100;for(int i=0;i<100;i++)names[i]="abcdefghijklmnopqrstuvwxy123456";width=26;
  strcpy(line,"cat a");assert(run(line)>1);assert(run(line)>1&&questions==1&&reads<=105);width=80;
  for(int i=0;i<1000;i++){setup();names[0]="only";entries=1;strcpy(line,"cat on");assert(run(line)==1&&!strcmp(line,"cat only "));}
+ setup();names[0]="grep";names[1]="notes";entries=2;strcpy(line,"gr");assert(run(line)==1&&!strcmp(line,"grep ")&&direct_probes==1&&!searches);
+ strcpy(line,"no");assert(!run(line)&&direct_probes==2&&!searches);
+ native_size=249;strcpy(line,"gr");assert(run(line)==1&&!strcmp(line,"grep "));
+ native_size=250;strcpy(line,"gr");assert(!run(line)&&!strcmp(line,"gr"));native_size=0;
+ linked=1;strcpy(line,"gr");assert(run(line)==1&&link_probes==1);linked=0;
+ Completion late={.prefix="gr"};complete_directory("/usr/bin",&late,2);assert(!late.count&&searches==1);
+ complete_directory("/bin",&late,2);assert(late.count==1&&searches==2);
+ setup();names[0]="12345678901234567890123456789012";entries=1;strcpy(line,"cat 1");assert(run(line)==-1&&!strcmp(line,"cat 1"));
+ setup();for(int i=0;i<1000;i++)names[i]=many[i];entries=1000;ordered=1;
+ strcpy(line,"cat E000");assert(run(line)==2&&reads==2&&!strcmp(line,"cat e000"));
+ reads=0;assert(run(line)==10&&reads==11&&strstr(output,"e0009")&&!strstr(output,"e0010"));
+ reads=0;strcpy(line,"cat e0000");assert(run(line)==1&&reads==9&&!strcmp(line,"cat e0000 "));
+ reads=0;strcpy(line,"cat aaa");assert(run(line)==0&&reads==9);
+ reads=0;ordered=0;names[999]="aaf";strcpy(line,"cat aa");assert(run(line)==1&&reads==1001&&!strcmp(line,"cat aaf "));
+ assert(!catalog_past_prefix((const unsigned char*)"a%b","a9")&&!catalog_past_prefix((const unsigned char*)"a9","a%2F"));
  /* Expansion overflow must leave the complete input untouched. */
  setup();names[0]="'''''''''''''''''''''''''''''''";entries=1;strcpy(line,"cat ");
  for(int i=4;i<504;i+=2){line[i]='\\';line[i+1]='\'';}line[504]='/';line[505]='\'';line[506]=0;

@@ -21,3 +21,5 @@ again (bounded matches/question). Try y, n, Return, other typing and Ctrl+C;
 verify original input/cursor, status130 after Ctrl+C and subsequent execution.
 Also exercise `ec<Tab>`, quoted/spaced filenames, case-insensitive prefixes and
 editing between Tabs. Check both themes and prompt restoration.
+
+For catalog timings, add `-DCLARICE_CATALOG_TIMINGS` to the diagnostic C flags. The same selftest compares early and late prefixes, times sequential and spaced catalog reads, and records the parent directory and volume state around a native rename. Use the disposable fixture above with the temporary names `witnesA` and `witnesB` available.
