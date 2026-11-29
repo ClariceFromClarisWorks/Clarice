@@ -1,0 +1,22 @@
+[
+  {
+    "test": "wrong",
+    "rejected": true,
+    "no_echo_or_shell": true
+  },
+  {
+    "test": "empty",
+    "rejected": true,
+    "no_echo_or_shell": true
+  },
+  {
+    "test": "overflow",
+    "rejected": true,
+    "no_echo_or_shell": true
+  },
+  {
+    "test": "correct password/reconnect",
+    "host_seconds": 11.600218042000002,
+    "runtime": "pwd; status runtime; printf '\\nREMOTE_END_1:%d\\n' $?\r\n/\r\nRuntime: heap=316874 largest=315350 image=2308 ticks=26 load=15 owned-peak=0 remaining=0\r\nLoader ticks: read=5 validate=0 imports=1 relocations=0 prepare=4 events=0 (events included above)\r\nVerification ticks: mode=fast header=0 record=5 payload=0 metadata=0 structure=0 (structure included in relocations)\r\n\r\nREMOTE_END_1:0\r\n/ > "
+  }
+]

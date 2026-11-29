@@ -25,6 +25,9 @@
 struct sha256;
 static void processblock(struct sha256 *, const uint8_t *)
   __attribute__((optimize("O3","unroll-loops")));
+/* memcpy preserves arbitrary byte alignment; no cast to an aligned word pointer.
+ * Only this big-endian Telnet build opts in, not the updater or serial service. */
+#define CLARICE_SHA256_BIG_ENDIAN_COPY 1
 #endif
 #include "../../update/vendor/libutil/sha256.c"
 
@@ -256,6 +259,12 @@ static inline void md_pad(uint8_t *block, size_t blocksz, size_t used, size_t ms
 /* Thin libutil SHA256 adapter. No OpenSSL or permanent allocation. */
 static void finish(void *out,struct sha256 *c){sha256_sum(c,out);}
 static void copy_state(struct sha256 *out,const struct sha256 *in){memcpy(out->h,in->h,sizeof out->h);}
-static void extract(struct sha256 *c,uint8_t *out){for(int i=0;i<8;i++)write32_be(c->h[i],out+4*i);}
+static void extract(struct sha256 *c,uint8_t *out){
+#ifdef CLARICE_SHA256_BIG_ENDIAN_COPY
+ memcpy(out,c->h,sizeof c->h);
+#else
+ for(int i=0;i<8;i++)write32_be(c->h[i],out+4*i);
+#endif
+}
 static void xor_state(struct sha256 *out,const struct sha256 *in){for(int i=0;i<8;i++)out->h[i]^=in->h[i];}
 DECL_PBKDF2(sha256,64,32,struct sha256,sha256_init,sha256_update,processblock,finish,copy_state,extract,xor_state)
