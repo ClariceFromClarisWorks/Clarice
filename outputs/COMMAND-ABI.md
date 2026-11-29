@@ -69,7 +69,18 @@ Application versions can be reported by the application itself. Some native impo
 still expose host structs, globals and newlib FILE/ctype state; this contract is
 limited to the pinned build environment, not a general Linux/Unix binary ABI.
 
-## Current runtime
+## Current runtime pointers — 30 November 2026
+
+Host runtime is 1.11. Formats 1/2 remain in `src/module.inc`, source imports in
+`src/clx-imports.inc`; all 50 managed utility names (35 images) are qualified. See the source-grounded
+[architecture](ARCHITECTURE.md) for current allocation/stream/session ownership.
+There is no universal 96 KiB ceiling: `cli_alloc` preserves 32 KiB native recovery
+headroom then lets `NewPtr` determine contiguous success. Shell state is elastic,
+portable stdio has seek/update/exclusive support and descriptors grow on demand.
+The historical fixed limits/incomplete-stdio paragraphs below are not current
+claims. This remains a pinned private C ABI, not a stable Unix SDK.
+
+## Historical runtime notes — 10 November 2026
 
 Ordinary tools, including mkdir/rm/ln/readlink, are loadable actual implementations;
 small shell-state/UI operations remain builtins. Some tools share multicall images.

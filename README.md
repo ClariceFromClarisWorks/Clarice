@@ -62,6 +62,15 @@ storage, available memory and implementation nesting limits. They do not
 have the historical small fixed limits documented for the early prototype.
 Scripts and utilities are not a blanket claim of POSIX or GNU conformance.
 
+## Engineering handover
+
+Start with [HANDOVER](outputs/HANDOVER.md), then the concise
+[current state](outputs/CURRENT-STATE.md), [architecture](outputs/ARCHITECTURE.md),
+[performance evidence](outputs/PERFORMANCE.md), [testing](outputs/TESTING.md),
+[release process](outputs/RELEASE-PROCESS.md), [workstreams](outputs/WORKSTREAM-REGISTER.md)
+and [roadmap](outputs/ROADMAP.md). The local documentation commit is separate from
+the unchanged v0.6.0 runtime and public tag.
+
 ## Source and evidence
 
 [Third-party attribution and redistribution gates](THIRD_PARTY.md) ·
