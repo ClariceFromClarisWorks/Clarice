@@ -690,6 +690,27 @@ struct mrsh_word *word(struct mrsh_parser *parser, char end) {
 		return NULL;
 	}
 
+	/* A plain literal has a single string node. Preserve the ordinary
+	 * word parser for quotes, escapes and parameter expansions. */
+	size_t literal_len = peek_word(parser, end);
+	if (literal_len) {
+		if (literal_len > (size_t)-1 - sizeof(struct mrsh_word_string) - 1) {
+			parser_oom(parser); return NULL;
+		}
+		struct mrsh_word_string *literal = calloc(1, sizeof(*literal) + literal_len + 1);
+		if (!literal) { parser_oom(parser); return NULL; }
+		literal->word.node.type = MRSH_NODE_WORD;
+		literal->word.type = MRSH_WORD_STRING;
+		literal->str = (char *)(literal + 1);
+		literal->range.begin = parser->pos;
+		if (parser_read(parser, literal->str, literal_len) != literal_len) {
+			free(literal); return NULL;
+		}
+		literal->range.end = parser->pos;
+		consume_symbol(parser);
+		return &literal->word;
+	}
+
 	struct mrsh_array children = {0};
 	struct mrsh_buffer buf = {0};
 	struct mrsh_position child_begin = {0};

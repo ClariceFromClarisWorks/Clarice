@@ -51,7 +51,7 @@ void mrsh_word_destroy(struct mrsh_word *word) {
 	switch (word->type) {
 	case MRSH_WORD_STRING:;
 		struct mrsh_word_string *ws = mrsh_word_get_string(word);
-		free(ws->str);
+		if (ws->str != (char *)(ws + 1)) free(ws->str);
 		free(ws);
 		return;
 	case MRSH_WORD_PARAMETER:;
