@@ -6,7 +6,7 @@
 #define PATH_CAP 512
 #define LINE_CAP 1024
 #define fnfErr -43
-typedef union {struct {unsigned char *ioNamePtr;short ioVRefNum;long ioDirID;short ioFDirIndex;int ioFlAttrib;} hFileInfo;struct {unsigned char *name;short ioVRefNum;long ioDrDirID;} dirInfo;} CInfoPBRec;
+typedef union {struct {unsigned char *ioNamePtr;short ioVRefNum;long ioDirID;short ioFDirIndex;int ioFlAttrib;} hFileInfo;struct {unsigned char *name;short ioVRefNum;long ioDrDirID;short ioDrNmFls;} dirInfo;} CInfoPBRec;
 static const char *commands[]={"echo","exit",0};
 static const char *names[1100];static int entries,reads,polls,abort_at,questions,yes_pages,read_error,error_at;
 static char output[32768];
@@ -16,7 +16,7 @@ static int app_completion_more(void){questions++;return questions<=yes_pages;}
 static void term_puts(const char *s){assert(strlen(output)+strlen(s)<sizeof output);strcat(output,s);}
 static int resolve_ex(const char *s,char *n,char *c,int x){(void)x;strcpy(n,s);strcpy(c,s);size_t z=strlen(c);if(z>1&&c[z-1]=='/')c[z-1]=0;return 0;}
 static int native_size;
-static int cli_resolve_info(const char *s,char *n,char *c,CInfoPBRec *p){memset(p,0,sizeof *p);resolve_ex(s,n,c,1);if(native_size){memset(n,'x',native_size);n[native_size]=0;}p->hFileInfo.ioFlAttrib=16;p->dirInfo.ioVRefNum=1;p->dirInfo.ioDrDirID=2;return !strcmp(c,"/mnt")?fnfErr:0;}
+static int cli_resolve_info(const char *s,char *n,char *c,CInfoPBRec *p){memset(p,0,sizeof *p);resolve_ex(s,n,c,1);if(native_size){memset(n,'x',native_size);n[native_size]=0;}p->hFileInfo.ioFlAttrib=16;p->dirInfo.ioVRefNum=1;p->dirInfo.ioDrDirID=2;p->dirInfo.ioDrNmFls=entries;return !strcmp(c,"/mnt")?fnfErr:0;}
 static int directory(const char *s,short *v,long *id){(void)s;*v=1;*id=2;return 0;}
 static int volume_name(int i,char *s){if(i>entries)return fnfErr;strcpy(s,names[i-1]);return 0;}
 static int encode_name(const char *s,char *o,size_t n){if(strlen(s)>=n)return 1;strcpy(o,s);return 0;}
@@ -72,7 +72,39 @@ int main(void){char line[LINE_CAP];
  reads=0;strcpy(line,"cat e0000");assert(run(line)==1&&reads==9&&!strcmp(line,"cat e0000 "));
  reads=0;strcpy(line,"cat aaa");assert(run(line)==0&&reads==9);
  reads=0;ordered=0;names[999]="aaf";strcpy(line,"cat aa");assert(run(line)==1&&reads==1001&&!strcmp(line,"cat aaf "));
+ /* Compare live ordered span probing with ordinary enumeration across boundaries. */
+ for(int i=0;i<1000;i++)names[i]=many[i];
+ const char *prefixes[]={"e","E","e00","e019","e0999","e0998","e1000","z","e0999x","e09990","e0%"};
+ for(unsigned i=0;i<sizeof prefixes/sizeof *prefixes;i++){
+  char ref[LINE_CAP];snprintf(ref,sizeof ref,"cat %s",prefixes[i]);strcpy(line,ref);
+  ordered=0;shell_completion_reset();int count=run(ref);
+  ordered=1;reads=0;shell_completion_reset();assert(run(line)==count&&!strcmp(line,ref));
+  if(i==0||i==4||i==7)assert(reads<150);
+ }
+ /* A common prefix inside a span must shorten when its far endpoint diverges. */
+ for(int i=0;i<1000;i++)snprintf(many[i],sizeof many[i],"e%03d%c",i/2,'a'+i%2);
+ strcpy(line,"cat E");shell_completion_reset();assert(run(line)>1&&!strcmp(line,"cat e"));
+ for(int i=0;i<1000;i++)snprintf(many[i],sizeof many[i],"e%04d",i);
+ setup();entries=1000;ordered=1;read_error=-36;error_at=11;strcpy(line,"cat z");shell_completion_reset();
+ assert(run(line)==-1&&!strcmp(line,"cat z"));
+ read_error=0;reads=0;strcpy(line,"cat e0999");assert(run(line)==1&&!strcmp(line,"cat e0999 "));
+ setup();entries=1000;ordered=1;abort_at=4;strcpy(line,"cat e0999");shell_completion_reset();
+ assert(run(line)==-1&&!strcmp(line,"cat e0999"));
  assert(!catalog_past_prefix((const unsigned char*)"a%b","a9")&&!catalog_past_prefix((const unsigned char*)"a9","a%2F"));
+ /* A non-letter between the bounds can shorten the LCP. Native slashes,
+    percent and MacRoman bytes must not be treated as ASCII ordering proof. */
+ setup();entries=100;ordered=1;
+ static char special[100][16];for(int i=0;i<100;i++){
+  snprintf(special[i],sizeof special[i],i<20?"a/b%02d":i<50?"a%02d":"ab%02d",i);
+  names[i]=special[i];
+ }
+ const char *mixed[]={"a","ab","a/","q"};
+ for(unsigned j=0;j<sizeof mixed/sizeof *mixed;j++){
+  char ref[LINE_CAP];snprintf(ref,sizeof ref,"cat %s",mixed[j]);strcpy(line,ref);
+  ordered=0;shell_completion_reset();int n=run(ref);ordered=1;shell_completion_reset();
+  assert(run(line)==n&&!strcmp(line,ref));
+ }
+ assert(!catalog_past_prefix((const unsigned char*)"a\x80","az"));
  /* Expansion overflow must leave the complete input untouched. */
  setup();names[0]="'''''''''''''''''''''''''''''''";entries=1;strcpy(line,"cat ");
  for(int i=4;i<504;i+=2){line[i]='\\';line[i+1]='\'';}line[504]='/';line[505]='\'';line[506]=0;

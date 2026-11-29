@@ -2,6 +2,7 @@
  * bounded pages. No directory entries or executable images are retained. */
 #define COMPLETION_PAGE 16
 #define COMPLETION_SCAN_BATCH 8
+#define COMPLETION_SPAN 24
 typedef struct {const char *prefix;char common[PATH_CAP];int count,show,shown,stop,page_count,page_chars;} Completion;
 static int completion_prefix(const char *s,const char *p){for(;*p;s++,p++)if(!*s||tolower((unsigned char)*s)!=tolower((unsigned char)*p))return 0;return 1;}
 static void completion_item(Completion *c,const char *name){
@@ -23,16 +24,44 @@ static void complete_directory(const char *dir,Completion *c,int command){
  if(!strcmp(canonical,"/mnt")){char volume[32];while(!c->stop&&!volume_name(index++,volume)){if(app_completion_poll()){c->stop=2;break;}if(encode_name(volume,candidate,sizeof candidate))continue;strcat(candidate,"/");completion_item(c,candidate);}return;}
  if(!(pb.hFileInfo.ioFlAttrib&16))return;
  short vol=pb.dirInfo.ioVRefNum;long id=pb.dirInfo.ioDrDirID;
+ unsigned items=(unsigned short)pb.dirInfo.ioDrNmFls;
+ int next_probe=COMPLETION_SCAN_BATCH+1,preceding=0;
  size_t native_length=strlen(native);if(native_length&&native[native_length-1]!=':')native_length++;
  memset(&pb,0,sizeof pb);
  while(!c->stop){
   if(index>1&&!((index-1)%COMPLETION_SCAN_BATCH)&&app_completion_poll()){c->stop=2;break;}
   if(index==9&&catalog_alnum((unsigned char)c->prefix[0]))ordered=classic_catalog_order(vol);
+  /* A forward index jump on classic HFS traverses the intervening records
+     inside the File Manager. Limit each jump and poll between them. */
   if(index>32767){c->stop=2;break;}
+  if(ordered&&!command&&!c->show&&(preceding||c->count>=2)&&index>=next_probe&&
+     items>=4*COMPLETION_SPAN&&index<=32768-COMPLETION_SPAN&&
+     (unsigned)index+COMPLETION_SPAN-1<=items&&dir_length+96<sizeof full){
+   int last=index+COMPLETION_SPAN-1;
+   pb.hFileInfo.ioNamePtr=name;pb.hFileInfo.ioVRefNum=vol;pb.hFileInfo.ioDirID=id;pb.hFileInfo.ioFDirIndex=last;
+   e=PBGetCatInfoSync(&pb);if(e&&e!=fnfErr){c->stop=2;break;}
+   if(!e&&name[0]>31){c->stop=2;break;}
+   if(!e){
+    name[name[0]+1]=0;
+    /* If even the far end precedes the prefix, none can match. If we've
+       already seen two matches, a complete ASCII common prefix on both
+       boundaries cannot be shortened by any name sorted between them. */
+    int before=catalog_past_prefix((const unsigned char*)c->prefix,(const char*)name+1);
+    int inside=c->count>=2&&completion_prefix((char*)name+1,c->common);
+    if(inside){for(const char *q=c->common;*q;q++)if(!catalog_alnum((unsigned char)*q)){inside=0;break;}}
+    if(before||inside){
+     if(inside)c->count+=last-index+1;
+     index=last+1;next_probe=index;
+     if(app_completion_poll()){c->stop=2;break;}continue;
+    }
+   }
+   next_probe=last+1;
+  }
   pb.hFileInfo.ioNamePtr=name;pb.hFileInfo.ioVRefNum=vol;pb.hFileInfo.ioDirID=id;pb.hFileInfo.ioFDirIndex=index++;
   e=PBGetCatInfoSync(&pb);if(e){if(e!=fnfErr)c->stop=2;break;}
   if(name[0]>31){c->stop=2;break;}name[name[0]+1]=0;
   if(ordered&&catalog_past_prefix(name+1,c->prefix))break;
+  preceding=ordered&&catalog_past_prefix((const unsigned char*)c->prefix,(const char*)name+1);
   if(encode_name((char*)name+1,candidate,sizeof candidate)||!completion_prefix(candidate,c->prefix))continue;
   size_t length=strlen(candidate);if(dir_length+length+2>=sizeof full)continue;
   int folder=pb.hFileInfo.ioFlAttrib&16,link=is_link(&pb);
