@@ -52,6 +52,14 @@ typedef struct {
 } DriverStorage;
 static DriverStorage *driver;
 static Ptr stream;
+#ifndef REMOTE_SERIAL
+/* While an approved peer is connected, retain one passive open for reconnect.
+ * Both system buffers remain owned until their respective streams release. */
+static DriverStorage *next_driver;
+static Ptr next_stream;
+static int next_error;
+static unsigned long next_retry_tick,next_seen_tick;
+#endif
 static telnet_t *engine;
 static void *session;
 static unsigned long peer;
@@ -217,11 +225,14 @@ static int cancel_session(void *ctx){(void)ctx;pump();return failed||interrupted
 static void pb_init(TCPiopb *p,short code){memset(p,0,sizeof *p);p->ioCRefNum=gIPPRefNum;p->csCode=code;p->tcpStream=stream;}
 /* Return only after the driver no longer owns any buffers. Failure keeps the
  * service image and system storage alive; remote off can retry safely. */
-static int release_stream(void){TCPiopb p;OSErr e;
- if(stream){pb_init(&p,TCPAbort);PBControlSync((ParmBlkPtr)&p);
-  if((opening_pending&&(*(volatile short*)&driver->opening.ioResult)==1)||(send_pending&&(*(volatile short*)&driver->sending.ioResult)==1))return -1;
-  pb_init(&p,TCPRelease);e=PBControlSync((ParmBlkPtr)&p);if(e)return e;stream=0;
+static int release_driver(DriverStorage *d,Ptr *s){TCPiopb p;OSErr e;
+ if(*s){memset(&p,0,sizeof p);p.ioCRefNum=gIPPRefNum;p.tcpStream=*s;p.csCode=TCPAbort;PBControlSync((ParmBlkPtr)&p);
+  if((*(volatile short*)&d->opening.ioResult)==1||(*(volatile short*)&d->sending.ioResult)==1)return -1;
+  memset(&p,0,sizeof p);p.ioCRefNum=gIPPRefNum;p.tcpStream=*s;p.csCode=TCPRelease;e=PBControlSync((ParmBlkPtr)&p);if(e)return e;*s=0;
  }
+ return 0;
+}
+static int release_stream(void){int e=release_driver(driver,&stream);if(e)return e;
  opening_pending=send_pending=connected=0;app_remote_indicator(SERVICE_SLOT,0);return 0;
 }
 #ifdef SE_NETWORK_DIAGNOSTICS
@@ -233,19 +244,45 @@ static void se_network_diag(const char *phase,int error){
 #else
 #define se_network_diag(phase,error) ((void)0)
 #endif
-static int listen_again(void){TCPiopb p;pb_init(&p,TCPCreate);p.csParam.create.rcvBuff=(Ptr)driver->ring;p.csParam.create.rcvBuffLen=sizeof driver->ring;
- OSErr e=PBControlSync((ParmBlkPtr)&p);if(e)return e;stream=p.tcpStream;
- pb_init(&driver->opening,TCPPassiveOpen);driver->opening.csParam.open.localPort=port;
+static int listen_on(DriverStorage *d,Ptr *s){TCPiopb p;memset(&p,0,sizeof p);p.ioCRefNum=gIPPRefNum;p.csCode=TCPCreate;p.csParam.create.rcvBuff=(Ptr)d->ring;p.csParam.create.rcvBuffLen=sizeof d->ring;
+ OSErr e=PBControlSync((ParmBlkPtr)&p);if(e)return e;*s=p.tcpStream;
+ memset(&d->opening,0,sizeof d->opening);d->opening.ioCRefNum=gIPPRefNum;d->opening.csCode=TCPPassiveOpen;d->opening.tcpStream=*s;d->opening.csParam.open.localPort=port;
  /* Native partial wildcard (fixed host, port zero) refuses ordinary clients
     on the physical SE. Listen with both remote fields zero, then check the
     returned peer before any Telnet/authentication work. No extra allocation. */
 #ifdef SE_NETWORK_FIXED_PEER_PORT
- driver->opening.csParam.open.remoteHost=peer;
- driver->opening.csParam.open.remotePort=23230; /* historical matching diagnostic */
+ d->opening.csParam.open.remoteHost=peer;
+ d->opening.csParam.open.remotePort=23230; /* historical matching diagnostic */
 #else
- driver->opening.csParam.open.remoteHost=0; /* remotePort already zero via pb_init */
+ d->opening.csParam.open.remoteHost=0; /* remotePort already zero via pb_init */
 #endif
- e=PBControlAsync((ParmBlkPtr)&driver->opening);se_network_diag("passive-submit",e);se_network_diag("passive-result",driver->opening.ioResult);if(e)return e;opening_pending=1;return 0;
+ e=PBControlAsync((ParmBlkPtr)&d->opening);se_network_diag("passive-submit",e);se_network_diag("passive-result",d->opening.ioResult);return e;
+}
+static int listen_again(void){int e=listen_on(driver,&stream);if(!e)opening_pending=1;return e;}
+static void prepare_reconnect(void){
+ if(next_driver)return;
+ unsigned long now=TickCount();if(next_retry_tick&&(long)(now-next_retry_tick)<0)return;
+ next_retry_tick=now+60;
+ next_driver=(DriverStorage*)NewPtrSysClear(sizeof *next_driver);
+ if(!next_driver)return; /* Low memory retains the existing close/rearm path. */
+ next_error=listen_on(next_driver,&next_stream);
+ if(!next_stream){DisposePtr((Ptr)next_driver);next_driver=0;}
+ if(!next_error)next_retry_tick=0;
+}
+/* Called only after TCPStatus confirms the current connection is established.
+ * There is one shell, not two: reject an extra handshake without any Telnet or
+ * authentication bytes. Give an approved reconnect two ticks for an earlier
+ * peer FIN to reach TCPStatus before classifying it as a simultaneous client. */
+static void poll_reconnect(unsigned long now){
+ prepare_reconnect();if(!next_driver||(*(volatile short*)&next_driver->opening.ioResult)==1)return;
+ if(!next_error&&!next_driver->opening.ioResult&&next_driver->opening.csParam.open.remoteHost==peer){
+  if(!next_seen_tick)next_seen_tick=now;if(now-next_seen_tick<2)return;
+ }
+ if(next_retry_tick&&(long)(now-next_retry_tick)<0)return;
+ int e=release_driver(next_driver,&next_stream);
+ if(e){next_retry_tick=now+60;return;}
+ next_error=listen_on(next_driver,&next_stream);next_seen_tick=0;
+ next_retry_tick=next_error?now+60:0;
 }
 static void pump(void){
  if(!driver||failed)return;
@@ -253,7 +290,7 @@ static void pump(void){
  if(closing==2){if((*(volatile short*)&driver->opening.ioResult)==1)return;opening_pending=0;closing=0;failed=1;return;}
  if(opening_pending){if((*(volatile short*)&driver->opening.ioResult)==1)return;opening_pending=0;se_network_diag("passive-completion",driver->opening.ioResult);if(driver->opening.ioResult){failed=1;return;}
   if(driver->opening.csParam.open.remoteHost!=peer){failed=1;return;}
-  connected=1;app_remote_indicator(SERVICE_SLOT,1);
+  connected=1;app_remote_indicator(SERVICE_SLOT,1);next_retry_tick=0;prepare_reconnect();
   static const telnet_telopt_t options[]={{TELNET_TELOPT_BINARY,TELNET_WILL,TELNET_DO},{TELNET_TELOPT_ECHO,TELNET_WILL,TELNET_DONT},{TELNET_TELOPT_SGA,TELNET_WILL,TELNET_DO},{-1,0,0}};
   engine=telnet_init(options,event,0,0);if(!engine){failed=1;return;}
   if(!protected_login){ClariceSessionIO io={0,read_session,write_session,cancel_session};session=cli_session_open(&io);if(session)cli_session_set_wire(session,session_wire);if(!session){failed=1;return;}}
@@ -272,12 +309,16 @@ static void pump(void){
   if(PBControlAsync((ParmBlkPtr)&driver->sending))failed=1;else{send_pending=1;send_tick=TickCount();}
  }
  if(closing&&!used&&!send_pending){
+  /* A single MacTCP stream cannot accept while its close handshake finishes.
+     Keep the waiting listener through close, without dropping final output. */
+  prepare_reconnect();
   pb_init(&driver->opening,TCPClose);driver->opening.csParam.close.ulpTimeoutValue=5;driver->opening.csParam.close.ulpTimeoutAction=1;driver->opening.csParam.close.validityFlags=0xc0;
   if(PBControlAsync((ParmBlkPtr)&driver->opening))failed=1;else{closing=2;opening_pending=1;}return;
  }
  receive_pending();if(received_count||used)return;
  TCPiopb p;pb_init(&p,TCPStatus);if(PBControlSync((ParmBlkPtr)&p)){failed=1;return;}
  unsigned long available=p.csParam.status.amtUnreadData;
+ if(p.csParam.status.connectionState==8)poll_reconnect(now);
  if(!available){if(p.csParam.status.connectionState!=8)failed=1;return;}
  if(available>sizeof received)available=sizeof received;
  pb_init(&p,TCPRcv);p.csParam.receive.rcvBuff=received;p.csParam.receive.rcvBuffLen=available;p.csParam.receive.commandTimeoutValue=1;
@@ -299,7 +340,13 @@ static long session_wire(int op,void *data,unsigned long size){
  if(op==3){unsigned long n=0;while(n<size&&!failed&&!interrupted){while(used>QUEUE-512&&!failed&&!interrupted){pump();if(app_yield())interrupted=1;}if(failed||interrupted)return -1;unsigned k=size-n;if(k>128)k=128;telnet_send(engine,(char*)data+n,k);n+=k;pump();if(app_yield())interrupted=1;}return !failed&&!interrupted?(long)n:-1;}
  return -1;
 }
-static int stop(void){if(running)return -1;if(release_stream())return -1;
+static int stop(void){if(running)return -1;
+#ifndef REMOTE_SERIAL
+ if(next_driver){if(release_driver(next_driver,&next_stream))return -1;DisposePtr((Ptr)next_driver);next_driver=0;}next_retry_tick=next_seen_tick=0;
+#endif
+ /* Retire the spare first, so a failed release cannot strand the main
+    session without a stream. Either failure keeps the registered owner. */
+ if(release_stream())return -1;
  if(session){cli_session_close(session);session=0;}if(engine){telnet_free(engine);engine=0;}
  session_wire(4,0,0);received_at=received_count=prompt_pending=0;if(driver){DisposePtr((Ptr)driver);driver=0;}wipe(password,sizeof password);wipe(verifier,sizeof verifier);return 0;
 }
@@ -312,7 +359,14 @@ static int listener_status(void){
 static void poll_service(int execute){
  pump();
  if(failed&&!running){unsigned long now=TickCount();if(retry_tick&&(long)(now-retry_tick)<0)return;retry_tick=now+60;int e=release_stream();if(e){listener_error=e;return;}if(session){cli_session_close(session);session=0;}if(engine){telnet_free(engine);engine=0;}
-  received_at=received_count=prompt_pending=used=line_used=line_cursor=ready_used=ready_at=bad_line=after_cr=escape=interrupted=eof_pending=closing=0;previous[0]=0;wipe(password,sizeof password);auth_pending=auth_length=auth_overflow=0;failed=0;listener_error=listen_again();if(listener_error)failed=1;else retry_tick=0;return;}
+  received_at=received_count=prompt_pending=used=line_used=line_cursor=ready_used=ready_at=bad_line=after_cr=escape=interrupted=eof_pending=closing=0;previous[0]=0;wipe(password,sizeof password);auth_pending=auth_length=auth_overflow=0;failed=0;
+#ifndef REMOTE_SERIAL
+  if(next_driver){DisposePtr((Ptr)driver);driver=next_driver;stream=next_stream;next_driver=0;next_stream=0;next_retry_tick=next_seen_tick=0;
+   opening_pending=!next_error;listener_error=next_error;next_error=0;
+  }else
+#endif
+  listener_error=listen_again();
+  if(listener_error)failed=1;else retry_tick=0;return;}
  if(execute&&auth_pending&&!session&&!failed){
   unsigned char result[32];int e=derive(password,result);unsigned difference=0;for(int i=0;i<32;i++)difference|=result[i]^verifier[i];wipe(result,sizeof result);wipe(password,sizeof password);
   auth_pending=0;if(e||difference||auth_overflow||!auth_length){text("\nAuthentication failed.\n");auth_retry=TickCount()+300;closing=1;return;}
@@ -334,7 +388,7 @@ int clarice_main(int argc,char **argv){int explicit_no_password=0;port=SERVICE_S
   if(!strcmp(argv[i],"--no-password"))explicit_no_password=1;
   else if(!strcmp(argv[i],"--peer")&&i+1<argc)peer=NetParseIP(argv[++i]);
   else if(!strcmp(argv[i],"--port")&&i+1<argc){char *end;unsigned long n=strtoul(argv[++i],&end,10);if(*end||!n||n>65535)return 2;port=n;}
-  else{const char *help="telnetd [--preferences] | --no-password --peer IPv4 [--port N]\nOne supplementary plain-text shell; trusted peer required.\nBare telnetd requires saved password settings. remote off stops it.\nOther peers may complete TCP, but are closed before negotiation or login.\nPassword settings: Preferences > Telnet server, or telnetd --preferences.\n1023-byte lines, 4 KiB pending input, arrows/Home/End, last-command Up/Down; overflow rejected.\nTab is whitespace, not completion. Immediate reconnect may require retry.\nSettings: /etc/clarice/telnet.conf (salted verifier, never plaintext).\nPasswords: 1-127 ASCII bytes; 60-second login timeout, 5-second failure cooldown.\n"
+  else{const char *help="telnetd [--preferences] | --no-password --peer IPv4 [--port N]\nOne supplementary plain-text shell; trusted peer required.\nBare telnetd requires saved password settings. remote off stops it.\nOther peers may complete TCP, but are closed before negotiation or login.\nPassword settings: Preferences > Telnet server, or telnetd --preferences.\n1023-byte lines, 4 KiB pending input, arrows/Home/End, last-command Up/Down; overflow rejected.\nTab is whitespace, not completion. Low-memory reconnects may require retry.\nSettings: /etc/clarice/telnet.conf (salted verifier, never plaintext).\nPasswords: 1-127 ASCII bytes; 60-second login timeout, 5-second failure cooldown.\n"
 #ifndef REMOTE_SERIAL
 "Private-LAN passwords: 32 PBKDF2 rounds; existing 1000-round settings kept until password re-entry.\n"
 #endif

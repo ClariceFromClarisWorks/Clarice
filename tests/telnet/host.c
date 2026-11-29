@@ -1,7 +1,8 @@
 #define TELNET_HOST_TEST
 #include "../../src/commands/telnet.c"
 #include <assert.h>
-static int native_cancel;
+static int native_cancel,cleanup_error;
+static char diagnostics[4096];static unsigned diagnostic_count;
 static unsigned char sent[16384],shown[16384],input[4096];
 static unsigned sn,on,in,off,ticks,polls;
 static int allocations,allocfail,screenfail,fail_at,alloc_calls;
@@ -9,7 +10,7 @@ static size_t live_bytes,peak_bytes;
 static int status_error;
 static int active,terminal,connectfail,sendfail,outfail,cancel,overflow,escape_test,closed,ttys;
 int cli_isatty(int f){(void)f;return ttys;}
-long cli_write(int f,const void *p,unsigned long n){if(f==2)return n;if(outfail)return -1;assert(on+n<sizeof shown);memcpy(shown+on,p,n);on+=n;return n;}
+long cli_write(int f,const void *p,unsigned long n){if(f==2){assert(diagnostic_count+n<sizeof diagnostics);memcpy(diagnostics+diagnostic_count,p,n);diagnostic_count+=n;diagnostics[diagnostic_count]=0;return n;}if(outfail)return -1;assert(on+n<sizeof shown);memcpy(shown+on,p,n);on+=n;return n;}
 int app_serial_tty(int x){terminal=x;return 0;}void app_activity_interactive(int x){active=x;}
 int app_serial_key(void){if(overflow)return -2;if(escape_test){int n=escape_test++;if(n==1)return 'x';if(n==2)return 29;if(n==3)return 'q';}return -1;}
 static unsigned pauses;
@@ -18,11 +19,11 @@ unsigned long cli_ticks(void){return ++ticks;}
 int app_yield(void){polls++;return cancel&&polls>2;}
 int NetResolve(const char *s,unsigned long *ip,int(*p)(void),unsigned long t){(void)s;(void)p;(void)t;*ip=1;return 0;}
 int NetConnect(NetConn *c,unsigned long ip,unsigned short p){if(native_cancel==1)return userCanceledErr;assert(ip==1&&p==23);if(connectfail)return -108;c->open=1;return 0;}
-int NetClose(NetConn *c){c->open=0;return native_cancel==3?userCanceledErr:0;}
+int NetClose(NetConn *c){c->open=0;return native_cancel==3?userCanceledErr:cleanup_error;}
 int NetSend(NetConn *c,const void *p,unsigned short n){if(native_cancel==2)return userCanceledErr;(void)c;if(sendfail)return -1;assert(sn+n<sizeof sent);memcpy(sent+sn,p,n);sn+=n;return 0;}
 long NetAvailable(NetConn *c){(void)c;if(status_error)return status_error;return off<in?1:closed?connectionClosing:0;}
 long NetRecv(NetConn *c,void *p,unsigned short n,unsigned char t){(void)c;(void)n;(void)t;*(unsigned char*)p=input[off++];return 1;}
-static void reset(void){status_error=0;assert(!active&&!terminal);if(engine){telnet_free(engine);engine=0;}protocol_failed=0;dn=tn=cr=escaped=mac_error=0;sn=on=in=off=ticks=polls=0;connectfail=sendfail=outfail=cancel=overflow=escape_test=closed=allocfail=screenfail=0;ttys=1;dumb=1;reason="test";assert(protocol_open());}
+static void reset(void){cleanup_error=diagnostic_count=0;diagnostics[0]=0;status_error=0;assert(!active&&!terminal);if(engine){telnet_free(engine);engine=0;}protocol_failed=0;dn=tn=cr=escaped=mac_error=0;sn=on=in=off=ticks=polls=0;connectfail=sendfail=outfail=cancel=overflow=escape_test=closed=allocfail=screenfail=0;ttys=1;dumb=1;reason="test";assert(protocol_open());}
 static void feed(const unsigned char *p,unsigned n){for(unsigned i=0;i<n;i++)assert(receive(p[i]));assert(flush_tx()&&flush_display());}
 static int run(void){char *a[]={"telnet","--dumb","host"};telnet_free(engine);engine=0;int r=clarice_main(3,a);assert(!active&&!terminal&&!conn.open);return r;}
 int app_columns(void){return 80;}int app_screen_rows(void){return 24;}
@@ -31,8 +32,11 @@ void app_screen_close(void){terminal=0;}long cli_read(int f,void*p,unsigned long
 void *cli_alloc(unsigned long n){size_t *p;if(allocfail||(++alloc_calls==fail_at))return 0;p=calloc(1,n+sizeof *p);assert(p);*p=n;allocations++;live_bytes+=n;if(live_bytes>peak_bytes)peak_bytes=live_bytes;return p+1;}
 void cli_free(void*p){if(p){size_t *h=(size_t*)p-1;live_bytes-=*h;allocations--;free(h);}}
 int main(void){
- for(int phase=1;phase<=3;phase++){reset();native_cancel=phase;closed=1;input[in++]=IAC;input[in++]=DO;input[in++]=TTYPE;assert(run()==130&&!allocations&&!live_bytes&&!conn.open&&!terminal);native_cancel=0;}
+ for(int phase=1;phase<=3;phase++){reset();native_cancel=phase;closed=1;input[in++]=IAC;input[in++]=DO;input[in++]=TTYPE;assert(run()==130&&!allocations&&!live_bytes&&!conn.open&&!terminal);assert(!strstr(diagnostics,"cleanup reported an error"));native_cancel=0;}
 
+ reset();closed=1;cleanup_error=-36;assert(run()==1&&strstr(diagnostics,"network cleanup reported an error"));
+ reset();cancel=1;cleanup_error=-36;assert(run()==130&&strstr(diagnostics,"network cleanup reported an error"));
+ puts("PASS cancellation is not a cleanup failure; genuine close errors retain the warning and status");
  reset();unsigned char a[]={IAC,WILL,ECHO,IAC,WILL,ECHO,IAC,DO,TTYPE,IAC,SB,TTYPE,1,IAC,SE};feed(a,sizeof a);
  unsigned char expected[]={IAC,DO,ECHO,IAC,WILL,TTYPE,IAC,SB,TTYPE,0,'D','U','M','B',IAC,SE};assert(sn==sizeof expected&&!memcmp(sent,expected,sn)&&!on);
  assert(send_key('a')&&flush_tx()&&flush_display()&&!on);

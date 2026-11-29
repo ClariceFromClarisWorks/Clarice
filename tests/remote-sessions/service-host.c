@@ -1,21 +1,22 @@
 #include "../../src/commands/remote/telnetd.c"
 #include <assert.h>
-static int cancel_auth,fail_listen,fail_register,release_fail,startup_pauses;static unsigned allocations,execs,session_opens,indicator_ons;static int fail_memory;static int alive,abort_delay,hang_send;static TCPiopb *pending_open,*pending_send;
+static int cancel_auth,fail_listen,fail_register,release_fail,startup_pauses;static unsigned allocations,execs,session_opens,indicator_ons;static int fail_memory;static int alive,abort_delay,hang_send,hang_close;static TCPiopb *pending_open,*pending_send,*pending_close;
+static Ptr rings[3];static int native_states[3];static unsigned native_peak,allocation_attempts;
 static char incoming[2048],wire[262144];static unsigned in_count,wire_count;static unsigned long ticks=1;
-Ptr NewPtrSys(unsigned long n){if(fail_memory)return NULL;Ptr p=malloc(n);if(p)allocations++;return p;}
+Ptr NewPtrSys(unsigned long n){allocation_attempts++;if(fail_memory)return NULL;Ptr p=malloc(n);if(p)allocations++;return p;}
 Ptr NewPtrSysClear(unsigned long n){Ptr p=NewPtrSys(n);if(p)memset(p,0,n);return p;}
-void DisposePtr(Ptr p){assert(p);assert(p!=(Ptr)driver||!alive);allocations--;free(p);}
+void DisposePtr(Ptr p){assert(p);for(unsigned i=1;i<3;i++)assert(!rings[i]||p!=rings[i]-offsetof(DriverStorage,ring));allocations--;free(p);}
 void *cli_alloc(unsigned long n){return NewPtrSys(n);}void cli_free(void *p){DisposePtr(p);}
 short MemError(void){return -108;}unsigned long TickCount(void){return ticks++;}
 short OpenDriver(ConstStringPtr p,short *r){(void)p;*r=-1;return 0;}
 short PBControlSync(ParmBlkPtr p0){TCPiopb *p=p0;switch(p->csCode){
-case TCPCreate:assert(!alive);alive=1;p->tcpStream=(Ptr)1;break;
-case TCPAbort:if(abort_delay)return 0;if(pending_open){pending_open->ioResult=-1;pending_open=0;}if(pending_send){pending_send->ioResult=-1;pending_send=0;}break;
-case TCPRelease:assert(!pending_open&&!pending_send);if(release_fail){release_fail--;return -36;}alive=0;in_count=0;break;
-case TCPStatus:p->csParam.status.amtUnreadData=in_count;p->csParam.status.connectionState=8;break;
+case TCPCreate:{unsigned i=1;while(i<3&&rings[i])i++;assert(i<3);rings[i]=p->csParam.create.rcvBuff;native_states[i]=8;alive++;if((unsigned)alive>native_peak)native_peak=alive;p->tcpStream=(Ptr)(size_t)i;break;}
+case TCPAbort:if(abort_delay)return 0;if(pending_open&&pending_open->tcpStream==p->tcpStream){pending_open->ioResult=-1;pending_open=0;}if(pending_send&&pending_send->tcpStream==p->tcpStream){pending_send->ioResult=-1;pending_send=0;}if(pending_close&&pending_close->tcpStream==p->tcpStream){pending_close->ioResult=-1;pending_close=0;}break;
+case TCPRelease:assert(!pending_open||pending_open->tcpStream!=p->tcpStream);assert(!pending_send||pending_send->tcpStream!=p->tcpStream);assert(!pending_close||pending_close->tcpStream!=p->tcpStream);if(release_fail){release_fail--;return -36;}assert(rings[(size_t)p->tcpStream]);rings[(size_t)p->tcpStream]=0;alive--;if(p->tcpStream==stream)in_count=0;break;
+case TCPStatus:p->csParam.status.amtUnreadData=in_count;p->csParam.status.connectionState=native_states[(size_t)p->tcpStream];break;
 case TCPRcv:{unsigned n=p->csParam.receive.rcvBuffLen;if(n>in_count)n=in_count;memcpy(p->csParam.receive.rcvBuff,incoming,n);memmove(incoming,incoming+n,in_count-n);in_count-=n;p->csParam.receive.rcvBuffLen=n;break;}
 default:break;}return 0;}
-short PBControlAsync(ParmBlkPtr p0){TCPiopb *p=p0;p->ioResult=1;if(p->csCode==TCPPassiveOpen){if(fail_listen){p->ioResult=-36;return -36;}assert(!p->csParam.open.remoteHost&&!p->csParam.open.remotePort);pending_open=p;}else if(p->csCode==TCPClose){p->ioResult=0;}else if(p->csCode==TCPSend){assert(!pending_send);pending_send=p;if(!hang_send){assert(wire_count+driver->wds.length<=sizeof wire);memcpy(wire+wire_count,driver->send,driver->wds.length);wire_count+=driver->wds.length;p->ioResult=0;pending_send=0;}}return 0;}
+short PBControlAsync(ParmBlkPtr p0){TCPiopb *p=p0;p->ioResult=1;if(p->csCode==TCPPassiveOpen){if(fail_listen){p->ioResult=-36;return -36;}assert(!p->csParam.open.remoteHost&&!p->csParam.open.remotePort);pending_open=p;}else if(p->csCode==TCPClose){if(hang_close)pending_close=p;else p->ioResult=0;}else if(p->csCode==TCPSend){assert(!pending_send);pending_send=p;if(!hang_send){assert(wire_count+driver->wds.length<=sizeof wire);memcpy(wire+wire_count,driver->send,driver->wds.length);wire_count+=driver->wds.length;p->ioResult=0;pending_send=0;}}return 0;}
 long cli_write(int fd,const void *p,unsigned long n){(void)fd;(void)p;return n;}
 int cli_service_register_slot(int slot,const ClariceService *p){assert(slot==0);assert(p->poll==poll_service&&p->stop==stop);return fail_register;}
 int cli_service_register_status_slot(int slot,const ClariceService *s,int (*status)(void)){assert(status==listener_status);return cli_service_register_slot(slot,s);}
@@ -27,6 +28,9 @@ int app_yield(void){pump();return cancel_auth;}
 int cli_pause_ticks(unsigned long n){assert(n==1);startup_pauses++;ticks++;if(abort_delay)abort_delay--;assert(driver&&alive&&allocations);return cancel_auth;}
 static void feed_bytes(const char *p,unsigned n){in_count=n;assert(in_count<sizeof incoming);memcpy(incoming,p,in_count);while(in_count||received_count||used)pump();}
 static void feed(const char *p){feed_bytes(p,strlen(p));}
+static void discard_next(void){assert(next_driver&&!release_driver(next_driver,&next_stream));DisposePtr((Ptr)next_driver);next_driver=0;next_error=0;next_retry_tick=next_seen_tick=0;}
+static void drain_output(void){for(unsigned i=0;i<16&&(used||send_pending||prompt_pending);i++)pump();assert(!used&&!send_pending&&!prompt_pending);}
+static void start_close(void){closing=1;for(unsigned i=0;i<8&&closing!=2;i++)pump();assert(closing==2);}
 /* Configuration native boundary: independently exercised in Snow. */
 static char config_fixture[256],saved_config[256];static int save_config,settings_mode;
 int cli_file_open(const char *p,const char *m){(void)p;(void)m;return config_fixture[0]?1:-1;}
@@ -114,16 +118,60 @@ int main(void){char *av[]={"telnetd","--no-password","--peer","10.0.0.1",0};
  hang_send=0;pending_send->ioResult=0;pending_send=0;pump();
  /* Logout must drain both the queue and pending native write before close. */
  before=wire_count;
- text("LOGOUT_LAST");closing=1;pump();pump();pump();assert(failed);
- assert(wire_count-before==sizeof("LOGOUT_LAST")-1);
- assert(!memcmp(wire+before,"LOGOUT_LAST",wire_count-before));
- poll_service(0);assert(pending_open);complete_open(peer);
+ text("LOGOUT_LAST");hang_close=1;start_close();
+ assert(closing==2&&pending_close&&pending_open&&next_driver&&alive==2&&native_peak==2);
+ /* The next TCP connection may finish before the old close. It must not
+    receive negotiation, authentication or a shell until the old session ends. */
+ unsigned opened=session_opens,indicators=indicator_ons;
+ pending_open->csParam.open.remoteHost=peer;pending_open->ioResult=0;pending_open=0;
+ poll_service(0);assert(session_opens==opened&&indicator_ons==indicators&&closing==2);
+ pending_close->ioResult=0;pending_close=0;hang_close=0;poll_service(0);
+ assert(!next_driver&&alive==1&&!session&&!engine&&opening_pending);
+ poll_service(0);assert(connected&&session_opens==opened+1);
+
+ assert(wire_count-before>=sizeof("LOGOUT_LAST")-1);
+ assert(!memcmp(wire+before,"LOGOUT_LAST",sizeof("LOGOUT_LAST")-1));
+ /* Rejection after an overlapping handshake still occurs before any bytes. */
+ drain_output();start_close();assert(next_driver);pump();poll_service(0);
+ before=wire_count;opened=session_opens;indicators=indicator_ons;
+ complete_open(peer+1);assert(wire_count==before&&session_opens==opened&&indicator_ons==indicators);
+ assert(pending_open&&!connected&&!session&&!engine&&alive==1);complete_open(peer);
+ /* An abrupt peer FIN and an already accepted next handshake use the same
+    promotion path. The next shell cannot open before old-session cleanup. */
+ drain_output();opened=session_opens;
+ pending_open->csParam.open.remoteHost=peer;pending_open->ioResult=0;pending_open=0;
+ native_states[(size_t)stream]=14;poll_service(0);assert(!session&&!engine&&alive==1);
+ poll_service(0);assert(connected&&session_opens==opened+1&&alive==2&&next_driver);
+ /* A genuinely simultaneous approved client is rejected without login data. */
+ drain_output();before=wire_count;opened=session_opens;
+ pending_open->csParam.open.remoteHost=peer;pending_open->ioResult=0;pending_open=0;
+ for(unsigned i=0;i<8&&!pending_open;i++)poll_service(0);
+ assert(pending_open&&wire_count==before&&session_opens==opened&&alive==2);
+ /* Repeated allocation failure is retried cooperatively once per second. */
+ drain_output();discard_next();fail_memory=1;unsigned attempts=allocation_attempts;poll_service(0);
+ assert(allocation_attempts==attempts+1&&next_retry_tick);
+ for(unsigned i=0;i<8;i++)poll_service(0);assert(allocation_attempts==attempts+1);
+ ticks=next_retry_tick;poll_service(0);assert(allocation_attempts==attempts+2);
+ fail_memory=0;ticks=next_retry_tick;poll_service(0);assert(next_driver&&alive==2);
+ /* No spare allocation: fall back to the original single-stream handoff. */
+ drain_output();discard_next();fail_memory=1;start_close();assert(!next_driver&&closing==2);fail_memory=0;
+ pump();poll_service(0);assert(pending_open&&alive==1);complete_open(peer);
+ /* Failed spare listen retains its native storage through promotion/retry. */
+ drain_output();discard_next();fail_listen=1;start_close();assert(next_driver&&next_error==-36);
+ pump();poll_service(0);assert(failed&&listener_status()==-36&&alive==1);
+ fail_listen=0;ticks=retry_tick;poll_service(0);assert(pending_open&&!failed&&alive==1);complete_open(peer);
+ /* Stopping during overlap must retain both PBs if abort is delayed. */
+ drain_output();hang_close=1;start_close();assert(pending_close&&next_driver&&alive==2);
+ abort_delay=1;assert(stop()&&driver&&next_driver&&alive==2);
+ abort_delay=hang_close=0;release_fail=1;assert(stop()&&connected&&stream&&next_driver&&alive==2);assert(!stop()&&!driver&&!next_driver&&!alive&&!allocations);
+ failed=used=closing=retry_tick=0;assert(!clarice_main(4,av));complete_open(peer);
+ puts("PASS overlapping logout: next connection queued before FIN completion, one shell only, peer rejection before bytes; low-memory single-stream fallback, peak two native buffers");
  feed("bad\003");assert(!line_used&&!ready_used&&!interrupted);
  hang_send=1;text("pending");pump();assert(pending_send);abort_delay=1;assert(stop());assert(driver&&alive&&pending_send);abort_delay=0;assert(!stop());assert(!allocations&&!alive&&!pending_send);
 
  /* A registered listener can fail/retry; never call that state listening. */
  failed=used=closing=retry_tick=0;hang_send=0;assert(!clarice_main(4,av));assert(listener_status()==0);
- complete_open(peer);assert(listener_status()==1);failed=1;fail_listen=1;poll_service(0);
+ complete_open(peer);assert(listener_status()==1);discard_next();failed=1;fail_listen=1;poll_service(0);
  assert(failed&&listener_status()==-36&&driver&&alive);unsigned long retry=retry_tick;
  poll_service(0);assert(retry_tick==retry);fail_listen=0;ticks=retry;poll_service(0);
  assert(!failed&&pending_open&&listener_status()==0&&!session);assert(!stop()&&!allocations&&!alive);
