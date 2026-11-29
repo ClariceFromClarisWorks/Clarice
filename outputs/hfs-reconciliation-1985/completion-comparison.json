@@ -1,0 +1,435 @@
+{
+  "before": {
+    "queries": {
+      "0": [
+        {
+          "ticks": 60,
+          "matches": 1,
+          "line": "grep "
+        },
+        {
+          "ticks": 55,
+          "matches": 1,
+          "line": "grep "
+        },
+        {
+          "ticks": 56,
+          "matches": 1,
+          "line": "grep "
+        }
+      ],
+      "1": [
+        {
+          "ticks": 76,
+          "matches": 2,
+          "line": "sort"
+        },
+        {
+          "ticks": 75,
+          "matches": 2,
+          "line": "sort"
+        },
+        {
+          "ticks": 75,
+          "matches": 2,
+          "line": "sort"
+        }
+      ],
+      "2": [
+        {
+          "ticks": 20,
+          "matches": 1,
+          "line": "cat /bin/grep "
+        },
+        {
+          "ticks": 20,
+          "matches": 1,
+          "line": "cat /bin/grep "
+        },
+        {
+          "ticks": 20,
+          "matches": 1,
+          "line": "cat /bin/grep "
+        }
+      ],
+      "3": [
+        {
+          "ticks": 55,
+          "matches": 100,
+          "line": "cat /tmp/completion/n100/e00"
+        },
+        {
+          "ticks": 55,
+          "matches": 100,
+          "line": "cat /tmp/completion/n100/e00"
+        },
+        {
+          "ticks": 55,
+          "matches": 100,
+          "line": "cat /tmp/completion/n100/e00"
+        }
+      ],
+      "4": [
+        {
+          "ticks": 315,
+          "matches": 0,
+          "line": "cat /tmp/completion/n1000/z"
+        },
+        {
+          "ticks": 346,
+          "matches": 0,
+          "line": "cat /tmp/completion/n1000/z"
+        },
+        {
+          "ticks": 346,
+          "matches": 0,
+          "line": "cat /tmp/completion/n1000/z"
+        }
+      ],
+      "5": [
+        {
+          "ticks": 319,
+          "matches": 1,
+          "line": "cat /tmp/completion/n1000/e0000 "
+        },
+        {
+          "ticks": 320,
+          "matches": 1,
+          "line": "cat /tmp/completion/n1000/e0000 "
+        },
+        {
+          "ticks": 319,
+          "matches": 1,
+          "line": "cat /tmp/completion/n1000/e0000 "
+        }
+      ],
+      "6": [
+        {
+          "ticks": 22,
+          "matches": 2,
+          "line": "cat /tmp/completion/n1000/e000"
+        },
+        {
+          "ticks": 22,
+          "matches": 2,
+          "line": "cat /tmp/completion/n1000/e000"
+        },
+        {
+          "ticks": 22,
+          "matches": 2,
+          "line": "cat /tmp/completion/n1000/e000"
+        }
+      ],
+      "7": [
+        {
+          "ticks": 315,
+          "matches": 0,
+          "line": "cat /tmp/completion/n1000/absent"
+        },
+        {
+          "ticks": 315,
+          "matches": 0,
+          "line": "cat /tmp/completion/n1000/absent"
+        },
+        {
+          "ticks": 315,
+          "matches": 0,
+          "line": "cat /tmp/completion/n1000/absent"
+        }
+      ],
+      "8": [
+        {
+          "ticks": 317,
+          "matches": 1,
+          "line": "cat /tmp/completion/n1000/e0999 "
+        },
+        {
+          "ticks": 317,
+          "matches": 1,
+          "line": "cat /tmp/completion/n1000/e0999 "
+        },
+        {
+          "ticks": 317,
+          "matches": 1,
+          "line": "cat /tmp/completion/n1000/e0999 "
+        }
+      ]
+    },
+    "completion": {
+      "1": [
+        20,
+        20,
+        20
+      ],
+      "10": [
+        31,
+        22,
+        30
+      ],
+      "100": [
+        54,
+        56,
+        61
+      ],
+      "1000": [
+        402,
+        424,
+        440
+      ]
+    },
+    "heap_deltas": [
+      0,
+      24328,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "input_events": [
+      {
+        "mode": 0,
+        "event_ticks": 3,
+        "response_ticks": 4,
+        "heap": 345538,
+        "largest": 345270
+      },
+      {
+        "mode": 1,
+        "event_ticks": 2,
+        "response_ticks": 9,
+        "heap": 345538,
+        "largest": 345270
+      },
+      {
+        "mode": 2,
+        "event_ticks": 2,
+        "response_ticks": 3,
+        "heap": 33028,
+        "largest": 32900
+      }
+    ]
+  },
+  "after": {
+    "queries": {
+      "0": [
+        {
+          "ticks": 31,
+          "matches": 1,
+          "line": "grep "
+        },
+        {
+          "ticks": 23,
+          "matches": 1,
+          "line": "grep "
+        },
+        {
+          "ticks": 22,
+          "matches": 1,
+          "line": "grep "
+        }
+      ],
+      "1": [
+        {
+          "ticks": 39,
+          "matches": 2,
+          "line": "sort"
+        },
+        {
+          "ticks": 39,
+          "matches": 2,
+          "line": "sort"
+        },
+        {
+          "ticks": 38,
+          "matches": 2,
+          "line": "sort"
+        }
+      ],
+      "2": [
+        {
+          "ticks": 10,
+          "matches": 1,
+          "line": "cat /bin/grep "
+        },
+        {
+          "ticks": 12,
+          "matches": 1,
+          "line": "cat /bin/grep "
+        },
+        {
+          "ticks": 10,
+          "matches": 1,
+          "line": "cat /bin/grep "
+        }
+      ],
+      "3": [
+        {
+          "ticks": 37,
+          "matches": 100,
+          "line": "cat /tmp/completion/n100/e00"
+        },
+        {
+          "ticks": 37,
+          "matches": 100,
+          "line": "cat /tmp/completion/n100/e00"
+        },
+        {
+          "ticks": 37,
+          "matches": 100,
+          "line": "cat /tmp/completion/n100/e00"
+        }
+      ],
+      "4": [
+        {
+          "ticks": 145,
+          "matches": 0,
+          "line": "cat /tmp/completion/n1000/z"
+        },
+        {
+          "ticks": 145,
+          "matches": 0,
+          "line": "cat /tmp/completion/n1000/z"
+        },
+        {
+          "ticks": 147,
+          "matches": 0,
+          "line": "cat /tmp/completion/n1000/z"
+        }
+      ],
+      "5": [
+        {
+          "ticks": 19,
+          "matches": 1,
+          "line": "cat /tmp/completion/n1000/e0000 "
+        },
+        {
+          "ticks": 18,
+          "matches": 1,
+          "line": "cat /tmp/completion/n1000/e0000 "
+        },
+        {
+          "ticks": 18,
+          "matches": 1,
+          "line": "cat /tmp/completion/n1000/e0000 "
+        }
+      ],
+      "6": [
+        {
+          "ticks": 11,
+          "matches": 2,
+          "line": "cat /tmp/completion/n1000/e000"
+        },
+        {
+          "ticks": 11,
+          "matches": 2,
+          "line": "cat /tmp/completion/n1000/e000"
+        },
+        {
+          "ticks": 11,
+          "matches": 2,
+          "line": "cat /tmp/completion/n1000/e000"
+        }
+      ],
+      "7": [
+        {
+          "ticks": 17,
+          "matches": 0,
+          "line": "cat /tmp/completion/n1000/absent"
+        },
+        {
+          "ticks": 17,
+          "matches": 0,
+          "line": "cat /tmp/completion/n1000/absent"
+        },
+        {
+          "ticks": 17,
+          "matches": 0,
+          "line": "cat /tmp/completion/n1000/absent"
+        }
+      ],
+      "8": [
+        {
+          "ticks": 145,
+          "matches": 1,
+          "line": "cat /tmp/completion/n1000/e0999 "
+        },
+        {
+          "ticks": 151,
+          "matches": 1,
+          "line": "cat /tmp/completion/n1000/e0999 "
+        },
+        {
+          "ticks": 145,
+          "matches": 1,
+          "line": "cat /tmp/completion/n1000/e0999 "
+        }
+      ]
+    },
+    "completion": {
+      "1": [
+        11,
+        10,
+        10
+      ],
+      "10": [
+        23,
+        16,
+        22
+      ],
+      "100": [
+        35,
+        36,
+        44
+      ],
+      "1000": [
+        156,
+        162,
+        162
+      ]
+    },
+    "heap_deltas": [
+      0,
+      24328,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "input_events": [
+      {
+        "mode": 0,
+        "event_ticks": 3,
+        "response_ticks": 4,
+        "heap": 344742,
+        "largest": 344382
+      },
+      {
+        "mode": 1,
+        "event_ticks": 3,
+        "response_ticks": 10,
+        "heap": 344742,
+        "largest": 344382
+      },
+      {
+        "mode": 2,
+        "event_ticks": 4,
+        "response_ticks": 5,
+        "heap": 33120,
+        "largest": 32760
+      }
+    ]
+  },
+  "note": "One first-run 24328-byte heap change is identical on both versions; all later completion scans and injected-input probes are stable. Not claimed as an HFS-owned allocation."
+}

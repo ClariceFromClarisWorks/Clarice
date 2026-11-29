@@ -1,0 +1,10 @@
+48 / 48 passed
+3 / 3 cancellation cases passed
+PASS 11 compound failure/control-flow/cancellation ownership checks
+PASS 196 adapter allocation failures; zero retained tracked allocations
+PASS 18 allocation-position trials: 6 injected failures; no crashes or open refs
+PASS parser construction failure returns status 2 without dereferencing NULL
+PASS literal ownership, argument growth, function reuse, statement release and late syntax error
+64/65 AND-OR boundary, mixed short circuit, inverted pipeline and here-document passed; 2 allocation positions exercised, no retained allocations or references
+228 matched cases including errors and side files; 12 deterministic cancellations
+

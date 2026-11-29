@@ -1,0 +1,54 @@
+{
+  "baseline": {
+    "sha256": "a3fd3170be4e44ef5773469284bd21e9710cd07b31edafaedcc3c8ceea779852",
+    "MacBinary_bytes": 448512,
+    "resource_bytes": 448302,
+    "CODE1_bytes": 292407,
+    "SIZE": "5080000c0000000c0000"
+  },
+  "candidate": {
+    "sha256": "b781a238244174456d9f438f6b0f6458fcf9ce4b93fdbc9214abcbae9f1ffbe5",
+    "MacBinary_bytes": 449536,
+    "resource_bytes": 449388,
+    "CODE1_bytes": 293493,
+    "SIZE": "5080000c0000000c0000"
+  },
+  "partition_bytes": 786432,
+  "delta": {
+    "MacBinary_bytes": 1024,
+    "resource_bytes": 1086,
+    "CODE1_bytes": 1086
+  },
+  "excluded_ancestors_absent": true,
+  "build": 2026111985,
+  "built_source_revision": "3a6b8661b6cd9f3cb2d3519b02e47ae647ea446b",
+  "BSS_bytes": 41464,
+  "native_post_scroll_heap_delta": -1078,
+  "optional_walk_buffer_peak": 4096,
+  "changed_managed_aliases": [
+    "ls",
+    "df",
+    "cat",
+    "benchls",
+    "benchscan",
+    "find",
+    "du",
+    "file"
+  ],
+  "unchanged_managed_aliases": 42,
+  "product": "26602564cf1590bafbbb68b7adbf2755f74b3038",
+  "utility_images": {
+    "core": {
+      "file_before": 15008,
+      "file_after": 15060,
+      "loaded_before": 10056,
+      "loaded_after": 10108
+    },
+    "inspect": {
+      "file_before": 14284,
+      "file_after": 15288,
+      "loaded_before": 10320,
+      "loaded_after": 10776
+    }
+  }
+}

@@ -1,0 +1,13 @@
+tests/commands/imports.py
+normal: 203 exact bindings, aliases, unknowns; at most 8 comparisons; ASan/UBSan passed
+profiling: 205 exact bindings, aliases, unknowns; at most 8 comparisons; ASan/UBSan passed
+tests/commands/pack.py
+CLX1 verified: 15044 bytes, 10108 image bytes, 190 relocations, 41 imports
+tests/commands/updates.py
+PASS: 92 loader/installer scenarios; no leaked allocations or descriptors
+CLX1 verified: 15044 bytes, 10108 image bytes, 190 relocations, 41 imports
+PASS: production loader validated 39 actual command images and imports (no execution)
+tests/commands/compare-cleanup.py
+PASS: 16 runtime trials plus successful recovery; bounded memory, cancellation, output failure, no retained allocations
+tests/commands/command-v.py
+PASS: six command -v comparisons against dash

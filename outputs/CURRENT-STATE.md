@@ -1,5 +1,24 @@
 # Clarice current state
 
+## 2026-11-29 — final native HFS reconciliation, build2026111985
+
+Qualified f03ab87/4577a82 against actual main704e328/build1984, preserving newer
+shell/CLX/Telnet/fonts/renderer work. Product2660256/build2026111985 includes only
+native File Manager completion/glob/path/listing/traversal changes and build stamp;
+no d97b093 reader,173bbe5 scheduling,less or old prototypes. Host and normal68000
+Snow passed (50 images/imports,sort/sed/shell,terminal/fonts,protected Telnetd and
+outbound client). Completion/traversal improve; listing-only recheck shows no
+reliable material slowdown, with noisy long-listing medians604→618ticks disclosed.
+768KiB partition unchanged; no persistent catalog buffer. Full checksummed kit,
+updater and corresponding source read back identically at HTTP/AFP stage-1985;
+active updater stays1983 and earlier recovery generations/tags remain intact.
+The user authorised a normal GitHub main push for this reconciliation, no tag or
+public release. Physical handoff prepared; installed SE build unverified because
+SEControl is not connected and Telnet timed out. No physical installation occurred.
+See [report](hfs-reconciliation-1985/REPORT.md) and
+[focused handoff](hfs-reconciliation-1985/PHYSICAL-HANDOFF.md). Stop here.
+
+
 Development **2026111984**, source product **110dc2a**, is the verified staged
 performance rollup from actual main **33ef74f**. Sed was already integrated via
 846c867; shell5f6d6de is selected as796e3b2 after stack/ownership qualification.

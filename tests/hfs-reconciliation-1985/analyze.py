@@ -15,9 +15,13 @@ for label,name in [('baseline','hfs-1985-before-normal3'),('candidate','hfs-1985
 for p in (out/'hfs-1985-before-normal3').iterdir():
  if p.name=='hfs-results':continue
  q=out/'hfs-1985-after-normal2'/p.name
- assert p.read_bytes()==q.read_bytes(),p.name
+ a,b=p.read_bytes(),q.read_bytes()
+ if p.name=='live-long':
+  a=re.sub(rb'\d{4}-\d\d-\d\d \d\d:\d\d',b'<creation-time>',a)
+  b=re.sub(rb'\d{4}-\d\d-\d\d \d\d:\d\d',b'<creation-time>',b)
+ assert a==b,p.name
 result['timing_limit']='The direct globN time rows time ls after argument expansion; no expansion-speed claim uses them.'
-result['output_correctness']='Every listing, traversal, glob, live mutation, volume and unusual-name file is byte-identical.'
+result['output_correctness']='Every listing, traversal, glob, volume and unusual-name file is byte-identical; newly created live-long timestamps are normalised.'
 for name in result['baseline']['summary']:
  a=result['baseline']['summary'][name];b=result['candidate']['summary'][name];print(name,a,'->',b)
 (out/'normal-comparison.json').write_text(json.dumps(result,indent=2)+'\n')
