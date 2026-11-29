@@ -1,0 +1,13 @@
+{
+  "main": "3ec781d1e6eea7c86a153350ab07c7939957768e",
+  "candidate": "c1da829b0c02cfb92be7cf152c93c61283d41dc8",
+  "core": {
+    "bytes": 449536,
+    "sha256": "b781a238244174456d9f438f6b0f6458fcf9ce4b93fdbc9214abcbae9f1ffbe5",
+    "crc32": "abf9d0e6"
+  },
+  "inventory": 50,
+  "build": 2026111985,
+  "baseline_seal": "3b060962d695598925a023abf796a90a97f97d8ccf564344b17c68bdad64b58f",
+  "qualification_only": true
+}

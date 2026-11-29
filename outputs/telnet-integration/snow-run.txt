@@ -1,0 +1,137 @@
+0 retries 0 host_login_seconds 0.15
+1 retries 0 host_login_seconds 0.11
+2 retries 0 host_login_seconds 0.11
+3 retries 0 host_login_seconds 0.111
+4 retries 0 host_login_seconds 0.111
+5 retries 0 host_login_seconds 0.112
+6 retries 0 host_login_seconds 0.11
+7 retries 0 host_login_seconds 0.109
+8 retries 0 host_login_seconds 0.113
+9 retries 0 host_login_seconds 0.112
+10 retries 0 host_login_seconds 0.111
+11 retries 0 host_login_seconds 0.11
+PASS bounded reconnect and complete logout output where requested
+0 retries 0 host_login_seconds 0.168
+1 retries 0 host_login_seconds 0.112
+2 retries 0 host_login_seconds 0.113
+3 retries 0 host_login_seconds 0.114
+4 retries 0 host_login_seconds 0.112
+5 retries 0 host_login_seconds 0.113
+6 retries 0 host_login_seconds 0.114
+7 retries 0 host_login_seconds 0.113
+8 retries 0 host_login_seconds 0.115
+9 retries 0 host_login_seconds 0.113
+10 retries 0 host_login_seconds 0.113
+11 retries 0 host_login_seconds 0.113
+PASS bounded reconnect and complete logout output where requested
+PASS rejection, immediate retry denial, pre-auth cancellation and protected recovery
+Using multiversal interfaces
+/src/work/telnet-lifecycle/snow-integration/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sun Nov 29 12:24:06 2026
+Volume has 20483072 bytes free
+Using multiversal interfaces
+/src/work/telnet-lifecycle/snow-integration/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sun Nov 29 12:24:06 2026
+Volume has 20483072 bytes free
+Using multiversal interfaces
+/src/work/telnet-lifecycle/snow-integration/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sun Nov 29 12:24:06 2026
+Volume has 20483072 bytes free
+Using multiversal interfaces
+/src/work/telnet-lifecycle/snow-integration/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sun Nov 29 12:24:06 2026
+Volume has 20483072 bytes free
+Using multiversal interfaces
+/src/work/telnet-lifecycle/snow-integration/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sun Nov 29 12:24:06 2026
+Volume has 20483072 bytes free
+Using multiversal interfaces
+/src/work/telnet-lifecycle/snow-integration/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sun Nov 29 12:24:06 2026
+Volume has 20483072 bytes free
+Using multiversal interfaces
+/src/work/telnet-lifecycle/snow-integration/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sun Nov 29 12:24:06 2026
+Volume has 20483072 bytes free
+Using multiversal interfaces
+/src/work/telnet-lifecycle/snow-integration/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sun Nov 29 12:24:06 2026
+Volume has 20483072 bytes free
+PASS normal68000 System6:12reconnects/auth negatives/imports/cancel130/no false warning/close0/refusal1/stop0/ownership0
+Using multiversal interfaces
+/src/work/telnet-lifecycle/snow-integration/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sun Nov 29 12:24:06 2026
+Volume has 20483072 bytes free
+Using multiversal interfaces
+/src/work/telnet-lifecycle/snow-integration/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sun Nov 29 12:24:06 2026
+Volume has 20483072 bytes free
+Using multiversal interfaces
+/src/work/telnet-lifecycle/snow-integration/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sun Nov 29 12:24:06 2026
+Volume has 20483072 bytes free
+Using multiversal interfaces
+/src/work/telnet-lifecycle/snow-integration/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sun Nov 29 12:24:06 2026
+Volume has 20483072 bytes free
+Using multiversal interfaces
+/src/work/telnet-lifecycle/snow-integration/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sun Nov 29 12:24:06 2026
+Volume has 20483072 bytes free
+Using multiversal interfaces
+/src/work/telnet-lifecycle/snow-integration/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sun Nov 29 12:24:06 2026
+Volume has 20483072 bytes free
+Using multiversal interfaces
+/src/work/telnet-lifecycle/snow-integration/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sun Nov 29 12:24:06 2026
+Volume has 20483072 bytes free
+Using multiversal interfaces
+/src/work/telnet-lifecycle/snow-integration/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sun Nov 29 12:24:06 2026
+Volume has 20483072 bytes free
+Using multiversal interfaces
+/src/work/telnet-lifecycle/snow-integration/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sun Nov 29 12:24:06 2026
+Volume has 20483072 bytes free
+Using multiversal interfaces
+/src/work/telnet-lifecycle/snow-integration/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sun Nov 29 12:24:06 2026
+Volume has 20483072 bytes free
+PASS combined50images, sort64KiB three runs, literal/regex sed, quoting/nesting/pipeline/appends/live HFS, statuses, ownership0 and native scroll pixels
