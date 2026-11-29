@@ -1,0 +1,8 @@
+PASS: production loader validated 36 actual command images and imports (no execution)
+Using multiversal interfaces
+/src/work/telnet-lifecycle/snow-integration/system.hda: contains 1 HFS partition
+Volume name is "Sys6Unix"
+Volume was created on Tue Nov 24 10:32:24 2026
+Volume was last modified on Sun Nov 29 08:58:19 2026
+Volume has 20629504 bytes free
+PASS 50 managed images plus sidecar validated; unchanged Core and49 images; rebuilt Telnet pair byte-identical to SE-qualified candidate

@@ -1,0 +1,56 @@
+{
+  "baseline_main": "3ec781d1e6eea7c86a153350ab07c7939957768e",
+  "product": "c1da829b0c02cfb92be7cf152c93c61283d41dc8",
+  "qualification_records": "ba3f189",
+  "core_build": 2026111985,
+  "core": {
+    "bytes": 449536,
+    "sha256": "b781a238244174456d9f438f6b0f6458fcf9ce4b93fdbc9214abcbae9f1ffbe5",
+    "crc32": "abf9d0e6"
+  },
+  "core_unchanged": true,
+  "managed_images_validated": 50,
+  "unchanged_managed_payloads": 49,
+  "rebuilt_payloads_byte_identical_to_hardware_candidate": true,
+  "connections": {
+    "logout": {
+      "cycles": 12,
+      "retries": 0
+    },
+    "disconnect": {
+      "cycles": 12,
+      "retries": 0
+    }
+  },
+  "native_scroll": {
+    "bursts": 24,
+    "views": 20,
+    "pixel_mismatches": 0,
+    "scrollbar_checks": 153,
+    "scrollbar_mismatches": 0
+  },
+  "guest_heaps": [
+    {
+      "app": 292908,
+      "largest": 292900,
+      "system": 20920,
+      "system_largest": 20848
+    },
+    {
+      "app": 292830,
+      "largest": 291630,
+      "system": 20920,
+      "system_largest": 20848
+    }
+  ],
+  "sort_guest_seconds": [
+    "51.91",
+    "51.31",
+    "51.88"
+  ],
+  "remaining_zero": 4,
+  "new_build_assigned": false,
+  "published": false,
+  "pushed": false,
+  "physical_hardware_accessed": false
+}

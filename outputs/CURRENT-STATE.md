@@ -1,19 +1,19 @@
 # Clarice current state
 
-## 2026-11-29 — qualified isolated Telnet lifecycle candidate
+## 2026-11-29 — local main Telnet lifecycle integration
 
-Product c1da829 on codex/telnet-lifecycle-1985 fixes the one-stream reconnect gap
-with a native waiting listener while an approved peer is connected, and removes
-the false cancellation-only client cleanup warning. Ordinary68000/System6 Snow
-and physical SE build1985 passed12logout+12abrupt cycles without retry, three
-local cancellations130/no false warning, auth/output/nested HTTP/stop/heap checks.
-Optional server image+680B, BSS+20B;one extra20692-byte system buffer while connected,
-no extra idle buffer;768KiB Core partition unchanged. System heap headroom is tight;
-endpoint login medians were higher in uncontrolled runs, so no speedup is claimed.
-Source remains isolated from main3ec781d; installed commands/recovery preserved,
-serial/Telnet off,original configuration restored;no push or publication.
-[Exact identities, measurements and limitations](telnet-lifecycle/REPORT.md).
-
+Integrated qualified productc1da829 with evidenceba3f189 from exact main3ec781d,
+using sequential fast-forward and preserving the existing dirty build log.
+Combined host and ordinary68000/System6 Snow passed:50managed image/import checks,
+shell/sed/sort/pipeline/HFS outputs,12logout+12abrupt cycles/no retry,authentication,
+client cancellation130/no false warning,stop/heap recovery and native scroll pixels
+(24bursts,20views,153scrollbar checks;zero mismatches). Core/build1985 and49managed
+payloads remain byte-identical;only the qualified external Telnet pair was rebuilt.
+Optional server+680B/BSS+20B;extra20692Bsystem buffer while connected,none extra idle;
+768KiB partition unchanged. Prior physical qualification and its RAM/login-latency
+limits are retained. No new build/package generation, push,publication or SE access.
+[Local integration evidence](telnet-integration/REPORT.md),
+[accepted physical candidate](telnet-lifecycle/REPORT.md).
 
 ## 2026-11-29 — final native HFS reconciliation, build2026111985
 
