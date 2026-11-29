@@ -1,0 +1,30 @@
+{
+  "date": "2026-11-30 Australia/Adelaide",
+  "scope": "documentation/reconciliation only",
+  "baseline_main": "034c113af70537d780c341f22ce3c11adcbf26ee",
+  "product": "137a1ffc7ae96ed580a1a5c9e2e3ff53508c2832",
+  "build": 2026111986,
+  "documents": [
+    "CURRENT-STATE",
+    "ARCHITECTURE",
+    "PERFORMANCE",
+    "TESTING",
+    "RELEASE-PROCESS",
+    "ROADMAP",
+    "WORKSTREAM-REGISTER",
+    "HANDOVER"
+  ],
+  "local_links_checked": 166,
+  "local_link_errors": [],
+  "commit_references_verified": 122,
+  "preexisting_dirty_file_hashes_preserved": 171,
+  "branch_heads_inventoried": 64,
+  "worktrees_inventoried": 51,
+  "build_transitions": 47,
+  "product_inputs_changed": false,
+  "build_or_product_test_executions": 0,
+  "physical_hardware_accessed": false,
+  "repository_cleanup_or_merge": false,
+  "push_tag_release_or_updater_activation": false,
+  "known_evidence_gap": "Later0f6e2b7headline small-update physical numbers lack a located matching raw run; older a702812and focused resize2c2bcadrecords are kept separate"
+}

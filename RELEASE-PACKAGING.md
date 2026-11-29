@@ -1,5 +1,9 @@
 # Clarice release packaging
 
+Current operational paths, activation/rollback and GitHub steps are in
+[RELEASE-PROCESS](outputs/RELEASE-PROCESS.md). Older worked examples below are
+historical; keep their packages, but do not confuse them with current 1986.
+
 For 0.6.0, use the accepted 2026111986 seal at product commit 137a1ff.
 Keep the sealed runtime unchanged; update release documentation outside src/scripts/assets.
 Run `tools/release-kit.py --version 0.6.0 --final` with the sealed build,
@@ -29,7 +33,7 @@ every file, application fork and Finder type/creator before copying the same
 immutable `.sit.bin` to canonical HTTP and AFP. Verify both downloads before
 handing over the URL. Preserve older recovery material; do not offer HDA links.
 
-Current internal kit: `http://192.168.1.112:8089/full/Clarice-1978-Installer.sit.bin`
+Historical 1978 internal kit: `http://192.168.1.112:8089/full/Clarice-1978-Installer.sit.bin`
 and `Macintosh Exchange/Clarice/Clarice-1978-Installer.sit.bin`.
 
 ## Maintainer/source staging

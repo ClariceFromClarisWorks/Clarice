@@ -1,4 +1,10 @@
-# Pending physical Macintosh SE checks
+# Historical physical Macintosh checklists
+
+**Historical per-build checklists.** Do not treat all items below as still
+pending, or use old HDA/43-tool installer instructions as current guidance.
+Build 1986 has focused physical acceptance; serial stress remains explicitly
+deferred. Use [current state](CURRENT-STATE.md), [TESTING](TESTING.md) and
+[workstream gates](WORKSTREAM-REGISTER.md) to select the actual outstanding work.
 
 Hardware is operational again. This is a checklist, not a claim that every item
 is pending or has passed. Executed serial/update checks are linked from

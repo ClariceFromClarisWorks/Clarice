@@ -1,0 +1,77 @@
+{
+  "date": "2026-11-30 Australia/Adelaide",
+  "local_main": "034c113af70537d780c341f22ce3c11adcbf26ee",
+  "remote_main": "034c113af70537d780c341f22ce3c11adcbf26ee",
+  "tag_object": "537771ccb1660f6dda8e45a0557659c4afac43a4",
+  "tag_target": "034c113af70537d780c341f22ce3c11adcbf26ee",
+  "release_url": "https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.6.0",
+  "release_id": 462474597,
+  "published_at": "2026-11-29T16:04:33Z",
+  "release_is_public": true,
+  "assets": [
+    {
+      "name": "Build-2026111986.json",
+      "size": 9976,
+      "digest": "sha256:883e04838d79c4296cd2e004c20b80f263e68c1bd0aa31c71742f526c074302b",
+      "browser_download_url": "https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.6.0/Build-2026111986.json"
+    },
+    {
+      "name": "Clarice-0.6.0-2026111986-Installer.zip",
+      "size": 1138691,
+      "digest": "sha256:c7b654d30f5f4390b59323414d66764b62885828c7066e665da73aa885b2f3b8",
+      "browser_download_url": "https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.6.0/Clarice-0.6.0-2026111986-Installer.zip"
+    },
+    {
+      "name": "Clarice-0.6.0-2026111986-Source.tar.gz",
+      "size": 240333561,
+      "digest": "sha256:7c51afaf149f7c19feb0c62203023001cf3202e410fd805fd021b6021cc2bae4",
+      "browser_download_url": "https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.6.0/Clarice-0.6.0-2026111986-Source.tar.gz"
+    },
+    {
+      "name": "Clarice-0.6.0-2026111986-Telnetd.zip",
+      "size": 100840,
+      "digest": "sha256:9830aa3d5fa9c5dd2b1c940291173718450be1afbb926678d4afe5656e12ecef",
+      "browser_download_url": "https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.6.0/Clarice-0.6.0-2026111986-Telnetd.zip"
+    },
+    {
+      "name": "Clarice-0.6.0-2026111986-Update.tar",
+      "size": 1679360,
+      "digest": "sha256:247828e2499cc1a02349411cd81b58cf0b8517e2807d7795d42b3b135d1b094b",
+      "browser_download_url": "https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.6.0/Clarice-0.6.0-2026111986-Update.tar"
+    },
+    {
+      "name": "Clarice-0.6.0-Notices.zip",
+      "size": 93522,
+      "digest": "sha256:dee4cf98fe2e8607e975009c0978f51b559a24c7dd84597f5e1c53c6a81b0813",
+      "browser_download_url": "https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.6.0/Clarice-0.6.0-Notices.zip"
+    },
+    {
+      "name": "Clarice-1986-Installer.sit",
+      "size": 1545068,
+      "digest": "sha256:6debf7acaacde96ced97c62ff4fc89f326ad568c0f8a564db66d56d12ce84bc3",
+      "browser_download_url": "https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.6.0/Clarice-1986-Installer.sit"
+    },
+    {
+      "name": "Clarice-1986-Installer.sit.bin",
+      "size": 1545216,
+      "digest": "sha256:3c518e0a686ce96127b0da8f4dfc8a90a4d6a59ead680a5cced805cb152bcf4d",
+      "browser_download_url": "https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.6.0/Clarice-1986-Installer.sit.bin"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "size": 785,
+      "digest": "sha256:33e253ad87e85f0ab87832517be0df2e2b0157a564a14d30434e0bdbe8039305",
+      "browser_download_url": "https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.6.0/SHA256SUMS.txt"
+    }
+  ],
+  "checksums_text": "883e04838d79c4296cd2e004c20b80f263e68c1bd0aa31c71742f526c074302b  Build-2026111986.json\nc7b654d30f5f4390b59323414d66764b62885828c7066e665da73aa885b2f3b8  Clarice-0.6.0-2026111986-Installer.zip\n7c51afaf149f7c19feb0c62203023001cf3202e410fd805fd021b6021cc2bae4  Clarice-0.6.0-2026111986-Source.tar.gz\n9830aa3d5fa9c5dd2b1c940291173718450be1afbb926678d4afe5656e12ecef  Clarice-0.6.0-2026111986-Telnetd.zip\n247828e2499cc1a02349411cd81b58cf0b8517e2807d7795d42b3b135d1b094b  Clarice-0.6.0-2026111986-Update.tar\ndee4cf98fe2e8607e975009c0978f51b559a24c7dd84597f5e1c53c6a81b0813  Clarice-0.6.0-Notices.zip\n6debf7acaacde96ced97c62ff4fc89f326ad568c0f8a564db66d56d12ce84bc3  Clarice-1986-Installer.sit\n3c518e0a686ce96127b0da8f4dfc8a90a4d6a59ead680a5cced805cb152bcf4d  Clarice-1986-Installer.sit.bin\n",
+  "index_sha256": "77aa3d7018834f771f0fcd5f127f1c2e4dd4fc7fafccf6065d07b12706cfdacc",
+  "versions": [
+    "2026111986"
+  ],
+  "index_entries": 51,
+  "distinct_payloads": 36,
+  "HTTP_AFP_local_parity": true,
+  "HTTP_index_readback": true,
+  "physical_installation": "last verified, not contacted during documentation task"
+}

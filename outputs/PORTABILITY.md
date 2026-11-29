@@ -1,4 +1,11 @@
-# Unix portability capability matrix
+# Historical Unix portability matrix — 10 November 2026
+
+**Historical record, not current capability status.** Networking, managed updates,
+vi, elastic shell/runtime storage, native files and nano evidence have advanced.
+The authoritative current overview is [ARCHITECTURE.md](ARCHITECTURE.md), with
+remaining capabilities/dependencies in [ROADMAP.md](ROADMAP.md). The old 96 KiB,
+16-variable/8 KiB-script, no-network and never-executed-nano statements below are
+superseded; preserve this matrix only for its original dated review.
 
 10 November 2026. **Tested** means the stated subset has existing evidence;
 **partial** means implemented with gaps; **experimental** means unpublished and
