@@ -3,8 +3,8 @@
 **Latest result: local development build2026111987 is qualified and packaged.**
 Read [CURRENT-STATE](CURRENT-STATE.md) and [1987report](development-1987/REPORT.md)
 before the historical handover below. Product9dbfc47 contains only the accepted
-shell changes plus build ID. Main has the qualified local integration; GitHub
-stays034c113 and published v0.6.0/canonical updater remain1986.
+shell changes plus build ID. Main has the qualified integration and user-authorised development push checkpoint;
+verify its exact remote tip. Published v0.6.0/canonical updater remain1986.
 
 ## Next three scoped actions
 
@@ -15,9 +15,9 @@ stays034c113 and published v0.6.0/canonical updater remain1986.
    extraction. Native coprocessor alerts preceded candidate execution; cause is
    unknown. Reuse the small assignment/loop fixtures at original9e5fed6/isolated
    e5c0dac. Do not restart an exhaustive benchmark or diagnose hardware from the label.
-2. **Development-main push**, only if separately authorised. Verify current main,
-   product9dbfc47 and accepted evidence, clean source and protected refs, then normal
-   fast-forward push. No force-push, new tag/release, canonical activation or SE update
+2. **Verify development publication.** The user authorised this1987main push. Verify current main,
+   product9dbfc47 and accepted evidence, clean source and protected refs, against `git ls-remote origin refs/heads/main`. No further push is authorised by
+   this completed action. No force-push, new tag/release, canonical activation or SE update
    follows automatically. Runtime source differs from released1986 only in shell-env.inc,
    sh.inc and update/version.h. Current source9dbfc47 is the package/seal identity.
 3. **Live AFP staging/activation**, only within explicit authority. The verified
