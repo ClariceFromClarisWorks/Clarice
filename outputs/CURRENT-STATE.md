@@ -1,133 +1,84 @@
 # Clarice current state
 
-Verified **30 November 2026, Australia/Adelaide**. Start with [HANDOVER](HANDOVER.md).
-This is the operational snapshot, not an implementation authorisation.
-[Recorded observations](handover/state.json) distinguish live checks from retained
-physical evidence. The documentation-only local commit is a child of the release
-baseline below; obtain its own identity with `git rev-parse main`.
+Allocation checkpoint — **30 November 2026, Australia/Adelaide**.
+Start with [HANDOVER](HANDOVER.md). This snapshot grants no new implementation,
+push, activation or release authority. Preserve all dirty work and recovery owners.
 
-## Identities and publication state
+## Exact identities
 
-| State | Verified identity |
+| State | Identity / qualification |
 | --- | --- |
-| Main at reconciliation / GitHub main | `034c113af70537d780c341f22ce3c11adcbf26ee` |
-| Accepted product / coherent build | `137a1ffc7ae96ed580a1a5c9e2e3ff53508c2832` / **2026111986** |
-| Public release | [v0.6.0](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.6.0), published, not draft/prerelease |
-| Annotated tag object | `537771ccb1660f6dda8e45a0557659c4afac43a4` |
-| Tag target | `034c113af70537d780c341f22ce3c11adcbf26ee` |
-| Active HTTP/AFP updater | **2026111986**, 51 entries / 36 distinct payloads |
-| Physical SE | **1986 banner rechecked**, [native stability gate](native-stability-060/REPORT.md); earlier [full acceptance](physical-1986/REPORT.md) remains the checksum reference |
-| SE final recorded state | Optional `/bin/telnetd` installed; Telnet/serial **off**; original Preferences restored; original absent Telnet configuration restored |
+| Local main before this documentation checkpoint | `0b191f0345db6f62644063d3b567fc8456e01c03`; current main is its documentation-only child, obtain exact HEAD with `git rev-parse main` |
+| GitHub main / v0.6.0 target | `034c113af70537d780c341f22ce3c11adcbf26ee`, rechecked via remote refs |
+| Public release | [v0.6.0](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.6.0), API rechecked published, not draft/prerelease, nine assets |
+| Runtime product / current coherent build | `137a1ffc7ae96ed580a1a5c9e2e3ff53508c2832` / **2026111986** |
+| Physical SE | Last directly verified installed banner **1986**, 68000/no FPU/4 MB/reported System 6.0.8; no candidate installed |
+| Canonical HTTP/AFP generation | **1986**, unchanged by this checkpoint; no new activation |
+| Application / ABI | **768 KiB**, runtime1.11, 50 managed names/35 utility images |
 
-The public API and checksum asset were checked again. Publication time is
-`2026-11-29T16:04:33Z` (30 November locally). All nine public assets were downloaded
-and SHA-256 verified during release acceptance. This handover changes no release,
-updater generation or physical installation. The local documentation commit is
-not pushed; remote main and v0.6.0 remain at the release target above.
+Authoritative worktree: `/Users/williamprestwich/Documents/ChatGPT/Clarice-Main-SelfUpdate-Merge`.
+The default `Clarice` worktree is a different branch (last observed719e244), not main.
+Main's pre-existing dirty `outputs/namespace/build.log` is unrelated; preserve it.
+No runtime source changes have reached main since the published release.
 
-## Working directories and accepted artifacts
+## Active candidate and exact blocker
 
-Authoritative main:
-`/Users/williamprestwich/Documents/ChatGPT/Clarice-Main-SelfUpdate-Merge`.
-The default `Clarice` directory is old branch `c99c622`, **not main**.
+Everyday shell: original `codex/everyday-performance-20261130`, implementations
+`ec4d91c`, `293432a`, evidence `9e5fed6`. **Snow-qualified, unmerged, physical
+acceptance pending.** Reuses equal-length variable storage and copies literal
+assignment bytes directly; CODE+170B, no additional static memory or partition.
+Do not call 52.4% assignment /21.9% builtin Snow reductions physical-SE results.
 
-- `../Clarice-Dev-1986/work/release/sealed.json`: accepted 1986 development seal.
-- `../Clarice-Release-060/work/release/sealed.json`: identical 1986 seal;
-  its `work/release-0.6.0/assets` contains the final public packages.
-- Main's **`work/build` and `work/release/sealed.json` remain 1985 recovery**.
-  A newer checkout does not update those artifacts. Do not package them as 1986.
-- Main's pre-existing tracked modification is `outputs/namespace/build.log`, SHA256
-  `d0d6fb7efe682c5c51fc796a462f6c071692d3bcb64143d511541e329539b50d`.
-  Preserve it and untracked evidence. The release worktree was clean.
+Reconciled isolated branch `codex/everyday-se-acceptance-20261130` at
+`226d2a6fe865924fc83c1fb783abb6b197d37c73`; source selections `689bef6`/`7dcc61e`.
+No unrelated production change; source matches measured9e5fed6 exactly.
+[Acceptance checkpoint](../../Clarice-Everyday-SE-Acceptance/outputs/se-shell-acceptance/REPORT.md)
+(`git show 226d2a6:outputs/se-shell-acceptance/REPORT.md` if that worktree is unavailable).
 
-Binary seal: `e3e6626f446ed7faf07f6c2f922a4d3d692d6dc6fcdbd4ed331f50da7420b301`.
-Core SHA256: `11f95256fee8421246181d74c0d301241fb69170bac47b368da060f12f7414a7`.
-Core 449536 B; resource 449388 B; CODE1 293493 B; BSS 41464 B; minimum/preferred partition
-**786432 B (768 KiB)**. CLX runtime **1.11**. Standard collection 50 names/35 utility
-images, plus Core =51 repository entries/36 payloads. Telnetd is optional, outside 50.
+Host shell/reuse/literal and203/205bindings pass; native kit independently verified.
+**No physical A/B timing cells have run.** The SE requested a private kit via wget,
+then SEControl requests timed out; final status “SE not connected”. HTTP remained
+ESTABLISHED with pending send data. This does not prove a freeze or file completion.
+No blind replay/reboot/cancel or further guest input. Hardware must be observed
+before proceeding. Installed original/recovery apps and service settings untouched.
 
-## Operational locations
+Private verified download (not an updater):
+`http://192.168.1.112:8089/se-shell-ab-20261130/SE-Shell-AB.sit.bin`.
+Guest intended destination: `Macintosh SE:SE-Shell-AB-1130.sit.bin`.
+1370624bytes; POSIXcksum138260992; SHA256
+`efe5f9fe73fcd3e223f61c53ab88634ca668beccba2ce1a06167ec145185bc26`.
+Both private test apps show1986: distinguish names/resource hashes, never stamp alone.
 
-- HTTP: `http://192.168.1.112:8089/full/index.txt`.
-- Host canonical directory: main `work/publication/http/full`.
-- Exchange backing directory: `/Volumes/Private/Macintosh Exchange/Clarice`;
-  Macintosh mounted source `/mnt/Macintosh Exchange/Clarice/index.txt`.
-- Versioned native kit: HTTP `full/stage-1986/Clarice-1986-Installer.sit.bin`;
-  exchange `stage-1986/Clarice-1986-Installer.sit.bin`.
-- Active index SHA256:
+## Preserved artifacts and operational traps
+
+- Main's ignored `work/build` and `work/release/sealed.json` remain **1985 recovery**.
+- Accepted1986 seal/build: sibling `Clarice-Dev-1986`; final public assets and
+  full-download receipt: `Clarice-Release-060/work/release-0.6.0/assets` and
+  `work/github-release-v0.6.0/public-verification.json`. Do not rebuild over these.
+- New kit, native folders and failed v1 archive remain in acceptance worktree
+  `work/se-shell`; original candidate binaries/801Snowcells remain in
+  `Clarice-Everyday-Performance/work/everyday` and its tracked report.
+- Canonical HTTP backing: main `work/publication/http/full`; index SHA256
   `77aa3d7018834f771f0fcd5f127f1c2e4dd4fc7fafccf6065d07b12706cfdacc`.
-- The actual HTTP listener currently permits peers 112/132/252. Do not rely on
-  INSTALL.md's former unrestricted-listener description.
-- SEControl host listener: main `work/activation-1986/control.sock`, port 5972;
-  existing paired token file in original `Clarice/work/se-control/token`.
-  Never publish its contents. Listener existence is not proof of SE connectivity.
+  Current private acceptance kit is outside `/full`; no canonical index change.
+- Historical exchange backing `/Volumes/Private/Macintosh Exchange/Clarice` is
+  **not currently mounted**. No AFP parity/activation claim is made for this task.
+- Existing listener5972: `work/native-stability-060/control.sock`, token in original
+  worktree `work/se-control/token`. Do not expose/reset token or assume connectivity.
 
-The HTTP index and both mounted payload sets were re-read. The MacBook's exchange
-mount is SMB backing the AFP location: this verifies file parity, **not** a fresh
-AFP-protocol session. See [release process](RELEASE-PROCESS.md).
+## Parked work and limitations
 
-## Accepted work and remaining gates
+[Native stability](native-stability-060/REPORT.md) remains partial and was deferred
+by the user to a later coherent build. Small shell/sort/vi checks passed; no native
+leak/crash reproduced. Helper-closed system free27378/largest18918 versus reopened
+8416/6904 identifies about19KB observer pressure. This is not a hardware diagnosis.
+Both Clarice services were disabled; serial configuration was never changed.
+After Dark explains patterned/blank screens and can consume wake-up input; wake,
+wait and verify actual complete lines. SEControl acknowledgement is not shell readiness.
 
-Renderer phases 1/2/resize, CLX path/metadata/relocation, shell throughput, NetBSD
-sort, sed literal substitution, native mono fonts, File Manager completion/listing,
-Telnet lifecycle/outbound/auth and native install/update/recovery are integrated.
-Do not cherry-pick the old candidates again. [Release qualification](release-0.6.0/REPORT.md).
-
-**Excluded:** scheduler 173bbe5, direct HFS reader d97b093, less a06aa72, dirty 1 KiB
-serial prototype, native-realloc/diff experiments and TLS proposals.
-[Workstream register](WORKSTREAM-REGISTER.md) covers 64 branches/51 worktrees and dirty
-source. An unmerged tip does not imply an unmerged feature: sed ef562ef,
-shell 5f6d6de, HFS 4577a82 and older font candidates were selected under other commits.
-
-Next priorities: native stability/cleanup, MultiFinder fairness, update/relaunch
-latency, physical keyboard-repeat/vi responsiveness and bounded File Manager
-latency. [Roadmap with five task briefs](ROADMAP.md). These are recommendations,
-not permission to begin implementation. Keep serial off for the next network task.
-
-## Native stability follow-up — 30 November 2026
-
-[Initial physical gate](native-stability-060/REPORT.md): installed banner confirms
-1986; services both disabled. One quit/relaunch completed without an alert.
-System heap was 8454/8452 bytes free, largest block 6138/2772, so long workloads
-and networking were deferred pending a comparable environment with adequate
-headroom. No cumulative leak or product fault is established. After Dark explains
-the patterned/blank captures and consumed wake-up Return; wake via mouse movement
-before interpreting captures or submitting input. Physical long-session acceptance
-remains pending. No source, installation, updater or publication changes.
-
-## Limits and unresolved contradictions
-
-Later published renderer headline figures still need matching raw-run provenance;
-see PERFORMANCE rather than substituting the older physical candidate.
-Historical freezes/traps remain unexplained; PSU, OS deployment and MoofTCP/MoofPort
-are hypotheses. Updates/recovery/finish take minutes. Quiet 1000-entry long listing
-median 1240 ticks versus historical 1085 has no fresh controlled attribution.
-SEControl can lose first-character/foreground readiness. New Telnet 32-round
-password verifiers deliberately weaken offline resistance; old 1000-round configs
-must survive rollback. No Unix PTY/job control/live pipelines or worker processes.
-Nano has functional research evidence, but is not a released optional binary;
-its physical three-second target and licensing/integration gates remain.
-System 6.0.8 is the declared target/media; diagnostics sometimes report 0607.
-
-See [performance](PERFORMANCE.md), [architecture](ARCHITECTURE.md) and
-[testing/crash protocol](TESTING.md). The complete earlier dated journal remains
-in [release history](https://github.com/ClariceFromClarisWorks/Clarice/blob/034c113af70537d780c341f22ce3c11adcbf26ee/outputs/CURRENT-STATE.md);
-old entries describe their date, not today's integration state.
-
-Native stability clean-start follow-up: user restart reproduced system free 8450,
-largest 6904, with both services disabled. SEControl-closed heap isolation is
-pending; no leak or hardware cause is established. See the linked stability report.
-
-Unattended follow-up passed small repeated shell/CLX batches,8KiB sort/output
-comparison and disposable vi edit/save/quit; comparable three-batch app-free range
-343674–343684, system8450/largest 6904 unchanged. Host lifecycle/protocol suites
-passed their recorded checks. Delayed helper-closed heap probe was armed and
-SEControl acknowledged QUIT; saved result awaits reopening SEControl. Network and
-long-session acceptance remain gated, no source fix/integration or publication.
-
-Observer isolation result collected: with SEControl closed, system free 27378 /
-largest 18918; after reopening, free 8416 /largest 6904 (about 19 KB difference).
-App heap stayed comparable; both Clarice services disabled. This identifies
-observer-related system-memory pressure, not a confirmed Clarice leak. The native
-network/long-stress gate remains: even observer-closed headroom is below the earlier
-service-off environment. See [collected result](native-stability-060/REPORT.md#collected-observer-isolation-result).
+Scheduling173bbe5, direct HFSd97b093, lessa06aa72/runtime1.12bridge, serial1KiB,
+Kermit/TLS and other unfinished work remain parked/excluded. No cleanup/deletion.
+[Full register](WORKSTREAM-REGISTER.md), [architecture](ARCHITECTURE.md),
+[testing](TESTING.md), [performance](PERFORMANCE.md), [release runbook](RELEASE-PROCESS.md).
+Renderer headline/raw provenance gap, historical unexplained traps and slow updates
+remain disclosed. No new feature investigation is authorised by this checkpoint.

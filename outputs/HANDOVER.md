@@ -1,5 +1,44 @@
 # Clarice engineering handover
 
+**Start here. Latest allocation checkpoint: 30 November 2026.**
+Read [CURRENT-STATE](CURRENT-STATE.md) before the earlier handover below. Local main
+is a documentation-only child of0b191f0; GitHub remains034c113/v0.6.0. Runtime1986
+is unchanged. Isolated shell acceptance is checkpointed at226d2a6; it is not in main.
+
+## Next-session top three tasks
+
+1. **Resume the focused shell physical gate.** Inspect SE screen/download state
+   before any input; final status was “SE not connected” during wget. No freeze is
+   proven. Wake After Dark, verify installed1986/services off and actual full-file
+   cksum138260992/1370624bytes before extraction. Use the preserved native A/B kit,
+   restore known-good app afterwards. Sources ec4d91c/293432a; evidence9e5fed6;
+   reconciled source7dcc61e; report/fixtures at isolated checkpoint226d2a6 in sibling
+   Clarice-Everyday-SE-Acceptance. Run only13cases×3samples×2Cores plus correctness,
+   both cancellation keys and bounded heap/OOM recovery. Record guest ticks and
+   first/repeat ranges; never infer timings from remote capture/transfer time.
+2. **Integrate and package only after physical acceptance.** Recheck actual main,
+   select only the two shell changes (shell-env.inc/sh.inc), preserve newer work.
+   Reuse the801-cell Snow evidence; run focused combined host and ordinary68000
+   functional/cancel/heap checks, all50utility/import validation, terminal/HFS
+   controls. Assign next build only after reading actual src/update/version.h
+   history; produce coherent installer/updater/source/notices and checksums,
+   preserve recovery. No push, canonical activation or release is authorised.
+3. **Carry native reliability gate into that later build, when resumed.** Existing
+   outputs/native-stability-060/REPORT.md contains safe shell/sort/vi results and
+   helper-closed heap comparison. This campaign is parked by user instruction.
+   When authorised, check comparable native headroom first, then short network/
+   reconnect/cancel/long-session batches and heap/largest-block recovery. Reuse
+   tests/remote-sessions and tests/telnet lifecycle fault evidence; no scheduler
+   branch merge, hardware diagnosis or serial/config change to force acceptance.
+
+Do not repeat the801cell campaign, full repository inventory, v0.6.0 release audit,
+or broad renderer investigation. Do not merge qualified candidates without the
+required physical gate. Preserve ignored private kits, unique source and all
+experimental worktrees. Failed first archive was retained but never handed off;
+v2passed independent extraction and is the only staged test download.
+
+## Earlier project handover
+
 **Start here.** Reconciled 30 November 2026. Documentation only: no product change,
 merge, push, tag, release, updater activation, hardware operation or new experiment.
 The resulting local documentation commit is reported in the completion message;
