@@ -1,0 +1,131 @@
+INTEGRATION-BEGIN
+Telnet service disabled
+Serial service disabled
+HEAP application=337958 largest=337916 system=80368 system-largest=80284
+CHECK-ls:0
+CHECK-df:0
+CHECK-cat:0
+CHECK-benchls:0
+CHECK-benchscan:0
+CHECK-grep:0
+CHECK-sed:0
+CHECK-awk:0
+CHECK-serial:0
+CHECK-wc:0
+CHECK-wc-sbase:0
+CHECK-head:0
+CHECK-cut:0
+CHECK-tr:0
+CHECK-tr-sbase:0
+CHECK-uniq:0
+CHECK-tee:0
+CHECK-tail:0
+CHECK-sort:0
+CHECK-sort-sbase:0
+CHECK-cp:0
+CHECK-mv:0
+CHECK-touch:0
+CHECK-rmdir:0
+CHECK-mkdir:0
+CHECK-rm:0
+CHECK-ln:0
+CHECK-readlink:0
+CHECK-hfsattrib:0
+CHECK-find:0
+CHECK-du:0
+CHECK-file:0
+CHECK-od:0
+CHECK-more:0
+CHECK-basename:0
+CHECK-dirname:0
+CHECK-kermit:0
+CHECK-wget:0
+CHECK-cmp:0
+CHECK-cksum:0
+CHECK-free:0
+CHECK-sleep:0
+CHECK-printenv:0
+CHECK-mktemp:0
+CHECK-dd:0
+CHECK-ipconfig:0
+CHECK-ping:0
+CHECK-ftp:0
+CHECK-telnet:0
+CHECK-vi:0
+EQUAL:0
+LENGTH:0
+EMPTY:0
+QUOTE:0
+SCOPE:0
+FORKS:0
+CASE-1-equal-50
+real 4.83 s
+RC:0
+CASE-1-different-50
+real 4.83 s
+RC:0
+CASE-1-builtin-50
+real 1.23 s
+RC:0
+CASE-1-expand-50
+real 1.96 s
+RC:0
+CASE-1-external-5
+real 3.10 s
+RC:0
+HEAP application=357632 largest=337606 system=80368 system-largest=80284
+Runtime: heap=357896 largest=337606 image=256 ticks=8 load=7 owned-peak=0 remaining=0
+Loader ticks: read=5 validate=1 imports=1 relocations=0 prepare=0 events=0 (events included above)
+Verification ticks: mode=full header=0 record=0 payload=1 metadata=0 structure=0 (structure included in relocations)
+CASE-2-equal-50
+real 4.61 s
+RC:0
+CASE-2-different-50
+real 4.83 s
+RC:0
+CASE-2-builtin-50
+real 1.23 s
+RC:0
+CASE-2-expand-50
+real 1.98 s
+RC:0
+CASE-2-external-5
+real 3.10 s
+RC:0
+HEAP application=357626 largest=337606 system=80368 system-largest=80284
+Runtime: heap=357890 largest=337606 image=256 ticks=8 load=7 owned-peak=0 remaining=0
+Loader ticks: read=6 validate=1 imports=0 relocations=0 prepare=0 events=1 (events included above)
+Verification ticks: mode=full header=0 record=0 payload=1 metadata=0 structure=0 (structure included in relocations)
+CASE-3-equal-50
+real 4.60 s
+RC:0
+CASE-3-different-50
+real 4.83 s
+RC:0
+CASE-3-builtin-50
+real 1.23 s
+RC:0
+CASE-3-expand-50
+real 1.98 s
+RC:0
+CASE-3-external-5
+real 3.11 s
+RC:0
+HEAP application=357626 largest=337606 system=80368 system-largest=80284
+Runtime: heap=357890 largest=337606 image=256 ticks=8 load=7 owned-peak=0 remaining=0
+Loader ticks: read=5 validate=1 imports=0 relocations=0 prepare=1 events=0 (events included above)
+Verification ticks: mode=full header=0 record=0 payload=1 metadata=0 structure=0 (structure included in relocations)
+sh: out of memory expanding word
+sh: out of memory expanding word
+sh: out of memory expanding word
+sh: out of memory expanding word
+sh: out of memory expanding word
+sh: out of memory expanding word
+sh: out of memory expanding word
+sh: out of memory expanding word
+PRESSURE:2
+recovered
+HEAP application=363376 largest=339520 system=80368 system-largest=80284
+PIXEL-NATIVE:0
+PIXEL-CACHED:0
+INTEGRATION-END

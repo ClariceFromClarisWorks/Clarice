@@ -1,0 +1,13 @@
+Usage:
+  tr [-Ccds] STRING1 [STRING2]
+Translate bytes from stdin to stdout. Sets support ASCII classes and equivalence
+classes.
+Options:
+  -c, -C        Complement the first set.
+  -d            Delete selected bytes.
+  -s            Squeeze repeated selected bytes.
+No multibyte characters, [:graph:], [:print:] or [x*N] repetition syntax. Use
+tr-sbase for UTF-8 handling.
+Data forks only; stdin may be selected with - where supported.
+Status: 0 success, nonzero failure (see above), 130 cancellation.
+BusyBox 1.37.0 / Clarice.
