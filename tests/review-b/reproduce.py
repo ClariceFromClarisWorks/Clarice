@@ -17,12 +17,12 @@ with tempfile.TemporaryDirectory() as d:
  code='''#include <assert.h>\n#include <stdio.h>\nint main(){struct R{int core,version;}record={1,10},*r=&record;struct I{int needed;}item={0},*i=&item,*core=0;int current=20,repository_migrate=1;'''+branch+'''assert(i->needed);puts("REPRO P2-1 older Core marked needed during root migration");}'''
  (t/'test.c').write_text(code);subprocess.run(['cc',str(t/'test.c'),'-o',str(t/'test')],check=True);subprocess.run([str(t/'test')],check=True)
  # Actual layout synchronisation path fails the new no-save assertion.
- geometry=(r/'tests/geometry/host.py').read_text().replace("s=Path('src/app.c').read_text()",'s='+repr(old('src/app.c'))).replace('static int font_layout(void){','static void font_layout(void){')
+ geometry=(r/'tests/geometry/host.py').read_text().replace("s=Path('src/app.c').read_text()",'s='+repr(old('src/app.c'))).replace('static int font_layout(void) {','static void font_layout(void){')
  result=subprocess.run([sys.executable,'-c',geometry],cwd=r,capture_output=True,text=True)
  assert result.returncode and 'saves==previous_saves' in result.stderr,result.stderr
  print('REPRO P2-6 failed reflow still saves preferences')
  # Run the production old copy routine with the existing native fault model.
- native=(r/'tests/recovery/native.c').read_text();start=native.index('int main(void){');native=native[:start]+'''int main(void){file("Disk:locked","both forks");fs[find("Disk:locked")].info.hFileInfo.ioFlAttrib|=1;RecoveryFile f;assert(recovery_copy("Disk:locked","Disk:copy","ls",&f)==permErr);puts("REPRO P2-3 read-only source incorrectly rejected");}\n'''
+ native=(r/'tests/recovery/native.c').read_text();start=native.index('int main(void) {');native=native[:start]+'''int main(void){file("Disk:locked","both forks");fs[find("Disk:locked")].info.hFileInfo.ioFlAttrib|=1;RecoveryFile f;assert(recovery_copy("Disk:locked","Disk:copy","ls",&f)==permErr);puts("REPRO P2-3 read-only source incorrectly rejected");}\n'''
  p=t/'tests/recovery';p.mkdir(parents=True);(p/'native.c').write_text(native)
  subprocess.run(['cc','-Wno-multichar','-I'+str(r/'tests/recovery/include'),str(p/'native.c'),'-o',str(t/'native')],check=True);subprocess.run([str(t/'native')],check=True)
  # In the old path changes==0 only suppresses confirmation; recovery is unconditional.

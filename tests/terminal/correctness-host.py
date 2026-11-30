@@ -4,8 +4,8 @@ import subprocess
 r=Path(__file__).resolve().parents[2];s=(r/'src/app.c').read_text();out=r/'work/terminal-correctness';out.mkdir(exist_ok=True)
 def part(a,b):return s[s.index(a):s.index(b,s.index(a))]
 copy=part('static int selection_line_break' if 'static int selection_line_break' in s else 'static void copy_selection','static void insert_char')
-cell=part('static int cell(', 'static void update_window' if 'static void update_window' in s else 'static void handle(EventRecord *ev){')
-update=part('static void update_window','static void handle(EventRecord *ev){') if 'static void update_window' in s else 'static void update_window(void){'+s.split('case updateEvt:if((WindowPtr)ev->message==win){')[1].split('}break;')[0]+'}'
+cell=part('static int cell(', 'static void update_window' if 'static void update_window' in s else 'static void handle(')
+update=part('static void update_window','static void handle(') if 'static void update_window' in s else 'static void update_window(void){'+s.split('case updateEvt:if((WindowPtr)ev->message==win){')[1].split('}\n            break;')[0]+'}'
 head=r'''
 #include <stdio.h>
 #include <string.h>

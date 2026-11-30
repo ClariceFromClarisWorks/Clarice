@@ -1,7 +1,7 @@
 """Match command scheduling at identical synthetic guest-clock increments."""
 from pathlib import Path
 import tempfile,subprocess
-r=Path(__file__).resolve().parents[2];s=(r/'tests/network/commands.c').read_text();s=s[:s.index('int main(void){')]+'''int main(void){char*p[]={"ping","-c","2","-W","1","example.test"};assert(!run_ping(6,p));printf("two probes: elapsed=%lu ticks busy_polls=%d pause_calls=%d\\n",now,polls,pauses);assert(calls==2&&now==60);}\n'''
+r=Path(__file__).resolve().parents[2];s=(r/'tests/network/commands.c').read_text();s=s[:s.index('int main(void) {')]+'''int main(void){char*p[]={"ping","-c","2","-W","1","example.test"};assert(!run_ping(6,p));printf("two probes: elapsed=%lu ticks busy_polls=%d pause_calls=%d\\n",now,polls,pauses);assert(calls==2&&now==60);}\n'''
 with tempfile.TemporaryDirectory() as d:
  p=Path(d)
  for label in ('before','after'):

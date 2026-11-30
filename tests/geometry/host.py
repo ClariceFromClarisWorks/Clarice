@@ -3,7 +3,7 @@ from pathlib import Path
 import subprocess,tempfile
 s=Path('src/app.c').read_text()
 viewport=s[s.index('static void input_position'):s.index('static void pstr',s.index('static void input_position'))]
-layout=s[s.index('/* Native structure/content bounds'):s.index('static int font_layout(void){')]
+layout=s[s.index('/* Native structure/content bounds'):s.index('static int font_layout(void) {')]
 pre=r'''
 #include <assert.h>
 #include <stdio.h>
@@ -73,6 +73,6 @@ int main(void){
 }
 '''
 with tempfile.TemporaryDirectory() as d:
- p=Path(d)/'geometry.c';p.write_text(pre+viewport+layout+s[s.index('static void sync_window_geometry'):s.index('/* Repeated metadata rows')]+s[s.index('void term_present(void)'):s.index('\n',s.index('void term_present(void)'))]+main)
+ p=Path(d)/'geometry.c';p.write_text(pre+viewport+layout+s[s.index('static void sync_window_geometry'):s.index('/* Repeated metadata rows')]+s[s.index('void term_present(void)'):s.index('/* Fixed queue',s.index('void term_present(void)'))]+main)
  subprocess.run(['cc','-fsanitize=address,undefined','-Isrc',str(p),'src/reflow.c','-o',str(p.with_suffix(''))],check=True)
  subprocess.run([str(p.with_suffix(''))],check=True)

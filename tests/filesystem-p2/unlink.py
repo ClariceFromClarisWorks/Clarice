@@ -3,7 +3,7 @@ from pathlib import Path
 import subprocess
 r=Path.cwd();w=r/'work/filesystem-p2';w.mkdir(parents=True,exist_ok=True)
 a={};s=(r/'tests/filesystem-fixes/host.py').read_text();exec(s[:s.index('ns=Path(')],a)
-b={};s=(r/'tests/filesystem-confidence/empty-path.py').read_text();exec(s[:s.index('extra=')],b)
+b={};s=(r/'tests/filesystem-confidence/empty-path.py').read_text();exec(s[:s.index('extra =')],b)
 pre=b['preamble'].replace('static int calls,fail;','static int calls,fail;static unsigned active=0x3ff;static int deletes;')
 pre=pre.replace('if(!strcasecmp(s,nodes[i].path))','if((active&(1u<<i))&&!strcasecmp(s,nodes[i].path))')
 pre=pre.replace('{"/tmp/up","..",0}','{"/tmp/dangling","absent",0}')
