@@ -77,11 +77,9 @@ void net_echo_result(NetICMPBlock *p){
  e->done=1;
 }
 extern void net_echo_callback(void);
-#ifndef NETWORK_HOST_TEST
 __asm__(".text\n.align 2\n.globl net_echo_callback\nnet_echo_callback:\n"
  "movem.l %d0-%d2/%a0-%a2,-(%sp)\nmove.l %a0,-(%sp)\n"
  "jsr net_echo_result\naddq.l #4,%sp\nmovem.l (%sp)+,%d0-%d2/%a0-%a2\nrts\n");
-#endif
 OSErr NetEcho(unsigned long address,unsigned short seconds,NetPoll poll,unsigned long *ticks){
  NetIPBlock p;Echo reply;static uint32_t sequence;
  memset(&p,0,sizeof p);memset(&reply,0,sizeof reply);OSErr e=driver(&p.ioCRefNum);if(e)return e;

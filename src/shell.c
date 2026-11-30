@@ -7,11 +7,6 @@
 #include "session.h"
 #include "service.h"
 #include "remote-settings.h"
-#ifdef CLARICE_COMMAND_PROFILE
-static unsigned long cp_start, cp_first, cp_parse, cp_path, cp_entry, cp_return, cp_stdio;
-static int cp_active;
-static int command_startup_probe(void);
-#endif
 static const ClariceSessionIO *session_io;
 static int session_exit_requested;
 #include <Files.h>
@@ -32,9 +27,6 @@ static int session_exit_requested;
 #include <locale.h>
 #include <langinfo.h>
 #include <strings.h>
-#ifdef CLARICE_COMMAND_PROFILE
-#include "../tests/command-startup-deep/timing.inc"
-#endif
 
 char shell_cwd[PATH_CAP];
 int shell_status;
@@ -116,15 +108,7 @@ static int open_path(const char *s, short perm, short *ref) {
     pstr(n, p);
     return HOpen(0, 0, n, perm, ref);
 }
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-static int dispatch_legacy;
-static unsigned long dispatch_path_ticks, dispatch_kind_ticks;
-void shell_dispatch_legacy(int old) {
-    dispatch_legacy = old;
-}
-#else
 #define dispatch_legacy 0
-#endif
 /* Accept CLX1 native commands and explicitly supported shell scripts. */
 static int program_kind_at(const char *path, short volume, long parent, unsigned char *name) {
     short ref;
@@ -610,13 +594,7 @@ static int parse(const char *s, char *buf, char **argv, char **target, int *appe
     argv[argc] = 0;
     return argc;
 }
-#ifdef CLARICE_COMPLETION_DIAGNOSTICS
-static int completion_probe(void);
-#endif
 static int selftest(void) {
-#ifdef CLARICE_COMPLETION_DIAGNOSTICS
-    return completion_probe();
-#endif
     unsigned long t = TickCount(), n;
     int fail = 0;
     char b[2048], *av[MAX_ARGS + 1], *dst;
@@ -806,19 +784,6 @@ static int run_args(int argc, char **av) {
             "Loader ticks: read=%lu validate=%lu imports=%lu relocations=%lu prepare=%lu events=%lu (events included above)\n",
             module_read_ticks, module_validate_ticks, module_import_ticks, module_reloc_ticks,
             module_prepare_ticks, module_poll_ticks);
-#ifdef CLARICE_NANO_PERF
-        {
-            char perf[900];
-            app_nano_stats(perf, sizeof perf);
-            say(perf);
-            snprintf(
-                perf, sizeof perf,
-                "Native ticks: allocs=%lu FreeMem=%lu NewPtr=%lu reads=%lu read=%lu stdio=%lu image-alloc=%lu meta-alloc=%lu\n",
-                perf_allocs, perf_free_ticks, perf_new_ticks, perf_reads, perf_read_ticks,
-                perf_stdio_ticks, perf_image_ticks, perf_meta_ticks);
-            say(perf);
-        }
-#endif
         say(b);
         snprintf(
             b, sizeof b,
@@ -834,35 +799,6 @@ static int run_args(int argc, char **av) {
             app_metrics(argc == 2);
     } else if (!strcmp(av[0], "scrollbench"))
         status = app_scroll_bench(
-#ifdef CLARICE_NANO_PERF
-            argc > 1 && !strcmp(av[1], "editor-old")      ? 90
-            : argc > 1 && !strcmp(av[1], "editor-fast")   ? 91
-            : argc > 1 && !strcmp(av[1], "editorstats")   ? 92
-            : argc > 1 && !strcmp(av[1], "editorprobe")   ? 93
-            : argc > 1 && !strcmp(av[1], "editor-rows")   ? 94
-            : argc > 1 && !strcmp(av[1], "editor-native") ? 95
-            :
-#endif
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-            argc > 1 && !strcmp(av[1], "arrows")         ? 20
-            : argc > 1 && !strcmp(av[1], "live")         ? 19
-            : argc > 1 && !strcmp(av[1], "memory")       ? 18
-            : argc > 1 && !strcmp(av[1], "stagepixels")  ? 17
-            : argc > 1 && !strcmp(av[1], "directpixels") ? 16
-            : argc > 1 && !strcmp(av[1], "direct")       ? 15
-            : argc > 1 && !strcmp(av[1], "alignpixels")  ? 14
-            : argc > 1 && !strcmp(av[1], "alignment")    ? 13
-            : argc > 1 && !strcmp(av[1], "present")      ? 12
-            : argc > 1 && !strcmp(av[1], "clearing")     ? 11
-            : argc > 1 && !strcmp(av[1], "glyphpixels")  ? 10
-            : argc > 1 && !strcmp(av[1], "jumps")        ? 9
-            : argc > 1 && !strcmp(av[1], "frames")       ? 8
-            : argc > 1 && !strcmp(av[1], "listing")      ? 7
-            : argc > 1 && !strcmp(av[1], "catalog")      ? 6
-            : argc > 1 && !strcmp(av[1], "dispatch")     ? 5
-            : argc > 1 && !strcmp(av[1], "profile")      ? 4
-            :
-#endif
             argc > 1 && !strcmp(av[1], "cached")   ? 3
             : argc > 1 && !strcmp(av[1], "native") ? 2
                                                    : argc > 1 && !strcmp(av[1], "quick"));
@@ -872,9 +808,6 @@ static int run_args(int argc, char **av) {
         app_run_checks();
     else if (!strcmp(av[0], "selftest"))
         status =
-#ifdef CLARICE_COMMAND_PROFILE
-            argc == 2 && !strcmp(av[1], "startup") ? command_startup_probe() :
-#endif
                                                    selftest();
     else if (!strcmp(av[0], "exit"))
         app_quit();
@@ -903,14 +836,6 @@ static int classic_catalog_order(short volume) {
 }
 #include "completion.inc"
 
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-void shell_dispatch_stats(unsigned long *out) {
-    out[0] = dispatch_path_ticks;
-    out[1] = dispatch_kind_ticks;
-    out[2] = module_load_ticks;
-    out[3] = module_ticks;
-}
-#endif
 #include "sh.inc"
 #include "session.inc"
 
@@ -929,12 +854,4 @@ static void complete_functions(Completion *c) {
 #ifdef CLARICE_OFFLINE_INSTALLER
 #include "offline-install.inc"
 #include "offline-uninstall.inc"
-#endif
-
-#ifdef CLARICE_COMPLETION_DIAGNOSTICS
-#include "../tests/completion/guest.inc"
-#endif
-
-#ifdef CLARICE_COMMAND_PROFILE
-#include "../tests/command-startup-deep/probe.inc"
 #endif

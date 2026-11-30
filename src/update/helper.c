@@ -13,11 +13,7 @@
 #include "transaction.h"
 #include "verify.h"
 #include "recovery-restore.h"
-#ifdef UPDATE_HELPER_DIAGNOSTICS
-static void trace(const char *s){FILE *f=fopen("Sys6Unix:HIL Results:helper-trace.txt","a");if(f){fprintf(f,"%lu %s\n",(unsigned long)TickCount(),s);fclose(f);}FlushVol(0,0);}
-#else
 #define trace(s) ((void)0)
-#endif
 static UpdatePlan plan;
 static const char *slot(int n){return n==0?plan.target:n==1?plan.stage:plan.backup;}
 static int probe(void *c,int n){(void)c;CInfoPBRec p;int e=update_info(slot(n),&p);if(e==fnfErr)return 0;if(e)return e;

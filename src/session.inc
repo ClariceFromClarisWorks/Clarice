@@ -14,28 +14,20 @@ static int session_ui;
 static void session_capture(ShellSession *s){
  s->shell.env=sh_env;s->shell.env_defaults=sh_env_defaults;s->shell.args=sh_owned_args;s->shell.argv=sh_argv;s->shell.argc=sh_argc;s->shell.functions=sh_functions;
  strcpy(s->shell.cwd,shell_cwd);
-#ifndef SH_HOST_TEST
  strcpy(s->shell.unixdir,unix_cwd);
-#endif
  s->status=shell_status;s->flow=sh_flow;s->flow_status=sh_flow_status;s->depth=sh_depth;s->source_depth=sh_source_depth;s->loop=sh_loop;s->functions_active=sh_functions_active;s->substatus=sh_substatus;s->substitutions=sh_substitutions;
  s->script_depth=script_depth;s->output_error=output_error;
  s->input=input_ref;s->output=output_ref;s->error=error_ref;
-#ifndef SH_HOST_TEST
  s->commands=shell_commands;s->history=history_ref;s->history_count=history_count;s->history_enabled=history_enabled;
-#endif
 }
 static void session_activate(const ShellSession *s){
  sh_env=s->shell.env;sh_env_defaults=s->shell.env_defaults;sh_owned_args=s->shell.args;sh_argv=s->shell.argv;sh_argc=s->shell.argc;sh_functions=s->shell.functions;
  strcpy(shell_cwd,s->shell.cwd);
-#ifndef SH_HOST_TEST
  strcpy(unix_cwd,s->shell.unixdir);
-#endif
  shell_status=s->status;sh_flow=s->flow;sh_flow_status=s->flow_status;sh_depth=s->depth;sh_source_depth=s->source_depth;sh_loop=s->loop;sh_functions_active=s->functions_active;sh_substatus=s->substatus;sh_substitutions=s->substitutions;
  script_depth=s->script_depth;output_error=s->output_error;
  input_ref=s->input;output_ref=s->output;error_ref=s->error;
-#ifndef SH_HOST_TEST
  shell_commands=s->commands;history_ref=s->history;history_count=s->history_count;history_enabled=s->history_enabled;
-#endif
 }
 void *cli_session_open(const ClariceSessionIO *io){
  if(remote_session||!io||!io->read||!io->write||!io->cancelled)return 0;
@@ -48,11 +40,7 @@ void *cli_session_open(const ClariceSessionIO *io){
   *tail=env_new(e->name,strlen(e->name),e->value);if(!*tail)goto fail;(*tail)->flags=e->flags;tail=&(*tail)->next;
  }
  s->shell.argc=1;s->shell.args=sh_positions_copy(1,sh_initial_argv,&s->shell.argv);if(!s->shell.args)goto fail;
-#ifndef SH_HOST_TEST
  strcpy(s->shell.cwd,root_path);strcpy(s->shell.unixdir,"/");
-#else
- strcpy(s->shell.cwd,home_path);
-#endif
  remote_session=s;return s;
 fail:env_free(s->shell.env);free(s);return 0;
 }
@@ -74,11 +62,7 @@ int shell_session_ui_begin(void){
 void shell_session_ui_end(int entered){if(entered){session_capture(local_session);session_activate(remote_session);session_io=&remote_session->io;session_ui=0;}}
 void cli_session_prompt(void *opaque,char *out,unsigned long cap){
  ShellSession *s=opaque;if(!cap)return;out[0]=0;if(s!=remote_session||local_session)return;
-#ifndef SH_HOST_TEST
  const char *d=strrchr(s->shell.unixdir,'/');d=d&&d[1]?d+1:"/";snprintf(out,cap,"%s > ",d);
-#else
- snprintf(out,cap,"> ");
-#endif
 }
 int shell_session_cancelled(void){return session_io?session_io->cancelled(session_io->context):0;}
 
@@ -89,7 +73,6 @@ int shell_session_output(const char *data,long n){
  return 1;
 }
 
-#ifndef SH_HOST_TEST
 /* Rebase only on successful native directory mutations, including suspended
    subshell/local/remote contexts. No repeated path walk or resident cache. */
 static int relocate_cwd_pair(char *native,char *unixdir,const char *oldpath,const char *newpath,int commit){
@@ -109,7 +92,6 @@ static int shell_relocate_cwd(const char *oldpath,const char *newpath,int commit
  if(remote_session){e=relocate_cwd_pair(remote_session->shell.cwd,remote_session->shell.unixdir,oldpath,newpath,commit);if(e)return e;}
  return 0;
 }
-#endif
 int cli_session_set_wire(void *opaque,ClariceSessionWire wire){if(opaque!=remote_session||local_session)return -1;remote_session->wire=wire;return 0;}
 long cli_remote_wire(int op,void *data,unsigned long size){
  if(!session_io||!remote_session||!remote_session->wire)return op==0?0:-1;

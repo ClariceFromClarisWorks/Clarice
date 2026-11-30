@@ -1,5 +1,5 @@
 #!/bin/sh
-# Isolated networking milestone: never writes the accepted distribution/build.
+# Build the native networking utility into its generated work directory.
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 mkdir -p "$ROOT/work/network"

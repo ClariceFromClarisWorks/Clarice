@@ -1,4 +1,4 @@
-/* Sorted by bytewise strcmp; checked by tests/commands/imports.py. */
+/* Sorted by bytewise strcmp for binary import lookup. */
  CLX_IMPORT("CLOSEDRIVER", CloseDriver)
  CLX_IMPORT("EQUALSTRING", EqualString)
  CLX_IMPORT("FLUSHVOL", FlushVol)
@@ -26,10 +26,6 @@
  CLX_IMPORT("_ctype_", &_ctype_)
  CLX_IMPORT("app_activity_interactive", app_activity_interactive)
  CLX_IMPORT("app_columns", app_columns)
-#ifdef CLARICE_NANO_PERF
- CLX_IMPORT("app_nano_mark", app_nano_mark)
- CLX_IMPORT("app_nano_refresh", app_nano_refresh)
-#endif
  CLX_IMPORT("app_output_batch", app_output_batch)
  CLX_IMPORT("app_page", app_page)
  CLX_IMPORT("app_page_begin", app_page_begin)

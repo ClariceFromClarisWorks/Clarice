@@ -7,10 +7,6 @@
 /* Three standard descriptors. -1/-3 are terminal output/error; -2 is explicitly closed.
    Duplications share a Mac file reference and therefore its current offset. */
 static long stream_write(short ref, const void *data, unsigned long count) {
-#ifdef CLARICE_COMMAND_PROFILE
-    if (cp_active && count && !cp_first)
-        cp_first = TickCount() - cp_start + 1;
-#endif
     if (vstream_code(ref)) {
         long n = vstream_write(ref, count);
         if (n < 0)
@@ -22,27 +18,15 @@ static long stream_write(short ref, const void *data, unsigned long count) {
         return -1;
     }
     if (ref < 0) {
-#if !defined(SH_HOST_TEST) || defined(SH_SESSION_HOST_TEST)
         if (session_io) {
             long n = session_io->write(session_io->context, ref == -3 ? 2 : 1, data, count);
             if (n < 0 || (unsigned long)n != count)
                 output_error = 1;
             return n;
         }
-#endif
-#ifdef SH_HOST_TEST
-        fwrite(data, 1, count, ref == -3 ? stderr : stdout);
-#else
         if (app_screen_active())
             return app_screen_write(data, count);
-#ifdef CLARICE_COMMAND_PROFILE
-        int cp_out_old = cp_switch(CP_OUTPUT);
-#endif
         term_write(data, count);
-#ifdef CLARICE_COMMAND_PROFILE
-        cp_switch(cp_out_old);
-#endif
-#endif
         return count;
     }
     unsigned long done = 0;
@@ -94,15 +78,9 @@ static long cli_read(int fd, void *data, unsigned long count) {
     if (vstream_code(input_ref))
         return vstream_read(input_ref, data, count);
     if (input_ref < 0) {
-#if !defined(SH_HOST_TEST) || defined(SH_SESSION_HOST_TEST)
         if (session_io)
             return session_io->read(session_io->context, data, count);
-#endif
-#ifdef SH_HOST_TEST
-        return fread(data, 1, count, stdin);
-#else
         return app_screen_active() ? app_screen_read(data, count) : app_terminal_read(data, count);
-#endif
     }
     long n = count;
     int e = FSRead(input_ref, &n, data);

@@ -1,14 +1,10 @@
 /* Native Macintosh Telnet client using genuine upstream libtelnet.
  * Transport and rendering remain Clarice services; protocol state is upstream. */
-#ifdef TELNET_HOST_TEST
-#include "../../tests/telnet/shim.h"
-#else
 #include "../sys6.h"
 #include "network/native.h"
 #include <Errors.h>
 #include <stdio.h>
 #include <string.h>
-#endif
 extern int cli_isatty(int),app_serial_tty(int),app_serial_key(void);
 extern long cli_write(int,const void *,unsigned long);
 extern unsigned long cli_ticks(void);

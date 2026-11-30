@@ -112,9 +112,6 @@ static int installer_main(unsigned long launch){
  for(int item=7;item<=8;item++){GetDialogItem(installer_dialog,item,&type,&handle,&box);HiliteControl((ControlHandle)handle,installer_fixed||installer_location_error?255:0);}
  GetDialogItem(installer_dialog,11,&type,&handle,&box);HiliteControl((ControlHandle)handle,installer_fixed?0:255);
  if(installer_location_error)installer_label(5,"Cannot read installation locations. Cancel and check Clarice Locations in the System Folder.");
-#ifdef CLARICE_INSTALL_DIAGNOSTICS
- {char text[100];snprintf(text,sizeof text,"Ready %lu ticks; free %ld; largest %ld",TickCount()-launch,FreeMem(),MaxBlock());installer_label(6,text);}
-#endif
  EventRecord event;while(!installer_choice){if(WaitNextEvent(everyEvent,&event,6,0))installer_event(&event);}
  if(installer_choice==2){DisposeDialog(installer_dialog);installer_dialog=0;return 0;}
  if(installer_uninstall){

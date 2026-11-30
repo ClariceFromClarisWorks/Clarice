@@ -2,29 +2,14 @@ static unsigned long cli_ticks(void){return TickCount();}
 static int cli_isatty(int fd){short ref=fd==0?input_ref:fd==1?output_ref:fd==2?error_ref:-2;return ref==-1||ref==-3;}
 static unsigned long port_peak,port_remaining,module_ticks,module_bytes,module_load_ticks;
 static void cli_port_stats(unsigned long peak,unsigned long remaining){
-#ifdef CLARICE_COMMAND_PROFILE
- if(peak==0xffffffffUL){cp_switch((int)remaining);return;}
-#endif
  port_peak=peak;port_remaining=remaining;}
 /* Keep error reporting, cancellation and file cleanup viable under pressure.
    No reserved block or permanent arena; the stack has its own launch reserve. */
-#ifdef CLARICE_NANO_PERF
-static unsigned long perf_allocs,perf_free_ticks,perf_new_ticks,perf_read_ticks,perf_reads,perf_stdio_ticks,perf_image_ticks,perf_meta_ticks;
-#endif
 #include "heap-admission.h"
 static void *cli_alloc(unsigned long n){
-#ifdef CLARICE_NANO_PERF
- unsigned long t=TickCount();perf_allocs++;
-#endif
  int room=native_heap_room(n,32768L,1);
-#ifdef CLARICE_NANO_PERF
- perf_free_ticks+=TickCount()-t;t=TickCount();
-#endif
  if(!room){errno=ENOMEM;return NULL;}
  void *p=NewPtr(n);
-#ifdef CLARICE_NANO_PERF
- perf_new_ticks+=TickCount()-t;
-#endif
  if(!p)errno=ENOMEM;return p;
 }
 static void cli_free(void *p){if(p)DisposePtr((Ptr)p);}
@@ -52,13 +37,7 @@ static int cli_file_open(const char *path,const char *mode){
  if(e){FSClose(ref);return port_errno(e);}return mode[0]=='a'?(int)ref|PORT_APPEND_REF:ref;
 }
 static long cli_file_read(int ref,void *buf,unsigned long count){if(vstream_code(ref))return vstream_read(ref,buf,count);long n=count;
-#ifdef CLARICE_NANO_PERF
- unsigned long t=TickCount();perf_reads++;
-#endif
  int e=FSRead(ref,&n,buf);
-#ifdef CLARICE_NANO_PERF
- perf_read_ticks+=TickCount()-t;
-#endif
 if(e&&e!=eofErr)return port_errno(e);return n;}
 static long cli_file_write(int ref,const void *buf,unsigned long count){if(vstream_code(ref))return vstream_write(ref,count);long n=count;int e;
  if(ref&PORT_APPEND_REF){ParamBlockRec pb;memset(&pb,0,sizeof pb);pb.ioParam.ioRefNum=(short)ref;pb.ioParam.ioBuffer=(Ptr)buf;pb.ioParam.ioReqCount=count;pb.ioParam.ioPosMode=fsFromLEOF;e=PBWriteSync(&pb);n=pb.ioParam.ioActCount;}
@@ -70,14 +49,8 @@ static int cli_empty_read(void *cookie,char *buf,int n){(void)cookie;(void)buf;(
 static int cli_prepare_stdio(void){
  static int ready;FILE *slots[12];int count=0;
  if(ready)return 0;
-#ifdef CLARICE_NANO_PERF
- unsigned long t=TickCount();
-#endif
  while(count<12){slots[count]=funopen(0,cli_empty_read,0,0,0);if(!slots[count])break;count++;}
  int ok=count==12;while(count)fclose(slots[--count]);ready=ok;
-#ifdef CLARICE_NANO_PERF
- perf_stdio_ticks+=TickCount()-t;
-#endif
  return ok?0:-1;
 }
 

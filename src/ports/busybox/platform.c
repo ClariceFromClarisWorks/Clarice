@@ -17,9 +17,6 @@ extern int resolve_ex(const char *, char *, char *, int), info(const char *, CIn
 extern int bb_runtime_main(int, char **), vi_main(int, char **);
 struct globals *ptr_to_globals;
 int bb_optind;
-#ifdef CLARICE_VI_PROFILE
-unsigned long bb_profile[5];
-#endif
 static int remote, opened, look = -1;
 static unsigned char out[1024];
 static size_t outlen;
@@ -321,10 +318,6 @@ int upstream_main(int argc, char **argv) {
     opened = 1;
     int rc = vi_main(argc, argv);
     fflush_all();
-#ifdef CLARICE_VI_PROFILE
-    fprintf(stderr, "vi profile: sync=%lu format=%lu status=%lu cmd=%lu commands=%lu\n",
-            bb_profile[0], bb_profile[1], bb_profile[2], bb_profile[3], bb_profile[4]);
-#endif
     return rc;
 }
 

@@ -8,7 +8,6 @@ static int clx_record_path(const char *native,char *out){
  for(size_t i=0;i<len;i++)if(!isalnum((unsigned char)leaf[i])&&leaf[i]!='_'&&leaf[i]!='-')return 0;
  int count=snprintf(out,PATH_CAP,"%setc:clarice:clx-%s.ok",root_path,leaf);return count>0&&count<256&&count<PATH_CAP;
 }
-#ifndef CLX_HOST_TEST
 static int clx_identity(short ref,const char *native,unsigned char out[32]){
  FCBPBRec f;CInfoPBRec c;HParamBlockRec v;memset(&f,0,sizeof f);f.ioRefNum=ref;
  if(PBGetFCBInfoSync(&f)||info(native,&c))return 0;
@@ -19,7 +18,6 @@ static int clx_identity(short ref,const char *native,unsigned char out[32]){
  clx_put32(out+12,c.hFileInfo.ioFlCrDat);clx_put32(out+16,c.hFileInfo.ioFlMdDat);
  clx_put32(out+20,c.hFileInfo.ioFlLgLen);clx_put32(out+24,c.hFileInfo.ioFlRLgLen);clx_put32(out+28,c.hFileInfo.ioFlAttrib&1);return 1;
 }
-#endif
 static int clx_receipt_read(const char *path,unsigned char b[CLX_RECORD_BYTES]){
  unsigned char p[256];short ref;pstr(p,path);if(HOpen(0,0,p,fsRdPerm,&ref))return 0;
  long len=0,n=CLX_RECORD_BYTES;int e=GetEOF(ref,&len);if(!e&&len==n)e=FSRead(ref,&n,b);else e=ioErr;

@@ -3,7 +3,6 @@
  * Embedded images are borrowed; a registered service explicitly takes its image
  * beyond the invocation. The common close path handles every other exit.
  */
-#ifndef CLX_HOST_TEST
 /* Multiversal declares KillIO but does not supply its 68K glue. */
 static pascal OSErr module_kill_io(short ref) {
     ParamBlockRec pb;
@@ -12,7 +11,6 @@ static pascal OSErr module_kill_io(short ref) {
     return PBKillIOSync(&pb);
 }
 extern unsigned long asm_fnv1a(unsigned long, const unsigned char *, unsigned long);
-#endif
 /* CLX1: bounded, relocatable native commands, independently loaded per run. */
 #include "heap-admission.h"
 /* Loader-owned headers, NewPtr blocks and validated relocation sites are even.
@@ -38,7 +36,6 @@ static void clx_put32(unsigned char *p, unsigned long v) {
     p[3] = v;
 #endif
 }
-#ifndef CLX_HOST_TEST
 extern long __mulsi3(long, long);
 extern long long __muldi3(long long, long long);
 extern unsigned long __udivsi3(unsigned long, unsigned long);
@@ -69,7 +66,6 @@ static void *clx_import(const char *name) {
     }
     return 0;
 }
-#endif
 /* Runtime 1.0: native 68000 CLX calling convention and explicit import table.
    This capability does not claim POSIX semantics or a public libc ABI. */
 #define CLX_RUNTIME_MAJOR 1
@@ -192,14 +188,6 @@ static int module_load_selected_source(const char *path, int argc, char **argv, 
                                        const char *selected_native) {
     unsigned long started = TickCount(), phase = started;
     module_poll_ticks = 0;
-#ifdef CLARICE_COMMAND_PROFILE
-    int cp_parent = cp_switch(CP_OPEN);
-#endif
-#ifdef CLARICE_NANO_PERF
-    if (execute)
-        perf_allocs = perf_free_ticks = perf_new_ticks = perf_read_ticks = perf_reads =
-            perf_stdio_ticks = perf_image_ticks = perf_meta_ticks = 0;
-#endif
     if (execute) {
         port_peak = port_remaining = module_bytes = module_load_ticks = 0;
         module_read_ticks = module_validate_ticks = module_import_ticks = module_reloc_ticks =
@@ -272,9 +260,6 @@ static int module_load_selected_source(const char *path, int argc, char **argv, 
     reading += TickCount() - phase;
     phase = TickCount();
 
-#ifdef CLARICE_COMMAND_PROFILE
-    cp_switch(CP_HEADER);
-#endif
     unsigned long size = clx_u32(header + 8), entry = clx_u32(header + 12),
                   nr = clx_u32(header + 16), ni = clx_u32(header + 20);
     if (clx_u32(header + 28) || size < 4 || size > 262144 || entry >= size || (entry & 1) ||
@@ -297,9 +282,6 @@ static int module_load_selected_source(const char *path, int argc, char **argv, 
     validation += header_time;
     phase = TickCount();
 
-#ifdef CLARICE_COMMAND_PROFILE
-    cp_switch(CP_RECORD);
-#endif
     if (!embedded && clx_record_path(native, receipt_path) && clx_identity(ref, native, identity)) {
         eligible = 1;
         if (clx_receipt_read(receipt_path, receipt) && !memcmp(receipt + 8, identity, 32) &&
@@ -310,28 +292,9 @@ static int module_load_selected_source(const char *path, int argc, char **argv, 
     record_time += TickCount() - phase;
     phase = TickCount();
 
-#ifdef CLARICE_COMMAND_PROFILE
-    cp_switch(CP_PREPARE);
-#endif
     const char *policy = env_get("CLX_VERIFY");
     fast = execute && matched && !clx_fast_blocked && (!*policy || !strcmp(policy, "installed"));
     int stream_check = !execute && !embedded;
-#ifdef CLARICE_VERIFY_DIAGNOSTICS
-    if (stream_check && strstr(path, "nano-profile")) {
-        ClariceMemory m;
-        char report[220];
-        cli_memory(&m, sizeof m);
-        snprintf(
-            report, sizeof report,
-            "VERIFY memory: image=%lu metadata=%lu free=%lu largest=%lu purge=%lu contiguous=%lu legacy=%d\n",
-            size, nr * 12 + ni * 64, (unsigned long)m.free_bytes, (unsigned long)m.largest,
-            (unsigned long)m.after_purge, (unsigned long)m.largest_after_purge,
-            !!*env_get("CLX_TEST_LEGACY_CHECK"));
-        errsay(report);
-    }
-    if (*env_get("CLX_TEST_LEGACY_CHECK"))
-        stream_check = 0;
-#endif
     if (stream_check) {
         e = module_verify_payload(ref, size, nr, ni, clx_u32(header + 24),
                                   eligible && !matched ? &metadata_hash : 0, &reason);
@@ -342,17 +305,11 @@ static int module_load_selected_source(const char *path, int argc, char **argv, 
         }
         goto verified;
     }
-#ifdef CLARICE_COMMAND_PROFILE
-    unsigned long cp_s = TickCount();
-#endif
     if (execute && cli_prepare_stdio()) {
         e = memFullErr;
         reason = "insufficient stdio memory";
         goto close;
     }
-#ifdef CLARICE_COMMAND_PROFILE
-    cp_stdio += TickCount() - cp_s;
-#endif
     if (execute)
         module_bytes = size;
     /* Reserve the same recovery space as command allocations. NewPtr still
@@ -363,23 +320,13 @@ static int module_load_selected_source(const char *path, int argc, char **argv, 
         reason = "insufficient loader recovery memory";
         goto close;
     }
-#ifdef CLARICE_NANO_PERF
-    unsigned long alloc_started = TickCount();
-#endif
     file = embedded ? embedded + header_size : (unsigned char *)NewPtr(size);
-#ifdef CLARICE_NANO_PERF
-    perf_image_ticks = TickCount() - alloc_started;
-    alloc_started = TickCount();
-#endif
     if (!file) {
         e = memFullErr;
         reason = "insufficient application memory";
         goto close;
     }
     meta = embedded ? file + size : (unsigned char *)NewPtr(extra ? extra : 1);
-#ifdef CLARICE_NANO_PERF
-    perf_meta_ticks = TickCount() - alloc_started;
-#endif
     if (!meta) {
         e = memFullErr;
         reason = "insufficient relocation memory";
@@ -388,9 +335,6 @@ static int module_load_selected_source(const char *path, int argc, char **argv, 
     preparation += TickCount() - phase;
     phase = TickCount();
 
-#ifdef CLARICE_COMMAND_PROFILE
-    cp_switch(CP_READ);
-#endif
     if (!embedded) {
         length = size;
         e = FSRead(ref, &length, file);
@@ -406,9 +350,6 @@ static int module_load_selected_source(const char *path, int argc, char **argv, 
     reading += TickCount() - phase;
     phase = TickCount();
 
-#ifdef CLARICE_COMMAND_PROFILE
-    cp_switch(CP_VERIFY);
-#endif
     if (!fast) {
         unsigned long checksum = 2166136261UL;
         for (int part = 0; part < 2; part++) {
@@ -458,9 +399,6 @@ static int module_load_selected_source(const char *path, int argc, char **argv, 
     validation += payload_time + metadata_time;
     phase = TickCount();
 
-#ifdef CLARICE_COMMAND_PROFILE
-    cp_switch(CP_IMPORT);
-#endif
     unsigned char *records = meta, *names = records + nr * 12;
     void *imports[128];
     for (unsigned long i = 0; i < ni; i++) {
@@ -479,9 +417,6 @@ static int module_load_selected_source(const char *path, int argc, char **argv, 
     imports_time += TickCount() - phase;
     phase = TickCount();
 
-#ifdef CLARICE_COMMAND_PROFILE
-    cp_switch(CP_RELOC);
-#endif
     /* Every destination must be word aligned and must follow the previous
     four-byte patch. Check the complete table before touching the image. */
     unsigned long next_offset = 0;
@@ -516,9 +451,6 @@ static int module_load_selected_source(const char *path, int argc, char **argv, 
     relocations += TickCount() - phase;
     phase = TickCount();
 verified:
-#ifdef CLARICE_COMMAND_PROFILE
-    cp_switch(CP_PREPARE);
-#endif
     if (eligible) {
         unsigned char current[32];
         if (!clx_identity(ref, native, current) || memcmp(identity, current, 32)) {
@@ -541,9 +473,6 @@ verified:
     preparation += TickCount() - phase;
     phase = TickCount();
 
-#ifdef CLARICE_COMMAND_PROFILE
-    cp_switch(CP_RECORD);
-#endif
     if (eligible && !matched) {
         memset(receipt, 0, sizeof receipt);
         memcpy(receipt, "CLXV0001", 8);
@@ -562,9 +491,6 @@ verified:
     /* Programs may reorder/replace argv entries (upstream awk does). Preserve
     the caller's pointer ownership; strings remain writable as required by C. */
 
-#ifdef CLARICE_COMMAND_PROFILE
-    cp_switch(CP_PREPARE);
-#endif
     phase = TickCount();
     if (argc < 0 || (unsigned long)argc > 0x7fffffffUL / sizeof(char *) - 1) {
         reason = "invalid argument count";
@@ -592,22 +518,10 @@ verified:
     module_import_ticks = imports_time;
     module_reloc_ticks = relocations;
     module_prepare_ticks = preparation;
-#ifdef CLX_HOST_TEST
-    status = clx_test_execute(file, size, argc, command_argv);
-#else
 
-#ifdef CLARICE_COMMAND_PROFILE
-    cp_switch(CP_RUNTIME);
-#endif
     service_loading = !shell_session_active();
     service_registered = 0;
-#ifdef CLARICE_COMMAND_PROFILE
-    cp_entry = TickCount();
-#endif
     status = ((int (*)(int, char **))(file + entry))(argc, command_argv) & 255;
-#ifdef CLARICE_COMMAND_PROFILE
-    cp_return = TickCount();
-#endif
     service_loading = 0;
     if (service_registered) { /* Registration succeeds only after native setup completes. */
         if (service_registered == 2)
@@ -617,11 +531,7 @@ verified:
         file = 0;
         service_registered = 0;
     }
-#endif
 close:
-#ifdef CLARICE_COMMAND_PROFILE
-    cp_switch(CP_UNLOAD);
-#endif
     module_fast = fast;
     module_header_ticks = header_time;
     module_record_ticks = record_time;
@@ -654,9 +564,7 @@ close:
         errsay("\n");
     }
     if (execute) {
-#ifndef CLX_HOST_TEST
         cli_replace_abort(active_save);
-#endif
         app_screen_close();
         app_activity_interactive(0);
         app_serial_input(0);
@@ -665,9 +573,6 @@ close:
     module_native_error = status == 130                ? userCanceledErr
                           : status == 126 && !executed ? (e ? e : paramErr)
                                                        : 0;
-#ifdef CLARICE_COMMAND_PROFILE
-    cp_switch(cp_parent);
-#endif
     return status;
 }
 /* Selection and loading are synchronous: no event yield separates them.
@@ -684,9 +589,4 @@ static int module_load_selected(const char *path, int argc, char **argv, const c
 static int module_load(const char *path, int argc, char **argv, int execute) {
     return module_load_source(path, argc, argv, execute, 0, 0);
 }
-#ifdef CLX_HOST_TEST
-static int module_run(const char *path, int argc, char **argv) {
-    return module_load(path, argc, argv, 1);
-}
-#endif
 #include "command-install.inc"

@@ -1,11 +1,9 @@
 /* Native Serial Driver text client. No SCC register access or terminal emulator. */
-#ifndef SERIAL_HOST_TEST
 #include "../sys6.h"
 #include <Serial.h>
 #include <Devices.h>
 #include <Files.h>
 #include <Errors.h>
-#endif
 #include <string.h>
 #include "../help-output.h"
 #include <stdio.h>

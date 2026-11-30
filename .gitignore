@@ -14,3 +14,14 @@ __pycache__/
 *.hda
 *.ROM
 *.rom
+
+# Qualification and local agent guidance remain private.
+/AGENTS.md
+/tests/
+/docs/
+/tools/
+/patches/
+/.githooks/
+/.github/
+/.clang-format
+/.git-blame-ignore-revs

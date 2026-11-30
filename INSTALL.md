@@ -51,5 +51,5 @@ The standard kit includes BusyBox `vi`; it is not a complete Unix host. Pipeline
 are sequential file-backed spools, not concurrent processes. Full PTY/job control
 and Unix process isolation are unavailable. Large inputs depend on available heap
 and disk space; do not equate a host test with hardware acceptance. Serial/Kermit
-interoperability remains experimental. See [release notes](RELEASE-NOTES.md) and
+interoperability remains experimental. See [build instructions](README.md) and
 [upstream notices](THIRD_PARTY.md).
