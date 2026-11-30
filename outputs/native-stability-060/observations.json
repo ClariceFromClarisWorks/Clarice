@@ -1,0 +1,40 @@
+{
+  "date": "2026-11-30",
+  "source_main": "c0a1459ae4f14d5172f4dafcfeb424d76c59552f",
+  "release": "034c113af70537d780c341f22ce3c11adcbf26ee",
+  "observed_build": 2026111986,
+  "cpu": 68000,
+  "fpu": "none",
+  "ram_mib": 4,
+  "reported_system": "6.0.8",
+  "serial": "disabled",
+  "telnet": "disabled",
+  "heap_samples": [
+    {
+      "phase": "first launch, heap fixture",
+      "application": 347914,
+      "application_largest": 346832,
+      "system": 8454,
+      "system_largest": 6138
+    },
+    {
+      "phase": "quit/relaunch, heap fixture",
+      "application": 372978,
+      "application_largest": 371160,
+      "system": 8452,
+      "system_largest": 2772
+    }
+  ],
+  "runtime_remaining_first_command": 0,
+  "gate": "Native system heap pressure; no cumulative-leak conclusion from two differently warmed samples",
+  "screensaver": "User identified After Dark; mouse movement restored normal desktop; first Return while saver active did not submit command",
+  "images": {
+    "initial.png": "ed90a210119ce031323095bba25e524adf5e01661c390401739c0531b96ba368",
+    "launch.png": "5354aceb1937de08a9a47db8f6bd1f08060c9b9b556e92c452b199c521290742",
+    "identity-result.png": "f5a665b904100e6cf1a9aa316c69dbd7b0d472c070109c518f47973829a0014d",
+    "quit-1.png": "278be369d7ef0a950f476b3ccd581124331683db3ee8a5e7c96940f0141c5816",
+    "finder-after-quit.png": "67f37f7250ca70f7ff2a1b23e40bb42c22ee5e9ea5f12ed529a55331671242b5",
+    "afterdark-wake.png": "d412c4f348c1b9dd753044979bb78ffde6ad9c610d10234e0dea63c49528d222",
+    "relaunch-heap-executed.png": "3337b4721691a87189a1e91931016ea6b82175477738d252246a6401ccf22445"
+  }
+}

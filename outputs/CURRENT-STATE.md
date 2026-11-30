@@ -16,7 +16,7 @@ baseline below; obtain its own identity with `git rev-parse main`.
 | Annotated tag object | `537771ccb1660f6dda8e45a0557659c4afac43a4` |
 | Tag target | `034c113af70537d780c341f22ce3c11adcbf26ee` |
 | Active HTTP/AFP updater | **2026111986**, 51 entries / 36 distinct payloads |
-| Physical SE | **Last verified 1986**, [focused acceptance](physical-1986/REPORT.md); not contacted for this documentation task |
+| Physical SE | **1986 banner rechecked**, [native stability gate](native-stability-060/REPORT.md); earlier [full acceptance](physical-1986/REPORT.md) remains the checksum reference |
 | SE final recorded state | Optional `/bin/telnetd` installed; Telnet/serial **off**; original Preferences restored; original absent Telnet configuration restored |
 
 The public API and checksum asset were checked again. Publication time is
@@ -83,6 +83,17 @@ Next priorities: native stability/cleanup, MultiFinder fairness, update/relaunch
 latency, physical keyboard-repeat/vi responsiveness and bounded File Manager
 latency. [Roadmap with five task briefs](ROADMAP.md). These are recommendations,
 not permission to begin implementation. Keep serial off for the next network task.
+
+## Native stability follow-up — 30 November 2026
+
+[Initial physical gate](native-stability-060/REPORT.md): installed banner confirms
+1986; services both disabled. One quit/relaunch completed without an alert.
+System heap was 8454/8452 bytes free, largest block 6138/2772, so long workloads
+and networking were deferred pending a comparable environment with adequate
+headroom. No cumulative leak or product fault is established. After Dark explains
+the patterned/blank captures and consumed wake-up Return; wake via mouse movement
+before interpreting captures or submitting input. Physical long-session acceptance
+remains pending. No source, installation, updater or publication changes.
 
 ## Limits and unresolved contradictions
 

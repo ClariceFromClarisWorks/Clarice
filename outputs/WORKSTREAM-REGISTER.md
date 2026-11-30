@@ -78,6 +78,16 @@ an unreviewed utility replacement.
 |Repository cleanup — deferred maintenance |Full inventory below; dirty old editor/serial/network/update worktrees |No removal/prune/reset/stash/clean authorised. Verify sole ignored artifacts/owner need before requesting retirement; never infer safe deletion from ancestry alone.|
 |Historical views/worker prototypes — superseded/unqualified |Clarice-Scroll, Wallops, Telnet dirty worker/multitasking files; register inventory |Later terminal/service changes supersede parts. Old dirty code is not a new accepted renderer or process backend. Preserve; compare narrowly if relevant.|
 
+## Current native stability investigation
+
+30 November 2026: [bounded physical gate](native-stability-060/REPORT.md), unchanged
+1986 banner, one quit/relaunch, both services disabled. Native system free 8454→8452,
+largest 6138→2772; no matched cumulative leak established. Network/long-session
+matrix deferred for memory headroom. After Dark, confirmed by the user and waking
+the desktop, accounts for the apparent capture corruption and consumed Return;
+these are not Clarice crashes. No code fix or new hardware diagnosis. Next gate:
+comparable native environment, small repeated heap/launch cycles before expansion.
+
 ## Known reliability findings and evidence policy
 
 Confirmed: slow updates; long native catalog outliers; tight native networking
