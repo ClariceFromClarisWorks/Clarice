@@ -21,6 +21,16 @@ The default `Clarice` worktree is a different branch (last observed719e244), not
 Main's pre-existing dirty `outputs/namespace/build.log` is unrelated; preserve it.
 No runtime source changes have reached main since the published release.
 
+## Latest native-fault evidence
+
+The user subsequently confirmed **“Coprocessor Not Installed”** recurred after the
+blocked transfer/control episode, and reported restarting SEControl. Exact trigger,
+trap address and cause remain unknown. The candidate had not been installed or
+launched; no candidate regression is established. First recovery status returned
+“SE not connected”. Physical acceptance remains paused, listener ready; no transfer
+retry, deployment or configuration change. Candidate report follow-up commit
+`31ccbf11f170d0766c9ef3f0f24c23dc307b0592` preserves this user-confirmed evidence.
+
 ## Active candidate and exact blocker
 
 Everyday shell: original `codex/everyday-performance-20261130`, implementations
