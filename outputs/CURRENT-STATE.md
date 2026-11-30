@@ -101,3 +101,14 @@ Kermit/TLS and other unfinished work remain parked/excluded. No cleanup/deletion
 [testing](TESTING.md), [performance](PERFORMANCE.md), [release runbook](RELEASE-PROCESS.md).
 Renderer headline/raw provenance gap, historical unexplained traps and slow updates
 remain disclosed. No new feature investigation is authorised by this checkpoint.
+
+## Latest resumed acceptance transfer
+
+Read-only guest check confirmed the original kit destination absent, with an
+approximately14KiB `.wget-0005fd95-0` partial retained. A single observer-closed
+retry was armed; helper quit acknowledged, no candidate launch. New target is
+`Macintosh SE:SE-Shell-AB-Quiet.sit.bin`; results are saved to
+`/tmp/stability060-1708/quiet-fetch-2007.log`. Host transfer connection subsequently
+closed, but guest checksum/success is not yet known. Waiting for SEControl to be
+reopened after QUIET-FETCH-DONE. No further retry or integration; original1986,
+services and canonical activation unchanged. Isolated evidence checkpoint`edae300`.

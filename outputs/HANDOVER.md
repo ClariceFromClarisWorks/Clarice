@@ -11,6 +11,12 @@ Keep acceptance paused until actual native state is clear. Exact trigger/cause
 unknown; isolated report follow-up `31ccbf1` preserves this evidence. No new
 transfer, build or hardware stress is justified by reconnecting alone.
 
+Resumed-transfer update: original destination absent and partial retained. One
+observer-closed retry was armed, with results in /tmp/stability060-1708/quiet-fetch-2007.log
+and new target Macintosh SE:SE-Shell-AB-Quiet.sit.bin. Host connection closed;
+checksum is pending, not a success claim. Observer is intentionally closed;
+reopen after QUIET-FETCH-DONE, then collect log before expansion. Evidence`edae300`.
+
 ## Next-session top three tasks
 
 1. **Resume the focused shell physical gate.** Inspect SE screen/download state

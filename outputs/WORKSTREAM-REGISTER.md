@@ -411,3 +411,14 @@ App heap stayed comparable; both Clarice services disabled. This identifies
 observer-related system-memory pressure, not a confirmed Clarice leak. The native
 network/long-stress gate remains: even observer-closed headroom is below the earlier
 service-off environment. See [collected result](native-stability-060/REPORT.md#collected-observer-isolation-result).
+
+## Latest resumed acceptance transfer
+
+Read-only guest check confirmed the original kit destination absent, with an
+approximately14KiB `.wget-0005fd95-0` partial retained. A single observer-closed
+retry was armed; helper quit acknowledged, no candidate launch. New target is
+`Macintosh SE:SE-Shell-AB-Quiet.sit.bin`; results are saved to
+`/tmp/stability060-1708/quiet-fetch-2007.log`. Host transfer connection subsequently
+closed, but guest checksum/success is not yet known. Waiting for SEControl to be
+reopened after QUIET-FETCH-DONE. No further retry or integration; original1986,
+services and canonical activation unchanged. Isolated evidence checkpoint`edae300`.
