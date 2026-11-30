@@ -6,6 +6,19 @@ Reconciled 30 November 2026 against release/main 034c113 and product 137a1ff/bui
 The snapshot precedes these doc edits. Chat/session activity is not branch ownership
 or proof that a feature is accepted. No branch/worktree was altered or retired.
 
+## Latest acceptance gate — confirmed native alert
+
+The observer-closed kit download **succeeded**: guest status0, POSIXcksum138260992,
+1370624bytes. System free/largest returned exactly to27378/18918. Native MacExtract
+then started expansion to the boot-volume root; before either A/B app launched,
+the user confirmed another **Coprocessor Not Installed** alert. Exact trigger and
+cause remain unknown. Physical work stops; no retry, candidate execution,
+integration or new build. Preserve the full kit, partial files and displayed alert.
+The installed1986 Core/recovery apps were never replaced. Isolated evidence commit
+`e5c0dacb8db47606c3bd937db565df12e2df0e2f`. Host listener now uses the documented
+120-second response wait; native helper, pairing, port and configuration unchanged.
+Earlier “download unverified” entries describe the preceding checkpoint.
+
 Recovery update: authenticated SEControl status and fresh screen capture now
 succeed; normal connected helper/Finder, no alert visible. Download integrity and
 physical acceptance remain unverified. No transfer or workload resumed.
