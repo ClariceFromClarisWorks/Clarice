@@ -105,12 +105,19 @@ def busybox_notice(change):
             ' * Upstream notices and licensing terms are retained.\n'
             ' */\n').encode('ascii')
 
+def source_tree_archive(product):
+    # Assets are optional: current native-font builds have no asset directory,
+    # while older corresponding-source companions must retain their font inputs.
+    roots = ['src', 'scripts', 'licenses', 'tests', 'patches']
+    if git('ls-tree', '--name-only', product, 'assets').strip():
+        roots.append('assets')
+    return git('archive', product, *roots)
+
 def source_archive(path, product, seal, updater_sha):
     busybox = (ROOT / BUSYBOX).read_bytes()
     if sha(busybox) != BUSYBOX_SHA:
         raise ValueError('BusyBox source archive hash mismatch')
-    archive = git('archive', product, 'src', 'scripts', 'assets', 'licenses',
-                  'tests', 'patches')
+    archive = source_tree_archive(product)
     with tarfile.open(fileobj=io.BytesIO(archive)) as src:
         original = {}
         modes = {}

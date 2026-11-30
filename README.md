@@ -22,7 +22,8 @@ System 7 and PowerBook hardware qualification remain incomplete.
   operations, and Finder type/creator and attribute inspection with `hfsattrib`.
   Volumes appear under `/mnt`; `df` reports filesystem allocation space.
 - Fixed-cell terminal rendering, scrollback and selection, with native
-  monospaced bitmap font selection and saved window preferences.
+  monospaced bitmap font selection and saved window preferences. Clarice uses
+  installed Macintosh fonts; no bundled TrueType font is required.
 - External CLX utility images, a native installer, rollback support and a
   separately configured updater.
 - MacTCP-based `ipconfig`, `ping`, HTTP `wget`, passive binary `ftp` and `telnet`.
