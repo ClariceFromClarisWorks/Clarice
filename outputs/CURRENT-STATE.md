@@ -120,7 +120,14 @@ pending; no leak or hardware cause is established. See the linked stability repo
 
 Unattended follow-up passed small repeated shell/CLX batches,8KiB sort/output
 comparison and disposable vi edit/save/quit; comparable three-batch app-free range
-343674–343684, system8450/largest6904 unchanged. Host lifecycle/protocol suites
+343674–343684, system8450/largest 6904 unchanged. Host lifecycle/protocol suites
 passed their recorded checks. Delayed helper-closed heap probe was armed and
 SEControl acknowledged QUIT; saved result awaits reopening SEControl. Network and
 long-session acceptance remain gated, no source fix/integration or publication.
+
+Observer isolation result collected: with SEControl closed, system free 27378 /
+largest 18918; after reopening, free 8416 /largest 6904 (about 19 KB difference).
+App heap stayed comparable; both Clarice services disabled. This identifies
+observer-related system-memory pressure, not a confirmed Clarice leak. The native
+network/long-stress gate remains: even observer-closed headroom is below the earlier
+service-off environment. See [collected result](native-stability-060/REPORT.md#collected-observer-isolation-result).

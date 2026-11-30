@@ -50,9 +50,11 @@
     "vi-edited.png": "838ac6886ee5c495e9362bf2e099b94cad7f62e63bc3d4aa3fd59e47019b546a",
     "repeated-complete.png": "71b3c987cca9527f694f578e21b418da970fe72f4fb1d63c68edbb6cd29cea19",
     "text-result.png": "175dc5cead8aad01fae1a11ab9f722a0e3b4a6e340fe3c6ce6c46255e84d0865",
-    "post-vi-verification.png": "2efe55426c93159fd3b244eb4a2a0f8206566e9595b6c7833cd708f2315abad1"
+    "post-vi-verification.png": "2efe55426c93159fd3b244eb4a2a0f8206566e9595b6c7833cd708f2315abad1",
+    "isolation-clarice.png": "248f0dca9d5339af50f34f0cd3f07397b2665e8ec34e5a9f2873910af0452f12",
+    "isolation-read-result.png": "24a0df78cffae7faa77cde9eac77c9f4e14ac39bc5fbec4c8570cc9dc1f8edc4"
   },
-  "pending_isolation": "Probe with SEControl closed, requested from user",
+  "pending_isolation": "Collected; simultaneous native-network stress remains gated by system headroom",
   "unattended_batches": [
     {
       "application": 343676,
@@ -93,8 +95,21 @@
     "armed_seen": true,
     "secontrol_quit_ack": "BYE",
     "result_guest_path": "/tmp/stability060-1708/no-control-heap",
-    "result_collected": false,
-    "next_manual_action": "Reopen SEControl when convenient"
+    "result_collected": true,
+    "next_manual_action": null,
+    "closed_helper": {
+      "application": 347220,
+      "application_largest": 344740,
+      "system": 27378,
+      "system_largest": 18918
+    },
+    "reopened_helper": {
+      "application": 347768,
+      "application_largest": 345040,
+      "system": 8416,
+      "system_largest": 6904
+    },
+    "system_free_difference_bytes": 18962
   },
   "host_suites": [
     "remote-sessions",

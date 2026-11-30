@@ -132,3 +132,38 @@ no helper-closed heap value or teardown success beyond acknowledgement is claime
 Host listener remains ready. Reopening SEControl is the only pending manual step
 for collecting this probe; do that when the user is available, then compare native
 headroom before deciding whether Telnet/long-session tests are safe.
+
+## Collected observer-isolation result
+
+After the user reopened SEControl, Clarice was still running and showed
+ISOLATION-DONE; Finder activation of its existing application returned to that
+session. The saved probe was read without enabling either service:
+
+| Probe | App free / largest | System free / largest |
+| --- | ---: | ---: |
+| Saved, helper closed |347220 /344740|27378 /18918|
+| Live, helper reopened |347768 /345040|8416 /6904|
+
+System free differs by18962bytes (about18.5KiB). This supports an observer-related
+system-memory cost, consistent with the helper source's16KiB receive allocation
+plus other native overhead; it is not a precise attribution of every byte or proof
+of the installed helper's source identity. Largest block also recovered while the
+helper was closed. App free stayed comparable; no progressive Clarice leak is
+shown. Both Telnet and serial still report disabled.
+
+The observer-closed27.4KB baseline is still below the earlier51KB service-off
+session. Environment/layout/other system allocations have not been isolated.
+Neither a hardware fault nor a Clarice regression is established. Do not repair
+this by shrinking buffers, removing safeguards, changing extensions or rebuilding
+the released application without a separately justified change. Existing native
+network buffers need substantial system storage; simultaneous networking/control
+stress remains behind the current memory-safety gate. No new native-network
+acceptance, trap diagnosis, worst-stall bound or long-session qualification is
+claimed. Physical services/settings/recovery material remain unchanged.
+
+Next: establish a comparable native environment and adequate system-heap headroom
+for the observer plus networking, or agree an independently observable network
+fixture with the helper closed. The remaining adverse-connect/reconnect/cancel,
+large-sort and long-session matrix follows that gate. No further user action was
+requested during the unattended batch. Host listener remains ready, Clarice is at
+its normal prompt, and After Dark remains enabled.
