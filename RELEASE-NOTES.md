@@ -51,8 +51,8 @@ they are not additive percentages or a claim that every command is faster.
 Build 1986's focused physical acceptance verified all 50 installed checksums,
 27 sampled Telnet reconnects with no retry, authentication failures/recovery,
 local/remote cancellation, exact outputs, zero scroll-pixel mismatches and balanced
-service cleanup. No new system error occurred in that session. Evidence and timing
-qualifications are retained in `outputs/physical-1986/REPORT.md`.
+service cleanup. No new system error occurred in that session. These are focused acceptance observations, not a guarantee against environmental
+or long-session native faults.
 
 ## Compatibility and installation
 

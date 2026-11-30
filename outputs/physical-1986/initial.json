@@ -1,7 +1,0 @@
-{
-  "command": "remote status; /tmp/accept1986/heap; prefs; free -b; status runtime",
-  "status": 0,
-  "output": "remote status; /tmp/accept1986/heap; prefs; free -b; status runtime; printf '\\nREMOTE_END_1:%d\\n' $?\r\nTelnet service connected\r\nSerial service disabled\r\napp=313528 largest=291750 system=22534 largest=17070\r\ncommand requires the local graphical terminal\r\nInstalled RAM             4194304 bytes\r\nApplication heap extent   712660 bytes\r\nFree heap                 311400 bytes\r\nLargest free block        291750 bytes\r\nFree after purging        335728 bytes\r\nLargest after purging     316086 bytes\r\nRuntime: heap=313730 largest=291750 image=2308 ticks=40 load=21 owned-peak=0 remaining=0\r\nLoader ticks: read=6 validate=4 imports=0 relocations=1 prepare=3 events=4 (events included above)\r\nVerification ticks: mode=fast header=0 record=7 payload=0 metadata=4 structure=0 (structure included in relocations)\r\n\r\nREMOTE_END_1:0\r\n/ > ",
-  "host_elapsed_seconds": 3.1341620420000003,
-  "timing_scope": "Endpoint time includes transport/authentication; not Macintosh rendering time"
-}

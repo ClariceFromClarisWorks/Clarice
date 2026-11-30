@@ -15,8 +15,8 @@ if git -C "$SOURCE" apply --check "$PATCH" 2>/dev/null; then
 else
     git -C "$SOURCE" apply --reverse --check "$PATCH"
 fi
-mkdir -p "$ROOT/outputs/emulator-input"
+mkdir -p "$ROOT/work/logs/emulator-input"
 cd "$SOURCE"
-cargo build --release --locked -p snow_frontend_egui > "$ROOT/outputs/emulator-input/build.log" 2>&1
-cargo test --release --locked -p snow_core clarice_input_tests > "$ROOT/outputs/emulator-input/tests.log" 2>&1
+cargo build --release --locked -p snow_frontend_egui > "$ROOT/work/logs/emulator-input/build.log" 2>&1
+cargo test --release --locked -p snow_core clarice_input_tests > "$ROOT/work/logs/emulator-input/tests.log" 2>&1
 printf 'Built %s/target/release/snowemu\n' "$SOURCE"

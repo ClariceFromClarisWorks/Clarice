@@ -1,6 +1,0 @@
-Traceback (most recent call last):
-  File "/Users/williamprestwich/Documents/ChatGPT/Clarice-Main-SelfUpdate-Merge/work/font-integration-1982/stage.py", line 16, in <module>
-    for n,b in files.items():repository.immutable(dest/n,b)
-  File "/Users/williamprestwich/Documents/ChatGPT/Clarice-Main-SelfUpdate-Merge/scripts/repository.py", line 91, in immutable
-    raise ValueError(f'publication readback failed: {path.name}')
-ValueError: publication readback failed: Source-1982.tar.gz

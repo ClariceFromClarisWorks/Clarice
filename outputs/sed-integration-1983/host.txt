@@ -1,3 +1,0 @@
-PASS: 19 upstream sed comparisons; infinite-loop cancellation, long lines and write failure
-PASS 35 large/boundary/empty-match comparisons, low-memory and cancellation cleanup
-228 matched cases including errors and side files; 12 deterministic cancellations

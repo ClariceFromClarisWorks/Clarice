@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-mkdir -p work/file-progress/before work/file-progress/after outputs/file-progress
+mkdir -p work/file-progress/before work/file-progress/after work/test-results/file-progress
 # The parent includes accepted ls work and current filesystem safety fixes.
 git show 4cc7eb6:src/commands/files.c > work/file-progress/before/files.c
 python3 - <<'PY'

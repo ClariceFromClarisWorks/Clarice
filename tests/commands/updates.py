@@ -3,7 +3,7 @@ from pathlib import Path
 import importlib.util,re,subprocess,struct
 root=Path(__file__).resolve().parents[2]
 assert Path.cwd()==root,'run from repository root'
-out=root/'outputs/task2';out.mkdir(exist_ok=True)
+out=root/'work/test-results/task2';out.mkdir(parents=True,exist_ok=True)
 work=root/'work/task2';work.mkdir(exist_ok=True)
 def run(args):
  p=subprocess.run(args,capture_output=True,text=True)

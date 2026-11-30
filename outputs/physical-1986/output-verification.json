@@ -1,8 +1,0 @@
-{
-  "exact_output_files": 8,
-  "word_line_count": true,
-  "current_help_layout": true,
-  "live_create_rename_delete": true,
-  "unusual_hfs_names": true,
-  "pipeline_shell_sed_sort": true
-}

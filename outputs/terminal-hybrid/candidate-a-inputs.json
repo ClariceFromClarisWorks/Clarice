@@ -1,8 +1,0 @@
-{
-  "src/app.c": "9389bd0a43554f2a6e3b896d6afca6e3663c9926b005d04df38b1ce42553145c",
-  "src/direct-view.inc": "f4e76fe97408b71eb4398c4180988d30d502230dd87aaaa1a3af8134ee962e6c",
-  "src/prepared-scroll.inc": "a45198e807b39349b0efe4ab4155c45cfc8beffc3a77cf82b06e8835406e4360",
-  "tests/te32k/core.inc": "bf553ce609a818a02a9ad3a93e7891a6ecb10d25902c3d389cc12ae96da87850",
-  "tests/te32k/common.h": "b076abf1248044dd0a3bd6bfde1a6fa0692321121f6ad588925cd6f1bba1d57b",
-  "work/hybrid-a-bench/Clarice.bin": "518d59fefb19d0248a6b7060202037a2f1d0cfc90d86a80386271b6951070d1d"
-}

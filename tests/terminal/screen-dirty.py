@@ -1,7 +1,7 @@
 """Check rendered-state preservation and conservative dirty rows against baseline."""
 from pathlib import Path
 import subprocess
-r=Path(__file__).resolve().parents[2];out=r/'work/snow-performance'
+r=Path(__file__).resolve().parents[2];out=r/'work/snow-performance';out.mkdir(parents=True,exist_ok=True)
 old=(r/'tests/terminal/screen-reference.h').read_text().replace('CLARICE_SCREEN_H','OLD_CLARICE_SCREEN_H').replace('CliScreen','OldScreen').replace('screen_','old_screen_')
 code=old+'\n#include "src/ports/terminal/screen.h"\n'+r'''
 #include <assert.h>

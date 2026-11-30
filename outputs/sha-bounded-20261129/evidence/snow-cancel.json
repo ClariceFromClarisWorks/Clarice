@@ -1,6 +1,0 @@
-{
-  "cancelled": true,
-  "no_shell": true,
-  "status": 0,
-  "recovery": "netheap2; status runtime; printf '\\nREMOTE_END_1:%d\\n' $?\r\napp=316686 largest=315350 system=43142 largest=43070\r\nRuntime: heap=316860 largest=315350 image=164 ticks=17 load=14 owned-peak=0 remaining=0\r\nLoader ticks: read=2 validate=2 imports=1 relocations=0 prepare=2 events=2 (events included above)\r\nVerification ticks: mode=fast header=0 record=7 payload=0 metadata=2 structure=0 (structure included in relocations)\r\n\r\nREMOTE_END_1:0\r\n/ > "
-}

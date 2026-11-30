@@ -59,7 +59,7 @@ for c in cases:
  ok=a.stdout==b.stdout and a.returncode==b.returncode
  results.append({'source':c,'pass':ok,'actual':a.stdout,'expected':b.stdout,'status':a.returncode,'expected_status':b.returncode,'stderr':a.stderr})
  if not ok:print(json.dumps(results[-1]))
-open(os.environ.get('SYS6_TEST_REPORT','outputs/update1/host-shell-results.json'),'w').write(json.dumps(results,indent=2)+'\n')
+open(os.environ.get('SYS6_TEST_REPORT','work/test-results/update1/host-shell-results.json'),'w').write(json.dumps(results,indent=2)+'\n')
 print(sum(r['pass'] for r in results),'/',len(results),'passed')
 
 assert all(r["pass"] for r in results), "shell comparison failed"

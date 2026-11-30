@@ -1,9 +1,0 @@
-{
-  "date": "2026-11-30 Australia/Adelaide",
-  "user_direction": "Lets proceed and assume SE testing is complete - Ill do some manual retroactive testing.",
-  "classification": "Remaining physical gate waived for local integration; no physical A/B pass claimed",
-  "native_fault_cause": "Unconfirmed; MiniPerformer/FPU/PRAM is a user hypothesis",
-  "manual_retrospective_acceptance": "Pending",
-  "physical_build_last_verified": 2026111986,
-  "new_build_deployed": false
-}

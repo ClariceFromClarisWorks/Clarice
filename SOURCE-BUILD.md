@@ -1,9 +1,10 @@
-# Building the Clarice 0.6.0 source companion
+# Building Clarice
 
-The 0.6.0 source companion follows accepted build 2026111986, product
+The published 0.6.0 source companion follows accepted build 2026111986, product
 137a1ffc7ae96ed580a1a5c9e2e3ff53508c2832. Build from a fresh directory;
 older incremental BusyBox entry-object caches do not key src/help-output.h.
-It includes the pinned project source and its executable build scripts,
+Development main is build 2026111987; do not label a source checkout as a published release.
+The release companion includes the pinned project source and its executable build scripts,
 assets, tests, licences, and the verified BusyBox 1.37.0 upstream archive
 in `work/busybox/`. Extract it to a new directory. Use Docker with AMD64
 support, Python 3 and a host C compiler. Fetch the pinned image once:

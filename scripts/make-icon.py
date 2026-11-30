@@ -3,7 +3,7 @@
 from pathlib import Path
 import struct, zlib
 root = Path(__file__).resolve().parents[1]
-out = root / 'outputs/namespace'
+out = root / 'work/previews'
 out.mkdir(parents=True, exist_ok=True)
 
 def artwork(size):

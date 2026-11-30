@@ -1,6 +1,0 @@
-Using multiversal interfaces
-/src/work/terminal-phase2/hybrid-phase1-matched/system.hda: contains 1 HFS partition
-Volume name is "Sys6Unix"
-Volume was created on Tue Nov 24 10:32:24 2026
-Volume was last modified on Fri Nov 27 16:20:41 2026
-Volume has 23343104 bytes free

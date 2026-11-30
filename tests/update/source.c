@@ -21,7 +21,7 @@ static int app_yield(void){return cancel||(cancel_after&&++polls>=cancel_after);
 static void reset(long n){length=n;offset=written=live=cancel=readfail=writefail=closefail=grow=polls=cancel_after=0;memset(output,0,sizeof output);}
 int main(void){
  assert(update_source_valid("/mnt/Macintosh Exchange/Clarice/index.txt"));
- assert(update_source_valid("http://192.168.1.112:8087/repo/index.txt"));
+ assert(update_source_valid("http://192.168.0.2:8087/repo/index.txt"));
  const char *bad[]={"ftp://10.0.0.1/index.txt","http://8.8.8.8/index.txt","relative/index.txt","//server/index.txt","/mnt/share/","/mnt/a\n/index.txt",""};
  for(unsigned i=0;i<sizeof bad/sizeof *bad;i++)assert(!update_source_valid(bad[i]));
  for(unsigned i=0;i<sizeof input;i++)input[i]=(unsigned char)i;

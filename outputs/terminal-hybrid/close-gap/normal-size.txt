@@ -1,3 +1,0 @@
-Using multiversal interfaces
-   text	   data	    bss	    dec	    hex	filename
- 243304	  35296	  41464	 320064	  4e240	/src/work/hybrid-c-normal/Clarice.code.bin.gdb

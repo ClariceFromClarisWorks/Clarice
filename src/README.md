@@ -76,7 +76,5 @@ The recorded revision changes source presentation, not runtime behaviour.
 Some existing host tests slice production source text: update their search markers
 when formatting changes, without removing assertions or narrowing the cases.
 
-For broader context use [architecture](../outputs/ARCHITECTURE.md),
-[testing](../outputs/TESTING.md), [current state](../outputs/CURRENT-STATE.md) and
-[upstream attribution](../THIRD_PARTY.md). Experimental performance reports describe
-particular builds; their presence does not mean that branch is shipped.
+For broader context use [architecture](../docs/ARCHITECTURE.md),
+[testing](../docs/TESTING.md) and [upstream attribution](../THIRD_PARTY.md).

@@ -1,2 +1,0 @@
-PASS actual preference dispatcher: seven unchanged settings, minimum/maximum clamped no-ops, validation, first save, failed-save retry, unchanged under memory pressure, changed-layout failure
-PASS Preferences menu keeps clean state clean and preserves genuine pending damage

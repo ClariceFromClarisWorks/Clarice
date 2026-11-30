@@ -1,4 +1,0 @@
-{
-  "status": 0,
-  "output": "/tmp/sha-vectors; status runtime; printf '\\nREMOTE_END_1:%d\\n' $?\r\nSHA/PBKDF2 vectors: 34 checks, 0 failures; cancellation polls=1\r\nRuntime: heap=315834 largest=314544 image=4804 ticks=4222 load=19 owned-peak=0 remaining=0\r\nLoader ticks: read=6 validate=10 imports=1 relocations=0 prepare=2 events=1 (events included above)\r\nVerification ticks: mode=full header=0 record=0 payload=10 metadata=0 structure=0 (structure included in relocations)\r\n\r\nREMOTE_END_1:0\r\n/ > "
-}

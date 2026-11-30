@@ -2,6 +2,7 @@
 The production source is unchanged; this host-only harness reuses host.c I/O.
 """
 from pathlib import Path
+Path("work/test-results/parser-safety").mkdir(parents=True,exist_ok=True)
 import subprocess, json, tempfile
 r=Path(__file__).resolve().parents[2];w=r/'work/parser-safety';w.mkdir(exist_ok=True,parents=True)
 s=(r/'tests/shell/host.c').read_text().split('int main(')[0]
@@ -34,7 +35,7 @@ cases=["f() { echo new; }; f; x=$(echo hi); { echo a; } > result", "while read x
 posix='--posix' in sys.argv
 if posix:
  selected={'at-fallback','at-braced-group','source-scope','source-args','function-prefix','subshell-scope','printf-integers','test-groups'}
- cases=[x['source'] for x in json.loads((r/'outputs/shell-posix2/host.json').read_text()) if x['name'] in selected]
+ cases=[x['source'] for x in json.loads((r/'work/test-results/shell-posix2/host.json').read_text()) if x['name'] in selected]
 rows=[]
 for source in cases:
  with tempfile.TemporaryDirectory() as td:
@@ -42,4 +43,4 @@ for source in cases:
   if p.returncode: raise AssertionError((source,p.returncode,p.stderr.decode()[-4500:]))
   n=int(re.search(rb'PASS trials=(\d+)',p.stderr)[1]);rows.append(dict(source=source,trials=n,passed=True))
   print('PASS recovery',n)
-(r/('outputs/shell-posix2/failures.json' if posix else 'outputs/parser-safety/shell-recovery.json')).write_text(json.dumps(rows,indent=2)+'\n')
+(r/('work/test-results/shell-posix2/failures.json' if posix else 'work/test-results/parser-safety/shell-recovery.json')).write_text(json.dumps(rows,indent=2)+'\n')

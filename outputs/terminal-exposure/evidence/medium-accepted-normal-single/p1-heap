@@ -1,9 +1,0 @@
-Runtime: heap=3301530 largest=3301330 image=10056 ticks=39 load=33 owned-peak=0 remaining=0
-Loader ticks: read=10 validate=0 imports=2 relocations=1 prepare=12 events=0 (events included above)
-Verification ticks: mode=fast header=0 record=8 payload=0 metadata=0 structure=0 (structure included in relocations)
-Runtime: heap=3301506 largest=3301278 image=10056 ticks=30 load=24 owned-peak=0 remaining=0
-Loader ticks: read=9 validate=1 imports=1 relocations=1 prepare=3 events=1 (events included above)
-Verification ticks: mode=fast header=0 record=9 payload=0 metadata=1 structure=1 (structure included in relocations)
-Runtime: heap=3301514 largest=3301278 image=10056 ticks=30 load=24 owned-peak=0 remaining=0
-Loader ticks: read=9 validate=0 imports=2 relocations=1 prepare=2 events=0 (events included above)
-Verification ticks: mode=fast header=0 record=10 payload=0 metadata=0 structure=0 (structure included in relocations)

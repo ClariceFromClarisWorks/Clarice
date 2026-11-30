@@ -1,7 +1,0 @@
-{
-  "src/app.c": "9389bd0a43554f2a6e3b896d6afca6e3663c9926b005d04df38b1ce42553145c",
-  "src/prepared-scroll.inc": "16e9eb08b10c0c730e69d800ec98e627eb37d1f00ec4255ac0fdbefb81a6539f",
-  "src/direct-view.inc": "f4e76fe97408b71eb4398c4180988d30d502230dd87aaaa1a3af8134ee962e6c",
-  "tests/te32k/core.inc": "6126ed901f0558267dd3957dd15415892a799818d7b3e351e6085ef1f97ab247",
-  "tests/te32k/common.h": "7c283c72f42304ebbeca416318d3755f5f0d8391b1d6b878ea0e08c8b0973134"
-}

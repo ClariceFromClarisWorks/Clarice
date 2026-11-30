@@ -1,3 +1,0 @@
-copied function and escaped/quoted literals 0 ALLOC calls=17 peak=227 remaining=0 fault=0
-forced packed-node OOM 2 sh: out of memory
-ALLOC calls=0 peak=0 remaining=0 fault=0

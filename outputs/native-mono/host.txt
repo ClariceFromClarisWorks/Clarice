@@ -1,1 +1,0 @@
-PASS actual native helpers: monospaced-only, third-party literal family, zero-width rejection, bitmap-only/absent resource, literal names, scaled migration, selected size, allocation failures, lock preservation, 100 clean repeats
