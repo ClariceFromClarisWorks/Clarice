@@ -363,7 +363,13 @@ static int sh_simple(struct mrsh_simple_command *c,struct mrsh_command *compound
  unsigned long substitutions_before=sh_substitutions;output_error=0;
  if(c->name)rc=sh_expand(c->name,a);for(i=0;!rc&&i<c->arguments.len;i++){struct mrsh_word *arg=c->arguments.data[i];if(a->n&&!strcmp(a->v[0],"export")&&sh_assignment_argument(arg)){struct sh_word *w=sh_word_new();if(!w)rc=sh_fail("out of memory");else{rc=sh_word(arg,w,1);if(!rc)rc=sh_arg(a,w->text);sh_word_free(w);}}else rc=sh_expand(arg,a);}
  if(a->n&&c->assignments.len&&!sh_special(a->v[0])){saved=sh_save();if(!saved)rc=sh_fail("out of memory");}
- for(i=0;!rc&&i<c->assignments.len;i++){struct mrsh_assignment *x=c->assignments.data[i];struct sh_word *w=sh_word_new();if(!w){rc=2;break;}rc=sh_word(x->value,w,1);if(!rc)rc=sh_set(x->name,w->text);if(!rc&&saved)env_find(sh_env,x->name)->flags|=SH_ENV_EXPORT;sh_word_free(w);}
+ for(i=0;!rc&&i<c->assignments.len;i++){struct mrsh_assignment *x=c->assignments.data[i];
+  /* A literal assignment already has its final bytes in the reusable AST.
+     env_assign copies them; expansion still owns all non-literal cases. */
+  if(x->value&&x->value->type==MRSH_WORD_STRING)rc=sh_set(x->name,((struct mrsh_word_string*)x->value)->str);
+  else{struct sh_word *w=sh_word_new();if(!w){rc=2;break;}rc=sh_word(x->value,w,1);if(!rc)rc=sh_set(x->name,w->text);sh_word_free(w);}
+  if(!rc&&saved)env_find(sh_env,x->name)->flags|=SH_ENV_EXPORT;
+ }
  for(i=0;!rc&&i<c->io_redirects.len;i++){struct mrsh_io_redirect *r=c->io_redirects.data[i];struct sh_word *w=sh_word_new();if(!w){rc=2;break;}rc=sh_word(r->name,w,1);if(!rc){if(opened_count>=16)rc=sh_fail("too many redirections");else if(r->op==MRSH_IO_LESS&&(r->io_number<0||r->io_number==0)){short ref;if(stream_input_open(w->text,&ref))rc=sh_fail("input redirection failed");else{input_ref=ref;opened[opened_count++]=ref;}}
  else if((r->op==MRSH_IO_GREAT||r->op==MRSH_IO_DGREAT||r->op==MRSH_IO_CLOBBER)&&(r->io_number<0||r->io_number==1||r->io_number==2)){short prior=output_ref;int e=redirect(w->text,r->op==MRSH_IO_DGREAT);short ref=output_ref;output_ref=prior;if(e)rc=sh_fail("output redirection failed");else{opened[opened_count++]=ref;if(r->io_number==2)error_ref=ref;else output_ref=ref;}}
  else if((r->op==MRSH_IO_DLESS||r->op==MRSH_IO_DLESSDASH)&&(r->io_number<0||r->io_number==0)){
