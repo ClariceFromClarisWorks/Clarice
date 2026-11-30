@@ -1,11 +1,7 @@
 /* Clarice's small batch FTP client. Independent implementation of RFC 959/2428.
  * Uses the existing native transport and HFS services; no socket emulation. */
-#ifdef FTP_HOST_TEST
-#include "../../tests/ftp/shim.h"
-#else
 #include "mac-files.h"
 #include "network/native.h"
-#endif
 extern long cli_read(int,void *,unsigned long);
 extern int cli_isatty(int);
 #define progress_clock cli_ticks

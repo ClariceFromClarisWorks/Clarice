@@ -12,21 +12,9 @@ static unsigned long history_raster_hits,history_raster_misses;
 /* Four six-pixel cells overwrite three bytes. Only the OR-composed tail needs
    clearing; presentation clips to count*6 pixels, never to the unused padding. */
 extern void asm_ascii_cells(unsigned char *,const unsigned char *,const unsigned char *,long,long,long);
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-static int jump_legacy;
-static int clear_legacy;
-static int direct_legacy;
-#define DIRECT_LEGACY direct_legacy
-static unsigned long glyph_build_ticks;
-#define JUMP_LEGACY jump_legacy
-#else
 #define JUMP_LEGACY 0
 #define DIRECT_LEGACY 0
-#endif
 static void native_glyph_clear(unsigned char *output,int count){
-#ifdef CLARICE_DRAW_DIAGNOSTICS
- if(clear_legacy){memset(output,0,STRIDE*11);return;}
-#endif
  int tail=count&3;
  if(tail){unsigned char *p=output+(count>>2)*3;
   for(int y=0;y<11;y++,p+=STRIDE){p[0]=0;if(tail>1)p[1]=0;if(tail>2)p[2]=0;}
@@ -64,9 +52,6 @@ static int native_glyph_row_to(unsigned char *output,const char *s,int count,int
  }
  if(!native_glyph_valid){glyph_planes_invalidate();
   
-#ifdef CLARICE_PHASE2_PROFILE
- P2_START(p2_glyph_init);
-#endif
 
   DRAW_STAMP(build_start);
   ForeColor(blackColor);BackColor(whiteColor);
@@ -87,13 +72,7 @@ static int native_glyph_row_to(unsigned char *output,const char *s,int count,int
   ForeColor(inverse?whiteColor:blackColor);BackColor(inverse?blackColor:whiteColor);
   native_glyph_valid=1;
   
-#ifdef CLARICE_PHASE2_PROFILE
- P2_END(p2_glyph_init,P2GlyphInit);
-#endif
 
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-  glyph_build_ticks+=TickCount()-build_start;
-#endif
  }
  if(phase)native_glyph_compose_at(output,s,count,phase);
  else{native_glyph_clear(output,count);asm_ascii_cells(output,(const unsigned char*)s,glyphs,count,11,6);}

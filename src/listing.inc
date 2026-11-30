@@ -1,15 +1,7 @@
-#ifdef CLARICE_LIST_DIAGNOSTICS
-static unsigned long ls_phase[5]; /* resolve, catalog, format, emit, yield */
-#define LS_START unsigned long ls_stamp=TickCount()
-#define LS_PHASE(n) (ls_phase[n]+=TickCount()-ls_stamp,ls_stamp=TickCount())
-static void ls_emit(const char *s,long n){unsigned long t=TickCount();emit(s,n);ls_phase[3]+=TickCount()-t;}
-static int ls_yield(int paged){unsigned long t=TickCount();int rc=paged?app_page():app_yield();ls_phase[4]+=TickCount()-t;return rc;}
-#else
 #define LS_START ((void)0)
 #define LS_PHASE(n) ((void)0)
 #define ls_emit emit
 #define ls_yield(paged) ((paged)?app_page():app_yield())
-#endif
 /* Streaming, row-major output. One terminal row plus an optional file-output buffer, never a directory-sized
    array or preliminary metadata pass. Catalog order is retained. */
 typedef struct {int detail,human,paged,multi,used,presented,since_poll;char row[133],created[17];unsigned long created_seconds,last_poll;int created_valid;char *buffer;unsigned buffered;} Listing;
@@ -61,9 +53,6 @@ static int list_item(Listing *l,const char *name,const CInfoPBRec *pb){
 }
 static unsigned long list_ticks,list_first,list_entries;
 static int list_walk(const char *s,int detail,int all,Listing *l){
-#ifdef CLARICE_LIST_DIAGNOSTICS
- memset(ls_phase,0,sizeof ls_phase);
-#endif
  LS_START;unsigned long started=TickCount();char np[PATH_CAP],up[PATH_CAP];CInfoPBRec current;int e=cli_resolve_info(s,np,up,&current),i;
  /* /mnt is virtual even when its backing folder is absent. Only this missing
     metadata case needs the creation-capable resolver; never use stale output. */
@@ -93,9 +82,6 @@ static int list_walk(const char *s,int detail,int all,Listing *l){
   }
   LS_PHASE(1);list_entries++;if((e=list_item(l,shown,entry)))return e;
   if(list_entries==1){if(!l->multi||detail){term_present();list_first=TickCount()-started;}}
-#ifdef CLARICE_LIST_DIAGNOSTICS
-  ls_stamp=TickCount();
-#endif
  }
  e=list_flush(l);list_ticks=TickCount()-started;return e;
 }

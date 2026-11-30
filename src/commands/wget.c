@@ -1,12 +1,8 @@
 /* Small HTTP/1.0 downloader for the trusted development LAN. Not GNU wget.
  * No shell-resident networking. Native HFS services are shared with file tools.
  */
-#ifdef WGET_HOST_TEST
-#include "../../tests/http/shim.h"
-#else
 #include "mac-files.h"
 #include "network/native.h"
-#endif
 #include <strings.h>
 extern int cli_isatty(int);
 #define progress_clock cli_ticks

@@ -133,9 +133,6 @@ ssize_t port_getline(char **line,size_t *cap,FILE *fp){
  if(!n)return -1;(*line)[n]=0;return n;
 }
 int clarice_main(int argc,char **argv){
-#ifdef PORT_NANO_PERF
- extern void app_nano_mark(int);app_nano_mark(1);
-#endif
  exit_status=cleaning=write_failed=0;poll_count=0;peak=0;
  if(!setjmp(escape)){
   if(!open_stream(&streams[0],0,0,1,0)||!open_stream(&streams[1],1,0,0,1)||!open_stream(&streams[2],2,0,0,1))exit_status=2;

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Optional service: kept outside the standard collection until acceptance.
+# Build the separately installed native remote-service modules.
 set -eu
 cd "$(dirname "$0")/.."
 mkdir -p work/remote-sessions

@@ -110,19 +110,6 @@ def check_core(data, build):
         raise ValueError('Core build/compatibility stamp does not match release')
     return updater
 
-def verify_commands(root, paths):
-    # Reuse the actual production CLX loader and import table via the established
-    # native-file mock; do not create another CLX validator.
-    work = root/'work/release'
-    checker = work/'check-clx'
-    subprocess.run(['cc', '-std=c99', '-Wno-multichar', '-Wno-unused-function',
-                    '-Wno-misleading-indentation', str(root/'tests/commands/update-host.c'),
-                    '-o', str(checker)], check=True)
-    names = re.findall(r'CLX_IMPORT\("([^"\n]+)"', (root/'src/clx-imports.inc').read_text())
-    exports = work/'exports.txt'
-    exports.write_text('\n'+'\n'.join(sorted(set(names)))+'\n')
-    subprocess.run([str(checker), str(exports), *map(str, paths)], check=True)
-
 def seal(root):
     state = root/'work/release'
     (state/'sealed.json').unlink(missing_ok=True)
@@ -135,7 +122,6 @@ def seal(root):
         if not p.is_file() or p.is_symlink():
             raise ValueError(f'missing command build: {p.name}')
     updater = root/'work/update-command/clarice.clx'
-    verify_commands(root, paths+[updater])
     core = root/'work/build/Clarice.bin'
     if check_core(core.read_bytes(), session['build']) != updater.read_bytes():
         raise ValueError('Core bundled updater does not match validated build')

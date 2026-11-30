@@ -34,9 +34,6 @@ static int direct_stage_draw_rows(int first_row,int end_row){
  /* Live editing necessarily includes the prompt. Dense history staging
     cannot accept it; avoid calculating its wrapped layout just to reject it. */
  if(!scrollback&&!busy)return 0;
-#ifdef CLARICE_DRAW_DIAGNOSTICS
- if(clear_legacy)return 0; /* legacy diagnostic clears from an unoffset row */
-#endif
  if(!direct_stage_enabled||!direct_stage_supported()||select_start>=0||
     !mono||font_id!=4||font_size!=9||cell_w!=6||line_h!=11||font_ascent!=9||
     columns<1||columns>85)return 0;

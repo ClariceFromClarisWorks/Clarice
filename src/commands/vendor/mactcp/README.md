@@ -8,4 +8,4 @@ asynchronous PBs with the existing cooperative event wait. Foreground teardown
 retains PB/WDS/caller buffers until completion and retries failed release before
 unloading; Telnetd retains its existing registered-service ownership path.
 A permanently broken driver can prevent safe return; no orphan-I/O service or
-new resident storage is introduced. See tests/network-4b.
+new resident storage is introduced.

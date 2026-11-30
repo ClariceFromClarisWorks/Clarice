@@ -12,29 +12,16 @@
 #include "../ports/ekermit/files.h"
 #include "../help-output.h"
 static void message(int fd,const char *format,...){
-#ifndef KERMIT_HOST
  if(remote_wire)return; /* Never mix diagnostics with protocol bytes. */
-#endif
  char text[1024];va_list ap;va_start(ap,format);int n=vsnprintf(text,sizeof text,format,ap);va_end(ap);
  if(n<0)return;if(n>=(int)sizeof text)n=sizeof text-1;
-#ifdef KERMIT_HOST
- (void)write(fd,text,n);
-#else
  extern long cli_write(int,const void *,unsigned long);cli_write(fd,text,n);
-#endif
 }
 #define progress_clock ticks
-#ifdef KERMIT_HOST
-#include <sys/ioctl.h>
-#define progress_tty() isatty(2)
-static int progress_columns(void){struct winsize w;return !ioctl(2,TIOCGWINSZ,&w)&&w.ws_col?w.ws_col:80;}
-static void progress_row(const char *s,int done){message(2,"\r\033[K%s%s",s,done?"\n":"");}
-#else
 extern int cli_isatty(int),app_columns(void);
 #define progress_tty() (!remote_wire&&cli_isatty(2))
 #define progress_row app_progress
 #define progress_columns app_columns
-#endif
 #include "progress.h"
 static unsigned long transfer_size,transfer_bytes;
 static int transfer_size_known;
@@ -45,11 +32,7 @@ static int transmit(struct k_data *k,UCHAR *p,int n){(void)k;if(io_failed||wire_
 static int pending(struct k_data *k){(void)k;return -1;}
 static int valid_name(const UCHAR *p){int n=0;if(!p||!*p||!strcmp((const char *)p,".")||!strcmp((const char *)p,".."))return 0;while(*p){if(++n>=FN_MAX||*p<32||*p>=127||*p=='/'||*p=='\\'||*p==':')return 0;p++;}return 1;}
 static int open_file(struct k_data *k,UCHAR *name,int mode){(void)k;if(opened||!valid_name(name)||mode!=(sending?1:2)||file_open(sending)){io_failed=1;return X_ERROR;}opened=1;
-#ifdef KERMIT_HOST
- if(sending){struct stat st;if(!fstat(file_fd,&st)&&st.st_size>=0&&(unsigned long long)st.st_size<=0x7fffffffUL){transfer_size=st.st_size;transfer_size_known=1;}}
-#else
  if(sending){CInfoPBRec pb;if(!info(native_path,&pb)){transfer_size=pb.hFileInfo.ioFlLgLen;transfer_size_known=1;}}
-#endif
  return X_OK;}
 static int read_file(struct k_data *k){int n=file_read(k->zinbuf,k->zinlen);if(n<0){io_failed=1;return -1;}if(!n)return -1;k->zinptr=k->zinbuf+1;k->zincnt=n-1;return k->zinbuf[0];}
 static int write_file(struct k_data *k,UCHAR *p,int n){(void)k;if(file_write(p,n)){io_failed=1;return X_ERROR;}return X_OK;}
@@ -79,22 +62,11 @@ static const char help[]=
   "Remote transfers use the current session. Wait for Kermit ready. Telnet requires binary negotiation.\n"
   "Ctrl+C or Command-period cancels. Reconnect serial for text afterward.\n"
   "E-Kermit: Frank da Cruz / Columbia University, 3-clause BSD.\n"
-#ifdef KERMIT_HOST
-  "  --pace-ms 0..20\tDelay each transmitted byte, including ACKs. Use 2 for the tested physical SE/USB cable without flow control.\n"
-#endif
  ;
-#ifdef KERMIT_HOST
-int main(int argc,char **argv){
-#else
 int clarice_main(int argc,char **argv){
-#endif
  const char *device="/dev/tty.modem",*path=0;int i=1,status=X_ERROR,result=1,e,timeouts=0;unsigned long began=ticks();UCHAR *names[2]={(UCHAR *)"data.bin",0};
  if(argc==2&&!strcmp(argv[1],"--help"))return help_output(1,help);
  while(i<argc&&argv[i][0]=='-'){if(i+1==argc)goto usage;
-  #ifdef KERMIT_HOST
-  if(!strcmp(argv[i],"--pace-ms")){char *end;long ms=strtol(argv[++i],&end,10);if(*end||ms<0||ms>20)goto usage;host_pace_ns=(unsigned long)ms*1000000;}
-  else
-#endif
   if(!strcmp(argv[i],"-d"))device=argv[++i];else if(!strcmp(argv[i],"-b")&&!strcmp(argv[i+1],"57600"))++i;else goto usage;i++;}
  if(i+2!=argc)goto usage;
  if(!strcmp(argv[i],"send"))sending=1;else if(strcmp(argv[i],"receive"))goto usage;path=argv[i+1];
@@ -123,17 +95,11 @@ end:
  e=file_close();if(e)result=1;
  if(owned&&file_finish(0)) {message(2,"kermit: temporary cleanup failed: %s\n",temporary);result=1;}
 
-#ifndef KERMIT_HOST
  remote_transfer_failed=result!=0;
-#endif
  e=transport_close();if(e){message(2,"kermit: serial cleanup failed (%d)\n",e);result=1;}
  message(2,"kermit: %s%s\n",result==0?"transfer complete":result==130?"cancelled":"transfer failed",completed&&result?" (complete file may already be present)":"");
  return result;
 usage:
-#ifdef KERMIT_HOST
- help_output(2,help);
-#else
  if(!remote_wire)help_output(2,help);
-#endif
  return 2;
 }

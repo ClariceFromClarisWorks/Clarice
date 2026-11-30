@@ -20,94 +20,22 @@ separate terms.
 | libtelnet | Sean Middleditch and contributors, public-domain dedication and authors in `src/commands/vendor/libtelnet`. Used with the native transport and terminal adapter. |
 | picohttpparser | Tokuhiro Matsuno, Kazuho Oku and contributors, MIT option, revision `dd573d8fa9264c646a400e96ce9f07dea6f156e4`. HTTP parsing in wget and the updater. |
 | newlib getopt | Gregory Pietsch, public-domain notice preserved in the original source and the kit. Used by BusyBox ports. |
-| Macintosh toolchain | Retro68 by Wolfgang Thaller and contributors, GPL-3.0-or-later with GCC Runtime Library Exception 3.1 where marked; Multiversal MIT; GCC runtime exception; individual newlib notices. The pinned image digest is in `scripts/build.sh`. TOOLCHAIN-PROVENANCE.md records the upstream build log binding that digest to exact Retro68/Multiversal source revisions. Both complete source archives and original notices accompany the product source. |
+| Macintosh toolchain | Retro68 by Wolfgang Thaller and contributors, GPL-3.0-or-later with GCC Runtime Library Exception 3.1 where marked; Multiversal MIT; GCC runtime exception; individual newlib notices. The pinned image digest is in `scripts/build.sh`. README.md records the pinned Retro68/Multiversal source revisions. Runtime sources and original notices are required for the corresponding binary source companion. |
 
-Notice filenames in the kit are under `Licenses/`. Source headers and
-upstream documentation retain per-file notices. The project uses the
-Macintosh's installed fonts. No bundled font is installed by the kit. The retired JetBrains Mono-derived
-bitmap source is no longer part of current source; its SIL OFL notice remains
-in `licenses/JetBrainsMono-OFL.txt` for historical attribution.
+Notice filenames in the kit are under `Licenses/`. Upstream headers and source
+retain per-file notices. Clarice uses installed Macintosh fonts and bundles no
+TrueType font. Optional Telnetd retains Joseph Birr-Pixton's fastpbkdf2 (CC0)
+dedication and the public-domain libutil SHA-256 implementation. Its original
+notices accompany the adapted source.
 
-## Optional editors and development tools
+Original Clarice contributions are GPL-2.0-only within the authority and scope
+specified in `licenses/Clarice-GPL-2.0-only.txt`; third-party code retains its
+own terms. See LICENSE and LICENSING-DECISIONS.md. Required copyright notices,
+licences and exceptions must accompany redistribution. For GPL binaries, supply
+complete matching corresponding source under the applicable licence, including
+required upstream and runtime sources. Tests and private engineering records
+are not substituted for, or included as, required product source.
 
-- The standard **vi** is the existing BusyBox 1.37.0 editor by Sterling
-  Huxley and contributors, previously distributed separately as build
-  2026111951. Its upstream vi.c notice specifies GPLv2 or later. The
-  BusyBox combination is distributed under GPL-2.0-only, with the
-  per-file notices retained. The companion includes the pinned upstream
-  archive, prepared vi.c, dated patch, configuration, selected libbb
-  source, CLX adapters and build/install scripts.
-  See `src/ports/busybox` and `scripts/build-busybox-vi.sh`.
-  Retired Berkeley/Heirloom ex/vi and xvi comparison ports are not in current
-  source or the standard kit. Their historical notices remain in `licenses/vi`
-  and `licenses/xvi`, including University of California, Berkeley attribution
-  and Caldera copying terms.
-- GNU nano 9.2 is an optional source port, GPL-3.0-or-later, with
-  GNU helper files under their own retained terms including LGPL.
-  The accepted generated configuration is under
-  `src/ports/nano/prepared`. See `scripts/prepare-nano.py` and
-  `src/ports/nano/platform.c`. Ncurses 6.5 is an experimental
-  source dependency with its notice in `src/vendor/ncurses/COPYING`.
-  No nano or ncurses binary is in the standard kit.
-- Optional Telnetd uses Joseph Birr-Pixton's fastpbkdf2 (CC0); its complete dedication and retained upstream source accompany the optional package and source companion. The SHA-256 implementation is the retained public-domain libutil implementation. Authentication adaptations preserve the upstream generic HMAC/PBKDF2 algorithm.
-- microtar by rxi (MIT) and the sbase public-domain SHA-256 reference
-  are retained in source. Production repository payload checks use CRC-32.
-  The SHA-256 source is used by optional remote authentication.
-- SEControl and the Snow emulator are separate development tools.
-  SEControl's MiniVNC-derived portions are GPL-3.0-or-later and
-  Macinclaude portions retain MIT terms. Snow is MIT. Their binaries
-  and Apple ROM or System media are outside the kit.
-
-- The host-side sit packager used for the StuffIt wrapper is by Ken
-  McLeod and other contributors. Its BSD notices and earlier credits
-  remain with the upstream source. The tool is used only to create
-  the archive and its executable is outside the installer kit.
-  See SOURCE-BUILD.md for the exact revision.
-
-## Original Clarice code and corresponding source
-
-Original Clarice contributions within the project owner's authority are
-licensed **GPL-2.0-only**, effective 26 November 2026. Project credit: Clarice.
-See Licenses/Clarice-GPL-2.0-only.txt and Licenses/GPL-2.0.txt in the kit,
-and LICENSE and LICENSING-DECISIONS.md in the source companion.
-Third-party components retain the terms and required notices listed above;
-the project credit does not claim ownership of their contributions.
-
-The matching source companion **@SOURCE_ARCHIVE@** stages the pinned
-product source, licence inventory, adaptations, build instructions and
-installation scripts, and hash-verified BusyBox 1.37.0 upstream source.
-The generated BusyBox port files carry dated modification notices where
-adapted. Its source manifest and the binary kit share the accepted seal
-identity. See SOURCE-BUILD.md and LICENSING-DECISIONS.md in the companion.
-The BusyBox GPLv2 applets link Clarice port objects and use Core services
-in-process. The companion includes Core and interface source as well as
-applet source. Supply the matching companion with binaries under GPLv2
-section 3(a), on the same medium or with equivalent download access in the
-same place. Package.json records its SHA-256. Publish the exact matching installer and companion together if the
-kit is approved for publication.
-Optional GPL editors require their own matching source and build materials;
-the GPLv3 nano / GPLv2-only Core combination is not cleared by this grant.
-
-BusyBox licensing: https://busybox.net/license.html
-GPLv2: https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html
-GPLv3: https://www.gnu.org/licenses/gpl-3.0.html
-
-## Apple driver and private media
-
-The historical private physical-device HDA contains an Apple_Driver43
-partition from a local template. The available provenance shows its
-origin and checksum, not a redistribution grant. No permission specific
-to that driver was verified. Do not redistribute that HDA. The local ZIP
-uses fork-preserving MacBinary files and contains no Apple driver,
-ROM, System, Finder or emulator image. Existing private HDA and
-recovery material remain available for their existing use. Apple lists
-licences according to the terms applicable to each product:
-https://www.apple.com/legal/sla/
-
-## NetBSD sort in the standard kit
-
-NetBSD sort lives in `src/vendor/netbsd-sort`, with pinned revision and original
-file hashes in `UPSTREAM.json`, BSD notices in `licenses/netbsd-sort.txt`, and
-adapter details in `src/ports/netbsd-sort/README.md`. It reuses the existing
-public-domain Newlib getopt; the companion header retains Gregory Pietsch's
-notice. The generated local adapter preserves a lone `-` as a stdin operand.
+The source tree does not include Apple System software, ROMs, drivers or disk
+images. Optional nano/ncurses and retired comparison-editor sources are outside
+this production build and are maintained privately.

@@ -1,76 +1,63 @@
 # Clarice
 
-Clarice brings a Unix-like command line and genuine Unix utilities to classic
-68k Macintosh computers, using HFS, the Macintosh Toolbox and native bitmap fonts.
-The primary validated target is a stock **8 MHz Macintosh SE, System 6.0.8,
-4 MiB RAM**. The application partition remains **768 KiB**.
+Clarice is a native Unix-like command-line environment for 68k Macintosh systems.
+The validated target is an 8 MHz Macintosh SE, System 6.0.8, 4 MiB RAM, with a
+768 KiB application partition. This source is development build **2026111987**;
+the published [v0.6.0 release](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.6.0)
+is build 2026111986.
 
-The latest published release is [**v0.6.0, build 2026111986**](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.6.0).
-Development main carries **build 2026111987**, including the subsequently accepted
-shell assignment and built-in loop improvements. Development source is distinct
-from the published release; see [release notes](RELEASE-NOTES.md).
-System 7 and PowerBook hardware qualification remain incomplete.
+## Build from source
 
-## Features
-
-- An mrsh-based shell with quoting, variables, functions, conditionals, loops,
-  redirection and sequential, file-backed pipelines. Use `help NAME` for built-ins.
-- **50 managed utilities**, including One True Awk, sbase tools, NetBSD `sort`
-  with disk spilling, BusyBox `wc`, `tr` and `vi`. See the
-  [command inventory](src/standard-commands.inc) and each command's `--help`.
-- HFS directory listing and Tab completion, data/resource-fork-aware file
-  operations, and Finder type/creator and attribute inspection with `hfsattrib`.
-  Volumes appear under `/mnt`; `df` reports filesystem allocation space.
-- Fixed-cell terminal rendering, scrollback and selection, with native
-  monospaced bitmap font selection and saved window preferences. Clarice uses
-  installed Macintosh fonts; no bundled TrueType font is required.
-- External CLX utility images, a native installer, rollback support and a
-  separately configured updater.
-- MacTCP-based `ipconfig`, `ping`, HTTP `wget`, passive binary `ftp` and `telnet`.
-  The optional Telnet server requires separate installation and configuration.
-
-Recent work improves terminal editing, scrolling, exposure and resizing, command
-startup, shell throughput, sorting, literal `sed` substitution, HFS enumeration
-and Telnet connection cleanup. It preserves the existing application partition.
-
-## Install
-
-Download the installer and checksums from the
-[release page](https://github.com/ClariceFromClarisWorks/Clarice/releases/latest).
-On the Macintosh, expand the StuffIt archive, keep its folder together, quit
-Clarice and open **Install Clarice**. Choose **Install/Upgrade** to retain the
-existing Data folder and preferences. Preserve the previous recovery snapshot.
-See [Start Here](RELEASE-START.md) and [installation and recovery](INSTALL.md).
-No Apple System software, ROMs or driver disk images are distributed.
-
-## Build and contribute
-
-The repository contains source, build scripts, portable regression tests, assets
-and required upstream notices. Start with the [source map](src/README.md),
-[architecture](docs/ARCHITECTURE.md), [build instructions](SOURCE-BUILD.md) and
-[test guide](docs/TESTING.md). The full build uses the pinned Retro68 Docker
-image and produces its artifacts under ignored `work/`.
+Use a fresh checkout, Docker with Linux/AMD64 support, Python 3, a POSIX shell,
+`patch`, and Internet access to fetch the checksum-pinned BusyBox source archive.
+No Macintosh ROM, System software or Apple driver image is needed to compile.
 
 ```sh
+docker pull --platform linux/amd64 ghcr.io/autc04/retro68@sha256:dd923969100f408943f73c9618b3c7628686aae819583eecb0ddd1837da6943c
 sh scripts/build.sh
 sh scripts/build-installer.sh
-sh scripts/test-shell.sh
 ```
 
-See [contributing](CONTRIBUTING.md), [licensing](LICENSE) and
-[upstream attribution](THIRD_PARTY.md). Preserve upstream notices and keep
-Macintosh adaptations separable. Engineering journals and generated test results
-are maintained outside the public source tree.
+The complete build produces:
 
-## Limits
+- `work/build/Clarice.bin`: fork-preserving MacBinary Core application.
+- `work/distribution/kit/`: Core, all 50 managed utility names and notices.
+- `work/distribution/Clarice-release.tar`: updater USTAR.
+- `work/install-ux/build/Clarice.bin`: native Install Clarice application.
+- `work/update-helper/ClariceUpdater.bin`: Recover Clarice application.
 
-Clarice is a Macintosh application, not a Unix kernel. It does not supply Unix
-process isolation, a full PTY/job-control environment or concurrent pipelines.
-MultiFinder cooperation remains an area for further work. Updates can take
-several minutes on an SE, and large-directory timings vary with storage.
-SEControl remote-input readiness is not proof of application responsiveness.
-Serial and Kermit interoperability remain experimental.
+The separate supported service modules are built with:
 
-HTTP, FTP and Telnet are unencrypted; use trusted networks. Preserve backups and
-both HFS forks when transferring applications. See [installation](INSTALL.md)
-for recovery and editor limitations.
+```sh
+sh scripts/build-telnetd.sh
+```
+
+Their output is `work/remote-sessions/telnetd.clx` and `seriald.clx`; they are not
+part of the 50-command collection. Serial interoperability remains experimental.
+See [installation](INSTALL.md) for preserving HFS forks and using the native kit.
+Keep previous recovery packages; building source does not activate an updater.
+
+The repository contains production source, its build scripts and required legal
+notices. Tests, benchmark instrumentation, deployment/release tooling and engineering
+records are maintained privately and are not prerequisites for compilation.
+The build seal checks source identity, complete inventory, hashes and the embedded
+updater; it is not a claim that a build has passed private runtime qualification.
+All generated files stay under ignored `work/`.
+
+## Source and licences
+
+See [upstream attribution](THIRD_PARTY.md), [project grant](licenses/Clarice-GPL-2.0-only.txt),
+[licensing scope](LICENSING-DECISIONS.md) and [GPLv2 terms](LICENSE).
+BusyBox 1.37.0 is downloaded and verified by the build; its upstream archive is
+retained in `work/busybox/` and is part of corresponding-source distribution.
+Preserve that archive, prepared inputs, project source, build scripts and notices
+when distributing built binaries under their applicable terms.
+
+The pinned Retro68 image derives from revision
+`2aa5c87e88771c6057f52bf830af9d440a5e4e36` of
+[Retro68](https://github.com/autc04/Retro68) and Multiversal revision
+`580f3309649ad4c788c048be3dff2416d7ba49f3` of
+[Multiversal](https://github.com/autc04/multiversal). Its runtime/source notices
+remain in `licenses/`. A binary distribution must supply the matching required
+runtime/toolchain source and exceptions; the development Git checkout alone is
+not a preassembled release source companion.

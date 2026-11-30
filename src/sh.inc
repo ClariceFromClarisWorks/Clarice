@@ -210,31 +210,22 @@ static int sh_pattern(const char *p, const char *s) {
 }
 struct sh_saved {
     struct sh_saved *saved_next;
-#if !defined(SH_HOST_TEST) || defined(SH_SESSION_HOST_TEST)
     int session_exit;
-#endif
     struct sh_env *env;
     char *args;
     char **argv;
     int argc, env_defaults;
     char cwd[PATH_CAP];
-#ifndef SH_HOST_TEST
     char unixdir[PATH_CAP];
-#endif
     struct sh_function *functions;
 };
 /* Each saved scope owns copies of the outer environment, arguments and
  * function bodies. Restore transfers those copies back without allocating;
  * error/cancellation unwinding must not depend on finding more memory. */
 static struct sh_saved *sh_saved_frames;
-#ifdef CLARICE_COMMAND_PROFILE
-#define sh_save sh_save_impl
-#endif
 static struct sh_saved *sh_save(void) {
-#ifndef SH_HOST_TEST
     if (!native_heap_room(0, 65536L, 1))
         return 0;
-#endif
     struct sh_saved *s = malloc(sizeof *s);
     if (!s)
         return 0;
@@ -251,7 +242,6 @@ static struct sh_saved *sh_save(void) {
         return 0;
     }
     strcpy(s->cwd, shell_cwd);
-#ifndef SH_HOST_TEST
     strcpy(s->unixdir, unix_cwd);
     if (!native_heap_room(0, 65536L, 1)) {
         env_free(s->env);
@@ -259,10 +249,7 @@ static struct sh_saved *sh_save(void) {
         free(s);
         return 0;
     }
-#endif
-#if !defined(SH_HOST_TEST) || defined(SH_SESSION_HOST_TEST)
     s->session_exit = session_exit_requested;
-#endif
     if (sh_functions_clone(sh_functions, &s->functions)) {
         env_free(s->env);
         free(s->args);
@@ -273,24 +260,10 @@ static struct sh_saved *sh_save(void) {
     sh_saved_frames = s;
     return s;
 }
-#ifdef CLARICE_COMMAND_PROFILE
-#undef sh_save
-static struct sh_saved *sh_save(void) {
-    int old = cp_switch(CP_CONTEXT);
-    struct sh_saved *result = sh_save_impl();
-    cp_switch(old);
-    return result;
-}
-#endif
 
-#ifdef CLARICE_COMMAND_PROFILE
-#define sh_restore sh_restore_impl
-#endif
 static void sh_restore(struct sh_saved *s) {
     sh_saved_frames = s->saved_next;
-#if !defined(SH_HOST_TEST) || defined(SH_SESSION_HOST_TEST)
     session_exit_requested = s->session_exit;
-#endif
     sh_env_defaults = s->env_defaults;
     env_free(sh_env);
     sh_env = s->env;
@@ -299,21 +272,11 @@ static void sh_restore(struct sh_saved *s) {
     sh_argv = s->argv;
     sh_argc = s->argc;
     strcpy(shell_cwd, s->cwd);
-#ifndef SH_HOST_TEST
     strcpy(unix_cwd, s->unixdir);
-#endif
     sh_functions_free(sh_functions);
     sh_functions = s->functions;
     free(s);
 }
-#ifdef CLARICE_COMMAND_PROFILE
-#undef sh_restore
-static void sh_restore(struct sh_saved *s) {
-    int old = cp_switch(CP_CONTEXT);
-    sh_restore_impl(s);
-    cp_switch(old);
-}
-#endif
 
 static unsigned long sh_temp_serial;
 static int sh_temp(short *ref, unsigned char *name) {
@@ -793,9 +756,6 @@ static int sh_glob(struct sh_args *a, char *s, unsigned char *mode) {
             has = 1;
     if (!has)
         return sh_arg(a, s);
-#ifdef SH_HOST_TEST
-    return sh_arg(a, s);
-#else
     char path[PATH_CAP], pattern[PATH_CAP];
     char *slash = strrchr(s, '/');
     short vol;
@@ -874,7 +834,6 @@ static int sh_glob(struct sh_args *a, char *s, unsigned char *mode) {
         a->v[j] = value;
     }
     return 0;
-#endif
 }
 
 static int sh_fields(struct sh_word *w, struct sh_args *a) {
@@ -1079,20 +1038,12 @@ static int sh_test(int n, char **v) {
             result = !!*v[1];
             break;
         }
-#ifndef SH_HOST_TEST
         if (!strcmp(v[0], "-L") || !strcmp(v[0], "-h")) {
             char p[PATH_CAP];
             CInfoPBRec pb;
             result = resolve_ex(v[1], p, 0, 0) || info(p, &pb) || !is_link(&pb);
             break;
         }
-#else
-        if (!strcmp(v[0], "-L") || !strcmp(v[0], "-h")) {
-            struct stat st;
-            result = lstat(v[1], &st) || !S_ISLNK(st.st_mode);
-            break;
-        }
-#endif
         if (!strcmp(v[0], "-e") || !strcmp(v[0], "-f") || !strcmp(v[0], "-d") ||
             !strcmp(v[0], "-s")) {
             char p[PATH_CAP];
@@ -1346,21 +1297,12 @@ static int sh_scoped_utility(struct sh_args *a, int timed) {
         child.n = n - at;
         child.v = v + at;
         unsigned long started = TickCount();
-#ifdef CLARICE_COMMAND_PROFILE
-        int cp_timed = timed && !cp_active && *env_get("STARTUP_TIME_PROFILE");
-        if (cp_timed)
-            cp_begin();
-#endif
         sh_depth++;
         script_depth++;
         sh_flow = 0;
         rc = sh_dispatch(&child);
         script_depth--;
         sh_depth--;
-#ifdef CLARICE_COMMAND_PROFILE
-        if (cp_timed)
-            cp_report_time(rc);
-#endif
         if (timed) {
             unsigned long ticks = TickCount() - started;
             char b[64];
@@ -1381,25 +1323,6 @@ static int sh_dispatch(struct sh_args *a) {
     if (!n)
         return 0;
 
-#ifdef CLARICE_PARSER_SAFETY_TEST
-    if (!strcmp(v[0], "parsercheck")) {
-        extern void parser_test_begin(unsigned long, int);
-        extern void parser_test_end(unsigned long *, unsigned long *, int *);
-        unsigned long count, before, after;
-        int hit, rc;
-        char text[128];
-        if (n != 4)
-            return 2;
-        parser_test_end(&count, &before, &hit);
-        parser_test_begin(strtoul(v[1], 0, 10), atoi(v[2]));
-        rc = sh_source(v[3]);
-        parser_test_end(&count, &after, &hit);
-        snprintf(text, sizeof text, "PARSER calls=%lu hit=%d status=%d delta=%ld\n", count, hit, rc,
-                 (long)after - (long)before);
-        say(text);
-        return rc;
-    }
-#endif
     if (!strcmp(v[0], "env"))
         return sh_scoped_utility(a, 0);
     if (!strcmp(v[0], "time"))
@@ -1426,14 +1349,12 @@ static int sh_dispatch(struct sh_args *a) {
     }
     if (!strcmp(v[0], "return") || !strcmp(v[0], "exit")) {
         int rc = n > 1 ? atoi(v[1]) : shell_status;
-#if !defined(SH_HOST_TEST) || defined(SH_SESSION_HOST_TEST)
         if (session_io && v[0][0] == 'e') {
             session_exit_requested = 1;
             sh_flow = 4;
             sh_flow_status = rc;
             return rc;
         }
-#endif
         if (!script_depth && !sh_functions_active && v[0][0] == 'r')
             return sh_fail("return outside script/function");
         if (!script_depth && !sh_functions_active && v[0][0] == 'e') {
@@ -1574,44 +1495,18 @@ static int sh_dispatch(struct sh_args *a) {
             return rc;
         }
 
-#ifdef SH_HOST_TEST
-    size_t len = strlen(v[0]);
-    if ((len > 3 && !strcmp(v[0] + len - 3, ".sh")) || strchr(v[0], '/'))
-        return sh_file(v[0], n, v, 0);
-    return run_args(n, v);
-}
-#else
     for (i = 0; commands[i]; i++)
         if (!strcmp(commands[i], v[0]))
             return run_args(n, v);
     /* Native HFS paths are bounded to 255 bytes by resolve_full. */
     char candidate[PATH_CAP], selected_native[256];
     int kind = 0;
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-    unsigned long dispatch_start = TickCount();
-#endif
-#ifdef CLARICE_COMMAND_PROFILE
-    unsigned long cp_lookup = TickCount();
-    int cp_path_old = cp_switch(CP_PATH);
-#endif
     int found = command_path_native(v[0], candidate, &kind, selected_native);
-#ifdef CLARICE_COMMAND_PROFILE
-    cp_path += TickCount() - cp_lookup;
-    cp_switch(cp_path_old);
-#endif
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-    dispatch_path_ticks = TickCount() - dispatch_start;
-    dispatch_start = TickCount();
-#endif
     if (found > 0 && dispatch_legacy)
         kind = program_kind(candidate);
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-    dispatch_kind_ticks = TickCount() - dispatch_start;
-#endif
     if (found < 0)
         return 126;
     if (found) {
-#ifndef SH_HOST_TEST
         const char *owner_base = strrchr(candidate, '/');
         owner_base = owner_base ? owner_base + 1 : candidate;
         if (!session_io && serial_service_image &&
@@ -1620,7 +1515,6 @@ static int sh_dispatch(struct sh_args *a) {
                 "serial remote service owns the port; disable it before local serial/Kermit use\n");
             return 2;
         }
-#endif
         if (session_io && !(n == 2 && !strcmp(v[1], "--help"))) {
             const char *base = strrchr(candidate, '/');
             base = base ? base + 1 : candidate;
@@ -1644,7 +1538,6 @@ static int sh_dispatch(struct sh_args *a) {
     command_install_hint(v[0]);
     return 127;
 }
-#endif
 
 static int sh_special(const char *name) {
     const char *names[] = {":",      ".",   "break", "continue", "exit", "export",
@@ -2124,25 +2017,15 @@ static int sh_source(const char *source) {
     size_t n = strlen(source);
     if (sh_depth >= SH_DEPTH || sh_source_depth >= 8)
         return sh_fail("source nesting limit");
-#ifndef SH_HOST_TEST
     if (!native_heap_room(0, 16384L, 1))
         return sh_fail("insufficient parser working memory");
-#endif
     sh_source_depth++;
     parser = mrsh_parser_with_data(source, n);
     rc = 0;
     /* mrsh may finish a program at a consumed here-document terminator. Keep
     parsing the remaining source, rather than silently dropping later commands. */
     while (!sh_flow) {
-#ifdef CLARICE_COMMAND_PROFILE
-        unsigned long cp_p = TickCount();
-        int cp_parse_old = cp_switch(CP_PARSE);
-#endif
         program = mrsh_parse_program(parser);
-#ifdef CLARICE_COMMAND_PROFILE
-        cp_parse += TickCount() - cp_p;
-        cp_switch(cp_parse_old);
-#endif
         if (mrsh_parser_error(parser, 0)) {
             rc = sh_fail(mrsh_parser_error(parser, 0));
             mrsh_program_destroy(program);
@@ -2182,7 +2065,6 @@ int shell_run(const char *source) {
     return rc;
 }
 
-#ifndef SH_HOST_TEST
 void shell_profile(void) {
     char native[PATH_CAP];
     CInfoPBRec pb;
@@ -2199,4 +2081,3 @@ void shell_profile(void) {
     sh_flow = 0;
     shell_status = rc;
 }
-#endif

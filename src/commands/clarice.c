@@ -122,9 +122,6 @@ static int core_update(int argc,char **argv){
 done:
  if(in>=0)FSClose(in);
  if(!handed){if(planned){int x=cli_native_delete(plan_path);if(x)error("retained update plan",x);}if(staged){
-#ifdef UPDATE_DIAGNOSTIC_RETAIN_STAGE
- if(e){update_flush(plan.stage);errsay("Diagnostic retained stage: ");errsay(plan.stage);errsay("\n");staged=0;}
-#endif
  int x=staged?cli_native_delete(plan.stage):0;if(x)error("retained staged application",x);}}
  if(manifest_file[0])cli_remove(manifest_file);if(package_file[0])cli_remove(package_file);
  if(e)error("clarice update",e);return e==userCanceledErr?130:e?1:0;

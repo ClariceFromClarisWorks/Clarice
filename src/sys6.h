@@ -73,9 +73,3 @@ int app_screen_pending(void);
 void app_screen_flush_input(void);
 long app_screen_read(void *,unsigned long);
 long app_screen_write(const void *,unsigned long);
-
-#ifdef CLARICE_NANO_PERF
-void app_nano_mark(int);
-void app_nano_refresh(unsigned long);
-void app_nano_stats(char *,unsigned long);
-#endif

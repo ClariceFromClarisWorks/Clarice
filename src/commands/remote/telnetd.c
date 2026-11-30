@@ -235,27 +235,14 @@ static int release_driver(DriverStorage *d,Ptr *s){TCPiopb p;OSErr e;
 static int release_stream(void){int e=release_driver(driver,&stream);if(e)return e;
  opening_pending=send_pending=connected=0;app_remote_indicator(SERVICE_SLOT,0);return 0;
 }
-#ifdef SE_NETWORK_DIAGNOSTICS
-/* Bounded development evidence; absent from normal builds. Never log credentials. */
-static void se_network_diag(const char *phase,int error){
- static unsigned count;
- if(count++<12){char message[128];int n=snprintf(message,sizeof message,"SE TCP %s: %d at %lu ticks\n",phase,error,TickCount());cli_write(2,message,n);}
-}
-#else
 #define se_network_diag(phase,error) ((void)0)
-#endif
 static int listen_on(DriverStorage *d,Ptr *s){TCPiopb p;memset(&p,0,sizeof p);p.ioCRefNum=gIPPRefNum;p.csCode=TCPCreate;p.csParam.create.rcvBuff=(Ptr)d->ring;p.csParam.create.rcvBuffLen=sizeof d->ring;
  OSErr e=PBControlSync((ParmBlkPtr)&p);if(e)return e;*s=p.tcpStream;
  memset(&d->opening,0,sizeof d->opening);d->opening.ioCRefNum=gIPPRefNum;d->opening.csCode=TCPPassiveOpen;d->opening.tcpStream=*s;d->opening.csParam.open.localPort=port;
  /* Native partial wildcard (fixed host, port zero) refuses ordinary clients
     on the physical SE. Listen with both remote fields zero, then check the
     returned peer before any Telnet/authentication work. No extra allocation. */
-#ifdef SE_NETWORK_FIXED_PEER_PORT
- d->opening.csParam.open.remoteHost=peer;
- d->opening.csParam.open.remotePort=23230; /* historical matching diagnostic */
-#else
  d->opening.csParam.open.remoteHost=0; /* remotePort already zero via pb_init */
-#endif
  e=PBControlAsync((ParmBlkPtr)&d->opening);se_network_diag("passive-submit",e);se_network_diag("passive-result",d->opening.ioResult);return e;
 }
 static int listen_again(void){int e=listen_on(driver,&stream);if(!e)opening_pending=1;return e;}

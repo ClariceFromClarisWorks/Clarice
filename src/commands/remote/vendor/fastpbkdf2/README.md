@@ -1,7 +1,7 @@
 # fastpbkdf2
 
 Joseph Birr-Pixton's CC0 implementation:
-https://github.com/ctz/fastpbkdf2 (upstream.c and LICENSE retrieved 18 November 2026).
+https://github.com/ctz/fastpbkdf2 (CC0 dedication retained in LICENSE).
 
 ../../pbkdf2.inc retains the upstream generic HMAC/PBKDF2 implementation with a
 thin adapter to Clarice's existing public-domain libutil SHA256. SHA1/SHA512 and

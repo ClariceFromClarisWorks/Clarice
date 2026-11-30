@@ -14,11 +14,9 @@ typedef struct {NET_PB_HEADER;short params[11];struct {
  unsigned long echoRequestOut,echoReplyIn;rdsEntry echoedData;Ptr options;unsigned long userDataPtr;
 } icmpEchoInfo;} NetICMPBlock;
 #pragma pack(pop)
-#ifndef NETWORK_HOST_TEST
 _Static_assert(offsetof(NetHostInfo,addr)==260,"DNR hostInfo ABI");
 _Static_assert(offsetof(NetIPBlock,csParam)==28,"IP PB ABI");
 _Static_assert(sizeof(NetIPBlock)==54,"echo request ABI");
 _Static_assert(offsetof(NetICMPBlock,icmpEchoInfo)==50,"echo callback ABI");
-#endif
 #undef NET_PB_HEADER
 #endif

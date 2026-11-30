@@ -22,36 +22,11 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
-#ifdef CLARICE_PHASE2_PROFILE
-#include "../tests/terminal-phase2/profile.h"
-#endif
-#ifdef CLARICE_TE32K_BENCH
-#include "../tests/te32k/counts.h"
-#endif
 #include "reflow.h"
 #include "display-size.h"
 #include "hardware.h"
 #include "update/version.h"
-#ifdef CLARICE_UPDATE_DIAGNOSTICS
-static void handoff_trace(const char *s) {
-    unsigned char p[] = "\053Sys6Unix:HIL Results:handoff-trace.txt";
-    p[0] = strlen((char *)p + 1);
-    short ref;
-    Create(p, 0, 'CLRC', 'TEXT');
-    if (!FSOpen(p, 0, &ref)) {
-        SetFPos(ref, fsFromLEOF, 0);
-        long n = strlen(s);
-        FSWrite(ref, &n, s);
-        n = 1;
-        FSWrite(ref, &n, "\n");
-        FSClose(ref);
-        FlushVol(0, 0);
-    }
-}
-#define UPDATE_LAUNCH_TRACE(s) handoff_trace(s)
-#else
 #define UPDATE_LAUNCH_TRACE(s) ((void)0)
-#endif
 #include "update/native-launch.h"
 
 #ifdef CLARICE_OFFLINE_INSTALLER
@@ -125,12 +100,7 @@ static int cursor, history_back, searching, search_back;
 static char search[128];
 static unsigned long start_tick, last_yield, last_paint;
 static unsigned long output_paint_ticks = 3;
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-static unsigned long listing_paint_interval = 96, listing_partial_frames;
-static int output_legacy;
-#else
 #define listing_paint_interval 96
-#endif
 void app_output_batch(int bulk) {
     if (shell_session_remote_io())
         return;
@@ -168,11 +138,6 @@ static int input_only;
 static void draw(void);
 static void selection_clear(void);
 static void handle(EventRecord *ev);
-#ifdef CLARICE_INPUT_DIAGNOSTICS
-static void input_probe_tick(void);
-static unsigned long probe_events, probe_age, probe_age_max;
-static int probe_curses;
-#endif
 static void execute(void);
 static void input_fail(const char *reason);
 #include "activity.inc"
@@ -206,24 +171,12 @@ static int prompt_prefix(char *out) {
     return n;
 }
 /* Cursor is composed into the offscreen row, then copied with its text. */
-#ifdef CLARICE_USABILITY_DIAGNOSTICS
-static unsigned long ux_rows, ux_pixels, ux_moves, ux_writes, ux_layouts, ux_saves;
-static int ux_wrap_legacy, ux_dialog_action;
-static unsigned long ux_full_updates, ux_clipped_updates;
-#endif
 static void hide_caret(void) {
     dirty = 1;
 }
-#ifdef CLARICE_SELECTION_DIAGNOSTICS
-static int scroll_probe_legacy;
-#endif
 /* The pixel-move rectangle excludes the last row; that row is composed below. */
 static int scroll_area_has_caret(void) {
     int limit = visible;
-#ifdef CLARICE_SELECTION_DIAGNOSTICS
-    if (scroll_probe_legacy)
-        limit = 40;
-#endif
     for (int r = 0; r < limit; r++)
         if (last_screen[r][COLS - 1])
             return 1;
@@ -263,9 +216,6 @@ static long input_viewport_first(int lead, int length, int *extent) {
 }
 
 static long viewport_live_first(void) {
-#ifdef CLARICE_PHASE2_PROFILE
-    P2_START(p2_layout);
-#endif
     long first = current_line - visible;
     /* At four or more columns the capped prompt fits on an empty row. History
     scrolling and control maintenance need no prompt formatting in this case. */
@@ -275,24 +225,15 @@ static long viewport_live_first(void) {
         int lead = (int)strlen(text[current_line % ROWS]) + prompt_prefix(prefix);
         first = input_viewport_first(lead, (int)strlen(input), 0);
     }
-#ifdef CLARICE_PHASE2_PROFILE
-    P2_END(p2_layout, P2Layout);
-#endif
     return first < oldest_line ? oldest_line : first;
 }
 
 static int compose_input_rows(char screen[40][COLS], long *first, int *prompt, long previous_first,
                               int previous_rows, int previous_prompt, int *begin, int *extent,
                               long *live_first) {
-#ifdef CLARICE_PHASE2_PROFILE
-    P2_START(p2_compose);
-#endif
     char prefix[132];
     int base = 0, lead = 0, length = 0, input_rows = 1;
     int editing = (!busy || tty_reading || (completing && !completion_wait)) && !searching;
-#ifdef CLARICE_PHASE2_PROFILE
-    P2_START(p2_layout);
-#endif
     /* Layout and overlay share one formatted prompt and input length. Busy
     output has no editable prompt to prepare. Keep the same cursor-led wrap. */
     *first = current_line - visible;
@@ -334,12 +275,6 @@ static int compose_input_rows(char screen[40][COLS], long *first, int *prompt, l
     if (previous_rows >= 0 && *first == previous_first && *prompt == previous_prompt &&
         previous_prompt > 0 && previous_prompt < rows && !paging)
         *begin = previous_prompt;
-#ifdef CLARICE_PHASE2_PROFILE
-    P2_END(p2_layout, P2Layout);
-#endif
-#ifdef CLARICE_PHASE2_PROFILE
-    P2_START(p2_history);
-#endif
     /* Only visible rows are consumed by any compositor. */
     memset(screen + *begin, 0, (rows - *begin) * COLS);
     /* COLS-2 is outside the maximum text width; COLS-1 already holds the
@@ -351,12 +286,6 @@ static int compose_input_rows(char screen[40][COLS], long *first, int *prompt, l
             screen[row][COLS - 2] = line < current_line && !wrapped[line % ROWS];
         }
     }
-#ifdef CLARICE_PHASE2_PROFILE
-    P2_END(p2_history, P2History);
-#endif
-#ifdef CLARICE_PHASE2_PROFILE
-    P2_START(p2_input);
-#endif
 
     if (searching) {
         if (*prompt >= 0 && *prompt <= visible)
@@ -395,12 +324,6 @@ static int compose_input_rows(char screen[40][COLS], long *first, int *prompt, l
         snprintf(screen[visible], COLS, "-- More -- Space: next; Return: line; Q: stop");
         screen[visible][COLS - 2] = 0;
     }
-#ifdef CLARICE_PHASE2_PROFILE
-    P2_END(p2_input, P2Input);
-#endif
-#ifdef CLARICE_PHASE2_PROFILE
-    P2_END(p2_compose, P2Compose);
-#endif
     return rows;
 }
 
@@ -418,24 +341,10 @@ static void pstr(unsigned char *p, const char *s) {
 }
 
 static void clear_terminal_row(char *row) {
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-    if (output_legacy) {
-        memset(row, 0, COLS);
-        return;
-    }
-#endif
     asm_clear_terminal_row(row);
 }
 
 static long copy_printable(char *dst, const char *s, long n) {
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-    if (output_legacy) {
-        const unsigned char *start = (const unsigned char *)s, *next = start, *end = start + n;
-        while (next < end && *next >= 32)
-            *dst++ = *next++;
-        return next - start;
-    }
-#endif
     return asm_copy_printable(dst, s, n);
 }
 
@@ -462,10 +371,6 @@ static int serial_input; /* mode 2: remote tty byte/control semantics */
 /* Copy printable runs with one bounded operation per terminal row. */
 void term_write(const char *s, long n) {
     input_only = 0;
-#ifdef CLARICE_PHASE2_PROFILE
-    if (p2_command == 2 && n > 0 && !p2_output)
-        p2_output = TickCount();
-#endif
 #ifdef CLARICE_OFFLINE_INSTALLER
     installer_text(s, n);
     return;
@@ -684,9 +589,6 @@ static void grid_window(int cols, int rows, int cw, int lh) {
 }
 
 static int layout(void) {
-#ifdef CLARICE_USABILITY_DIAGNOSTICS
-    ux_layouts++;
-#endif
     activity_hide();
     Rect r = win->portRect;
     int previous_columns = columns, previous_visible = visible, was_scrolled = scrollback != 0;
@@ -841,22 +743,11 @@ static void sync_window_geometry(void) {
 }
 /* Repeated metadata rows can be cheaper to patch in place than to scroll and
    repaint exposed lines. Estimate changed spans, including per-row overhead. */
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-static int catalog_force_scroll;
-#endif
 static int prefer_pixel_scroll(char screen[40][COLS], int shift) {
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-    if (catalog_force_scroll > 0)
-        return 1;
-#endif
     /* Native per-row Toolbox work costs more than the cached glyph loop.
     Measured 4-row listing scroll: 57 vs 82 ticks over six frames. Keep the
     cheaper patch path for larger, nearly-identical metadata views. */
     int row, x, z, cost = 0, row_cost = render_mode ? 8 : 24;
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-    if (catalog_force_scroll < 0)
-        row_cost = 8;
-#endif
     int budget = (shift < 0 ? -shift : shift) * (columns + row_cost) + 32;
     if (shift == 1 || shift == -1)
         return 1;
@@ -918,18 +809,8 @@ static void draw_grow_icon(void) {
 /* The same reference-tested 68000 row copier used by the optional cache.
    Keep the clipped QuickDraw fallback for covered/misaligned windows. */
 #include "native-align.inc"
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-static int align_legacy;
-static unsigned long align_ticks;
-#define ALIGN_LEGACY align_legacy
-#else
 #define ALIGN_LEGACY 0
-#endif
 static void present_native_row(const Rect *original, const Rect *dest) {
-#ifdef CLARICE_USABILITY_DIAGNOSTICS
-    ux_rows++;
-    ux_pixels += (long)(dest->right - dest->left) * (dest->bottom - dest->top);
-#endif
     Rect adjusted = *original;
     const Rect *source = &adjusted;
     int stride = win->portBits.rowBytes & 0x3fff, px = dest->left - win->portBits.bounds.left,
@@ -939,13 +820,7 @@ static void present_native_row(const Rect *original, const Rect *dest) {
     matched directory workload. Reserve alignment for substantial row spans. */
     if (!ALIGN_LEGACY && width >= 128 && !(win->portBits.rowBytes & 0xc000) && stride == 64 &&
         width == source->right - source->left && height == source->bottom - source->top) {
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-        unsigned long start = TickCount();
-#endif
         align_native_row(&adjusted, px & 15);
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-        align_ticks += TickCount() - start;
-#endif
     }
     if (FrontWindow() == win && !(win->portBits.rowBytes & 0xc000) && stride == 64 && !(px & 15) &&
         !(source->left & 15) && !(width & 7) && px >= 0 && py >= 0 && px + width <= 512 &&
@@ -961,19 +836,10 @@ static void present_native_row(const Rect *original, const Rect *dest) {
 }
 
 static unsigned long direct_copies, qd_copies, profile[4];
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-static unsigned long draw_bar_ticks, draw_frames, frame_detail[2], jump_detail[4];
-static int draw_probe_legacy, frame_legacy;
-#define FRAME_LEGACY frame_legacy
-#define DRAW_LEGACY draw_probe_legacy
-#define DRAW_STAMP(name) unsigned long name=TickCount()
-#define DRAW_ADD(index, name) (profile[index]+=TickCount()-(name))
-#else
 #define DRAW_LEGACY 0
 #define FRAME_LEGACY 0
 #define DRAW_STAMP(name) ((void)0)
 #define DRAW_ADD(index, name) ((void)0)
-#endif
 /* Reuse the already displayed pixels when the entire moved area is visible.
    CopyBits handles overlapping vertical copies without blanking exposed rows. */
 static int scroll_window_rows(int shift) {
@@ -989,17 +855,11 @@ static int scroll_window_rows(int shift) {
         source.bottom += shift * line_h;
         dest.top -= shift * line_h;
     }
-#ifdef CLARICE_USABILITY_DIAGNOSTICS
-    ux_moves += (long)(dest.right - dest.left) * (dest.bottom - dest.top);
-#endif
     SetPort(win);
     ForeColor(blackColor);
     BackColor(whiteColor);
     DRAW_STAMP(move_start);
     CopyBits(&win->portBits, &win->portBits, &source, &dest, srcCopy, 0);
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-    frame_detail[0] += TickCount() - move_start;
-#endif
     return 1;
 }
 #include "glyph-planes.inc"
@@ -1011,10 +871,6 @@ static unsigned long scroll_exposed_ticks, scroll_exposed_worst;
    The normal diff then paints exposed input and any newly completed character.
    Selection, caret-in-source and visibility guards still apply at the caller. */
 static int input_wrap_scroll(char screen[40][COLS], long first, int prompt) {
-#ifdef CLARICE_USABILITY_DIAGNOSTICS
-    if (ux_wrap_legacy)
-        return 0;
-#endif
     int rows = drawn_prompt - prompt;
     return !scrollback && (rows == 1 || rows == -1) && first - drawn_first == rows &&
            last_screen[visible][COLS - 1] && screen[visible][COLS - 1];
@@ -1047,9 +903,6 @@ static void draw_native(int first_row, int end_row, long *live_first) {
     if (end_row > rows)
         end_row = rows;
     DRAW_ADD(0, native_stage);
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-    native_stage = TickCount();
-#endif
     /* Copy overlapping pixels without ScrollRect's exposed-area erase. Rows are
     composed offscreen below, so a scroll never blanks text before replacing it.
     Obscured/partially clipped views redraw from the bounded text model. */
@@ -1080,15 +933,9 @@ static void draw_native(int first_row, int end_row, long *live_first) {
                     BlockMove(last_screen, last_screen + shift, (visible - shift) * COLS);
                 memset(last_screen, 255, shift * COLS);
             }
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-            frame_detail[1] += TickCount() - model_start;
-#endif
         }
     }
     DRAW_ADD(1, native_stage);
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-    native_stage = TickCount();
-#endif
     if (force_draw)
         erase_margins();
     /* Configure the reusable row port once per paint, not once per row. */
@@ -1144,9 +991,6 @@ static void draw_native(int first_row, int end_row, long *live_first) {
                     right = columns;
             }
 
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-            jump_detail[0] += TickCount() - plan_start;
-#endif
             DRAW_STAMP(prepare_start);
             SetRect(&area, TEXT_LEFT + left * cell_w, TEXT_TOP + row * line_h,
                     TEXT_LEFT + right * cell_w, TEXT_TOP + (row + 1) * line_h);
@@ -1158,9 +1002,6 @@ static void draw_native(int first_row, int end_row, long *live_first) {
             for (x = left; x < right; x++)
                 rendered[x] = screen[row][x] ? screen[row][x] : ' ';
 
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-            jump_detail[1] += TickCount() - prepare_start;
-#endif
             DRAW_STAMP(text_start);
             int glyph_phase = 0;
             if (!DIRECT_LEGACY && !ALIGN_LEGACY && buffered && (right - left) * cell_w >= 128 &&
@@ -1191,10 +1032,6 @@ static void draw_native(int first_row, int end_row, long *live_first) {
                     }
             }
 
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-            jump_detail[2] += TickCount() - text_start;
-            jump_detail[3]++;
-#endif
             if (selected)
                 for (x = 0; x < columns; x++)
                     if (row * columns + x >= selection_a && row * columns + x < selection_b) {
@@ -1418,11 +1255,6 @@ static void drag_history(Point start) {
     Rect bar = (*history_bar)->contrlRect;
     int limit = scroll_limit(), initial = GetControlValue(history_bar),
         travel = bar.bottom - bar.top - 48;
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-    unsigned long drag_start = TickCount(), drag_draws = 0, drag_ticks = 0, drag_worst = 0,
-                  drag_wait = 0, pending = 0;
-    long drag_heap = FreeMem();
-#endif
     Point p = start;
     int value = initial;
     unsigned long painted = TickCount();
@@ -1442,51 +1274,15 @@ static void drag_history(Point start) {
             value = (int)next;
             scrollback = limit - value;
             dirty = 1;
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-            if (!pending)
-                pending = TickCount();
-#endif
         }
         if (dirty && TickCount() - painted >= 2) {
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-            unsigned long t = TickCount();
-#endif
             draw();
             painted = TickCount();
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-            unsigned long dt = painted - t;
-            drag_draws++;
-            drag_ticks += dt;
-            if (dt > drag_worst)
-                drag_worst = dt;
-            if (pending && painted - pending > drag_wait)
-                drag_wait = painted - pending;
-            pending = 0;
-#endif
         }
         SystemTask();
     } while (StillDown());
     if (dirty)
         draw();
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-    char report[256], full[PATH_CAP];
-    unsigned char path[256];
-    short ref;
-    snprintf(
-        report, sizeof report,
-        "DRAG mode=%d duration=%lu draws=%lu paint=%lu worst=%lu detected-to-painted=%lu start=%d end=%d heap_delta=%ld\n",
-        render_mode, TickCount() - drag_start, drag_draws, drag_ticks, drag_worst, drag_wait,
-        initial, value, FreeMem() - drag_heap);
-    shell_temp_path(full, "drag-profile.txt");
-    pstr(path, full);
-    HCreate(0, 0, path, 'CLRC', 'TEXT');
-    if (!HOpen(0, 0, path, fsWrPerm, &ref)) {
-        long n = strlen(report);
-        SetEOF(ref, 0);
-        FSWrite(ref, &n, report);
-        FSClose(ref);
-    }
-#endif
 }
 
 static void build_font_cache(void) {
@@ -1802,49 +1598,14 @@ static void paint_window(const Rect *damage) {
     DRAW_STAMP(bar_start);
     if (!damage || (history_bar && RectInRgn(&(*history_bar)->contrlRect, win->visRgn)))
         sync_history_bar(full, live_first);
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-    draw_bar_ticks += TickCount() - bar_start;
-    draw_frames++;
-#endif
     paint_ticks += TickCount() - start;
 }
 
 static void draw(void) {
-#ifdef CLARICE_COMMAND_PROFILE
-    extern void shell_startup_paint(int);
-    shell_startup_paint(1);
-#endif
-#ifdef CLARICE_PHASE2_PROFILE
-    P2_START(p2_paint);
-#endif
     paint_window(0);
-#ifdef CLARICE_COMMAND_PROFILE
-    shell_startup_paint(0);
-#endif
-#ifdef CLARICE_PHASE2_PROFILE
-    P2_END(p2_paint, P2Paint);
-#endif
-#ifdef CLARICE_PHASE2_PROFILE
-    if (p2_command && p2_output && !p2_output_frame)
-        p2_output_frame = TickCount();
-#endif
 }
 
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-static int native_varied_test;
-#endif
 static void native_test_line(char *line, int n) {
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-    if (native_varied_test) {
-        for (int x = 0; x < columns; x++)
-            line[x] = (char)(32 + (n + x) % 95);
-        if (n % 7 == 0)
-            line[4] = (char)0xa9;
-        line[columns] = '\n';
-        line[columns + 1] = 0;
-        return;
-    }
-#endif
     snprintf(line, 100, "----- 0000         35          0 TEXT TEST file%04d.txt\n", n);
 }
 
@@ -1950,87 +1711,9 @@ static int native_scroll_check(int cached) {
     return failed ? 1 : 0;
 }
 
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-#include "../tests/terminal/draw-guest.inc"
-#include "../tests/terminal/frame-guest.inc"
-#include "../tests/terminal/jump-guest.inc"
-#include "../tests/terminal/presentation-guest.inc"
-#include "../tests/terminal/align-guest.inc"
-#include "../tests/terminal/direct-guest.inc"
-#include "../tests/terminal/live-guest.inc"
-#include "../tests/terminal/arrows-guest.inc"
-#include "../tests/terminal/admission-guest.inc"
-#include "../tests/terminal/dispatch-guest.inc"
-#include "../tests/terminal/catalog-guest.inc"
-#include "../tests/terminal/listing-render-guest.inc"
-#endif
-#ifdef CLARICE_NANO_PERF
-#include "../tests/terminal/editor-probe.inc"
-#endif
 /* Executed inside the 68000 guest, not host timing or inferred performance. */
 int app_scroll_bench(int quick) {
-#ifdef CLARICE_NANO_PERF
-    if (quick == 90 || quick == 91) {
-        editor_fast = quick == 91;
-        return 0;
-    }
-    if (quick == 92) {
-        char b[300];
-        editor_stats(b, sizeof b);
-        term_puts(b);
-        return 0;
-    }
-    if (quick == 93)
-        return editor_probe();
-    if (quick == 94 || quick == 95) {
-        editor_fast = 1;
-        editor_glyphs = quick == 95;
-        return 0;
-    }
-#endif
 
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-    if (quick == 20)
-        return arrows_probe();
-    if (quick == 19)
-        return live_output_probe();
-    if (quick == 18) {
-        admission_probe();
-        return 0;
-    }
-    if (quick == 17)
-        return direct_view_pixels();
-    if (quick == 16)
-        return alignment_pixels(1);
-    if (quick == 15)
-        return jump_probe(3);
-    if (quick == 14)
-        return alignment_pixels(0);
-    if (quick == 13)
-        return jump_probe(2);
-    if (quick == 12)
-        return presentation_probe();
-    if (quick == 11)
-        return jump_probe(1);
-    if (quick == 10) {
-        native_varied_test = 1;
-        int result = native_scroll_check(0);
-        native_varied_test = 0;
-        return result;
-    }
-    if (quick == 9)
-        return jump_probe(0);
-    if (quick == 8)
-        return frame_probe();
-    if (quick == 7)
-        return listing_render_probe();
-    if (quick == 6)
-        return catalog_probe();
-    if (quick == 5)
-        return dispatch_probe();
-    if (quick == 4)
-        return draw_probe();
-#endif
     if (quick >= 2)
         return native_scroll_check(quick == 3);
     int saved = render_mode, saved_retained = retained, failed = 0, w, h, i, mode, run;
@@ -2369,9 +2052,6 @@ static void load_preferences(void) {
 /* Write/flush a new file before replacing the old one. Keep the previous
    committed file as .bak, also used to recover an interrupted rename. */
 static void save_preferences(void) {
-#ifdef CLARICE_USABILITY_DIAGNOSTICS
-    ux_saves++;
-#endif
 #ifdef CLARICE_OFFLINE_INSTALLER
     return; /* Installer geometry/theme must not rewrite user preferences. */
 #endif
@@ -2397,9 +2077,6 @@ static void save_preferences(void) {
     if (!e)
         e = HOpen(0, 0, tn, fsWrPerm, &ref);
     if (!e) {
-#ifdef CLARICE_USABILITY_DIAGNOSTICS
-        ux_writes++;
-#endif
         e = FSWrite(ref, &n, data);
         if (!e && n != want)
             e = ioErr;
@@ -2785,12 +2462,6 @@ static void preferences_window(void) {
     popup_title(d, 15, controls, ctrl);
     SelectDialogItemText(d, 9, 0, 32767);
     while (item != 2) {
-#ifdef CLARICE_USABILITY_DIAGNOSTICS
-        if (ux_dialog_action) {
-            item = ux_dialog_action;
-            ux_dialog_action = 0;
-        } else
-#endif
             ModalDialog(0, &item);
         if (item == 16 || item == 17) {
             shell_run(item == 16 ? "/bin/telnetd --preferences" : "/bin/seriald --preferences");
@@ -3021,30 +2692,10 @@ int app_preferences(int argc, char **argv) {
         scrollback = 0;
     }
 
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-    else if (argc == 3 && !strcmp(argv[1], "cache")) {
-        if (!strcmp(argv[2], "on"))
-            render_mode = 2;
-        else if (!strcmp(argv[2], "off"))
-            render_mode = 0;
-        else
-            return 2;
-    } else if (argc == 3 && !strcmp(argv[1], "renderer")) {
-        if (!strcmp(argv[2], "native"))
-            render_mode = 0;
-        else if (!strcmp(argv[2], "c"))
-            render_mode = 1;
-        else if (!strcmp(argv[2], "asm"))
-            render_mode = 2;
-        else
-            return 2;
-    }
-#else
     else if (!strcmp(argv[1], "cache") || !strcmp(argv[1], "renderer")) {
         term_puts("Rendering is selected automatically.\n");
         return 2;
     }
-#endif
     else if (argc == 3 && (!strcmp(argv[1], "columns") || !strcmp(argv[1], "rows"))) {
         int n = preference_number(argv[2]);
         if (n < 1)
@@ -3099,10 +2750,6 @@ int app_yield(void) {
     }
     event_ticks += TickCount() - t;
     if (dirty && TickCount() - last_paint >= output_paint_ticks) {
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-        if (output_paint_ticks == listing_paint_interval && out_col)
-            listing_partial_frames++;
-#endif
         draw();
     }
     last_yield = TickCount();
@@ -3176,37 +2823,12 @@ static unsigned int ahead_head, ahead_count;
 static int remote_pending;
 /* Completion yields through the existing event pump. Ordinary queued input
    cancels the scan and is replayed by the outer loop, never recursively. */
-#ifdef CLARICE_COMPLETION_DIAGNOSTICS
-static int completion_inject, completion_polls, completion_posted;
-static unsigned long completion_post_tick, completion_delay;
-static void completion_post(int c) {
-    register long kind __asm__("a0") = keyDown;
-    register long message __asm__("d0") = c;
-    __asm__ volatile(".word 0xa02f" : "+a"(kind), "+d"(message) : : "d1", "a1", "cc", "memory");
-    completion_posted = 1;
-    completion_post_tick = TickCount();
-}
-#endif
 int app_completion_poll(void) {
     int stopped = app_yield() || ahead_count;
-#ifdef CLARICE_COMPLETION_DIAGNOSTICS
-    /* Inject just after a poll: measure the next full scan batch, not an event
-    conveniently arriving immediately before it is serviced. */
-    if (completing && completion_inject && ++completion_polls == 3)
-        completion_post(completion_inject);
-#endif
-#ifdef CLARICE_COMPLETION_DIAGNOSTICS
-    if (completion_posted && stopped)
-        completion_delay = TickCount() - completion_post_tick;
-#endif
     return stopped;
 }
 
 int app_completion_more(void) {
-#ifdef CLARICE_COMPLETION_DIAGNOSTICS
-    if (!completing)
-        return 0; /* Scripted timing declines pages without user input. */
-#endif
     if (app_completion_poll())
         return 0;
     completion_wait = 1;
@@ -3833,19 +3455,7 @@ static void execute(void) {
     activity_interactive = 0;
     activity_output_tick = TickCount();
     nano_submit(command);
-#ifdef CLARICE_PHASE2_PROFILE
-    if (p2_command) {
-        p2_command = 2;
-        p2_shell_begin = TickCount();
-    }
-#endif
     shell_run(command);
-#ifdef CLARICE_PHASE2_PROFILE
-    if (p2_command) {
-        p2_shell_end = TickCount();
-        p2_command = 3;
-    }
-#endif
     activity_command = 0;
     activity_interactive = 0;
     activity_hide();
@@ -4069,12 +3679,6 @@ static void update_window(void) {
     SetPort(win);
     sync_window_geometry();
     int pending = dirty || force_draw;
-#ifdef CLARICE_USABILITY_DIAGNOSTICS
-    if (pending)
-        ux_full_updates++;
-    else
-        ux_clipped_updates++;
-#endif
     BeginUpdate(win);
     if (!pending) {
         Rect damage = (*win->visRgn)->rgnBBox;
@@ -4170,26 +3774,7 @@ static void handle(EventRecord *ev) {
         }
         case keyDown:
         case autoKey: {
-#ifdef CLARICE_NANO_PERF
-            if (editor_screen) {
-                if (!ep_started) {
-                    editor_metrics_reset();
-                    ep_started = 1;
-                }
-                ep_events++;
-                ep_event_delay += TickCount() - ev->when;
-                if (!ep_pending)
-                    ep_pending = ev->when;
-            }
-#endif
 
-#ifdef CLARICE_INPUT_DIAGNOSTICS
-            unsigned long age = TickCount() - ev->when;
-            probe_events++;
-            probe_age += age;
-            if (age > probe_age_max)
-                probe_age_max = age;
-#endif
             unsigned char c =
                 (unsigned char)(ev->message &
                                 charCodeMask); /* On the Plus, shifted M0110A arrow packets translate to keypad / and =.
@@ -4276,22 +3861,6 @@ static void handle(EventRecord *ev) {
             break;
     }
 }
-#ifdef CLARICE_COMPLETION_DIAGNOSTICS
-#include "../tests/completion/input.inc"
-#endif
-#ifdef CLARICE_INPUT_DIAGNOSTICS
-#include "../tests/terminal/input-guest.inc"
-#endif
-#ifdef CLARICE_SELECTION_DIAGNOSTICS
-#include "../tests/terminal/selection-guest.inc"
-#endif
-#ifdef CLARICE_ACTIVITY_DIAGNOSTICS
-#include "../tests/terminal/activity-guest.inc"
-#endif
-#ifdef CLARICE_USABILITY_DIAGNOSTICS
-#include "../tests/terminal/usability-guest.inc"
-
-#endif
 static void welcome(void) {
     ClariceHardware h;
     char line[192], cpu[32], fpu[40], ram[32];
@@ -4336,9 +3905,6 @@ static void welcome(void) {
 }
 #ifdef CLARICE_OFFLINE_INSTALLER
 #include "installer-ui.inc"
-#endif
-#ifdef CLARICE_TE32K_BENCH
-#include "../tests/te32k/core.inc"
 #endif
 int main(void) {
     Rect r;
@@ -4433,9 +3999,6 @@ int main(void) {
     SetPort(win);
     SetRect(&r, win->portRect.right - 15, 0, win->portRect.right + 1, win->portRect.bottom - 14);
     history_bar = NewControl(win, &r, (const unsigned char *)"\p", 1, 0, 0, 0, scrollBarProc, 0);
-#ifdef CLARICE_TE32K_BENCH
-    core_comparison();
-#endif
     {
         int e = shell_init();
         if (e) {
@@ -4486,30 +4049,6 @@ int main(void) {
     last_yield = TickCount();
 
     while (!done) {
-#ifdef CLARICE_ACTIVITY_DIAGNOSTICS
-        static int activity_tested;
-        if (!activity_tested && FrontWindow() == win) {
-            activity_tested = 1;
-            activity_probe();
-        }
-#endif
-#ifdef CLARICE_USABILITY_DIAGNOSTICS
-        static int usability_tested;
-        if (!usability_tested && FrontWindow() == win) {
-            usability_tested = 1;
-            usability_probe();
-        }
-#endif
-#ifdef CLARICE_SELECTION_DIAGNOSTICS
-        static int selection_tested;
-        if (!selection_tested && FrontWindow() == win) {
-            selection_tested = 1;
-            selection_probe();
-        }
-#endif
-#ifdef CLARICE_INPUT_DIAGNOSTICS
-        input_probe_tick();
-#endif
         if (remote_pending && !shell_session_active() && !busy) {
             remote_pending = 0;
             execute();

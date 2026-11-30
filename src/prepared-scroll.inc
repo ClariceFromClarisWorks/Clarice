@@ -3,9 +3,6 @@
    Other shifts/geometry remain on their existing paths. */
 static int prepared_scroll_enabled=1;
 static unsigned long prepared_scroll_frames,prepared_scroll_ticks;
-#ifdef CLARICE_DRAW_DIAGNOSTICS
-static void (*prepared_scroll_observer)(void);
-#endif
 static int prepared_scroll_draw(void){
  if(!prepared_scroll_enabled||force_draw||select_start>=0||!scrollback||paging||
     FrontWindow()!=win||!direct_stage_supported()||!mono||font_id!=4||
@@ -21,9 +18,6 @@ static int prepared_scroll_draw(void){
  char model[COLS] __attribute__((aligned(2)));memset(model,0,sizeof model);
  /* Move the full history viewport, including its bottom row. Only pixels
     whose corresponding model rows match, with no source caret, are reused. */
-#ifdef CLARICE_PHASE2_PROFILE
- P2_START(p2_retained);
-#endif
  /* Rows are even-aligned and fully composed, including padding/end markers.
     The existing fixed-row comparator avoids libc's byte comparison loop. */
  const char (*old_rows)[COLS]=last_screen+(down?1:0);
@@ -31,13 +25,7 @@ static int prepared_scroll_draw(void){
   long line=first+row+(down?0:1);
   memcpy(model,text[line%ROWS],columns);model[COLS-2]=!wrapped[line%ROWS];
   if(old_rows[row][COLS-1]||asm_terminal_row_changed(model,old_rows[row])){
-#ifdef CLARICE_PHASE2_PROFILE
- P2_END(p2_retained,P2Retained);
-#endif
  return 0;}}
-#ifdef CLARICE_PHASE2_PROFILE
- P2_END(p2_retained,P2Retained);
-#endif
  long incoming=first+(down?visible:0);
  memcpy(model,text[incoming%ROWS],columns);model[COLS-2]=!wrapped[incoming%ROWS];
  char rendered[COLS];
@@ -50,9 +38,6 @@ static int prepared_scroll_draw(void){
  int ready=native_glyph_row(rendered,columns,phase);glyph_planes_end();SetPort(win);
  if(!ready)return 0;
  prepared_scroll_ticks+=TickCount()-start;
-#ifdef CLARICE_DRAW_DIAGNOSTICS
- if(prepared_scroll_observer)prepared_scroll_observer();
-#endif
  Rect source=area,destination=area,exposed=area,row_source;
  if(down){source.top+=11;destination.bottom-=11;exposed.top=exposed.bottom-11;}
  else{source.bottom-=11;destination.top+=11;exposed.bottom=exposed.top+11;}

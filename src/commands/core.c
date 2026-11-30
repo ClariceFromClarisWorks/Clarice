@@ -28,9 +28,6 @@ static int cat_file(const char *s){char b[2048];short ref=-1;int e=0,status=0,st
  if(!standard)FSClose(ref);return status;}
 
 int clarice_main(int argc,char **av){
-#ifdef CLARICE_LIST_DIAGNOSTICS
-char phase_report[3][200];
-#endif
 int i,status=0;const char *name=strrchr(av[0],'/');name=name?name+1:av[0];
  if(argc==2&&!strcmp(av[1],"--help")&&!strcmp(name,"cat"))return help_output(1,
   "Usage:\n"
@@ -57,13 +54,7 @@ int i,status=0;const char *name=strrchr(av[0],'/');name=name?name+1:av[0];
  if(!strcmp(name,"df"))return df_command(argc,av);
  if(!strcmp(name,"cat")){int files=0,options=1;for(i=1;i<argc;i++){if(options&&!strcmp(av[i],"--")){options=0;continue;}if(options&&!strcmp(av[i],"-u"))continue;if(options&&av[i][0]=='-'&&av[i][1]){errsay("usage: cat [-u] [--] [file ...]\n");return 2;}files++;int e=cat_file(av[i]);if(e==130)return e;if(e)status=e;}return files?status:cat_file("-");}
  if(!strcmp(name,"benchls")||!strcmp(name,"benchscan")){char report[320];unsigned long totals[3],first[3],entries=0,p0,e0,p1,e1;app_profile(&p0,&e0);for(i=0;i<3;i++){status=list(argc>1?av[1]:".",!strcmp(name,"benchscan")?-1:1,1,0,0,1);
-#ifdef CLARICE_LIST_DIAGNOSTICS
-snprintf(phase_report[i],sizeof phase_report[i],"LS_PHASE pass=%d total=%lu resolve=%lu catalog=%lu format=%lu emit=%lu yield=%lu\n",i,list_ticks,ls_phase[0],ls_phase[1],ls_phase[2],ls_phase[3],ls_phase[4]);
-#endif
 totals[i]=list_ticks;first[i]=list_first;entries=list_entries;if(status)break;}if(!status){app_profile(&p1,&e1);
-#ifdef CLARICE_LIST_DIAGNOSTICS
-for(i=0;i<3;i++)say(phase_report[i]);
-#endif
 snprintf(report,sizeof report,"ls -la benchmark: %lu entries, 3 runs\nFirst entry ticks: %lu %lu %lu\nTotal ticks: %lu %lu %lu (60 ticks/sec)\n",entries,first[0],first[1],first[2],totals[0],totals[1],totals[2]);say(report);snprintf(report,sizeof report,"Three-run paint %lu ticks; events %lu ticks\n",p1-p0,e1-e0);say(report);}}
 
  else return 127;
