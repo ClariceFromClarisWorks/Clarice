@@ -81,3 +81,15 @@ A user-coordinated clean start may be useful; no restart or extension removal wa
 performed. Repeat three small launch/probe/quit cycles first, then short shell/CLX
 batches; only then progress to vi/sorts/Telnet and long sessions. Preserve settings
 and stop on reproducible degradation. This gate remains ahead of scheduling work.
+
+## Clean-start follow-up
+
+The user restarted the SE. SEControl reconnected; after waking the desktop and
+launching the actual Clarice row in Finder, build1986 and both disabled services
+were rechecked. The heap probe reported app372608/largest371160 and system8450/
+largest6904. Low system headroom therefore recurs after a restart; this is not
+proof of accumulated Clarice command leakage. Current helper source allocates a
+16KiB system-heap TCP receive buffer (`tools/se-control/vendor/nettcp.c`), but the
+installed helper's exact build and its contribution have not been verified.
+A user-run heap probe with SEControl fully closed is pending to isolate observer
+cost. No further workloads or native networking allocations were attempted.

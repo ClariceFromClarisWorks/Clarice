@@ -357,3 +357,7 @@ no new duplicate archive is needed. Immutable public releases 0.5.0/0.5.1/0.6.0
 and their source/notices remain unchanged. Older HDA-based deployment instructions
 are historical, not current internal installer guidance. SOURCE/NOTICE retention
 and individual reports take precedence over “clean up all old worktrees”.
+
+Native stability clean-start follow-up: user restart reproduced system free 8450,
+largest 6904, with both services disabled. SEControl-closed heap isolation is
+pending; no leak or hardware cause is established. See the linked stability report.

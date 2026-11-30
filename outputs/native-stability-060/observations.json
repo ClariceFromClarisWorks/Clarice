@@ -23,6 +23,13 @@
       "application_largest": 371160,
       "system": 8452,
       "system_largest": 2772
+    },
+    {
+      "phase": "user-confirmed restart, first heap probe",
+      "application": 372608,
+      "application_largest": 371160,
+      "system": 8450,
+      "system_largest": 6904
     }
   ],
   "runtime_remaining_first_command": 0,
@@ -35,6 +42,8 @@
     "quit-1.png": "278be369d7ef0a950f476b3ccd581124331683db3ee8a5e7c96940f0141c5816",
     "finder-after-quit.png": "67f37f7250ca70f7ff2a1b23e40bb42c22ee5e9ea5f12ed529a55331671242b5",
     "afterdark-wake.png": "d412c4f348c1b9dd753044979bb78ffde6ad9c610d10234e0dea63c49528d222",
-    "relaunch-heap-executed.png": "3337b4721691a87189a1e91931016ea6b82175477738d252246a6401ccf22445"
-  }
+    "relaunch-heap-executed.png": "3337b4721691a87189a1e91931016ea6b82175477738d252246a6401ccf22445",
+    "clean-probe-result.png": "c1c3da3d7baf90f36bb6d77b8040c331345f7bae669487ec5a3c9ab939ba7ba2"
+  },
+  "pending_isolation": "Probe with SEControl closed, requested from user"
 }

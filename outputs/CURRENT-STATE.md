@@ -113,3 +113,7 @@ See [performance](PERFORMANCE.md), [architecture](ARCHITECTURE.md) and
 [testing/crash protocol](TESTING.md). The complete earlier dated journal remains
 in [release history](https://github.com/ClariceFromClarisWorks/Clarice/blob/034c113af70537d780c341f22ce3c11adcbf26ee/outputs/CURRENT-STATE.md);
 old entries describe their date, not today's integration state.
+
+Native stability clean-start follow-up: user restart reproduced system free 8450,
+largest 6904, with both services disabled. SEControl-closed heap isolation is
+pending; no leak or hardware cause is established. See the linked stability report.
