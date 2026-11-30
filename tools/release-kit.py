@@ -85,8 +85,8 @@ SOURCE_DOCS = (
     'RELEASE-NOTES.md', 'RELEASE-PACKAGING.md', 'SOURCE-BUILD.md',
     'TOOLCHAIN-PROVENANCE.md', 'LICENSING-DECISIONS.md',
     'tools/release-kit.py', 'tools/classic-installer.py',
-    'tests/commands/dispatch-host.py', 'tests/release/update-060.py',
-    'tests/release/verify-060.py',
+    'tests/commands/dispatch-host.py', 'docs/ARCHITECTURE.md',
+    'docs/TESTING.md', 'CONTRIBUTING.md', 'AGENTS.md', '.clang-format',
 )
 BUSYBOX_CHANGES = {
     'sort.c': 'Reject unavailable options and poll cooperatively in key comparison.',

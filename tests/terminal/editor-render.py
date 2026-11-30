@@ -1,6 +1,6 @@
 from pathlib import Path
 import subprocess
-r=Path(__file__).resolve().parents[2];out=r/'work/snow-performance'
+r=Path(__file__).resolve().parents[2];out=r/'work/snow-performance';out.mkdir(parents=True,exist_ok=True)
 head=r'''
 #include <assert.h>
 #include <stdint.h>

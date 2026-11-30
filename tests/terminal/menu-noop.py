@@ -38,6 +38,6 @@ int main(void){
  puts("PASS Preferences menu keeps clean state clean and preserves genuine pending damage");
 }
 '''
-p=root/'work/terminal-closure/menu.c';p.write_text(code)
+p=root/'work/terminal-closure/menu.c';p.parent.mkdir(parents=True,exist_ok=True);p.write_text(code)
 subprocess.run(['cc','-fsanitize=address,undefined',str(p),'-o',str(p.with_suffix(''))],check=True)
 subprocess.run([str(p.with_suffix(''))],check=True)

@@ -1,8 +1,0 @@
-baseline: MacBinary=443776 resource-fork=443610 CODE1=287695 sha256-CODE1=8090f7abc4f32ce2f3fc93e9f2bd9b8b6a6caa5c708762e174afbb884f64bd31
-   text	   data	    bss	    dec	    hex	filename
- 241676	  35288	  41452	 318416	  4dbd0	/src/work/normal/Clarice.code.bin.gdb
-candidate: MacBinary=444160 resource-fork=443948 CODE1=288033 sha256-CODE1=a0ee532658a81d63462b660f1e2de28550feeb362440f2fb0b339ef06bd79830
-   text	   data	    bss	    dec	    hex	filename
- 242008	  35276	  41452	 318736	  4dd10	/src/work/normal/Clarice.code.bin.gdb
-Only CODE 1 changed across the two normal builds. Baseline CODE 0 and CODE 1 matched the accepted 1979 HFS readback byte for byte.
-SIZE -1 hex: 5080000c0000000c0000

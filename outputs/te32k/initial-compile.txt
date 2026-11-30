@@ -1,5 +1,0 @@
-Using multiversal interfaces
-/research/normalized/TE32K.c:31:10: fatal error: Scrap.h: No such file or directory
-   31 | #include <Scrap.h>
-      |          ^~~~~~~~~
-compilation terminated.

@@ -1,1 +1,0 @@
-PASS: 100000 batched cursor/content/visibility updates equal full-render oracle

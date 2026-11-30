@@ -24,7 +24,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--bind', required=True, help='MacBook trusted-LAN IPv4 address')
+    p.add_argument('--bind', required=True, help='Host trusted-LAN IPv4 address')
     p.add_argument('--peer', action='append', help='Optional client allowlist; omit to allow changing LAN addresses')
     p.add_argument('--port', type=int, default=8080)
     p.add_argument('--directory', type=Path, required=True)

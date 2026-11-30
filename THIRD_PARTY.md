@@ -45,7 +45,7 @@ by the kit.
   GNU helper files under their own retained terms including LGPL.
   The accepted generated configuration is under
   `src/ports/nano/prepared`. See `scripts/prepare-nano.py` and
-  `outputs/nano/ADAPTATIONS.md`. Ncurses 6.5 is an experimental
+  `src/ports/nano/platform.c`. Ncurses 6.5 is an experimental
   source dependency with its notice in `src/vendor/ncurses/COPYING`.
   No nano or ncurses binary is in the standard kit.
 - Optional Telnetd uses Joseph Birr-Pixton's fastpbkdf2 (CC0); its complete dedication and retained upstream source accompany the optional package and source companion. The SHA-256 implementation is the retained public-domain libutil implementation. Authentication adaptations preserve the upstream generic HMAC/PBKDF2 algorithm.

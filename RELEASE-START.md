@@ -30,7 +30,7 @@ keep that snapshot's helper and files together.
 
 The separate update .tar has the existing Core/Release/Utilities USTAR layout.
 It is machine-readable input, not a Finder app or an updater index. See INSTALL.md
-for the private HTTP/AFP repository workflow; publishing this GitHub release does
+for configured updater and recovery instructions; publishing this GitHub release does
 not change its activated development generation or erase older recoveries.
 
 Telnetd is a separate optional package, disabled by default. Read its instructions

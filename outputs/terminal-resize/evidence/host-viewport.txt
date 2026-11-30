@@ -1,1 +1,0 @@
-PASS 30000 full and 30000 bounded-transition model/viewport comparisons; old/new occupied rows, empty inputs, capped/continuation/newline prompts, widths 1..130, unused-row canaries, wraps, explicit newlines, ring history, selection metadata, search, paging, canonical input and background caret

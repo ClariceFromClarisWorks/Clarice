@@ -1,7 +1,0 @@
-{
-  "command": "cmp /etc/clarice/clarice.conf /tmp/accept1986/preferences-before.conf; echo RESTORE:$?; cat /etc/clarice/clarice.conf",
-  "status": 0,
-  "output": "cmp /etc/clarice/clarice.conf /tmp/accept1986/preferences-before.conf; echo RESTORE:$?; cat /etc/clarice/clarice.conf; printf '\\nREMOTE_END_1:%d\\n' $?\r\n/etc/clarice/clarice.conf /tmp/accept1986/preferences-before.conf differ: byte 202, line 8\r\nRESTORE:1\r\n# Clarice preferences; read at launch. Values are not shell commands.\r\ncontrol=option\r\nfont=Monaco\r\nsize=9\r\ncolours=light\r\nscrollback=128\r\n# Windowed content geometry; columns follow font and width.\r\nwidth=438\r\nheight=296\r\nx=3\r\ny=41\r\nfill=0\r\n\r\nREMOTE_END_1:0\r\n/ > ",
-  "host_elapsed_seconds": 4.135153125,
-  "timing_scope": "Endpoint time includes transport/authentication; not Macintosh rendering time"
-}

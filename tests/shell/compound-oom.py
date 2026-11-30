@@ -2,6 +2,7 @@
 Copies production files into ignored work; no fault hooks in shipped code.
 """
 from pathlib import Path
+Path("work/test-results/utility-correctness").mkdir(parents=True,exist_ok=True)
 import subprocess,os,tempfile,json
 r=Path(__file__).resolve().parents[2];w=r/'work/utility-correctness/compound-oom';w.mkdir(parents=True,exist_ok=True)
 for name in ['ast.c','parser/program.c']:
@@ -29,6 +30,6 @@ for n in range(1,19):
   ok=p.returncode in [0,2] and b'Sanitizer' not in p.stderr and b'leaked native' not in p.stderr
   if n<=2:ok=ok and not (Path(td)/'output').exists() and p.returncode==2
   rows.append(dict(failure=n,injected=b'INJECTED:' in p.stderr,status=p.returncode,passed=ok))
-(r/'outputs/utility-correctness/compound-oom.json').write_text(json.dumps(rows,indent=2)+'\n')
+(r/'work/test-results/utility-correctness/compound-oom.json').write_text(json.dumps(rows,indent=2)+'\n')
 assert all(x['passed'] for x in rows),rows
 print(f'PASS 18 allocation-position trials: {sum(x["injected"] for x in rows)} injected failures; no crashes or open refs')

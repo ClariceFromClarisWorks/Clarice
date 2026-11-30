@@ -1,3 +1,0 @@
-Kermit receive; binary mode, Ctrl+C cancels.
-{"ok": true, "queued": 1, "delivery": "verify screenshot; not an application acknowledgement"}
-kermit: transfer failed

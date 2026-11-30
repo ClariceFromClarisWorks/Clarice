@@ -1,0 +1,20 @@
+name: Public source boundary
+on: [push, pull_request]
+jobs:
+  source-boundary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check source tree and new commits
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          TIP: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ -n "$BASE" ] && ! echo "$BASE" | grep -Eq '^0+$'; then
+            python3 scripts/check-public-tree.py --base "$BASE" --tip "$TIP"
+          else
+            python3 scripts/check-public-tree.py --tip "$TIP"
+          fi
+      - run: python3 tests/public-tree/host.py

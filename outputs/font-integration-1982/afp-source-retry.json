@@ -1,8 +1,0 @@
-{
-  "expected_sha256": "ae7c5f2111ec984a04118a5e6789e6befa9f5bad2ddc75a7c9c9a118222e418d",
-  "first_copy_sha256": "e0f404f24046261e5269b21be857fdb963600465c6eac75d64f8d25d080c5afd",
-  "bytes": 240260560,
-  "temporary_readback_equal": true,
-  "replacement_readback_equal": true,
-  "root_index_changed": false
-}

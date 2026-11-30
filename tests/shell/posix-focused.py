@@ -1,7 +1,8 @@
 """Focused POSIX/ash-family behaviour, compared with dash."""
 from pathlib import Path
 import subprocess,os,json,shlex
-r=Path(__file__).resolve().parents[2];out=r/'outputs/utility-correctness';w=r/'work/utility-correctness'
+r=Path(__file__).resolve().parents[2];out=r/'work/test-results/utility-correctness';w=r/'work/utility-correctness'
+out.mkdir(parents=True,exist_ok=True);w.mkdir(parents=True,exist_ok=True)
 cases=['set --; printf \'<%s>\\n\' "$@"', 'IFS=:; x=a::b:; set -- $x; printf \'%s\\n\' "$#"; printf \'<%s>\\n\' "$@"', 'IFS=:; set -- a b; printf \'<%s>\\n\' "$*"', 'x=old; x=new true; echo $x', 'x=$(false); echo $?', 'false; x=a; echo $?', 'sh -c \'echo "$0:$1:$#"\' name argument', 'set -- a b; shift 2; echo $#', 'x=; echo ${x-default} ${x:-default}; echo ${x+yes} ${x:+yes}', "case '*' in \\*) echo yes;; *) echo no;; esac", "printf '%s\\n' a\\ b", 'printf \'%s\\n\' "a$(printf \'b\\n\\n\')c"', 'f() { return 4; }; f; echo $?', 'echo $((0 && 1/0))', 'printf \'a\\\\b\\n\' | { read -r x; printf \'%s\\n\' "$x"; }', 'printf \'  a b  \\n\' | { read x; printf \'<%s>\\n\' "$x"; }', 'IFS=; set -- a b; printf "<%s>\\n" "$*"', 'x=$(false) y=$(true); echo $?', 'x=$(true) y=$(false); echo $?', 'x=old; x=new :; echo "$x"', 'set -- outer; sh -c \'set -- inner; echo "$1"\' name arg; echo "$1"', 'printf \'  a b  \\n\' | { IFS= read -r x; printf \'<%s>\\n\' "$x"; }', 'printf \'last\' | { read -r x; echo status:$?; echo "$x"; }', 'printf \'a\\\\\\nb\\n\' | { read x; echo "$x"; }']
 
 for ifs in [':',': ',' ']:

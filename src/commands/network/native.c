@@ -1,4 +1,4 @@
-/* Native .IPP and dnrp adapters; see outputs/network-foundation/RESEARCH.md.
+/* Native MacTCP .IPP and dnrp adapters.
  * Callbacks only write caller-owned records. Never unload pending callback code.
  */
 #include <Multiverse.h>

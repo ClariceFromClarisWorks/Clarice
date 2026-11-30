@@ -1,2 +1,0 @@
-31 / 31 passed
-3 / 3 cancellation cases passed

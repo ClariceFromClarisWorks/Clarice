@@ -1,3 +1,0 @@
-Runtime: heap=313764 largest=312658 image=15328 ticks=39 load=29 owned-peak=6568 remaining=0
-Loader ticks: read=10 validate=1 imports=2 relocations=1 prepare=7 events=1 (events included above)
-Verification ticks: mode=fast header=0 record=8 payload=0 metadata=1 structure=1 (structure included in relocations)
