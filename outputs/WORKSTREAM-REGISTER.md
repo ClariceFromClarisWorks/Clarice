@@ -6,6 +6,10 @@ Reconciled 30 November 2026 against release/main 034c113 and product 137a1ff/bui
 The snapshot precedes these doc edits. Chat/session activity is not branch ownership
 or proof that a feature is accepted. No branch/worktree was altered or retired.
 
+Recovery update: authenticated SEControl status and fresh screen capture now
+succeed; normal connected helper/Finder, no alert visible. Download integrity and
+physical acceptance remain unverified. No transfer or workload resumed.
+
 ## Native alert follow-up — 30 November 2026
 
 User confirmed “Coprocessor Not Installed” recurred after the shell-kit transfer/
