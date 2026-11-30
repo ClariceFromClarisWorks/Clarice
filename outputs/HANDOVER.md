@@ -5,6 +5,12 @@ Read [CURRENT-STATE](CURRENT-STATE.md) before the earlier handover below. Local 
 is a documentation-only child of0b191f0; GitHub remains034c113/v0.6.0. Runtime1986
 is unchanged. Isolated shell acceptance is checkpointed at226d2a6; it is not in main.
 
+Latest follow-up: user confirmed **Coprocessor Not Installed** after the blocked
+transfer; candidate never launched. Initial recovery status was not connected.
+Keep acceptance paused until actual native state is clear. Exact trigger/cause
+unknown; isolated report follow-up `31ccbf1` preserves this evidence. No new
+transfer, build or hardware stress is justified by reconnecting alone.
+
 ## Next-session top three tasks
 
 1. **Resume the focused shell physical gate.** Inspect SE screen/download state

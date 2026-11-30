@@ -6,6 +6,14 @@ Reconciled 30 November 2026 against release/main 034c113 and product 137a1ff/bui
 The snapshot precedes these doc edits. Chat/session activity is not branch ownership
 or proof that a feature is accepted. No branch/worktree was altered or retired.
 
+## Native alert follow-up — 30 November 2026
+
+User confirmed “Coprocessor Not Installed” recurred after the shell-kit transfer/
+control-loss episode and reported restarting SEControl. Candidate had not run;
+exact trigger/cause unproven, not a qualified shell regression. Recovery status
+initially not connected. Physical work remains paused; no blind transfer retry or
+new build. Isolated evidence follow-up `31ccbf1` (source unchanged from `7dcc61e`).
+
 ## Allocation checkpoint — 30 November 2026
 
 Current-main runtime remains product137a1ff/build1986. Local main before this
