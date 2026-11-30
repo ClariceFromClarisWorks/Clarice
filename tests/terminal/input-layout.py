@@ -14,7 +14,7 @@ subprocess.run(['cc','-fsanitize=address,undefined',str(target),'-o',str(root/'w
 subprocess.run([str(root/'work/input-layout-test')],check=True)
 
 # Compile and exercise the interactive trailing-backslash recognizer as well.
-body=source[source.index('static int continues_line'):source.index('static void execute(void){')]
+body=source[source.index('static int continues_line'):source.index('static void execute(void) {')]
 checks='int main(void){assert(continues_line("echo a\\\\"));assert(!continues_line("echo a\\\\\\\\"));assert(!continues_line("echo \'a\\\\"));assert(continues_line("echo \\"a\\\\"));assert(!continues_line("echo a\\\\\\nb"));assert(continues_line("echo a\\\\\\nb\\\\"));return 0;}\n'
 target=root/'work/continuation-test.c'
 target.write_text('#include <assert.h>\n'+body+checks)

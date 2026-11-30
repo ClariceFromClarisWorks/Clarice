@@ -58,7 +58,7 @@ with tempfile.TemporaryDirectory() as d:
     subprocess.run(['cc','-std=c99','-fsanitize=address,undefined',str(c),'-o',str(exe)],check=True)
     subprocess.run([str(exe)],check=True)
     # Mutation check: the previous zero-reference implementation must fail.
-    c.write_text(preamble+helpers+info.replace('ioVRefNum=vol','ioVRefNum=0')+main)
+    c.write_text(preamble+helpers+info.replace('ioVRefNum = vol','ioVRefNum=0')+main)
     subprocess.run(['cc','-std=c99',str(c),'-o',str(exe)],check=True)
     result=subprocess.run([str(exe)],capture_output=True)
     assert result.returncode != 0

@@ -4,7 +4,7 @@ import subprocess
 r=Path(__file__).resolve().parents[2]; w=r/'work/utility-closeout';w.mkdir(exist_ok=True)
 s=(r/'tests/shell/host.c').read_text().split('int main(int argc,char **argv){')[0]
 s=s.replace('#include "alloc.h"', '#include "../../tests/shell/alloc.h"')
-wrapper=(r/'src/sh.inc').read_text().split('void shell_profile(void){',1)[1].split('\n#endif',1)[0]
+wrapper=(r/'src/sh.inc').read_text().split('void shell_profile(void) {',1)[1].split('\n#endif',1)[0]
 s+='\n#include <assert.h>\nstatic void term_puts(const char *s){say(s);}\nvoid shell_profile(void){'+wrapper.replace('/etc/profile',str(w/'profile'))+'\n'
 s+=r'''
 static void profile(const char *text){FILE *f=fopen("PROFILE_PATH","wb");assert(f);fputs(text,f);fclose(f);}

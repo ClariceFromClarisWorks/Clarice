@@ -3,7 +3,7 @@ from pathlib import Path
 import subprocess
 r=Path.cwd();w=r/'work/filesystem-p1';w.mkdir(parents=True,exist_ok=True)
 a={};s=(r/'tests/filesystem-fixes/host.py').read_text();exec(s[:s.index("ns=Path(")],a)
-b={};s=(r/'tests/filesystem-confidence/empty-path.py').read_text();exec(s[:s.index("extra=")],b)
+b={};s=(r/'tests/filesystem-confidence/empty-path.py').read_text();exec(s[:s.index('extra =')],b)
 extract=a['function'];current=(r/'src/commands/files.c').read_text()
 old=subprocess.check_output(['git','show','8d136a1:src/commands/files.c'],text=True)
 pre=a['pre'].replace('strcpy(n,p);','if(strlen(p)>=PATH_CAP)return bdNamErr;strcpy(n,p);')

@@ -5,8 +5,8 @@ import subprocess
 root=Path(__file__).resolve().parents[2]
 s=(root/'src/editor-screen.inc').read_text();a=s.index('static void screen_key(');b=s.index('\nlong app_screen_read',a)
 app=(root/'src/app.c').read_text()
-ahead=app[app.index('if(busy){if(c==3'):app.index('\n if(c==3){char prefix',app.index('if(busy){if(c==3'))]
-claim=app[app.index('static int claim_pending_screen(void){'):app.index('/* An unquoted',app.index('static int claim_pending_screen(void){'))]
+ahead=app[app.index('if (busy) {\n        if (c == 3'):app.index('if (c == 3) {\n        char prefix',app.index('if (busy) {\n        if (c == 3'))]
+claim=app[app.index('static int claim_pending_screen(void) {'):app.index('/* An unquoted',app.index('static int claim_pending_screen(void) {'))]
 code='''#include <assert.h>
 #include <string.h>
 #include <stdio.h>

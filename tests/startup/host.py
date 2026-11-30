@@ -36,7 +36,7 @@ int main(void){present=1;assert(!ensure_dirs()&&creates==0&&checks==10);
 w=r/'work/startup-q1';w.mkdir(parents=True,exist_ok=True);(w/'host.c').write_text(code)
 subprocess.run(['cc','-O1','-fsanitize=address,undefined',str(w/'host.c'),'-o',str(w/'host')],check=True)
 subprocess.run([str(w/'host')],check=True)
-app=(r/'src/app.c').read_text();start=app.index(' {Rect frame=(*((WindowPeek)win)->strucRgn)->rgnBBox;');end=app.index('\n',start)
+app=(r/'src/app.c').read_text();start=app.index('{\n        Rect frame = (*((WindowPeek)win)->strucRgn)->rgnBBox;');end=app.index('\n',start)
 placement=app[start:end]
 code=r'''
 #include <assert.h>

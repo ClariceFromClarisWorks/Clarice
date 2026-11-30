@@ -23,9 +23,9 @@ for text,n in [('unsigned long launch=TickCount();',0),('SysEnvirons(1,&system_i
  assert text in main,text
  main=main.replace(text,text+f'startup_mark({n});',1)
 for text,n in [('scroll_region=NewRgn();',3),('shell_init();',4),('shell_profile();',19)]:main=main.replace(text,f'startup_mark({n});'+text,1)
-main=main.replace(' while(!done){',' startup_mark(11);draw();startup_mark(12);startup_report();\n while(!done){',1)
+main=main.replace('while (!done) {',' startup_mark(11);draw();startup_mark(12);startup_report();\n while(!done){',1)
 p.write_text(head+probe+'int main(void)'+main)
-p=s/'shell.c';t=p.read_text().replace('{int e=namespace_install();','startup_mark(13);{int e=namespace_install();').replace('strcpy(shell_cwd,root_path);','startup_mark(14);strcpy(shell_cwd,root_path);',1).replace('migrate_reports();','migrate_reports();startup_mark(15);',1).replace('if(history_ref>=0){if(FSRead','startup_mark(16);if(history_ref>=0){if(FSRead',1);p.write_text(t)
+p=s/'shell.c';t=p.read_text().replace('{\n        int e = namespace_install();','startup_mark(13);{int e=namespace_install();').replace('strcpy(shell_cwd, root_path);','startup_mark(14);strcpy(shell_cwd,root_path);',1).replace('migrate_reports();','migrate_reports();startup_mark(15);',1).replace('if (history_ref >= 0) {\n        if (FSRead','startup_mark(16);if(history_ref>=0){if(FSRead',1);p.write_text(t)
 p=s/'namespace.inc';t=p.read_text().replace('static const char *dirs[]={','startup_mark(17);static const char *dirs[]={',1).replace(' snprintf(part,sizeof part,"%.240setc:profile"',' startup_mark(18);snprintf(part,sizeof part,"%.240setc:profile"',1);p.write_text(t)
-p=s/'sh.inc';t=p.read_text().replace('char *args[]={"/etc/profile"};','startup_mark(20);char *args[]={"/etc/profile"};').replace('if(!rc){script_depth++;sh_flow=0;rc=sh_source(text);script_depth--;}','if(!rc){startup_mark(21);script_depth++;sh_flow=0;rc=sh_source(text);script_depth--;startup_mark(22);}',1);p.write_text(t)
+p=s/'sh.inc';t=p.read_text().replace('char *args[] = {"/etc/profile"};','startup_mark(20);char *args[]={"/etc/profile"};').replace('if (!rc) {\n        script_depth++;\n        sh_flow = 0;\n        rc = sh_source(text);\n        script_depth--;\n    }','if(!rc){startup_mark(21);script_depth++;sh_flow=0;rc=sh_source(text);script_depth--;startup_mark(22);}',1);p.write_text(t)
 print(s)

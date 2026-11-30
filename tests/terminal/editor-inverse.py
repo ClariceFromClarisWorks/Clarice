@@ -3,7 +3,7 @@ from pathlib import Path
 import subprocess
 root=Path(__file__).resolve().parents[2]
 s=(root/'src/editor-screen.inc').read_text()
-a=s.index('   for(int x=0;x<s->cols;){');b=s.index('\n   s->dirty[row]',a)
+a=s.index('for (int x = 0; x < s->cols;) {');b=s.index('s->dirty[row]',a)
 code=r'''
 #include <assert.h>
 #include <stdio.h>

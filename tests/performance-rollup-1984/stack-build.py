@@ -9,13 +9,13 @@ static __attribute__((noinline)) long stack_room(void){unsigned long sp;__asm__ 
 int room_stop(void){if(room_active&&stack_room()<8192){room_guard++;return 1;}return 0;}
 '''+s[at:]
 # Same cases as the qualification, with native status/limit transcripts retained.
-s=s.replace('int main(void){',r'''static void stack_cases(void){
+s=s.replace('int main(void) {',r'''static void stack_cases(void){
  unsigned char name[]="\pMacintosh SE:stack-results";short ref;HCreate(0,0,name,'CLRC','TEXT');if(HOpen(0,0,name,fsWrPerm,&ref))return;
  const char *cases[]={"sh \"/mnt/Macintosh SE/SE Startup AB/verify\" >/tmp/csab/before-verify.txt 2>&1","sh /tmp/n7","sh /tmp/n6","sh /tmp/n5","sh /tmp/n0","f() { f; }; f >/tmp/function-limit 2>&1","pwd",0};
  for(int i=0;cases[i];i++){char b[180];room_min=2147483647;room_guard=0;long start=stack_room();strcpy(input,cases[i]);cursor=strlen(input);room_active=1;execute();room_active=0;long n=snprintf(b,sizeof b,"%d status=%d start=%ld sampled_min=%ld guard=%d heap=%ld largest=%ld\n",i,shell_status,start,room_min,room_guard,FreeMem(),MaxBlock());FSWrite(ref,&n,b);FlushVol(name,0);}
  long n=10;FSWrite(ref,&n,"STACK-END\n");FSClose(ref);FlushVol(name,0);}
 int main(void){''')
-s=s.replace(' while(!done){',' while(!done){static int tested;if(!tested&&FrontWindow()==win){tested=1;stack_cases();}')
+s=s.replace('while (!done) {',' while(!done){static int tested;if(!tested&&FrontWindow()==win){tested=1;stack_cases();}')
 p.write_text(s)
 p=lab/'src/sh.inc';s=p.read_text();import re
 for name in ('simple','dispatch','command_body','source','andor'):

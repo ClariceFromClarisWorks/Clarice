@@ -28,5 +28,5 @@ static void package_report(unsigned long ready,unsigned long drawn,long heap){
  unsigned char index[]="\\pAudit:package-index";HCreate(0,0,index,'CLRC','DATA');
  if(!HOpen(0,0,index,fsWrPerm,&ref)){char v=package_index+1;long n=1;FSWrite(ref,&n,&v);FSClose(ref);}FlushVol(0,0);
 }
-'''+t[pos:];t=t.replace('while(!done){\n#ifdef CLARICE_ACTIVITY_DIAGNOSTICS','draw();package_report(start_tick,TickCount()-launch,initial_free);\n while(!done){\n#ifdef CLARICE_ACTIVITY_DIAGNOSTICS');p.write_text(t)
+'''+t[pos:];t=t.replace('while (!done) {\n#ifdef CLARICE_ACTIVITY_DIAGNOSTICS','draw();package_report(start_tick,TickCount()-launch,initial_free);\n while(!done){\n#ifdef CLARICE_ACTIVITY_DIAGNOSTICS');p.write_text(t)
 print(s)

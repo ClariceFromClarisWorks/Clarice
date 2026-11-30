@@ -2,7 +2,7 @@
 from pathlib import Path
 import os,subprocess
 root=Path(__file__).resolve().parents[2];s=Path(os.environ.get('CLARICE_TEST_SOURCE',root/'src/app.c')).read_text()
-a=s.index('static void menu(long choice){');b=s.index('/* Moving a fixed selection',a)
+a=s.index('static void menu(long choice) {');b=s.index('/* Moving a fixed selection',a)
 code=r'''
 #include <assert.h>
 #include <stdio.h>

@@ -2,9 +2,9 @@
 from pathlib import Path
 import subprocess
 r=Path(__file__).resolve().parents[2];s=(r/'src/app.c').read_text()
-helpers=s[s.index('static int word_key('):s.index('static void key(unsigned char c,unsigned short mods){')]
-cases=s[s.index('case 2:case 28:'):s.index('\n case 16:case 30:')]
-gate=s[s.index(' if(!busy&&!editor_screen&&!tty_reading&&!searching&&!paging&&word_key'):s.index(' unsigned short mods=ev->modifiers;int explicit_control=')]
+helpers=s[s.index('static int word_key('):s.index('static void key(unsigned char c, unsigned short mods) {')]
+cases=s[s.index('case 2:\n        case 28:'):s.index('case 16:\n        case 30:')]
+gate=s[s.index('if (!busy && !editor_screen && !tty_reading && !searching && !paging &&\n                word_key'):s.index('unsigned short mods = ev->modifiers;\n            int explicit_control =')]
 compose=s[s.index('static void input_position'):s.index('static void pstr',s.index('static void input_position'))]
 code=r'''
 #include <assert.h>
@@ -17,6 +17,7 @@ code=r'''
 #define COLS 132
 #define ROWS 128
 static char text[ROWS][COLS],input[1024],search[128];
+static unsigned char wrapped[ROWS];
 static int columns=20,visible=4,scrollback,busy,completing,completion_wait,tty_reading,searching,cursor,background,paging,editor_screen;
 static long current_line,oldest_line;
 static int win=1,called;
