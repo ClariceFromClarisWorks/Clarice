@@ -2,7 +2,7 @@
 
 **30 November2026, Australia/Adelaide — shell integration complete locally.**
 Read [1987qualification](development-1987/REPORT.md) and [handover](HANDOVER.md).
-This snapshot grants no push, activation, deployment or new-feature authority.
+The user authorised publishing development main after qualification. This snapshot grants no further activation, deployment, release or new-feature authority.
 
 ## Identities and publication
 
@@ -12,7 +12,8 @@ This snapshot grants no push, activation, deployment or new-feature authority.
 | New coherent development build | **2026111987**, local qualification/packages and versioned HTTP staging complete |
 | Product source | `9dbfc47b1545e784f97fc892e3c3e3b179622f17` |
 | Included implementation | ec4d91c→84b3b79,293432a→5f3d6c1; equal-length variable reuse and direct literal assignment copy |
-| GitHub main / v0.6.0 target | `034c113af70537d780c341f22ce3c11adcbf26ee`, unchanged |
+| Development-main publication | User-authorised push checkpoint for qualified1987; exact tip via `git ls-remote origin refs/heads/main` |
+| Published v0.6.0 tag target | `034c113af70537d780c341f22ce3c11adcbf26ee`, unchanged |
 | Public release / active canonical updater | Published **v0.6.0 /2026111986**, unchanged |
 | Physical SE | Last verified **1986**, unchanged installed Core; candidate never launched; manual retrospective1987testing pending |
 | Physical gate | Explicitly waived by user after native alerts; no new hardware performance pass claimed |
@@ -73,7 +74,7 @@ were never replaced; serial remains off. No further hardware input was sent.
 
 ## Next actions and parked work
 
-Stop after this integration. A GitHub development push, canonical updater activation,
+Stop after the authorised development-main push. Canonical updater activation,
 new public release/tag and deployment each need separate authority. Manual SE
 retroactive testing remains with the user. When authorised, copy the verified AFP
 mirror once the existing share is available; do not independently rebuild it.

@@ -6,6 +6,14 @@ Updated through local build1987. The earlier inventory was reconciled on30Novemb
 The snapshot precedes these doc edits. Chat/session activity is not branch ownership
 or proof that a feature is accepted. No branch/worktree was altered or retired.
 
+## Development-main publication checkpoint
+
+The user authorised pushing qualified1987development main. This publication
+checkpoint changes documentation only; product9dbfc47/sealed artifacts remain
+unchanged. Verify exact remote tip with git ls-remote. Prior “no push” entries
+record the qualification stage before this later authorisation. v0.6.0/previous
+tags, canonical updater1986 and the physical installation are unchanged.
+
 ## Latest qualified local result — build2026111987
 
 The user explicitly waived remaining physical acceptance and will perform manual
