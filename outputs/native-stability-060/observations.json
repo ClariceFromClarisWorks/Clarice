@@ -43,7 +43,62 @@
     "finder-after-quit.png": "67f37f7250ca70f7ff2a1b23e40bb42c22ee5e9ea5f12ed529a55331671242b5",
     "afterdark-wake.png": "d412c4f348c1b9dd753044979bb78ffde6ad9c610d10234e0dea63c49528d222",
     "relaunch-heap-executed.png": "3337b4721691a87189a1e91931016ea6b82175477738d252246a6401ccf22445",
-    "clean-probe-result.png": "c1c3da3d7baf90f36bb6d77b8040c331345f7bae669487ec5a3c9ab939ba7ba2"
+    "clean-probe-result.png": "c1c3da3d7baf90f36bb6d77b8040c331345f7bae669487ec5a3c9ab939ba7ba2",
+    "vi-ready.png": "c24c25e32b94332609a276666558bf85e6df3832f9857fe5b8507143e040e342",
+    "isolation-armed.png": "ee020168906b4bad283ae6d29e2b987721239b31645ac7cda57fc3f55d46b356",
+    "small-batch-result.png": "a00c67547a8a85b9983284ac67acec3bb5b3152cfb1dad5bbadf976b398c7520",
+    "vi-edited.png": "838ac6886ee5c495e9362bf2e099b94cad7f62e63bc3d4aa3fd59e47019b546a",
+    "repeated-complete.png": "71b3c987cca9527f694f578e21b418da970fe72f4fb1d63c68edbb6cd29cea19",
+    "text-result.png": "175dc5cead8aad01fae1a11ab9f722a0e3b4a6e340fe3c6ce6c46255e84d0865",
+    "post-vi-verification.png": "2efe55426c93159fd3b244eb4a2a0f8206566e9595b6c7833cd708f2315abad1"
   },
-  "pending_isolation": "Probe with SEControl closed, requested from user"
+  "pending_isolation": "Probe with SEControl closed, requested from user",
+  "unattended_batches": [
+    {
+      "application": 343676,
+      "largest": 343540,
+      "system": 8450,
+      "system_largest": 6904
+    },
+    {
+      "application": 343684,
+      "largest": 343518,
+      "system": 8450,
+      "system_largest": 6904
+    },
+    {
+      "application": 343674,
+      "largest": 343540,
+      "system": 8450,
+      "system_largest": 6904
+    }
+  ],
+  "post_vi": {
+    "application": 346048,
+    "largest": 344726,
+    "system": 8452,
+    "system_largest": 6904
+  },
+  "sort8": {
+    "guest_seconds": 4.7,
+    "exit": 0,
+    "cmp_previous_verified_output": 0
+  },
+  "vi": {
+    "image_check": 0,
+    "exit": 0,
+    "saved_text": "native stability"
+  },
+  "isolation": {
+    "armed_seen": true,
+    "secontrol_quit_ack": "BYE",
+    "result_guest_path": "/tmp/stability060-1708/no-control-heap",
+    "result_collected": false,
+    "next_manual_action": "Reopen SEControl when convenient"
+  },
+  "host_suites": [
+    "remote-sessions",
+    "telnet",
+    "network-4b"
+  ]
 }

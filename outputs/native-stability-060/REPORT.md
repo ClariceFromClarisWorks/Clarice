@@ -1,7 +1,8 @@
 # v0.6.0 native stability — initial physical gate
 
-30 November 2026, Australia/Adelaide. **Investigation paused at the native-memory
-safety gate; long-session acceptance is not established.** No product fix or
+30 November 2026, Australia/Adelaide. **Network/large-stress investigation paused at the native-memory
+safety gate; bounded unattended application checks continued. Long-session acceptance
+is not established.** No product fix or
 performance change was made. Serial configuration was not modified.
 
 ## Identities and environment
@@ -93,3 +94,41 @@ proof of accumulated Clarice command leakage. Current helper source allocates a
 installed helper's exact build and its contribution have not been verified.
 A user-run heap probe with SEControl fully closed is pending to isolate observer
 cost. No further workloads or native networking allocations were attempted.
+
+## Additional unattended checks and final observer-isolation step
+
+The user requested all safe unattended work before manual intervention. No further
+manual typing or restart was requested. Small application-heap workloads continued;
+network allocations and large/long stress remained behind the system-memory gate.
+
+- Initial five `pwd` and five external `basename` calls produced expected output.
+- Three more batches, each five `pwd` and five `basename` calls with redirected
+  output, completed. App free343676/343684/343674, largest343540/343518/343540;
+  system8450/largest6904 in all three. No progressive loss demonstrated.
+- Disposable pipeline produced A/b/c. Numeric8KiB sort completed in4.70 guest
+  seconds, status0; cmp against the retained previously verified output returned0.
+- vi image passed appinstall check. The first attempted command was actually `i`
+  after loss of the leading v in SEControl typing; the operator initially missed
+  this in the screenshot. This is not a missing vi installation. Verified absolute
+  `/bin/vi` launched, edited a new disposable file, saved exact text “native stability”,
+  returned0, and recovered prompt. No source fix is justified by that input incident.
+- Post-vi probe: app346048/largest344726, system8452/largest6904. Runtime remaining0
+  refers to the last probe command; it is not per-command instrumentation of vi/sort.
+- Existing host remote-sessions, telnet and network-4b suites were run with logs
+  retained here. They report10/15/30 PASS lines respectively, with overlapping
+  coverage: allocation faults, delayed detach/ownership, auth, reconnect/cancel and
+  upstream protocol cases. These are host mocks/protocol tests, not native MacTCP
+  or physical serial acceptance. Serial settings were never changed on the SE.
+- No alert, trap or unexpected exit observed in these bounded workloads. SEControl
+  coexisted and responded between batches. Worst native scheduling stalls and
+  busy-cursor latency were not instrumented; idle elapsed session time is not
+  sustained-workload acceptance. No new Snow build was warranted without a fix.
+
+Finally queued `echo ISOLATION-ARMED; sleep 30; /tmp/accept1986/heap
+>/tmp/stability060-1708/no-control-heap; echo ISOLATION-DONE` (one actual shell line).
+Capture confirms ISOLATION-ARMED. The established helper then acknowledged normal
+QUIT with BYE within the delayed interval. The saved result has **not** been read;
+no helper-closed heap value or teardown success beyond acknowledgement is claimed.
+Host listener remains ready. Reopening SEControl is the only pending manual step
+for collecting this probe; do that when the user is available, then compare native
+headroom before deciding whether Telnet/long-session tests are safe.

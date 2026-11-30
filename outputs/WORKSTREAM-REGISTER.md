@@ -361,3 +361,10 @@ and individual reports take precedence over “clean up all old worktrees”.
 Native stability clean-start follow-up: user restart reproduced system free 8450,
 largest 6904, with both services disabled. SEControl-closed heap isolation is
 pending; no leak or hardware cause is established. See the linked stability report.
+
+Unattended follow-up passed small repeated shell/CLX batches,8KiB sort/output
+comparison and disposable vi edit/save/quit; comparable three-batch app-free range
+343674–343684, system8450/largest6904 unchanged. Host lifecycle/protocol suites
+passed their recorded checks. Delayed helper-closed heap probe was armed and
+SEControl acknowledged QUIT; saved result awaits reopening SEControl. Network and
+long-session acceptance remain gated, no source fix/integration or publication.
