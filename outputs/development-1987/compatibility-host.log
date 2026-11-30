@@ -1,0 +1,60 @@
+PASS native uninstall: app-only preservation; full literal native tree; siblings/forks/metadata; 55 I/O/disk-full/interruption retry boundaries; locks, cancellation, invalid/missing authority, foreign Core; zero allocations
+PASS uninstall native confirmations: app-only default, full Data opt-in, Cancel at both stages, no install/launch side effects
+PASS native confirmation: five no-write cancellation forms; dialog allocation failure; cancellation before and during backend; one-shot success/handoff; initialization and disk-full errors; bounded progress/text
+PASS installer decision precedes terminal/shell/namespace initialization; narrow installer init excludes history and profile execution
+PASS repository/catalog records, bounds, paths, overflow and roundtrip
+PASS production catalog append/replay, torn tail/header recovery, malformed record rejection; index duplicates, truncation, allocation failure and cancellation
+PASS repository publication, repeat publication, changed/missing payload and preservation of previous index
+PASS identical mirror, repeat, failure/retry, missing/corrupt payload, downgrade, same-version mutation, retained recovery and unrelated files
+127.0.0.1 - - [30/Nov/2026 21:21:40] "GET /index.txt HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 21:21:40] code 403, message Unexpected peer
+127.0.0.1 - - [30/Nov/2026 21:21:40] "GET /index.txt HTTP/1.1" 403 -
+127.0.0.1 - - [30/Nov/2026 21:21:40] "GET /index.txt HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 21:21:40] code 404, message Not Found
+127.0.0.1 - - [30/Nov/2026 21:21:40] "GET / HTTP/1.1" 404 -
+PASS unrestricted LAN mode, optional allowlist, no directory listing
+PASS production helper recovery decisions: original, already installed, interrupted rename, unrelated target/backup, busy and failed flush
+PASS: 92 loader/installer scenarios; no leaked allocations or descriptors
+PASS 482 transaction scenarios: creation/replacement, every operation failure, rollback failure, busy candidate/target, invalid candidate, retained backup refusal; neither version deleted
+PASS restore plans through signed File Manager limit; excessive forks rejected
+PASS: plan roundtrip, every byte corruption, unrelated/cross-volume/target backup rejected
+PASS: binary preservation of both forks, empty data fork, every seek/open/read/write/poll/close failure; no open writer retained
+PASS: Enter/y/yes, n/no, EOF, truncation, invalid and binary responses
+normal: 203 exact bindings, aliases, unknowns; at most 8 comparisons; ASan/UBSan passed
+profiling: 205 exact bindings, aliases, unknowns; at most 8 comparisons; ASan/UBSan passed
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.039s
+
+OK
+PASS: successful mixed fresh/upgrade collection; 42 injected errors and 42 interruptions; missing/unknown/recovery conflicts; no unrelated changes
+PASS: 50-command manifest, every-byte corruption, truncation and invalid names; 1660 bytes transient storage
+PASS journal: round trip, trusted paths, inventory, truncation, corruption, unchanged output on failure; 3820 bytes
+PASS: 92 loader/installer scenarios; no leaked allocations or descriptors
+pressure: status=126 executions=0 entry-free=0 remaining=0
+receipt-memory mode=0 status=126 retained=1 native=-108 remaining=0
+receipt-memory mode=1 status=126 retained=1 native=-108 remaining=0
+receipt-memory mode=2 status=126 retained=1 native=-108 remaining=0
+receipt-memory mode=3 status=126 retained=1 native=-108 remaining=0
+receipt-memory mode=4 status=126 retained=1 native=-108 remaining=0
+receipt-memory mode=5 status=126 retained=1 native=-108 remaining=0
+PASS: production loader validated 50 actual command images and imports (no execution)
+PASS: 15 command selection/type checks; one resolve/open for first PATH match; descriptors closed
+normal: 203 exact bindings, aliases, unknowns; at most 8 comparisons; ASan/UBSan passed
+profiling: 205 exact bindings, aliases, unknowns; at most 8 comparisons; ASan/UBSan passed
+PASS same-operation metadata: paths, links, dot/dotdot, volumes/spaces, missing/error, no stale result; 3->2 catalog calls
+PASS: explicit refs, case/spaces, indexed lookup, absent/ambiguous/invalid/error fail closed
+PASS: regression rejects previous zero-reference behavior
+PASS: cross-volume rename/recovery/flush, duplicate IDs/leaves, spaces/case, missing/ambiguous/error fail closed
+PASS: regression detects a successful rename on the wrong volume
+48 / 48 passed
+3 / 3 cancellation cases passed
+
+PASS: 92 loader/installer scenarios; no leaked allocations or descriptors
+pressure: status=126 executions=0 entry-free=0 remaining=0
+receipt-memory mode=0 status=126 retained=1 native=-108 remaining=0
+receipt-memory mode=1 status=126 retained=1 native=-108 remaining=0
+receipt-memory mode=2 status=126 retained=1 native=-108 remaining=0
+receipt-memory mode=3 status=126 retained=1 native=-108 remaining=0
+receipt-memory mode=4 status=126 retained=1 native=-108 remaining=0
+receipt-memory mode=5 status=126 retained=1 native=-108 remaining=0

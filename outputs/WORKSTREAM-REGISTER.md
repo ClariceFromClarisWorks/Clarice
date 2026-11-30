@@ -1,10 +1,32 @@
 # Clarice workstream register
 
-Reconciled 30 November 2026 against release/main 034c113 and product 137a1ff/build 1986.
+Updated through local build1987. The earlier inventory was reconciled on30November2026 against release/main034c113 and product137a1ff/build1986; it remains a dated snapshot.
 [Inventory JSON](handover/repository-inventory.json) contains all 64 local branches,
 51 worktrees, full SHAs, ancestry, unmerged commit lists and dirty/untracked paths.
 The snapshot precedes these doc edits. Chat/session activity is not branch ownership
 or proof that a feature is accepted. No branch/worktree was altered or retired.
+
+## Latest qualified local result — build2026111987
+
+The user explicitly waived remaining physical acceptance and will perform manual
+retrospective tests. Do not mark unrun physical cells passed. Shell ec4d91c/293432a
+are selected as84b3b79/5f3d6c1; product9dbfc47/build1987 passes combined host and
+normal68000Snow, exact50utility/import and package/source validation. Main integrates
+this result locally; no push/activation/release/deployment. [Report](development-1987/REPORT.md).
+
+Original candidate9e5fed6 and isolated acceptance checkpointe5c0dac remain intact.
+They are superseded as integration candidates, not missing work to re-cherry-pick.
+CODE+170B,BSSunchanged,768KiB unchanged. Original801cells reused; focused30new cells
+show builtin92→74ticks,expansion134→119,external186→186. Static/unrolled assignment
+fixture295→277 differs from original repeated-loop52.4% measurement; keep them separate.
+
+Packages/source and versioned HTTP stage1987 verified; offline AFP mirror identical,
+live AFP copy pending unavailable share. Canonical updater and public v0.6.0 stay1986,
+remote main/tag034c113. Installed physical Core remains1986; no candidate launched.
+Native alerts and MiniPerformer/FPU hypothesis remain unresolved. User waiver
+authorises local integration, not new source investigation or public publication.
+All prior recovery owners and dirty worktrees preserved. Earlier “stop/no integration”
+entries below are historical checkpoints superseded by this explicit waiver/result.
 
 ## Latest acceptance gate — confirmed native alert
 
@@ -84,6 +106,7 @@ stamp transitions appear later. Unknown legacy identities are not invented.
 
 | Problem and accepted solution | Implementation → integration | First coherent build | Evidence, costs and remaining caveat |
 | --- | --- | --- | --- |
+|Everyday variable/builtin shell costs |ec4d91c/293432a →84b3b79/5f3d6c1; product9dbfc47|1987|[Qualification](development-1987/REPORT.md); original801Snowcells reused, combined host+30matched normal cells and exact50tool/update/package checks pass. CODE+170B, BSS/768KiB unchanged; physical gate explicitly waived, manual follow-up pending. No push/activation/release.|
 |Native terminal small updates/exposure/resize |02fb74f, 7e75b4e, ad1fb0f, ce478aa, 82bace4, c97d6f3, 0f6e2b7, 2c2bcad →a74171f|1980/691d187 (earlier private 1979 stamps)|[Integration](terminal-final-integration/REPORT.md), [resize SE](terminal-resize-physical/REPORT.md); normal/pixel/heap+physical correction pass; +1113 B resource/+12 B BSS versus preceding main, no new persistent buffer. Later headline/raw provenance gap in PERFORMANCE; preserve large-update controls.|
 |Repeated CLX path/catalog/open work and relocation |2a5240a, 107c9f2, 4120011 →04ba1b6|1981/ed425e4|[Deep](command-startup-deep/REPORT.md), [relocation](command-startup-relocation/REPORT.md), [combined](consolidation-1981/REPORT.md); faults/pressure/50 imports/normal Snow; basename 764→673/awk 1465→1349 ten-command ticks. No new ABI/cache/BSS; no matched physical startup timing.|
 |Sort OOM/slow numeric and large inputs |cdce326 reviewed →6b921a5|1980/691d187|[Combined](concurrent-development/REPORT.md), [SE](physical-1980/REPORT.md); 158 host/48 matched guest; 64 KiB now completes, elastic spill records; CLX+12544 B, small peak+31739 B invocation-only. Physical single times have different old/new receipt policies; retain labelled whole-time versus ticks/load boundaries.|

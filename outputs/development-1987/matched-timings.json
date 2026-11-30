@@ -1,0 +1,82 @@
+[
+  {
+    "case": "equal-50",
+    "baseline_ticks": [
+      326,
+      295,
+      294
+    ],
+    "final_ticks": [
+      290,
+      277,
+      276
+    ],
+    "baseline_median": 295,
+    "final_median": 277,
+    "reduction_percent": 6.1
+  },
+  {
+    "case": "different-50",
+    "baseline_ticks": [
+      301,
+      299,
+      300
+    ],
+    "final_ticks": [
+      290,
+      290,
+      290
+    ],
+    "baseline_median": 300,
+    "final_median": 290,
+    "reduction_percent": 3.3
+  },
+  {
+    "case": "builtin-50",
+    "baseline_ticks": [
+      92,
+      92,
+      93
+    ],
+    "final_ticks": [
+      74,
+      74,
+      74
+    ],
+    "baseline_median": 92,
+    "final_median": 74,
+    "reduction_percent": 19.6
+  },
+  {
+    "case": "expand-50",
+    "baseline_ticks": [
+      134,
+      134,
+      134
+    ],
+    "final_ticks": [
+      118,
+      119,
+      119
+    ],
+    "baseline_median": 134,
+    "final_median": 119,
+    "reduction_percent": 11.2
+  },
+  {
+    "case": "external-5",
+    "baseline_ticks": [
+      186,
+      186,
+      186
+    ],
+    "final_ticks": [
+      186,
+      186,
+      187
+    ],
+    "baseline_median": 186,
+    "final_median": 186,
+    "reduction_percent": 0.0
+  }
+]
