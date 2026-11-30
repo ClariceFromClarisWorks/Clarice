@@ -17,6 +17,13 @@ and new target Macintosh SE:SE-Shell-AB-Quiet.sit.bin. Host connection closed;
 checksum is pending, not a success claim. Observer is intentionally closed;
 reopen after QUIET-FETCH-DONE, then collect log before expansion. Evidence`edae300`.
 
+Latest overriding gate: observer-closed download verified successfully, but user
+confirmed another Coprocessor Not Installed alert after native MacExtract started
+expansion. No A/B app had launched. Stop physical work and preserve the dialog;
+do not repeat extraction or integrate the shell candidate. e5c0dac preserves the
+checksum, screenshots and user-reported fault. Resolve the native/tool crash gate
+before the earlier physical plan below. No further investigation started here.
+
 ## Next-session top three tasks
 
 1. **Resume the focused shell physical gate.** Inspect SE screen/download state
