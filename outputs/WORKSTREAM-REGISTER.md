@@ -6,6 +6,30 @@ Reconciled 30 November 2026 against release/main 034c113 and product 137a1ff/bui
 The snapshot precedes these doc edits. Chat/session activity is not branch ownership
 or proof that a feature is accepted. No branch/worktree was altered or retired.
 
+## Allocation checkpoint — 30 November 2026
+
+Current-main runtime remains product137a1ff/build1986. Local main before this
+checkpoint is0b191f0; new main documentation child identity is reported at completion.
+Remote main/tag target034c113 and public v0.6.0 published/nine assets rechecked.
+Physical original1986 has not been replaced; private candidate transfer is unverified.
+
+New active workstream: **everyday shell — Snow-qualified, unmerged, physical-gated**.
+Original branch codex/everyday-performance-20261130:ec4d91c/293432a, evidence9e5fed6.
+Isolated current-main reconciliation codex/everyday-se-acceptance-20261130:
+689bef6/7dcc61e, checkpoint226d2a6. Host checks and independent native kit readback
+passed; no physical timings or final build/package qualification yet. SEControl
+stopped acknowledging during the private wget; final status not connected, HTTP
+transfer state does not establish a freeze/completion. Stop guest input until
+physical state is known. See [exact checkpoint and artifacts](../../Clarice-Everyday-SE-Acceptance/outputs/se-shell-acceptance/REPORT.md).
+
+Native stability campaign is **parked at the user's direction**, not automatically
+reopened by shell acceptance. Helper pressure is measured; root cause of historical
+traps is unknown. Scheduling/direct-reader/less/serial/Kermit/TLS and older dirty
+experiments remain parked, not new tasks. All original recovery/artifact owners
+and branches remain. The earlier64-head/51-worktree inventory below is a dated
+snapshot, not today's count; new everyday/acceptance worktrees are preserved too.
+No accepted shell work was merged merely to clear the allocation checkpoint.
+
 ## Status language and integration traps
 
 **Integrated** means accepted source is in main, sometimes by selected/cherry-picked
