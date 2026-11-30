@@ -34,6 +34,11 @@ private endpoints and diagnostic captures **outside this repository** in private
 engineering storage. Generated build/test output belongs in ignored `work/`.
 Do not force-add ignored reports, recreate a tracked `outputs/` directory, or
 copy internal reports into documentation, source comments or source packages.
+When retiring unused source, trace build scripts, conditional includes, tests and
+source packaging first. Remove exclusive stale generators/fixtures together,
+preserve historical notices, and archive unique prototypes privately. Optional
+ports and shared upstream files are not unused merely because the default build
+does not compile them.
 Public documentation should explain supported behaviour and how to build/test,
 not record internal coordination. Required upstream notices and source provenance
 remain public; do not strip licensing evidence as part of cleanup.

@@ -49,8 +49,9 @@ covers only separable original contributions within the owner's authority:
   mrsh parser changes, One True Awk, E-Kermit, and the BusyBox vi port and optional nano.
   Keep upstream rights and notices intact. Review any separately licensable
   Clarice contributions in mixed files before naming them in the grant.
-- The JetBrains Mono-derived bitmap material in `assets/font/`, runtime
-  source archives, external test material and upstream tool patches or
+- Historical JetBrains Mono-derived bitmap material (removed from current
+  source, with its OFL notice retained), runtime source archives, external test
+  material and upstream tool patches or
   helpers. Keep their original notices. Confirm provenance and permission
   for any remaining externally sourced contribution before redistribution.
 

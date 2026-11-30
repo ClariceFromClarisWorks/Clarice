@@ -24,9 +24,9 @@ separate terms.
 
 Notice filenames in the kit are under `Licenses/`. Source headers and
 upstream documentation retain per-file notices. The project uses the
-Macintosh's installed fonts. The historical JetBrains Mono-derived
-bitmap source is kept with the SIL OFL notice; no font is installed
-by the kit.
+Macintosh's installed fonts. No bundled font is installed by the kit. The retired JetBrains Mono-derived
+bitmap source is no longer part of current source; its SIL OFL notice remains
+in `licenses/JetBrainsMono-OFL.txt` for historical attribution.
 
 ## Optional editors and development tools
 
@@ -38,9 +38,10 @@ by the kit.
   archive, prepared vi.c, dated patch, configuration, selected libbb
   source, CLX adapters and build/install scripts.
   See `src/ports/busybox` and `scripts/build-busybox-vi.sh`.
-  Berkeley/Heirloom ex/vi and xvi are historical comparison sources.
-  The Berkeley prototype retains its University of California, Berkeley
-  attribution and Caldera copying terms in its own notice.
+  Retired Berkeley/Heirloom ex/vi and xvi comparison ports are not in current
+  source or the standard kit. Their historical notices remain in `licenses/vi`
+  and `licenses/xvi`, including University of California, Berkeley attribution
+  and Caldera copying terms.
 - GNU nano 9.2 is an optional source port, GPL-3.0-or-later, with
   GNU helper files under their own retained terms including LGPL.
   The accepted generated configuration is under
