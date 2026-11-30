@@ -21,6 +21,15 @@ The default `Clarice` worktree is a different branch (last observed719e244), not
 Main's pre-existing dirty `outputs/namespace/build.log` is unrelated; preserve it.
 No runtime source changes have reached main since the published release.
 
+## Recovery check after the alert
+
+SEControl has reconnected. Authenticated status succeeded and a fresh512×342
+capture showed its normal connected window over Finder, with no alert visible.
+This verifies control recovery only: the kit download is still unverified, the
+shell candidate has not run, and physical acceptance remains paused. No input,
+transfer retry, deployment or test workload was sent during this recovery check.
+Capture retained in main `work/native-stability-060/recovery-after-alert.png`.
+
 ## Latest native-fault evidence
 
 The user subsequently confirmed **“Coprocessor Not Installed”** recurred after the
