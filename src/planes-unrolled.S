@@ -4,6 +4,10 @@
    Existing caller clears boundary/tail bytes and guarantees even row base,
    64-byte stride, 4..84 glyphs divisible by four and bounded output. */
 .globl asm_ascii_planes_unrolled
+/* MOVEM saves eleven longwords: the first C argument is at 48(sp), including
+   the return address. Changing the saved register set requires changing every
+   argument offset below. Unrolling depends on the documented multiple-of-four
+   cell count; this entry point is not a general unaligned byte copier. */
 asm_ascii_planes_unrolled:
  movem.l %d2-%d7/%a2-%a6,-(%sp)
  move.l 48(%sp),%a0

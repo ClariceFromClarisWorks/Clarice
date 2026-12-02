@@ -261,6 +261,9 @@ static struct sh_saved *sh_save(void) {
     return s;
 }
 
+/* Saved scopes own cloned environment/argument/function state until restoration.
+ * Restore on error and cancellation too: an invocation must not leak its local
+ * variables or positional arguments into the caller's next command. */
 static void sh_restore(struct sh_saved *s) {
     sh_saved_frames = s->saved_next;
     session_exit_requested = s->session_exit;
