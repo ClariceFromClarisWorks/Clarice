@@ -722,6 +722,7 @@ static int run_args(int argc, char **av) {
         } else {
             strcpy(unix_cwd, canonical);
             strcpy(shell_cwd, path);
+            shell_completion_reset();
             size_t len = strlen(shell_cwd);
             if (shell_cwd[len - 1] != ':') {
                 shell_cwd[len] = ':';
