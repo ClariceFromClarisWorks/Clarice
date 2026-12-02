@@ -2824,8 +2824,14 @@ static int remote_pending;
 /* Completion yields through the existing event pump. Ordinary queued input
    cancels the scan and is replayed by the outer loop, never recursively. */
 int app_completion_poll(void) {
-    int stopped = app_yield() || ahead_count;
-    return stopped;
+    if (app_yield())
+        return 1;
+    /* Extra Tabs belong to the same query. Finish this display before the outer
+     * loop replays them; an actual edit still interrupts promptly. */
+    for (unsigned int i = 0; i < ahead_count; i++)
+        if (ahead_keys[(ahead_head + i) % LINE_CAP] != 9)
+            return 1;
+    return 0;
 }
 
 int app_completion_more(void) {

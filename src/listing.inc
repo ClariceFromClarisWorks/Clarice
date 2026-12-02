@@ -1,10 +1,11 @@
+#include "name-columns.h"
 #define LS_START ((void)0)
 #define LS_PHASE(n) ((void)0)
 #define ls_emit emit
 #define ls_yield(paged) ((paged)?app_page():app_yield())
 /* Streaming, row-major output. One terminal row plus an optional file-output buffer, never a directory-sized
-   array or preliminary metadata pass. Catalog order is retained. */
-typedef struct {int detail,human,paged,multi,used,presented,since_poll;char row[133],created[17];unsigned long created_seconds,last_poll;int created_valid;char *buffer;unsigned buffered;} Listing;
+   array. A width-only pass is used for terminal columns. Catalog order is retained. */
+typedef struct {int detail,human,paged,multi,used,presented,since_poll,measure,longest,columns,cell,slot,width;char row[133],created[17];unsigned long created_seconds,last_poll;int created_valid;char *buffer;unsigned buffered;} Listing;
 #define LIST_BUFFER_SIZE 4096
 static void list_drain(Listing *l){if(l->buffered){if(!output_error)ls_emit(l->buffer,l->buffered);l->buffered=0;}}
 static void list_write(Listing *l,const char *s,unsigned n){
@@ -14,10 +15,12 @@ static void list_write(Listing *l,const char *s,unsigned n){
  if(n>LIST_BUFFER_SIZE){ls_emit(s,n);return;}
  memcpy(l->buffer+l->buffered,s,n);l->buffered+=n;
 }
-static int list_flush(Listing *l){if(l->used){l->row[l->used++]='\n';list_write(l,l->row,l->used);l->used=0;if(!l->presented){term_present();l->presented=1;}}if(output_error)return 1;return (l->paged?app_page():app_yield())?130:0;}
+static int list_flush(Listing *l){if(l->used){l->row[l->used++]='\n';list_write(l,l->row,l->used);l->used=0;l->slot=0;if(!l->presented){term_present();l->presented=1;}}if(output_error)return 1;return (l->paged?app_page():app_yield())?130:0;}
 static int list_item(Listing *l,const char *name,const CInfoPBRec *pb){
  if(l->detail<0)return app_yield()?130:0;
  LS_START;
+ if(l->measure){int n=strlen(name);if((!pb||(pb->hFileInfo.ioFlAttrib&16))&&strcmp(name,".")&&strcmp(name,".."))n++;
+  if(n>l->longest)l->longest=n;return app_yield()?130:0;}
  int dir=!pb||(pb->hFileInfo.ioFlAttrib&16),e;
  if(l->detail){char meta[PATH_CAP+128],data[32],resource[32],kind[6],type[10];unsigned int flags=pb?pb->hFileInfo.ioFlFndrInfo.fdFlags:0;int j;
   kind[0]=dir?'d':is_link(pb)?'l':'-';kind[1]=pb&&(pb->hFileInfo.ioFlAttrib&1)?'L':'-';kind[2]=flags&0x4000?'I':'-';kind[3]=flags&0x1000?'N':'-';kind[4]=flags&0x2000?'B':'-';kind[5]=0;
@@ -38,11 +41,15 @@ static int list_item(Listing *l,const char *name,const CInfoPBRec *pb){
  while(name[len]&&len<103){shown[len]=name[len];len++;}
  if(dir&&strcmp(name,".")&&strcmp(name,"..")&&len<103)shown[len++]='/';
  if(!l->multi){shown[len++]='\n';list_write(l,shown,len);return output_error?1:ls_yield(l->paged)?130:0;}
- /* Fixed 8-cell stops keep streaming rows aligned without collecting names. */
- int at=l->used?((l->used+2+7)/8)*8:0;
+ /* The widest displayed name fixes one grid for the whole directory. A live
+    catalog change between passes can require a wider grid; never overlap rows. */
+ if(len>l->longest){if((e=list_flush(l)))return e;l->longest=len;l->cell=len+2;l->columns=name_columns(len,width);}
+ if(width!=l->width){if((e=list_flush(l)))return e;l->width=width;l->columns=name_columns(l->longest,width);}
+ if(l->slot==l->columns){if((e=list_flush(l)))return e;}
+ int at=l->slot*l->cell;
  if(l->used&&at+len>width){if((e=list_flush(l)))return e;at=0;}
  if(len>width){shown[len++]='\n';list_write(l,shown,len);return output_error?1:ls_yield(l->paged)?130:0;}
- memset(l->row+l->used,' ',at-l->used);memcpy(l->row+at,shown,len);l->used=at+len;
+ memset(l->row+l->used,' ',at-l->used);memcpy(l->row+at,shown,len);l->used=at+len;l->slot++;
  if(l->used==width)return list_flush(l);
  /* Poll immediately after a slow catalog call, even on a partial row. */
  unsigned long now=TickCount();
@@ -52,22 +59,19 @@ static int list_item(Listing *l,const char *name,const CInfoPBRec *pb){
  return 0;
 }
 static unsigned long list_ticks,list_first,list_entries;
-static int list_walk(const char *s,int detail,int all,Listing *l){
- LS_START;unsigned long started=TickCount();char np[PATH_CAP],up[PATH_CAP];CInfoPBRec current;int e=cli_resolve_info(s,np,up,&current),i;
- /* /mnt is virtual even when its backing folder is absent. Only this missing
-    metadata case needs the creation-capable resolver; never use stale output. */
- if(e==fnfErr){int missing=e;if(!resolve_ex(s,np,up,1)&&!strcmp(up,"/mnt"))e=0;else e=missing;}
- list_first=list_entries=0;app_page_begin();if(e){error("ls",e);return 1;}
+static int list_walk(const char *s,const char *up,const CInfoPBRec *current,int detail,int all,Listing *l){
+ LS_START;unsigned long started=TickCount();int e,i;
+ list_first=list_entries=0;app_page_begin();
  int mounts=!strcmp(up,"/mnt");if(!mounts){
-  if(!(current.hFileInfo.ioFlAttrib&16)){e=list_item(l,s,&current);return e?e:list_flush(l);}
+  if(!(current->hFileInfo.ioFlAttrib&16)){e=list_item(l,s,current);return e?e:list_flush(l);}
  }
- if(all&&detail>=0){if((e=list_item(l,".",mounts?0:&current)))return e;
+ if(all&&detail>=0){if((e=list_item(l,".",mounts?0:current)))return e;
   CInfoPBRec parent;char path[PATH_CAP],native[PATH_CAP];strcpy(path,up);parent_path(path);const CInfoPBRec *p=0;
   if(detail>0&&strcmp(path,"/mnt")&&!cli_resolve_info(path,native,0,&parent))p=&parent;
   if((e=list_item(l,"..",p)))return e;
  }
  LS_PHASE(0);
- short v=mounts?0:current.dirInfo.ioVRefNum;long id=mounts?0:current.dirInfo.ioDrDirID;
+ short v=mounts?0:current->dirInfo.ioVRefNum;long id=mounts?0:current->dirInfo.ioDrDirID;
  /* Reuse the synchronous parameter block. HFS overwrites ioDirID, so restore
     the explicit volume, parent ID and index before every call. */
  CInfoPBRec pb;unsigned char name[256];memset(&pb,0,sizeof pb);
@@ -75,7 +79,7 @@ static int list_walk(const char *s,int detail,int all,Listing *l){
   char raw[32],shown[100];const CInfoPBRec *entry=&pb;
   if(mounts){e=volume_name(i,raw);if(e==nsvErr)break;if(!e)e=encode_name(raw,shown,sizeof shown);if(e){error("ls",e);return 1;}entry=0;
    if(detail>0){char root[40];snprintf(root,sizeof root,"%s:",raw);if(!info(root,&pb))entry=&pb;}
-  }else{pb.hFileInfo.ioNamePtr=name;pb.hFileInfo.ioVRefNum=v;pb.hFileInfo.ioDirID=id;pb.hFileInfo.ioFDirIndex=i;e=PBGetCatInfoSync(&pb);if(e==fnfErr)break;if(e){error("ls",e);return 1;}
+  }else{if(i>32767){error("ls",paramErr);return 1;}pb.hFileInfo.ioNamePtr=name;pb.hFileInfo.ioVRefNum=v;pb.hFileInfo.ioDirID=id;pb.hFileInfo.ioFDirIndex=i;e=PBGetCatInfoSync(&pb);if(e==fnfErr)break;if(e){error("ls",e);return 1;}
    if(!all&&((name[0]&&name[1]=='.')||(pb.hFileInfo.ioFlFndrInfo.fdFlags&0x4000))){if(app_yield())return 130;continue;}
    /* HFS names are at most 31 bytes; reject malformed results before use. */
    if(name[0]>31){error("ls",bdNamErr);return 1;}name[name[0]+1]=0;if(encode_name((char*)name+1,shown,sizeof shown))return 1;
@@ -90,7 +94,16 @@ static int list_impl(const char *s,int detail,int all,int paged,int human,int on
  /* Buffer only native file output, not terminal/session/device streams. Failure
     to obtain this optional working memory retains direct streaming. */
  if(output_ref>=0&&detail>=0)l.buffer=cli_alloc(LIST_BUFFER_SIZE);
- int e=list_walk(s,detail,all,&l);
+ unsigned long start=TickCount();char np[PATH_CAP],up[PATH_CAP];CInfoPBRec current;
+ /* Resolve once for both passes. This metadata belongs only to this invocation. */
+ int e=cli_resolve_info(s,np,up,&current);
+ /* /mnt is virtual even when its backing folder is absent. */
+ if(e==fnfErr){int missing=e;if(!resolve_ex(s,np,up,1)&&!strcmp(up,"/mnt"))e=0;else e=missing;}
+ if(e){error("ls",e);e=1;}
+ if(!e&&l.multi&&!detail){l.measure=1;e=list_walk(s,up,&current,detail,all,&l);l.measure=0;
+  l.width=app_columns();l.columns=name_columns(l.longest,l.width);l.cell=l.longest+2;}
+ if(!e)e=list_walk(s,up,&current,detail,all,&l);
+ list_ticks=TickCount()-start;
  /* Preserve already produced output on catalog errors and cancellation. Never
     retry a failed write; stream_write has already handled short writes. */
  list_drain(&l);if(l.buffer)cli_free(l.buffer);
