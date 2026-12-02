@@ -193,16 +193,25 @@ static int recovery_rotation_check(void *v,int n){RecoveryRotation *r=v;Recovery
 static int recovery_rotation_closed(void *v,int n){(void)v;(void)n;return 0;}
 static int recovery_rotation_move(void *v,int a,int b){RecoveryRotation *r=v;return recovery_rename(r->path[a],r->path[b]);}
 static int recovery_rotation_flush(void *v){return update_flush(((RecoveryRotation*)v)->path[0]);}
-static int recovery_rotate(RecoveryRotation *r){
+static int recovery_rotate_prepared(RecoveryRotation *r,RecoverySnapshot *written){
  /* Call-local proof only: every entry/retry verifies afresh. The successful
     post-rename check supplies the retirement identity for immediate pruning. */
  r->verified_retired_id=0;int checked_current=0;
  int a=recovery_rotation_probe(r,0),b=recovery_rotation_probe(r,2),p=recovery_rotation_probe(r,1),e;if(a<0||b<0||p<0)return a<0?a:b<0?b:p;
+ /* An interrupted rotation can touch the retired slot first. Verify a newly
+    written generation before doing that work. In the ordinary case commit
+    reads back the on-disk inventory and every member before the first rename. */
+ if(written){
+  if(!p)return fnfErr;
+  if(b&&(e=recovery_verify(r->path[1],written)))return e;
+ }
  if(b){if(a){if((e=recovery_rotation_check(r,0)))return e;checked_current=1;if((e=recovery_prune(r->path[2],r->verified_retired_id)))return e;}else{if((e=recovery_rotation_check(r,2)))return e;if((e=recovery_rotation_move(r,2,0))||(e=recovery_rotation_flush(r)))return e;}}
  if(!p)return checked_current?0:recovery_rotation_check(r,0);
  UpdateOps ops={r,recovery_rotation_probe,recovery_rotation_check,recovery_rotation_closed,recovery_rotation_move,recovery_rotation_flush};UpdateResult result=update_commit(&ops);if(result.error)return result.error;
  return result.previous_retained?recovery_prune(r->path[2],r->verified_retired_id):0;
 }
+
+static int recovery_rotate(RecoveryRotation *r){return recovery_rotate_prepared(r,0);}
 
 /* An interrupted pre-upgrade preparation can hold the previous helper.
  * Replace only a verified duplicate of the intact previous snapshot's helper;
@@ -300,8 +309,7 @@ static int recovery_prepare(RecoveryRotation *rotation,RecoverySnapshot *s,const
   if(!e&&(c.hFileInfo.ioFlAttrib&1))e=recovery_lock(dest,1);
  }
  if(!e)e=recovery_inventory(rotation->path[1],s,1);
- if(!e)e=recovery_verify(rotation->path[1],s);
- if(!e)return recovery_rotate(rotation);
+ if(!e)return recovery_rotate_prepared(rotation,s);
  /* No active files have changed. Keep verified/prefix copies for retry;
     an incompatible or non-prefix file is retained and stops preparation. */
  return e;

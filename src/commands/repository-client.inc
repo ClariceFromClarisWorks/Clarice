@@ -59,6 +59,7 @@ static int repo_finish(void){
  /* A manual relaunch after the helper installed Core but before it removed
     its plan can finish safely too. Validate the exact candidate and retained
     original before deleting only that consumed plan. */
+ say("Checking the installed application and previous generation...\n");term_present();
  char planpath[PATH_CAP],canonical[PATH_CAP];e=checked("/etc/clarice/" UPDATE_PLAN_NAME,planpath,canonical,0);if(e)return e;
  short ref;e=cli_native_open(planpath,0,0,&ref);
  if(!e){UpdatePlan p;unsigned char bytes[UPDATE_PLAN_SIZE];long length;e=GetEOF(ref,&length);if(!e&&length!=sizeof bytes)e=paramErr;if(!e)e=io_read(ref,bytes,sizeof bytes);int x=FSClose(ref);if(!e)e=x;if(!e)e=update_plan_decode(bytes,&p);
