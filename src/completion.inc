@@ -14,6 +14,9 @@ typedef struct {
 } Completion;
 /* Command names retain common-prefix completion. Filename queries enumerate
  * the live catalog, retaining only a prefix and a validated resume position. */
+/* Completion streams the live File Manager catalog instead of retaining an
+ * index of matches. Display pages are bounded; a later Tab must still observe
+ * Finder-side catalog changes and validate its saved resume position. */
 static int completion_prefix(const char *s, const char *p) {
     for (; *p; s++, p++)
         if (!*s || tolower((unsigned char)*s) != tolower((unsigned char)*p))

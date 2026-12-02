@@ -3700,6 +3700,9 @@ static void update_window(void) {
 /* Native event boundary: interpret modifiers here before routing a key to its
  * current owner. keyDown and autoKey deliberately share the same handling.
  */
+/* The UI port may have changed while Finder or a desk accessory ran. Select
+ * our window's port at native drawing boundaries; do not assume foreground
+ * ownership merely because an event was delivered to this application. */
 static void handle(EventRecord *ev) {
     if (ev->what == mouseDown || ev->what == activateEvt || ev->what == updateEvt)
         activity_hide();
@@ -4054,6 +4057,9 @@ int main(void) {
     start_tick = TickCount() - launch;
     last_yield = TickCount();
 
+    /* Drain a bounded batch, then present dirty state once. Typeahead retains
+     * key/modifier order; the idle wait yields to other Macintosh applications
+     * without imposing that sleep on an already queued key. */
     while (!done) {
         if (remote_pending && !shell_session_active() && !busy) {
             remote_pending = 0;

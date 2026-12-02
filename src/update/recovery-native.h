@@ -35,6 +35,9 @@ static int recovery_set(const char *path,CInfoPBRec *c){short v;int e=update_vol
 #endif
 static int recovery_read(short ref,void *p,long n){long got=n;int e=FSRead(ref,&got,p);return e?e:got==n?0:ioErr;}
 static int recovery_write(short ref,const void *p,long n){long got=n;int e=FSWrite(ref,&got,p);return e?e:got==n?0:ioErr;}
+/* A snapshot CRC covers its recorded fork length. Own both references through
+ * cancellation and close failures; application resources use the shared
+ * canonicalisation policy rather than a raw resource-map scratch area. */
 static int recovery_fork(const char *source,const char *dest,int fork,uint32_t size,uint32_t *crc,int application){
  short in=-1,out=-1;int e=update_open(source,fork,0,&in);if(e)return e;long actual;e=GetEOF(in,&actual);if(!e&&(actual<0||(uint32_t)actual!=size))e=paramErr;
  if(!e&&dest)e=update_open(dest,fork,1,&out);

@@ -183,6 +183,9 @@ module_verify_payload(short ref, unsigned long size, unsigned long nr, unsigned 
     return 0;
 }
 
+/* Image and relocation metadata have distinct lifetimes. Validate the complete
+ * relocation/import description before applying image writes; cancellation and
+ * failure must converge on cleanup without publishing a partly loaded module. */
 static int module_load_selected_source(const char *path, int argc, char **argv, int execute,
                                        unsigned char *embedded, long embedded_size,
                                        const char *selected_native) {
