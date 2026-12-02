@@ -3,10 +3,13 @@
 #define LS_PHASE(n) ((void)0)
 #define ls_emit emit
 #define ls_yield(paged) ((paged)?app_page():app_yield())
-/* Streaming, row-major output. One terminal row plus an optional file-output buffer, never a directory-sized
-   array. A width-only pass is used for terminal columns. Catalog order is retained. */
-typedef struct {int detail,human,paged,multi,used,presented,since_poll,measure,longest,columns,cell,slot,width;char row[133],created[17];unsigned long created_seconds,last_poll;int created_valid;char *buffer;unsigned buffered;} Listing;
+/* Fixed-column output in catalog order. A small invocation-owned name block
+   avoids a second catalog pass when it fits; otherwise retain streaming passes. */
+typedef struct {int detail,human,paged,multi,used,presented,since_poll,measure,longest,columns,cell,slot,width;char row[133],created[17];unsigned long created_seconds,last_poll;int created_valid;char *buffer;unsigned buffered;unsigned char *names;unsigned named;} Listing;
 #define LIST_BUFFER_SIZE 4096
+/* Fifty maximum-length HFS names plus the two synthetic dot entries. A record
+   uses one length/directory byte and the native name, before percent encoding. */
+#define LIST_NAMES_SIZE (52 * 32)
 static void list_drain(Listing *l){if(l->buffered){if(!output_error)ls_emit(l->buffer,l->buffered);l->buffered=0;}}
 static void list_write(Listing *l,const char *s,unsigned n){
  if(!l->buffer){ls_emit(s,n);return;}
@@ -58,6 +61,24 @@ static int list_item(Listing *l,const char *name,const CInfoPBRec *pb){
  }
  return 0;
 }
+/* Names are owned only by this list invocation, never retained between calls. */
+static void list_remember(Listing *l,const char *raw,unsigned n,int dir){
+ if(!l->measure||!l->names)return;
+ if(n>31||n+1>LIST_NAMES_SIZE-l->named){cli_free(l->names);l->names=0;l->named=0;return;}
+ l->names[l->named++]=(unsigned char)(n|(dir?0x80:0));
+ memcpy(l->names+l->named,raw,n);l->named+=n;
+}
+static int list_replay(Listing *l){
+ unsigned at=0;CInfoPBRec pb;memset(&pb,0,sizeof pb);
+ while(at<l->named){
+  unsigned tag=l->names[at++],n=tag&31;char raw[32],shown[100];
+  memcpy(raw,l->names+at,n);raw[n]=0;at+=n;
+  int e=encode_name(raw,shown,sizeof shown);if(e){error("ls",e);return 1;}
+  pb.hFileInfo.ioFlAttrib=(tag&0x80)?16:0;
+  if((e=list_item(l,shown,&pb)))return e;
+ }
+ return list_flush(l);
+}
 static unsigned long list_ticks,list_first,list_entries;
 static int list_walk(const char *s,const char *up,const CInfoPBRec *current,int detail,int all,Listing *l){
  LS_START;unsigned long started=TickCount();int e,i;
@@ -65,10 +86,10 @@ static int list_walk(const char *s,const char *up,const CInfoPBRec *current,int 
  int mounts=!strcmp(up,"/mnt");if(!mounts){
   if(!(current->hFileInfo.ioFlAttrib&16)){e=list_item(l,s,current);return e?e:list_flush(l);}
  }
- if(all&&detail>=0){if((e=list_item(l,".",mounts?0:current)))return e;
+ if(all&&detail>=0){list_remember(l,".",1,1);if((e=list_item(l,".",mounts?0:current)))return e;
   CInfoPBRec parent;char path[PATH_CAP],native[PATH_CAP];strcpy(path,up);parent_path(path);const CInfoPBRec *p=0;
   if(detail>0&&strcmp(path,"/mnt")&&!cli_resolve_info(path,native,0,&parent))p=&parent;
-  if((e=list_item(l,"..",p)))return e;
+  list_remember(l,"..",2,1);if((e=list_item(l,"..",p)))return e;
  }
  LS_PHASE(0);
  short v=mounts?0:current->dirInfo.ioVRefNum;long id=mounts?0:current->dirInfo.ioDrDirID;
@@ -84,7 +105,9 @@ static int list_walk(const char *s,const char *up,const CInfoPBRec *current,int 
    /* HFS names are at most 31 bytes; reject malformed results before use. */
    if(name[0]>31){error("ls",bdNamErr);return 1;}name[name[0]+1]=0;if(encode_name((char*)name+1,shown,sizeof shown))return 1;
   }
-  LS_PHASE(1);list_entries++;if((e=list_item(l,shown,entry)))return e;
+  LS_PHASE(1);list_entries++;
+  list_remember(l,mounts?raw:(char*)name+1,mounts?strlen(raw):name[0],!entry||(entry->hFileInfo.ioFlAttrib&16));
+  if((e=list_item(l,shown,entry)))return e;
   if(list_entries==1){if(!l->multi||detail){term_present();list_first=TickCount()-started;}}
  }
  e=list_flush(l);list_ticks=TickCount()-started;return e;
@@ -100,13 +123,16 @@ static int list_impl(const char *s,int detail,int all,int paged,int human,int on
  /* /mnt is virtual even when its backing folder is absent. */
  if(e==fnfErr){int missing=e;if(!resolve_ex(s,np,up,1)&&!strcmp(up,"/mnt"))e=0;else e=missing;}
  if(e){error("ls",e);e=1;}
- if(!e&&l.multi&&!detail){l.measure=1;e=list_walk(s,up,&current,detail,all,&l);l.measure=0;
+ if(!e&&l.multi&&!detail){
+  /* cli_alloc preserves UI/error headroom. Failure simply keeps two passes. */
+  if(!strcmp(up,"/mnt")||(current.hFileInfo.ioFlAttrib&16))l.names=cli_alloc(LIST_NAMES_SIZE);
+  l.measure=1;e=list_walk(s,up,&current,detail,all,&l);l.measure=0;
   l.width=app_columns();l.columns=name_columns(l.longest,l.width);l.cell=l.longest+2;}
- if(!e)e=list_walk(s,up,&current,detail,all,&l);
+ if(!e)e=l.names?list_replay(&l):list_walk(s,up,&current,detail,all,&l);
  list_ticks=TickCount()-start;
  /* Preserve already produced output on catalog errors and cancellation. Never
     retry a failed write; stream_write has already handled short writes. */
- list_drain(&l);if(l.buffer)cli_free(l.buffer);
+ list_drain(&l);if(l.buffer)cli_free(l.buffer);if(l.names)cli_free(l.names);
  return e==130?130:output_error?1:e;
 }
 /* Batch bulk paints, but keep event polling at two ticks and page/first-entry
