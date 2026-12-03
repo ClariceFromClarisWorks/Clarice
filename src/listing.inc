@@ -5,11 +5,12 @@
 #define ls_yield(paged) ((paged)?app_page():app_yield())
 /* Fixed-column output in catalog order. A small invocation-owned name block
    avoids a second catalog pass when it fits; otherwise retain streaming passes. */
-typedef struct {int detail,human,paged,multi,used,presented,since_poll,measure,longest,columns,cell,slot,width;char row[133],created[17];unsigned long created_seconds,last_poll;int created_valid;char *buffer;unsigned buffered;unsigned char *names;unsigned named;} Listing;
+typedef struct {int detail,human,paged,multi,used,presented,since_poll,measure,longest,columns,cell,slot,width;char row[133],created[17];unsigned long created_seconds,last_poll;int created_valid;char *buffer;unsigned buffered;unsigned char *names;unsigned named,names_capacity;} Listing;
 #define LIST_BUFFER_SIZE 4096
 /* Fifty maximum-length HFS names plus the two synthetic dot entries. A record
    uses one length/directory byte and the native name, before percent encoding. */
 #define LIST_NAMES_SIZE (52 * 32)
+#define LIST_NAMES_MAX (32U * 1024U)
 static void list_drain(Listing *l){if(l->buffered){if(!output_error)ls_emit(l->buffer,l->buffered);l->buffered=0;}}
 static void list_write(Listing *l,const char *s,unsigned n){
  if(!l->buffer){ls_emit(s,n);return;}
@@ -64,7 +65,7 @@ static int list_item(Listing *l,const char *name,const CInfoPBRec *pb){
 /* Names are owned only by this list invocation, never retained between calls. */
 static void list_remember(Listing *l,const char *raw,unsigned n,int dir){
  if(!l->measure||!l->names)return;
- if(n>31||n+1>LIST_NAMES_SIZE-l->named){cli_free(l->names);l->names=0;l->named=0;return;}
+ if(n>31||n+1>l->names_capacity-l->named){cli_free(l->names);l->names=0;l->named=0;return;}
  l->names[l->named++]=(unsigned char)(n|(dir?0x80:0));
  memcpy(l->names+l->named,raw,n);l->named+=n;
 }
@@ -125,7 +126,19 @@ static int list_impl(const char *s,int detail,int all,int paged,int human,int on
  if(e){error("ls",e);e=1;}
  if(!e&&l.multi&&!detail){
   /* cli_alloc preserves UI/error headroom. Failure simply keeps two passes. */
-  if(!strcmp(up,"/mnt")||(current.hFileInfo.ioFlAttrib&16))l.names=cli_alloc(LIST_NAMES_SIZE);
+  int mounts=!strcmp(up,"/mnt");
+  if(mounts||(current.hFileInfo.ioFlAttrib&16)){
+   l.names_capacity=LIST_NAMES_SIZE;
+   if(!mounts){
+    /* The catalog count sizes storage only. Always enumerate to native EOF. */
+    unsigned count=(unsigned short)current.dirInfo.ioDrNmFls;
+    if(count>50){
+     unsigned long bytes=(count+2UL)*32;
+     l.names_capacity=bytes>LIST_NAMES_MAX?LIST_NAMES_MAX:(unsigned)bytes;
+    }
+   }
+   l.names=cli_alloc(l.names_capacity);
+  }
   l.measure=1;e=list_walk(s,up,&current,detail,all,&l);l.measure=0;
   l.width=app_columns();l.columns=name_columns(l.longest,l.width);l.cell=l.longest+2;}
  if(!e)e=l.names?list_replay(&l):list_walk(s,up,&current,detail,all,&l);
