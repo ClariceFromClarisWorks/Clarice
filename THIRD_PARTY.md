@@ -1,6 +1,6 @@
-# Clarice 0.6.0 attribution and redistribution
+# Clarice third-party notices
 
-Distribution for release 0.6.0, accepted build 2026111986.
+This inventory applies to development build 2026111991.
 The installed inventory is defined by `src/standard-commands.inc` and
 the release manifest. Retained research source and optional tools have
 separate terms.
@@ -9,33 +9,58 @@ separate terms.
 
 | Component | Attribution and terms |
 | --- | --- |
-| BusyBox 1.37.0 | BusyBox contributors. Standard **wc, tr and vi** with their selected libbb code are distributed under GPL-2.0-only. Upstream archive SHA-256 `3311dff32e746499f4df0d5df04d7eb396382d7e108bb9250e7b519b837043a4`. See `Licenses/busybox/LICENSE`, `AUTHORS`, `src/ports/busybox-tools` and `scripts/prepare-busybox-tools.py`. |
-| NetBSD sort | The NetBSD Foundation, University of California, Berkeley, Peter McIlroy, Ben Harris, Jaromir Dolecek and the per-file authors retained in `src/vendor/netbsd-sort`. Standard sort uses the BSD-licensed radix/merge implementation at revision `2d14a5ac52347c15248c19373f50b36d52ef8cf4`. Original notices are in `Licenses/netbsd-sort.txt`; separable adapters are in `src/ports/netbsd-sort`. |
-| sbase | suckless developers and per-file authors, MIT/ISC and retained file notices. Provides grep, sed, head, tail, cut, uniq, tee, basename, dirname, cmp, cksum, sleep, printenv, mktemp and dd, plus the explicit wc-sbase, tr-sbase and sort-sbase alternatives. Revision `c546c3a5724c81cee9a11d816a38ccdf17472129`. Preparation and Macintosh adapters are in `scripts/` and `src/ports/`. The bundled ISC strtonum notice credits Ted Unangst and Todd Miller; additional per-file notices are preserved in the kit. |
-| musl regex and fnmatch | Rich Felker and contributors, with Ville Laurikari's TRE-derived regex; retained notices for each snapshot. Regex supports the sbase ports; the byte-oriented fnmatch adaptation serves native file inspection/traversal. See the two musl copyright files and `src/vendor/USERLAND-SOURCES.json`. |
-| One True Awk | Lucent Technologies and authors listed in `src/vendor/awk`. Revision `72e9b56caddb4a6f8d1405315a5183c26b8650a4`. Preparation and Macintosh runtime are in `scripts/prepare-awk.py` and `src/ports/awk-runtime.c`. |
-| mrsh | emersion and contributors, MIT, revision `4c81598721bc5eeb28f9faa818b3102d0471b7f6`. Parser and AST are adapted; shell execution is Clarice's Macintosh implementation. |
-| E-Kermit 1.8 | Frank da Cruz and the Trustees of Columbia University, revised three-clause BSD. Original notices and sources are in `src/ports/ekermit/upstream`. |
-| Macinclaude MacTCP adapter | Bart Decrem, MIT. Provenance and changes in `src/commands/vendor/mactcp`. |
-| libtelnet | Sean Middleditch and contributors, public-domain dedication and authors in `src/commands/vendor/libtelnet`. Used with the native transport and terminal adapter. |
-| picohttpparser | Tokuhiro Matsuno, Kazuho Oku and contributors, MIT option, revision `dd573d8fa9264c646a400e96ce9f07dea6f156e4`. HTTP parsing in wget and the updater. |
-| newlib getopt | Gregory Pietsch, public-domain notice preserved in the original source and the kit. Used by BusyBox ports. |
+| BusyBox 1.37.0 | [BusyBox](https://busybox.net/) contributors, including Manuel Novoa III (wc), Sterling Huxley (vi), and Michiel Huisjes, Prentice Hall and Erik Andersen (MINIX-derived tr). Standard **wc, tr and vi** with their selected libbb code are distributed under GPL-2.0-only. Upstream archive SHA-256 `3311dff32e746499f4df0d5df04d7eb396382d7e108bb9250e7b519b837043a4`. See `Licenses/busybox/LICENSE`, `AUTHORS`, `src/ports/busybox-tools` and `scripts/prepare-busybox-tools.py`. |
+| NetBSD sort | [NetBSD src](https://github.com/NetBSD/src/tree/2d14a5ac52347c15248c19373f50b36d52ef8cf4/usr.bin/sort). The NetBSD Foundation, the Regents of the University of California and contributors including Peter McIlroy, Dan Bernstein, Ben Harris, Jaromir Dolecek and the per-file authors retained in `src/vendor/netbsd-sort`. Standard sort uses the BSD-licensed radix/merge implementation at revision `2d14a5ac52347c15248c19373f50b36d52ef8cf4`. Original notices are in `Licenses/netbsd-sort.txt`; separable adapters are in `src/ports/netbsd-sort`. |
+| sbase | [sbase](https://git.suckless.org/sbase/) contributors, MIT/X with additional ISC and BSD file terms. Its UTF routines credit Connor Lane Smith and Laslo Hunhold. The Berkeley queue macros retain the Regents’ three-clause notice. Provides grep, sed, head, tail, cut, uniq, tee, basename, dirname, cmp, cksum, sleep, printenv, mktemp and dd, plus the explicit wc-sbase, tr-sbase and sort-sbase alternatives. Revision `c546c3a5724c81cee9a11d816a38ccdf17472129`. Preparation and Macintosh adapters are in `scripts/` and `src/ports/`. The bundled ISC strtonum notice credits Ted Unangst and Todd Miller; additional per-file notices are preserved in the kit. |
+| musl regex and fnmatch | [musl](https://git.musl-libc.org/cgit/musl/) (MIT), Rich Felker and contributors, with Ville Laurikari's BSD-2-Clause TRE-derived regex; retained notices for each snapshot. Regex supports the sbase ports; the byte-oriented fnmatch adaptation serves native file inspection/traversal. See the two musl copyright files and `src/vendor/USERLAND-SOURCES.json`. |
+| One True Awk | [One True Awk](https://github.com/onetrueawk/awk), Lucent Technologies (1997), under its permissive notice, and authors listed in `src/vendor/awk`. Revision `72e9b56caddb4a6f8d1405315a5183c26b8650a4`. Preparation and Macintosh runtime are in `scripts/prepare-awk.py` and `src/ports/awk-runtime.c`. |
+| mrsh | [mrsh](https://github.com/emersion/mrsh), emersion and contributors, MIT, revision `4c81598721bc5eeb28f9faa818b3102d0471b7f6`. Parser and AST are adapted; shell execution is Clarice's Macintosh implementation. |
+| E-Kermit 1.8 | [E-Kermit](https://www.kermitproject.org/ek.html) 1.8 by Frank da Cruz and the Trustees of Columbia University, revised three-clause BSD. Original notices and sources are in `src/ports/ekermit/upstream`. |
+| Macinclaude MacTCP adapter | [Macinclaude](https://github.com/bdecrem/Macinclaude), Bart Decrem, MIT, revision `f4b06160b186c95f0ebc234214fe916ae2b463b9`. Provenance and changes in `src/commands/vendor/mactcp`. |
+| libtelnet | [libtelnet](https://github.com/seanmiddleditch/libtelnet), revision `5f5ecee776b9bdaa4e981e5f807079a9c79d633e`. Sean Middleditch and Jack Kelly signed the public-domain dedication. Credits in `src/commands/vendor/libtelnet`. Used with the native transport and terminal adapter. |
+| picohttpparser | [picohttpparser](https://github.com/h2o/picohttpparser), Kazuho Oku, Tokuhiro Matsuno, Daisuke Murase and Shigeo Mitsunari, MIT option, revision `dd573d8fa9264c646a400e96ce9f07dea6f156e4`. HTTP parsing in wget and the updater. |
+| newlib getopt | [newlib getopt](src/vendor/newlib-getopt/SOURCE.json), Gregory Pietsch, revision `1b7c72fdcc4bde7520407d2d3364146f04fb8312`, public-domain notice preserved in the original source and the kit. Used by the BusyBox tools and NetBSD sort. |
 | Macintosh toolchain | Retro68 by Wolfgang Thaller and contributors, GPL-3.0-or-later with GCC Runtime Library Exception 3.1 where marked; Multiversal MIT; GCC runtime exception; individual newlib notices. The pinned image digest is in `scripts/build.sh`. README.md records the pinned Retro68/Multiversal source revisions. Runtime sources and original notices are required for the corresponding binary source companion. |
 
-Notice filenames in the kit are under `Licenses/`. Upstream headers and source
-retain per-file notices. Clarice uses installed Macintosh fonts and bundles no
-TrueType font. Optional Telnetd retains Joseph Birr-Pixton's fastpbkdf2 (CC0)
-dedication and the public-domain libutil SHA-256 implementation. Its original
-notices accompany the adapted source.
+The generated awk parser includes the Free Software Foundation's GNU Bison 2.3
+skeleton, GPL-2.0-or-later with its parser-output exception. The grammar,
+generated parser, exception and table generator are in `src/vendor/awk/`.
+The sbase rune tables incorporate Unicode Character Database data. Unicode
+15.0.0 and the pinned sbase `libutf/mkrunetype.awk` reproduce the tables.
+The corresponding-source companion includes those inputs. [Unicode 15.0.0](https://www.unicode.org/versions/Unicode15.0.0/)
 
-Original Clarice contributions are GPL-2.0-only within the authority and scope
-specified in `licenses/Clarice-GPL-2.0-only.txt`; third-party code retains its
-own terms. See LICENSE and LICENSING-DECISIONS.md. Required copyright notices,
-licences and exceptions must accompany redistribution. For GPL binaries, supply
-complete matching corresponding source under the applicable licence, including
-required upstream and runtime sources. Tests and private engineering records
-are not substituted for, or included as, required product source.
+The BusyBox vi adapter includes libbb read code credited to Erik Andersen
+and a Free Software Foundation memrchr excerpt from libbb/platform.c.
+Clarice's BusyBox configuration and patch are under `src/ports/busybox/`,
+with the selected-source preparations under `scripts/`. The BusyBox applets,
+their linked adapters and the GPLv2 Core can be supplied together under
+GPLv2 while preserving each component's notices. The CLX file boundary
+does not grant a licensing exception.
 
-The source tree does not include Apple System software, ROMs, drivers or disk
-images. Optional nano/ncurses and retired comparison-editor sources are outside
-this production build and are maintained privately.
+Full TRE, UTF, queue, Bison and BusyBox excerpt notices accompany the kit in
+`Licenses/selected-source-notices.txt`. Unicode data terms are in
+`Licenses/Unicode-Data.txt`.
+
+The optional Telnet service links libtelnet and Joseph Birr-Pixton's
+[fastpbkdf2](https://github.com/ctz/fastpbkdf2) HMAC/PBKDF2 adaptation
+(CC0-1.0; exact upstream revision unrecorded). The SHA-256 in
+`src/update/vendor/` comes from the pinned sbase source and carries a public-domain
+notice without a named author. The service sources and CC0 dedication are in
+`src/commands/remote/`. The standard kit uses installed Macintosh fonts and
+includes neither font data nor the operating system or drivers.
+
+The compiler and host archivers run at build time. The binaries include selected
+Retro68 startup code, GCC libgcc, newlib libc/libm and Multiversal interface
+glue. Retro68 and Multiversal sources are pinned at
+`2aa5c87e88771c6057f52bf830af9d440a5e4e36` and
+`580f3309649ad4c788c048be3dff2416d7ba49f3` respectively. The companion
+carries their build machinery, newlib per-file terms and applicable runtime
+exceptions. The [host sit packager](https://github.com/thecloudexpanse/sit/tree/821ae5ea6d0c76ab83ac0942e12f398aa5944250)
+(Ken McLeod and contributors, BSD terms) produces the classic installer archive.
+
+Original Clarice contributions are GPL-2.0-only within the scope of
+[the owner's grant](licenses/Clarice-GPL-2.0-only.txt). For binary downloads,
+offer the exact source companion and notices alongside each installer and updater.
+For offline redistribution, include them on the same medium. The updater USTAR
+is an installation payload. Its separate distribution materials carry the notices.
+See [LICENSING-DECISIONS.md](LICENSING-DECISIONS.md) and [LICENSE](LICENSE).
