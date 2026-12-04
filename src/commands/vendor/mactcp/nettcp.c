@@ -29,7 +29,11 @@ static OSErr net_wait(NetConn *c,TCPiopb *pb,unsigned long timeout)
 {
  OSErr reason=0,e;unsigned long start=TickCount();
  if(app_yield())return userCanceledErr;
- e=PBControlAsync((ParmBlkPtr)pb);if(e<0)return e;
+ e=PBControlAsync((ParmBlkPtr)pb);
+ if(e<0){
+  if(e==connectionTerminated)c->isOpen=0;
+  return e;
+ }
  while(*(volatile short*)&pb->ioResult>0){
   if(cli_pause_ticks(1))reason=userCanceledErr;
   if(!reason&&timeout&&TickCount()-start>=timeout)reason=commandTimeout;
@@ -40,6 +44,10 @@ static OSErr net_wait(NetConn *c,TCPiopb *pb,unsigned long timeout)
    if(*(volatile short*)&pb->ioResult>0)net_cleanup_pause();
   }
  }
+ /* A completed termination ends the connection, not stream ownership. Keep
+  * the PB/WDS alive until here and retain the stream/ring for TCPRelease;
+  * TCPClose cannot flush a connection the driver has already terminated. */
+ if(pb->ioResult==connectionTerminated)c->isOpen=0;
  return reason?reason:pb->ioResult;
 }
 static OSErr net_release(NetConn *c)
@@ -174,15 +182,25 @@ long NetAvailable(NetConn *c)
 	pb.tcpStream = c->stream;
 	pb.csParam.status.userDataPtr = nil;
 	err = PBControlSync((ParmBlkPtr)&pb);
-	if (err != noErr)
+	if (err != noErr) {
+		if (err == connectionTerminated)
+			c->isOpen = 0;
 		return err;
+	}
 	/* Drain queued data, then recognize peer FIN/closed states. MacTCP
 	 * Programmer's Guide TCPStatus: ESTABLISHED = 8. This active-only
 	 * client has already completed TCPActiveOpen before polling here. */
-	if (!pb.csParam.status.amtUnreadData && pb.csParam.status.connectionState != 8)
+	if (!pb.csParam.status.amtUnreadData && pb.csParam.status.connectionState != 8) {
 		/* Only CLOSE-WAIT (peer FIN) establishes orderly EOF for an active
 		 * client that has not issued TCPClose. CLOSED/reset is not success. */
-		return pb.csParam.status.connectionState == 14 ? connectionClosing : connectionTerminated;
+		if (pb.csParam.status.connectionState == 14)
+			return connectionClosing;
+		/* Only CLOSED confirms termination here. Unexpected intermediate
+		 * states remain errors without waiving a later close attempt. */
+		if (pb.csParam.status.connectionState == 0)
+			c->isOpen = 0;
+		return connectionTerminated;
+	}
 	return (long)pb.csParam.status.amtUnreadData;
 }
 
