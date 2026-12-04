@@ -42,8 +42,11 @@ Full TRE, UTF, queue, Bison and BusyBox excerpt notices accompany the kit in
 `Licenses/Unicode-Data.txt`.
 
 The optional Telnet service links libtelnet and Joseph Birr-Pixton's
-[fastpbkdf2](https://github.com/ctz/fastpbkdf2) HMAC/PBKDF2 adaptation
-(CC0-1.0; exact upstream revision unrecorded). The SHA-256 in
+[fastpbkdf2](https://github.com/ctz/fastpbkdf2) HMAC/PBKDF2 adaptation (CC0-1.0).
+The original C file and licence retained in Clarice import `7e3e036` match
+[upstream commit `bb9c8af`](https://github.com/ctz/fastpbkdf2/tree/bb9c8af4fe8adbfa6a1a770d369c6653c65f9240)
+byte for byte. Five upstream commits contain the same pair, so the exact
+checkout used for the import remains unknown. The SHA-256 in
 `src/update/vendor/` comes from the pinned sbase source and carries a public-domain
 notice without a named author. The service sources and CC0 dedication are in
 `src/commands/remote/`. The standard kit uses installed Macintosh fonts and
