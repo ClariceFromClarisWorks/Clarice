@@ -12,7 +12,7 @@ typedef struct NetConn {
 	Ptr	stream;		/* MacTCP StreamPtr (0 = none)            */
 	Ptr				rcvBuff;	/* MacTCP-owned receive ring (we allocate) */
 	unsigned long	rcvBuffLen;
-	short			isOpen;		/* 1 once ActiveOpen succeeds              */
+	short			isOpen;		/* ActiveOpen succeeded; not yet terminated */
 } NetConn;
 
 /* Open the MacTCP driver (.IPP). Idempotent — safe to call repeatedly.
@@ -42,6 +42,7 @@ long NetRecv(NetConn *c, void *buf, unsigned short maxlen, unsigned char timeout
 OSErr NetSend(NetConn *c, const void *buf, unsigned short len);
 
 /* Graceful close + release the stream + free the receive buffer.
+   Confirmed terminated connections skip graceful close, but still release.
    Safe to repeat or call on a half-open / never-opened NetConn. Failed native
    release is retried cooperatively before return, retaining ownership throughout.
    A permanently broken driver can prevent return; freeing its buffer is unsafe.

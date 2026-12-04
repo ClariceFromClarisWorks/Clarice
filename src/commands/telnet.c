@@ -182,7 +182,15 @@ end:
  if(engine){telnet_free(engine);engine=0;}
  /* NetClose retains native ownership until release. The already requested
     cancellation is not a second cleanup failure; real driver errors still are. */
- {int e=NetClose(&conn);if(e){if(e!=userCanceledErr)message("telnet: network cleanup reported an error (resources released)\n");if(e==userCanceledErr||!mac_error)mac_error=e;if(!result)result=1;}}
+ {
+  int e=NetClose(&conn);
+  if(e){
+   if(e!=userCanceledErr)
+    message("telnet: network cleanup reported an error (resources released)\n");
+   if(e==userCanceledErr||!mac_error)mac_error=e;
+   if(!result){reason="closing connection";result=1;}
+  }
+ }
  if(mac_error==userCanceledErr)result=130;
  if(result==1){char b[160];snprintf(b,sizeof b,"\ntelnet: %s (Mac error %d)\n",reason,mac_error);message(b);}
  else message(result==130?"\nTelnet cancelled.\n":"\nTelnet connection closed.\n");
