@@ -152,61 +152,70 @@ static int sh_positions(int n, char **v) {
     return 0;
 }
 
+/* Return the end of a complete bracket expression. A missing closing
+ * bracket makes the opening bracket literal. Keep quoted '-' and ']' literal. */
+static const char *sh_bracket(const char *p, unsigned char c, int *matched) {
+    int invert = *p == '!' || *p == '^';
+    if (invert)
+        p++;
+    int found = 0;
+    do {
+        if (!*p)
+            return NULL;
+        if (*p == '\\' && p[1])
+            p++;
+        unsigned char low = *p++, high = low;
+        if (*p == '-' && p[1] && p[1] != ']') {
+            p++;
+            if (*p == '\\' && p[1])
+                p++;
+            high = *p++;
+        }
+        if (c >= low && c <= high)
+            found = 1;
+    } while (*p != ']');
+    *matched = found != invert;
+    return p + 1;
+}
+
 static int sh_pattern(const char *p, const char *s) {
-    while (*p) {
+    const char *star = NULL, *retry = NULL;
+    while (*s) {
         if (*p == '*') {
             while (*p == '*')
                 p++;
             if (!*p)
                 return 1;
-            do {
-                if (sh_pattern(p, s))
-                    return 1;
-            } while (*s++);
-            return 0;
-        }
-        if (*p == '?') {
-            if (!*s)
-                return 0;
-            p++;
-            s++;
+            star = p;
+            retry = s;
             continue;
         }
-        if (*p == '[') {
-            int yes = 0, neg = 0;
-            unsigned char c = *s++;
-            if (!c)
-                return 0;
-            p++;
-            if (*p == '!' || *p == '^') {
-                neg = 1;
-                p++;
-            }
-            while (*p && *p != ']') {
-                unsigned char lo = *p++;
-                if (lo == '\\' && *p)
-                    lo = *p++;
-                unsigned char hi = lo;
-                if (*p == '-' && p[1] && p[1] != ']') {
+        int matched = 0;
+        const char *next = NULL;
+        if (*p == '[')
+            next = sh_bracket(p + 1, (unsigned char)*s, &matched);
+        if (!next) {
+            if (*p == '?')
+                matched = 1;
+            else {
+                if (*p == '\\' && p[1])
                     p++;
-                    hi = *p++;
-                    if (hi == '\\' && *p)
-                        hi = *p++;
-                }
-                if (c >= lo && c <= hi)
-                    yes = 1;
+                matched = *p == *s;
             }
-            if (*p != ']' || yes == neg)
-                return 0;
-            p++;
-            continue;
+            next = p + 1;
         }
-        if (*p == '\\' && p[1])
-            p++;
-        if (*p++ != *s++)
+        if (matched) {
+            p = next;
+            s++;
+        } else if (star) {
+            p = star;
+            s = ++retry;
+        } else
             return 0;
     }
-    return !*s;
+    while (*p == '*')
+        p++;
+    return !*p;
 }
 struct sh_saved {
     struct sh_saved *saved_next;
@@ -752,91 +761,175 @@ static int sh_arg(struct sh_args *a, const char *s) {
     return 0;
 }
 
-static int sh_glob(struct sh_args *a, char *s, unsigned char *mode) {
-    int i, has = 0, start = a->n;
-    for (i = 0; s[i]; i++)
-        if (mode[i] != 1 && strchr("*?[", s[i]))
-            has = 1;
-    if (!has)
-        return sh_arg(a, s);
-    char path[PATH_CAP], pattern[PATH_CAP];
-    char *slash = strrchr(s, '/');
-    short vol;
-    long id;
-    int index = 1, e;
-    size_t prefix = slash ? (size_t)(slash - s) + 1 : 0;
-    if (prefix >= sizeof path)
-        return 2;
-    if (prefix) {
-        memcpy(path, s, prefix);
-        path[prefix] = 0;
-        for (i = 0; i < (int)prefix; i++)
-            if (strchr("*?[", path[i]))
-                return sh_fail("wildcards in parent directories are not implemented");
-    } else
-        strcpy(path, ".");
-    int used = 0;
-    for (i = (int)prefix; s[i]; i++) {
-        if (used > PATH_CAP - 3)
-            return 2;
-        if (mode[i] == 1 && strchr("*?[\\-", s[i]))
-            pattern[used++] = '\\';
-        pattern[used++] = s[i];
-    }
-    pattern[used] = 0;
-    e = directory(path, &vol, &id);
-    if (e)
-        return sh_arg(a, s);
-    int ordered = 0;
-    for (;;) {
-        if (index > 1 && !((index - 1) % 8) && app_yield())
-            return 130;
-        if (index == 9 && catalog_alnum((unsigned char)pattern[0]))
-            ordered = classic_catalog_order(vol);
+static int sh_path_order(const void *left, const void *right) {
+    return strcmp(*(char *const *)left, *(char *const *)right);
+}
+
+/* prefix includes its trailing slash. For a wildcard component, bind its
+ * parent once, then enumerate in the File Manager's signed index range. */
+static int sh_glob_component(struct sh_args *out, const char *prefix, const char *part,
+                             size_t length, const char *pattern, int more) {
+    char candidate[PATH_CAP];
+    size_t used = strlen(prefix);
+    if (used + length + more >= sizeof candidate)
+        return sh_fail("expanded pathname too long");
+    memcpy(candidate, prefix, used);
+    if (!pattern) {
+        memcpy(candidate + used, part, length);
+        candidate[used + length] = 0;
+        char native[PATH_CAP];
         CInfoPBRec pb;
-        unsigned char name[257];
-        char candidate[PATH_CAP];
-        memset(&pb, 0, sizeof pb);
-        pb.hFileInfo.ioNamePtr = name;
-        pb.hFileInfo.ioVRefNum = vol;
-        pb.hFileInfo.ioDirID = id;
-        pb.hFileInfo.ioFDirIndex = index++;
-        e = PBGetCatInfoSync(&pb);
-        if (e == fnfErr)
-            break;
-        if (e)
-            return sh_fail("glob directory read failed");
-        name[name[0] + 1] = 0;
-        if (ordered && catalog_past_prefix(name + 1, pattern))
-            break;
-        if (name[1] == '.' && pattern[0] != '.')
-            continue;
-        if (!sh_pattern(pattern, (char *)name + 1))
-            continue; /* path is no longer needed after directory() binds its catalog identity. */
-        if (encode_name((char *)name + 1, path, sizeof path))
-            return sh_fail("expanded pathname too long");
-        size_t encoded = strlen(path);
-        if (prefix + encoded >= sizeof candidate)
-            return sh_fail("expanded pathname too long");
-        memcpy(candidate, s, prefix);
-        memcpy(candidate + prefix, path, encoded + 1);
-        if (sh_arg(a, candidate))
+        int e = resolve_full(candidate, native, NULL, more, &pb);
+        if (e == fnfErr || e == dirNFErr || (!e && more && !(pb.hFileInfo.ioFlAttrib & 16)))
+            return 0;
+        if (e) {
+            error("glob", e);
             return 2;
-        if (app_yield())
-            return 130;
+        }
+        if (more)
+            strcat(candidate, "/");
+        return sh_arg(out, candidate);
     }
+    char native[PATH_CAP], canonical[PATH_CAP];
+    CInfoPBRec parent;
+    const char *dir = *prefix ? prefix : ".";
+    int e = cli_resolve_info(dir, native, canonical, &parent);
+    if (e == fnfErr) {
+        /* /mnt is a virtual directory even without a backing HFS folder. */
+        e = resolve_ex(dir, native, canonical, 1);
+        if (!e && strcmp(canonical, "/mnt"))
+            return 0;
+    }
+    if (e == fnfErr || e == dirNFErr)
+        return 0;
+    if (e) {
+        error("glob", e);
+        return 2;
+    }
+    int mounts = !strcmp(canonical, "/mnt");
+    if (!mounts && !(parent.hFileInfo.ioFlAttrib & 16))
+        return 0;
+    int ordered = 0;
+    for (long index = 1; index <= 32767; index++) {
+        if ((index & 7) == 1 && app_yield())
+            return 130;
+        CInfoPBRec pb = {0};
+        unsigned char name[257];
+        if (mounts) {
+            e = volume_name(index, (char *)name + 1);
+            if (e == nsvErr)
+                return 0;
+            pb.hFileInfo.ioFlAttrib = 16;
+        } else {
+            if (index == 9 && catalog_alnum((unsigned char)pattern[0]))
+                ordered = classic_catalog_order(parent.dirInfo.ioVRefNum);
+            pb.hFileInfo.ioNamePtr = name;
+            pb.hFileInfo.ioVRefNum = parent.dirInfo.ioVRefNum;
+            pb.hFileInfo.ioDirID = parent.dirInfo.ioDrDirID;
+            pb.hFileInfo.ioFDirIndex = (short)index;
+            e = PBGetCatInfoSync(&pb);
+            if (e == fnfErr)
+                return 0;
+            if (!e)
+                name[name[0] + 1] = 0;
+        }
+        if (e) {
+            error("glob", e);
+            return 2;
+        }
+        if (ordered && catalog_past_prefix(name + 1, pattern))
+            return 0;
+        if (name[1] == '.' && pattern[0] != '.' && strncmp(pattern, "%2E", 3))
+            continue;
+        if (more && !(pb.hFileInfo.ioFlAttrib & 16) && !is_link(&pb))
+            continue;
+        char encoded[100];
+        if (encode_name((char *)name + 1, encoded, sizeof encoded))
+            return sh_fail("expanded pathname too long");
+        if (!sh_pattern(pattern, encoded))
+            continue;
+        if (mounts && (e = volume_unique((char *)name + 1))) {
+            error("glob", e);
+            return 2;
+        }
+        if (used + strlen(encoded) + more >= sizeof candidate)
+            return sh_fail("expanded pathname too long");
+        strcpy(candidate + used, encoded);
+        if (more) {
+            if (is_link(&pb)) {
+                short volume;
+                long child;
+                e = directory(candidate, &volume, &child);
+                if (e == fnfErr || e == dirNFErr)
+                    continue;
+                if (e) {
+                    error("glob", e);
+                    return 2;
+                }
+            }
+            strcat(candidate, "/");
+        }
+        if (sh_arg(out, candidate))
+            return 2;
+    }
+    return sh_fail("glob exceeds native catalog index range");
+}
+
+static int sh_glob(struct sh_args *a, char *s, unsigned char *mode) {
+    size_t pos = 0, first = 0;
+    while (s[pos] && (mode[pos] == 1 || !strchr("*?[", s[pos]))) {
+        if (s[pos++] == '/')
+            first = pos;
+    }
+    if (!s[pos])
+        return sh_arg(a, s);
+    if (strlen(s) >= PATH_CAP)
+        return sh_fail("glob pathname too long");
+    char prefix[PATH_CAP];
+    memcpy(prefix, s, first);
+    prefix[first] = 0;
+    struct sh_args parents = {0};
+    int start = a->n, rc = 0;
+    pos = first;
+    while (s[pos] && !rc) {
+        size_t end = pos + strcspn(s + pos, "/");
+        int more = s[end] == '/', wild = 0;
+        char pattern[2 * PATH_CAP];
+        size_t used = 0;
+        for (size_t i = pos; i < end; i++) {
+            if (mode[i] != 1 && strchr("*?[", s[i]))
+                wild = 1;
+            if (mode[i] == 1 && strchr("*?[\\-]!^", s[i]))
+                pattern[used++] = '\\';
+            pattern[used++] = s[i];
+        }
+        pattern[used] = 0;
+        size_t next = end;
+        while (s[next] == '/')
+            next++;
+        struct sh_args children = {0};
+        struct sh_args *out = s[next] ? &children : a;
+        int count = pos == first ? 1 : parents.n;
+        for (int i = 0; i < count && !rc; i++) {
+            if (i && app_yield())
+                rc = 130;
+            else
+                rc = sh_glob_component(out, pos == first ? prefix : parents.v[i],
+                                       s + pos, end - pos, wild ? pattern : NULL, more);
+        }
+        sh_args_clear(&parents);
+        parents = children;
+        pos = next;
+        if (!parents.n)
+            break;
+    }
+    sh_args_clear(&parents);
+    if (rc)
+        return rc;
     if (a->n == start)
         return sh_arg(a, s);
-    for (i = start + 1; i < a->n; i++) {
-        int j = i;
-        char *value = a->v[i];
-        while (j > start && strcmp(a->v[j - 1], value) > 0) {
-            a->v[j] = a->v[j - 1];
-            j--;
-        }
-        a->v[j] = value;
-    }
-    return 0;
+    qsort(a->v + start, a->n - start, sizeof *a->v, sh_path_order);
+    return app_yield() ? 130 : 0;
 }
 
 static int sh_fields(struct sh_word *w, struct sh_args *a) {
@@ -845,22 +938,34 @@ static int sh_fields(struct sh_word *w, struct sh_args *a) {
     ifs = sh_isset("IFS") ? env_get("IFS") : " \t\n";
     if (!rc && w->used && w->text[0] == '~' && w->mode[0] == 0 &&
         (w->text[1] == '/' || !w->text[1])) {
-        const char *tail = w->text + 1;
-        if (*tail == '/')
-            tail++;
         const char *home = env_get("HOME");
-        size_t len = strlen(home) + strlen(tail) + 2;
-        char *expanded = malloc(len);
-        if (expanded)
-            snprintf(expanded, len, "%s%s%s", home,
-                     *tail && *home && home[strlen(home) - 1] != '/' ? "/" : "", tail);
-        if (!expanded)
-            rc = sh_fail("out of memory");
-        else {
-            sh_word_reset(w);
-            rc = sh_append(w, expanded, 1);
-            free(expanded);
-        }
+        /* Only the substituted home is quoted. Preserve the slash, wildcard
+         * and quoting modes in the rest of the original word. */
+        size_t skip = 1;
+        size_t home_len = strlen(home);
+        if (home_len && home[home_len - 1] == '/' && w->text[1] == '/')
+            skip++;
+        size_t tail_len = w->used - skip;
+        if (home_len > INT_MAX - tail_len - 1)
+            return sh_fail("expanded pathname too long");
+        size_t size = (home_len + tail_len + 1) * 2;
+        char *joined = malloc(size);
+        if (!joined)
+            return sh_fail("out of memory expanding home");
+        unsigned char *modes = (unsigned char *)joined + size / 2;
+        memcpy(joined, home, home_len);
+        memcpy(joined + home_len, w->text + skip, tail_len + 1);
+        memset(modes, 1, home_len);
+        memcpy(modes + home_len, w->mode + skip, tail_len);
+        if (w->text != w->small)
+            free(w->text);
+        w->text = joined;
+        w->mode = modes;
+        w->cap = size / 2;
+        w->used = home_len + tail_len;
+        if (w->quote_end >= (int)skip)
+            w->quote_end += (int)home_len - (int)skip;
+
     }
 
     if (!rc) {
@@ -1592,7 +1697,7 @@ static int sh_simple(struct mrsh_simple_command *c, struct mrsh_command *compoun
         } else
             rc = sh_expand(arg, a);
     }
-    if (a->n && c->assignments.len && !sh_special(a->v[0])) {
+    if (!rc && a->n && c->assignments.len && !sh_special(a->v[0])) {
         saved = sh_save();
         if (!saved)
             rc = sh_fail("out of memory");

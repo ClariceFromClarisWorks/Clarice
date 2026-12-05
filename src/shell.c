@@ -708,6 +708,10 @@ static int run_args(int argc, char **av) {
         }
         say("\n");
     } else if (!strcmp(av[0], "cd")) {
+        if (argc > 2) {
+            errsay("usage: cd [directory]\n");
+            return 2;
+        }
         char path[PATH_CAP];
         short v;
         long id;

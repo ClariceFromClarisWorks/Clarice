@@ -61,7 +61,7 @@ static int builtin_help(const char *topic){
  {"cd",
   "Usage:\n"
   "  cd [directory]\n"
-  "Change shell directory; default is the Clarice root. Paths may use /mnt.\n"},
+  "Change shell directory; the default is HOME. Mounted volumes are under /mnt.\n"},
  {"pwd",
   "Usage:\n"
   "  pwd\n"
