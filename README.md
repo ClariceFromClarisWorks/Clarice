@@ -2,7 +2,7 @@
 
 Clarice is a native Unix-like command-line environment for 68k Macintosh systems.
 The validated target is an 8 MHz Macintosh SE, System 6.0.8, 4 MiB RAM, with a
-768 KiB application partition. This source is development build **2026111992**;
+768 KiB application partition. This source is development build **2026111993**;
 the published [v0.6.0 release](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.6.0)
 is build 2026111986.
 
@@ -11,6 +11,8 @@ For example, `open "/mnt/My Disk/TeachText"` names an application on a mounted
 disk. MultiFinder keeps the current Clarice session available. Under Finder
 alone Clarice closes before handing control to the application. Use the
 application's File menu to open a document.
+
+At the local shell prompt, Command-Left and Command-Right move by whitespace-delimited words. Command-Backspace deletes to the Command-Left boundary and keeps the text after the cursor.
 
 ## Build from source
 

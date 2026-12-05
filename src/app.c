@@ -3064,7 +3064,8 @@ int app_serial_key(void) {
 }
 /* Shell words deliberately follow whitespace, not shell quoting syntax. */
 static int word_key(unsigned char c, unsigned short mods) {
-    return (c == 28 || c == 29) && (mods & cmdKey) && !(mods & (ControlKey | optionKey));
+    return (mods & cmdKey) && !(mods & (ControlKey | optionKey)) &&
+           (c == 28 || c == 29 || c == 8 || c == 127);
 }
 
 static int word_space(unsigned char c) {
@@ -3310,8 +3311,9 @@ static void key(unsigned char c, unsigned short mods) {
         case 8:
         case 127:
             if (cursor) {
-                memmove(input + cursor - 1, input + cursor, n - cursor + 1);
-                cursor--;
+                int start = word_key(c, mods) ? word_position(input, cursor, 0) : cursor - 1;
+                memmove(input + start, input + cursor, n - cursor + 1);
+                cursor = start;
             }
             break;
         case 1:
