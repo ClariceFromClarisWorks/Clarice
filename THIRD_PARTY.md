@@ -1,6 +1,6 @@
 # Clarice third-party notices
 
-This inventory applies to development build 2026111991.
+This inventory applies to development build 2026111992.
 The installed inventory is defined by `src/standard-commands.inc` and
 the release manifest. Retained research source and optional tools have
 separate terms.
