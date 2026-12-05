@@ -11,7 +11,7 @@ u=work/busybox/busybox-1.37.0
 flags="-std=gnu99 -m68000 -Os -funsigned-char -ffunction-sections -fdata-sections -I/src/src/ports/busybox-tools -I/src/work/busybox-tools -I/src/src/ports/include"
 compile() {
  srcfile="$1"; objfile="$2"; shift 2
- key=$( (echo "$flags $*"; cat "$srcfile" src/ports/busybox-tools/libbb.h src/ports/busybox-tools/common_bufsiz.h work/busybox-tools/config.h work/busybox-tools/help.h src/ports/compat.h) | sha256sum | cut -d" " -f1)
+ key=$( (echo "$flags $*"; cat "$srcfile" src/ports/busybox-tools/libbb.h src/ports/busybox-tools/common_bufsiz.h work/busybox-tools/config.h work/busybox-tools/help.h src/ports/compat.h ${entry_header:+"$entry_header"}) | sha256sum | cut -d" " -f1)
  if [ -f "$objfile" ] && [ -f "$objfile.key" ] && [ "$(cat "$objfile.key")" = "$key" ]; then return; fi
  m68k-apple-macos-gcc $flags "$@" -c "$srcfile" -o "$objfile"
  echo "$key" > "$objfile.key"
@@ -32,7 +32,7 @@ compile src/ports/terminal/platform.c $w/objects/env-platform.o -I/src/src/ports
 for name in wc tr; do
 extra=""; case "$name" in sed|grep) extra="-Dregexec=port_regexec";; esac
 compile $w/$name.c $w/$name.o $extra
-compile src/ports/busybox-tools/entry.c $w/entry-$name.o -DAPPLET=$name
+entry_header=src/help-output.h compile src/ports/busybox-tools/entry.c $w/entry-$name.o -DAPPLET=$name
 m68k-apple-macos-gcc -m68000 -nostdlib -r -Wl,-d,--gc-sections,-u,clarice_main $w/$name.o $w/entry-$name.o $w/objects/*.o -lgcc -o $w/bb$name.o
 done
 '
