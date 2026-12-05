@@ -58,6 +58,12 @@ static int builtin_help(const char *topic){
   "Existing .old/.new files block replacement. Inspect and move them first.\n"
   "CLX_VERIFY=strict verifies on each launch. The installed mode uses receipts.\n"
   "Status: 0 success, 1 install error, 2 usage, 126 bad CLX, 130 cancelled.\n"},
+ {"open",
+  "Usage: open [--] application\n"
+  "Launch a Macintosh APPL by path from the local terminal. Quote spaces.\n"
+  "With MultiFinder, switch back to the same shell. With Finder alone, Clarice quits; reopen it from Finder.\n"
+  "Open documents from the application. Example: open '/mnt/My Disk/TeachText'\n"
+  "Status: 0 launch accepted, 1 launch error, 2 usage. A failed transfer after quit is reported by alert.\n"},
  {"cd",
   "Usage:\n"
   "  cd [directory]\n"
@@ -263,7 +269,7 @@ static int help_command(int argc,char **av){
   "Clarice: native Macintosh command shell\n"
   "Use help NAME for a builtin and NAME --help for an external tool.\n"
   "Builtins:\n"
-  "  cd pwd echo printf export unset set shift read sh . test [ true false : break continue return exit env time command history prefs status clear appinstall remote clarice selftest checks scrollbench help\n"
+  "  cd pwd open echo printf export unset set shift read sh . test [ true false : break continue return exit env time command history prefs status clear appinstall remote clarice selftest checks scrollbench help\n"
   "Standard commands:\n"
   "  "
 #define CLARICE_COMMAND(name,image) name " "

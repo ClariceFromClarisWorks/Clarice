@@ -91,8 +91,9 @@ static char tty_buffer[LINE_CAP];
  */
 static int done, busy, cancelled, interrupted, background, dirty = 1, force_draw = 1;
 static int completing, completion_wait;
-/* Allocated only for an explicitly confirmed update handoff. */
+/* The exit path owns this copy until a single-Finder or updater transfer. */
 static char *update_handoff;
+static int application_handoff;
 static char input[LINE_CAP], killbuf[LINE_CAP], saved_input[LINE_CAP];
 static char continued[LINE_CAP];
 static int continuing, input_blocked;
@@ -485,6 +486,22 @@ int app_update_handoff(const char *native) {
     update_handoff = copy;
     app_quit();
     return 0;
+}
+
+/* An LC sublaunch runs the target on a later Event Manager yield. On a
+ * single Finder, use the same cleanup boundary as a Core transfer launch. */
+int app_open_application(const char *native) {
+    int32_t attributes = 0;
+    int has_gestalt = NGetTrapAddress(0xA1AD, 0) != NGetTrapAddress(0xA89F, 1);
+    if (has_gestalt && !Gestalt('os  ', &attributes) && (attributes & (1L << 1)))
+        return native_launch(native, 0xC0000000UL);
+    /* Early System 6 lacks Gestalt. MultiFinder installs _OSDispatch. */
+    if (!has_gestalt && NGetTrapAddress(0xA88F, 1) != NGetTrapAddress(0xA89F, 1))
+        return native_launch(native, 0xC0000000UL);
+    int e = app_update_handoff(native);
+    if (!e)
+        application_handoff = 1;
+    return e;
 }
 
 int app_columns(void) {
@@ -4121,6 +4138,7 @@ int main(void) {
             char detail[150];
             snprintf(
                 detail, sizeof detail,
+                application_handoff ? "Application could not launch (Mac OS %d)." :
                 "Update helper could not launch (Mac OS %d). Original application remains installed.",
                 e);
             message[0] = strlen(detail);

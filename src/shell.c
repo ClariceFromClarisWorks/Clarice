@@ -41,7 +41,7 @@ static char root_path[PATH_CAP], unix_cwd[PATH_CAP] = "/";
 static unsigned long history_count;
 static int builtin_help(const char *);
 static const char *commands[] = {"clarice", "remote",     "env",         "time",    "command",
-                                 "help",    "appinstall", "scrollbench", "prefs",   "sh",
+                                 "help",    "open",       "appinstall", "scrollbench", "prefs",   "sh",
                                  "test",    "printf",     "true",        "false",   "pwd",
                                  "cd",      "echo",       "export",      "history", "clear",
                                  "status",  "selftest",   "checks",      "exit",    0};
@@ -689,6 +689,43 @@ static int run_args(int argc, char **av) {
         } else {
             say("remote status | off; start with telnetd --no-password --peer IPv4 [--port N]\n");
             status = argc == 1 ? 0 : 2;
+        }
+    } else if (!strcmp(av[0], "open")) {
+        if (argc == 2 && !strcmp(av[1], "--help"))
+            return builtin_help("open");
+        int first = argc > 1 && !strcmp(av[1], "--") ? 2 : 1;
+        if (argc != first + 1 || (first == 1 && av[first][0] == '-')) {
+            errsay("usage: open [--] application\n");
+            return 2;
+        }
+        if (session_io) {
+            errsay("open requires the local Macintosh terminal\n");
+            return 1;
+        }
+        char path[PATH_CAP];
+        CInfoPBRec file;
+        int e = cli_resolve_info(av[first], path, 0, &file);
+        if (!e && ((file.hFileInfo.ioFlAttrib & 16) || file.hFileInfo.ioFlFndrInfo.fdType != 'APPL')) {
+            errsay("open: expected a Macintosh application (APPL)\n");
+            return 1;
+        }
+        if (!e && !file.hFileInfo.ioFlRLgLen) {
+            errsay("open: Macintosh application has no resource fork\n");
+            return 1;
+        }
+        if (!e) {
+            e = app_open_application(path);
+            if (e) {
+                errsay("open: could not launch ");
+                errsay(av[first]);
+                errsay("\n");
+                if (!mac_error_description(e))
+                    errsay("Check available application memory and whether the application is already open.\n");
+            }
+        }
+        if (e) {
+            error("open", e);
+            status = 1;
         }
     } else if (!strcmp(av[0], "help"))
         status = help_command(argc, av);

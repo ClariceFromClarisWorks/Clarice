@@ -23,6 +23,7 @@ int app_serial_tty(int enabled);
 int app_serial_key(void);
 void app_clear(void);
 void app_quit(void);
+int app_open_application(const char *);
 int app_update_handoff(const char *);
 void app_metrics(int human);
 int app_columns(void);
