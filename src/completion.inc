@@ -178,6 +178,8 @@ static void complete_directory(const char *dir, Completion *c, int command) {
     if (c->mode == 3 && c->volume == vol && c->parent == id &&
         c->modified == (unsigned long)pb.dirInfo.ioDrMdDat && c->resume > 0)
         index = c->resume;
+    else
+        c->resume = 1; /* A fresh scan already covers the portion before the old cursor. */
     c->volume = vol;
     c->parent = id;
     c->modified = (unsigned long)pb.dirInfo.ioDrMdDat;
