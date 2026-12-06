@@ -1072,6 +1072,22 @@ static int sh_expand(struct mrsh_word *node, struct sh_args *a) {
         if (*literal->str && literal->str[0] != '~' && !strpbrk(literal->str, "*?["))
             return sh_arg(a, literal->str);
     }
+    if (node && node->type == MRSH_WORD_LIST) {
+        const struct mrsh_word_list *list = (const struct mrsh_word_list *)node;
+        if (list->double_quoted && list->children.len == 1) {
+            const struct mrsh_word *only = list->children.data[0];
+            if (only->type == MRSH_WORD_PARAMETER) {
+                const struct mrsh_word_parameter *parameter = (const void *)only;
+                if (parameter->op == MRSH_PARAM_NONE && strcmp(parameter->name, "@") &&
+                    strcmp(parameter->name, "*")) {
+                    /* A sole quoted scalar is one field, including empty values.
+                     * sh_arg copies it; argv never borrows variable/AST storage. */
+                    char number[32];
+                    return sh_arg(a, sh_get(parameter->name, number));
+                }
+            }
+        }
+    }
     struct sh_word *w = sh_word_new();
     if (!w)
         return sh_fail("out of memory");
