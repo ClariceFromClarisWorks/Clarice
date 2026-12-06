@@ -23,18 +23,31 @@ resource 'DITL' (140) {{
  {70, 244, 88, 348}, CheckBox { enabled, "Dark" };
  {128, 16, 146, 125}, StaticText { disabled, "Scrollback:" };
  {126, 132, 148, 338}, UserItem { enabled };
- {212, 16, 230, 338}, CheckBox { enabled, "Fill screen (keep menu bar)" };
+ {212, 16, 230, 172}, CheckBox { enabled, "Fill screen" };
  {186, 16, 204, 125}, StaticText { disabled, "Control key:" };
  {184, 132, 206, 338}, UserItem { enabled };
  {154, 16, 176, 172}, Button { enabled, "Telnet server..." };
  {154, 180, 176, 338}, Button { enabled, "Serial server..." };
  {98, 190, 116, 275}, StaticText { disabled, "Rows:" };
- {98, 290, 116, 338}, EditText { enabled, "24" }
+ {98, 290, 116, 338}, EditText { enabled, "24" };
+ {210, 180, 232, 338}, Button { enabled, "Startup folder..." }
 }};
 resource 'ALRT' (141) {{100, 65, 220, 445}, 141, {OK, visible, sound1, OK, visible, sound1, OK, visible, sound1, OK, visible, sound1}, 0};
 resource 'DITL' (141) {{
  {78, 278, 100, 358}, Button {enabled, "OK"};
  {14, 70, 65, 360}, StaticText {disabled, "Use size 6-24 and positive columns/rows. Dimensions are clamped to the screen and selected font."}
+}};
+
+resource 'DLOG' (144) {
+ {65, 60, 277, 452}, dBoxProc, visible, noGoAway, 0x0, 144, "Startup folder", 0
+};
+resource 'DITL' (144) {{
+ {174, 290, 196, 372}, Button { enabled, "OK" };
+ {174, 196, 196, 278}, Button { enabled, "Cancel" };
+ {12, 16, 32, 372}, RadioButton { enabled, "Home (/home)" };
+ {40, 16, 60, 372}, RadioButton { enabled, "Custom folder:" };
+ {69, 16, 87, 372}, EditText { enabled, "" };
+ {100, 16, 158, 372}, StaticText { disabled, "Absolute /path or native:Volume:Folder:. Up to 255 bytes. Used next launch; /etc/profile may change it." }
 }};
 
 resource 'ALRT' (151) { {80,60,210,452},151,{OK,visible,silent,OK,visible,silent,OK,visible,silent,OK,visible,silent},0 };

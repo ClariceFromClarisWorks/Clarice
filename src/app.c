@@ -1959,6 +1959,8 @@ static int preference_number(const char *s) {
     return n;
 }
 #include "preferences-format.h"
+static int startup_mode = PREFS_STARTUP_HOME;
+static char startup_path[PREFS_STARTUP_PATH_CAP];
 static int fill_window(void);
 static void save_preferences(void);
 /* A failed/missing save must remain retryable even when the next request
@@ -1977,6 +1979,8 @@ static void prefs_snapshot(struct ClaricePrefs *p) {
     p->retained = retained;
     p->fill = filled;
     p->control = control_mode;
+    p->startup_mode = startup_mode;
+    strcpy(p->startup_path, startup_path);
     p->width = filled ? normal_bounds.right - normal_bounds.left : win->portRect.right;
     p->height = filled ? normal_bounds.bottom - normal_bounds.top : win->portRect.bottom;
     p->x = filled ? normal_bounds.left : origin.h;
@@ -2048,6 +2052,8 @@ static void load_preferences(void) {
     inverse = p.inverse;
     retained = p.retained;
     control_mode = p.control;
+    startup_mode = p.startup_mode;
+    strcpy(startup_path, p.startup_path);
     {
         Point origin = {0, 0};
         SetPort(win);
@@ -2070,7 +2076,7 @@ static void save_preferences(void) {
 #endif
     preferences_unsaved = 1;
     struct ClaricePrefs p;
-    char data[1024], tmp[PATH_CAP], backup[PATH_CAP];
+    char data[PREFS_TEXT_MAX + 1], tmp[PATH_CAP], backup[PATH_CAP];
     unsigned char name[256], tn[256], bn[256], base[256];
     short ref;
     int e;
@@ -2141,6 +2147,22 @@ static int unchanged_preferences(void) {
     if (preferences_unsaved)
         save_preferences();
     return preferences_unsaved ? 1 : 0;
+}
+
+static void select_startup_directory(void) {
+    const char *path = startup_mode == PREFS_STARTUP_CUSTOM ? startup_path : "/home";
+    int error = shell_startup_directory(path, 0, 0, 1);
+    if (!error)
+        return;
+    char message[160];
+    if (startup_mode == PREFS_STARTUP_CUSTOM &&
+        !shell_startup_directory("/home", 0, 0, 1))
+        snprintf(message, sizeof message,
+                 "Startup folder unavailable (Mac OS %d); using /home.\n", error);
+    else
+        snprintf(message, sizeof message,
+                 "Cannot open startup folder (Mac OS %d); keeping current folder.\n", error);
+    term_puts(message);
 }
 
 int app_pager_begin(void) {
@@ -2438,6 +2460,57 @@ static void popup_title(DialogPtr d, int item, MenuHandle m, int selected) {
     draw_pref_popup(d, item);
 }
 #include "font-preferences.inc"
+static int startup_folder_window(int *mode, char *path) {
+    DialogPtr dialog = GetNewDialog(144, 0, (WindowPtr)-1);
+    if (!dialog) {
+        SysBeep(1);
+        return 0;
+    }
+    int selected = *mode;
+    short item = 0;
+    dialog_text(dialog, 5, path);
+    SetControlValue(dialog_control(dialog, 3), selected == PREFS_STARTUP_HOME);
+    SetControlValue(dialog_control(dialog, 4), selected == PREFS_STARTUP_CUSTOM);
+    SelectDialogItemText(dialog, 5, 0, 32767);
+    while (item != 2) {
+        ModalDialog(0, &item);
+        if (item == 3 || item == 4) {
+            selected = item == 3 ? PREFS_STARTUP_HOME : PREFS_STARTUP_CUSTOM;
+            SetControlValue(dialog_control(dialog, 3), selected == PREFS_STARTUP_HOME);
+            SetControlValue(dialog_control(dialog, 4), selected == PREFS_STARTUP_CUSTOM);
+        }
+        if (item == 1) {
+            char proposed[PREFS_STARTUP_PATH_CAP];
+            /* GetDialogItemText returns Str255. Check the live edit first so
+             * a longer pasted path can never be silently truncated. */
+            TEHandle text = ((DialogPeek)dialog)->textH;
+            int too_long = text && (*text)->teLength >= PREFS_STARTUP_PATH_CAP;
+            if (too_long) {
+                ParamText((const unsigned char *)"\pUse a startup path of at most 255 bytes.",
+                          0, 0, 0);
+                StopAlert(151, 0);
+                continue;
+            }
+            dialog_read(dialog, 5, proposed);
+            if (selected == PREFS_STARTUP_CUSTOM &&
+                shell_startup_directory(proposed, 0, 0, 0)) {
+                ParamText((const unsigned char *)"\pChoose an existing absolute folder: /path or native:Volume:Folder:.",
+                          0, 0, 0);
+                StopAlert(151, 0);
+                continue;
+            }
+            *mode = selected;
+            strcpy(path, proposed);
+            DisposeDialog(dialog);
+            SetPort(win);
+            return 1;
+        }
+    }
+    DisposeDialog(dialog);
+    SetPort(win);
+    return 0;
+}
+
 static void preferences_window(void) {
     sync_window_geometry();
     DialogPtr d = GetNewDialog(140, 0, (WindowPtr)-1);
@@ -2448,6 +2521,9 @@ static void preferences_window(void) {
     MenuHandle lines = GetMenuHandle(134), controls = GetMenuHandle(136), fonts = 0, sizes = 0;
     unsigned char name[256];
     char b[256];
+    char selected_startup_path[PREFS_STARTUP_PATH_CAP];
+    int selected_startup_mode = startup_mode;
+    strcpy(selected_startup_path, startup_path);
     short item = 0;
     int chosen = 1, size_choice = 1,
         cap = retained == 32   ? 1
@@ -2478,6 +2554,10 @@ static void preferences_window(void) {
             ModalDialog(0, &item);
         if (item == 16 || item == 17) {
             shell_run(item == 16 ? "/bin/telnetd --preferences" : "/bin/seriald --preferences");
+            SetPort(d);
+        }
+        if (item == 20) {
+            startup_folder_window(&selected_startup_mode, selected_startup_path);
             SetPort(d);
         }
         if (item == 10 || item == 13) {
@@ -2545,7 +2625,13 @@ static void preferences_window(void) {
                                         : 128) &&
                 control_mode == ctrl - 1) {
                 font_dialog_dispose(d, fonts, sizes);
-                unchanged_preferences();
+                if (startup_mode != selected_startup_mode ||
+                    strcmp(startup_path, selected_startup_path)) {
+                    startup_mode = selected_startup_mode;
+                    strcpy(startup_path, selected_startup_path);
+                    save_preferences();
+                } else
+                    unchanged_preferences();
                 return;
             }
             SetPort(win);
@@ -2592,6 +2678,8 @@ static void preferences_window(void) {
             retained = cap == 1 ? 32 : cap == 2 ? 64 : 128;
             inverse = dark;
             control_mode = ctrl - 1;
+            startup_mode = selected_startup_mode;
+            strcpy(startup_path, selected_startup_path);
             if (current_line - retained + 1 > oldest_line)
                 oldest_line = current_line - retained + 1;
             /* Closing a dialog invalidates only its former rectangle. Font/theme changes
@@ -2621,6 +2709,9 @@ int app_preferences(int argc, char **argv) {
             "Scrollback %d lines; rendering automatic\nControl key: %s (physical Control always works)\n",
             retained, control_name(control_mode));
         term_puts(b);
+        term_puts("Startup folder: ");
+        term_puts(startup_mode == PREFS_STARTUP_HOME ? "/home" : startup_path);
+        term_puts(" (local launch; /etc/profile may override)\n");
         return 0;
     }
 
@@ -2638,6 +2729,23 @@ int app_preferences(int argc, char **argv) {
             term_puts("\n");
         }
         return 0;
+    }
+    if (argc == 3 && !strcmp(argv[1], "startup")) {
+        int mode = !strcmp(argv[2], "home") ? PREFS_STARTUP_HOME : PREFS_STARTUP_CUSTOM;
+        if (mode == PREFS_STARTUP_CUSTOM &&
+            (strlen(argv[2]) >= sizeof startup_path ||
+             shell_startup_directory(argv[2], 0, 0, 0))) {
+            term_puts("Use an existing absolute startup folder, at most 255 bytes.\n");
+            return 2;
+        }
+        if (startup_mode == mode &&
+            (mode == PREFS_STARTUP_HOME || !strcmp(startup_path, argv[2])))
+            return unchanged_preferences();
+        startup_mode = mode;
+        if (mode == PREFS_STARTUP_CUSTOM)
+            strcpy(startup_path, argv[2]);
+        save_preferences();
+        return preferences_unsaved ? 1 : 0;
     }
     Point previous = {0, 0};
     SetPort(win);
@@ -2721,7 +2829,7 @@ int app_preferences(int argc, char **argv) {
                     !strcmp(argv[1], "rows") ? n : visible + 1, cell_w, line_h);
     } else {
         term_puts(
-            "prefs [window | fonts | font name | size 6..24 | colours dark/light | control control/option/command | scrollback 32/64/128 | columns N | rows N | fill]\n");
+            "prefs [window | fonts | font name | size 6..24 | colours dark/light | control control/option/command | scrollback 32/64/128 | columns N | rows N | fill | startup home/path]\n");
         return 2;
     }
     /* Grid-only changes reuse the existing font glyphs, as manual resizing does. */
@@ -4055,6 +4163,7 @@ int main(void) {
             shell_run("clarice update --finish");
         }
     }
+    select_startup_directory();
     shell_profile();
 #endif
     busy = 0;

@@ -2,7 +2,7 @@
 
 Clarice is a native Unix-like command-line environment for 68k Macintosh systems.
 The validated target is an 8 MHz Macintosh SE, System 6.0.8, 4 MiB RAM, with a
-768 KiB application partition. This source is development build **2026112000**;
+768 KiB application partition. This source is development build **2026112008**;
 the latest public release is **v0.6.1**, build **2026111991**. See the [release registry](#release-registry) for the source revisions and package checksums.
 
 Use `open [--] application` at the local prompt to launch a Macintosh application.
@@ -19,6 +19,23 @@ protection. Clarice has no command to mount an image file or bless a System
 Folder.
 
 At the local shell prompt, Command-Left and Command-Right move by whitespace-delimited words. Command-Backspace deletes to the Command-Left boundary and keeps the text after the cursor.
+
+### Local startup folder
+
+Preferences → Startup folder selects Home (`/home`, the default) or a custom
+folder for the next local launch. The equivalent commands are `prefs startup home`
+and `prefs startup "/home/My Folder"`. Use an existing absolute `/path` or
+`native:Volume:Folder:` path, at most 255 bytes. Quote spaces at the shell prompt;
+enter the path without shell quotes in Preferences. Unix path components encode
+literal HFS slash and percent characters as `%2F` and `%25`.
+
+An unavailable custom folder falls back to `/home`, with a diagnostic. This
+setting does not change `HOME` or remember the last working folder. The existing
+`/etc/profile` runs once afterwards, so an explicit `cd` there takes precedence.
+It may explicitly source a personal file; no additional startup file is run
+automatically. Use absolute paths in startup scripts when they should be
+independent of this preference. Child scripts do not replay the profile. Supplementary Telnet and
+serial shells retain their root-directory start and exported-environment policy.
 
 ### File transfer over a Telnet session
 

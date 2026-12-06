@@ -99,6 +99,65 @@ static int directory(const char *s, short *vol, long *id) {
     return 0;
 }
 
+static int resolve_directory(const char *path, char *native, char *canonical) {
+    CInfoPBRec catalog;
+    int e = cli_resolve_info(path, native, canonical, &catalog);
+    if (e)
+        return e;
+    if (!(catalog.hFileInfo.ioFlAttrib & 16))
+        return dirNFErr;
+    size_t length = strlen(native);
+    if (length && native[length - 1] != ':') {
+        if (length + 1 >= PATH_CAP)
+            return bdNamErr;
+        native[length++] = ':';
+        native[length] = 0;
+    }
+    return 0;
+}
+
+static void apply_directory(const char *native, const char *canonical) {
+    strcpy(shell_cwd, native);
+    strcpy(unix_cwd, canonical);
+    shell_completion_reset();
+}
+
+int shell_startup_directory(const char *path, char *canonical, size_t capacity, int apply) {
+    char native[PATH_CAP], resolved[PATH_CAP];
+    if (!path || !*path || strlen(path) >= PATH_CAP)
+        return bdNamErr;
+    int native_spelling = !strncmp(path, "native:", 7);
+    if (native_spelling) {
+        const char *volume = path + 7, *colon = strchr(volume, ':');
+        if (!colon || colon == volume || strstr(volume, "::"))
+            return bdNamErr;
+    } else if (*path != '/')
+        return bdNamErr;
+    /* Preferences contain pathname bytes, never shell quoting or expansion.
+       Native names use literal percent bytes; Unix names quote them as %25. */
+    for (const unsigned char *p = (const unsigned char *)path; *p; p++) {
+        if (*p < 32 || *p == 127)
+            return bdNamErr;
+        if (!native_spelling && *p == '%') {
+            if (!p[1] || !p[2] || !isxdigit(p[1]) || !isxdigit(p[2]))
+                return bdNamErr;
+            p += 2;
+        }
+    }
+    int e = resolve_directory(path, native, resolved);
+    if (!e)
+        e = unix_from_native(native, resolved);
+    if (e)
+        return e;
+    if (canonical && strlen(resolved) >= capacity)
+        return bdNamErr;
+    if (canonical)
+        strcpy(canonical, resolved);
+    if (apply)
+        apply_directory(native, resolved);
+    return 0;
+}
+
 static int open_path(const char *s, short perm, short *ref) {
     char p[PATH_CAP];
     unsigned char n[256];
@@ -749,27 +808,14 @@ static int run_args(int argc, char **av) {
             errsay("usage: cd [directory]\n");
             return 2;
         }
-        char path[PATH_CAP];
-        short v;
-        long id;
+        char path[PATH_CAP], canonical[PATH_CAP];
         const char *to = argc > 1 ? av[1] : "~";
-        int e = directory(to, &v, &id);
-        char canonical[PATH_CAP];
-        if (!e)
-            e = resolve_ex(to, path, canonical, 1);
+        int e = resolve_directory(to, path, canonical);
         if (e) {
             error("cd", e);
             status = 1;
-        } else {
-            strcpy(unix_cwd, canonical);
-            strcpy(shell_cwd, path);
-            shell_completion_reset();
-            size_t len = strlen(shell_cwd);
-            if (shell_cwd[len - 1] != ':') {
-                shell_cwd[len] = ':';
-                shell_cwd[len + 1] = 0;
-            }
-        }
+        } else
+            apply_directory(path, canonical);
     }
 
     else if (!strcmp(av[0], "export")) {

@@ -212,9 +212,13 @@ static int builtin_help(const char *topic){
   "  control KEY\tChoose control, option (default) or command as the Control substitute.\n"
   "  scrollback N\tRetain 32, 64 or 128 lines. Reducing it discards older lines.\n"
   "  columns N, rows N\tSet a positive grid size, clamped to the screen and font.\n"
+  "  startup home|PATH\tChoose /home (default) or an existing absolute startup folder.\n"
+  "Startup paths use /path or native:Volume:Folder: spelling, up to 255 bytes; quote spaces.\n"
+  "The folder is selected at the next local launch, before /etc/profile; a profile cd wins.\n"
+  "HOME, child scripts and supplementary Telnet/serial shells are unchanged.\n"
   "Changes persist in /etc/clarice/clarice.conf.\n"
   "Physical Control always works. In Command mode, add Option for shortcut conflicts. Command-period cancels locally.\n"
-  "Status: 0 success, 2 invalid setting.\n"},
+  "Status: 0 success, 1 apply/save failure, 2 invalid setting.\n"},
  {"status",
   "Usage:\n"
   "  status [-h]\n"

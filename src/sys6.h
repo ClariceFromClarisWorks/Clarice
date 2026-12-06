@@ -35,6 +35,9 @@ int app_scroll_bench(int quick);
 int app_preferences(int argc,char **argv);
 void app_run_checks(void);
 int shell_init(void);
+/* Absolute startup pathname only. Optional canonical output is unchanged on
+   error; apply=0 validates without changing cwd, status, history or HOME. */
+int shell_startup_directory(const char *path,char *canonical,size_t capacity,int apply);
 void shell_profile(void);
 void shell_prompt(char *out,size_t cap);
 int shell_run(const char *s);
