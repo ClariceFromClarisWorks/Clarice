@@ -2,7 +2,7 @@
 
 Clarice is a native Unix-like command-line environment for 68k Macintosh systems.
 The validated target is an 8 MHz Macintosh SE, System 6.0.8, 4 MiB RAM, with a
-768 KiB application partition. This source is development build **2026111999**;
+768 KiB application partition. This source is development build **2026112000**;
 the latest public release is **v0.6.1**, build **2026111991**. See the [release registry](#release-registry) for the source revisions and package checksums.
 
 Use `open [--] application` at the local prompt to launch a Macintosh application.
@@ -109,3 +109,21 @@ For a binary distribution, obtain the source companion named in the installer
 or beside the updater download. It includes the project source, build scripts,
 the pinned BusyBox archive and the linked runtime sources. The public Git checkout
 downloads some of those inputs during a build. See [licence terms](LICENSE).
+
+### Optional Macintosh archive command
+
+Run `sh scripts/build-macarchive.sh` to build `work/macarchive/macarchive.clx`.
+Install it with `appinstall install /path/to/macarchive.clx macarchive`.
+The optional binary and redistribution notices are staged in `work/macarchive/package/`. It adds no command to the standard installation. Use `macarchive --help` for
+the supported forms.
+
+- `macarchive extract INPUT NEW-FOLDER` extracts StuffIt v1 stored and 14-bit LZW files and folders, BinHex 4, or a MacBinary II/III file. For a `.sit.bin`, extract the MacBinary wrapper first and then its enclosed `.sit`. Later StuffIt formats, encryption and other compression methods are unsupported.
+- `macarchive encode FILE NEW.bin` writes MacBinary II for one HFS file, preserving its name, both forks and Finder type/creator. Input names must fit classic HFS. Extraction uses a new destination and never replaces an existing item.
+- BinHex checks the header and each fork. StuffIt v1 checks entry headers and fork CRCs. MacBinary checks the header CRC, fork lengths and file boundaries. A change within either fork can leave all those checks valid. If the sender provided a whole-file checksum, verify it before extraction. Finder comments and secondary-header contents are skipped.
+
+When System 6 creates a native copy, it may update its recovery information in
+bytes 16–127 of a valid resource fork, including the new file's identity. A
+byte-for-byte comparison of the whole extracted fork can therefore differ.
+Resource contents, the resource map and all bytes outside that reserved area
+should match. BinHex and supported StuffIt checksums cover the original fork
+including the reserved bytes. Standalone MacBinary supplies no fork checksum.

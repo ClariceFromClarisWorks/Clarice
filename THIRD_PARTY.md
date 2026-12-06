@@ -67,3 +67,8 @@ offer the exact source companion and notices alongside each installer and update
 For offline redistribution, include them on the same medium. The updater USTAR
 is an installation payload. Its separate distribution materials carry the notices.
 See [LICENSING-DECISIONS.md](LICENSING-DECISIONS.md) and [LICENSE](LICENSE).
+
+The optional macarchive command uses Robert Leslie's hfsutils BinHex decoder
+under GPL-2.0-or-later and the Berkeley compress decoder under BSD-3-Clause.
+The decoder sources retain their notices. The BSD notices must accompany binary
+redistributions. [Selected sources and adaptations](src/ports/macarchive/UPSTREAM.md).
