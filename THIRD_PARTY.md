@@ -1,27 +1,36 @@
 # Clarice third-party notices
 
-This inventory applies to development build 2026111997.
+This inventory applies to the current source and its standard command selection.
 The installed inventory is defined by `src/standard-commands.inc` and
 the release manifest. Retained research source and optional tools have
 separate terms.
 
+The `About credit` cells are the maintained, supplementary display annotations.
+`scripts/build-about.py` generates bounded native strings from these cells and
+rejects missing/duplicate component dispositions. Groups distinguish included,
+optional and build-only software. Full notices below and in the distribution
+remain authoritative; the abbreviated display does not replace them or imply
+upstream endorsement. Add a row and display annotation when adding a component.
+
 ## In the installer kit
 
-| Component | Attribution and terms |
-| --- | --- |
-| BusyBox 1.37.0 | [BusyBox](https://busybox.net/) contributors, including Rob Sullivan (less), Manuel Novoa III (wc), Sterling Huxley (vi), and Michiel Huisjes, Prentice Hall and Erik Andersen (MINIX-derived tr). Standard **wc, tr, vi and less** with their selected libbb code are distributed under GPL-2.0-only. Upstream archive SHA-256 `3311dff32e746499f4df0d5df04d7eb396382d7e108bb9250e7b519b837043a4`. See `Licenses/busybox/LICENSE`, `AUTHORS`, `src/ports/busybox-tools` and `scripts/prepare-busybox-tools.py`. |
-| NetBSD sort | [NetBSD src](https://github.com/NetBSD/src/tree/2d14a5ac52347c15248c19373f50b36d52ef8cf4/usr.bin/sort). The NetBSD Foundation, the Regents of the University of California and contributors including Peter McIlroy, Dan Bernstein, Ben Harris, Jaromir Dolecek and the per-file authors retained in `src/vendor/netbsd-sort`. Standard sort uses the BSD-licensed radix/merge implementation at revision `2d14a5ac52347c15248c19373f50b36d52ef8cf4`. Original notices are in `Licenses/netbsd-sort.txt`; separable adapters are in `src/ports/netbsd-sort`. |
-| sbase | [sbase](https://git.suckless.org/sbase/) contributors, MIT/X with additional ISC and BSD file terms. Its UTF routines credit Connor Lane Smith and Laslo Hunhold. The Berkeley queue macros retain the Regents’ three-clause notice. Provides grep, sed, head, tail, cut, uniq, tee, basename, dirname, cmp, cksum, sleep, printenv, mktemp and dd. The wc, tr and sort comparison ports remain available in development builds. Revision `c546c3a5724c81cee9a11d816a38ccdf17472129`. Preparation and Macintosh adapters are in `scripts/` and `src/ports/`. The bundled ISC strtonum notice credits Ted Unangst and Todd Miller; additional per-file notices are preserved in the kit. |
-| musl regex and fnmatch | [musl](https://git.musl-libc.org/cgit/musl/) (MIT), Rich Felker and contributors, with Ville Laurikari's BSD-2-Clause TRE-derived regex; retained notices for each snapshot. Regex supports the sbase ports; the byte-oriented fnmatch adaptation serves native file inspection/traversal. See the two musl copyright files and `src/vendor/USERLAND-SOURCES.json`. |
-| One True Awk | [One True Awk](https://github.com/onetrueawk/awk), Lucent Technologies (1997), under its permissive notice, and authors listed in `src/vendor/awk`. Revision `72e9b56caddb4a6f8d1405315a5183c26b8650a4`. Preparation and Macintosh runtime are in `scripts/prepare-awk.py` and `src/ports/awk-runtime.c`. |
-| mrsh | [mrsh](https://github.com/emersion/mrsh), emersion and contributors, MIT, revision `4c81598721bc5eeb28f9faa818b3102d0471b7f6`. Parser and AST are adapted; shell execution is Clarice's Macintosh implementation. |
-| E-Kermit 1.8 | [E-Kermit](https://www.kermitproject.org/ek.html) 1.8 by Frank da Cruz and the Trustees of Columbia University, revised three-clause BSD. Original notices and sources are in `src/ports/ekermit/upstream`. |
-| Macinclaude MacTCP adapter | [Macinclaude](https://github.com/bdecrem/Macinclaude), Bart Decrem, MIT, revision `f4b06160b186c95f0ebc234214fe916ae2b463b9`. Provenance and changes in `src/commands/vendor/mactcp`. |
-| libtelnet | [libtelnet](https://github.com/seanmiddleditch/libtelnet), revision `5f5ecee776b9bdaa4e981e5f807079a9c79d633e`. Sean Middleditch and Jack Kelly signed the public-domain dedication. Credits in `src/commands/vendor/libtelnet`. Used with the native transport and terminal adapter. |
-| picohttpparser | [picohttpparser](https://github.com/h2o/picohttpparser), Kazuho Oku, Tokuhiro Matsuno, Daisuke Murase and Shigeo Mitsunari, MIT option, revision `dd573d8fa9264c646a400e96ce9f07dea6f156e4`. HTTP parsing in wget and the updater. |
-| OpenBSD regex | The native BusyBox pager uses the BSD-licensed engine in OpenBSD src revision `692afb53157cd7bcaf79c14d4283029b414dcbb2`. The sources retain their per-file notices. See `licenses/openbsd-regex.txt` and `src/ports/busybox-less/README.md`. |
-| newlib getopt | [newlib getopt](src/vendor/newlib-getopt/SOURCE.json), Gregory Pietsch, revision `1b7c72fdcc4bde7520407d2d3364146f04fb8312`, public-domain notice preserved in the original source and the kit. Used by the BusyBox tools and NetBSD sort. |
-| Macintosh toolchain | Retro68 by Wolfgang Thaller and contributors, GPL-3.0-or-later with GCC Runtime Library Exception 3.1 where marked; Multiversal MIT; GCC runtime exception; individual newlib notices. The pinned image digest is in `scripts/build.sh`. README.md records the pinned Retro68/Multiversal source revisions. Runtime sources and original notices are required for the corresponding binary source companion. |
+| Component | Attribution and terms | About credit |
+| --- | --- | --- |
+| BusyBox 1.37.0 | [BusyBox](https://busybox.net/) contributors, including Rob Sullivan (less), Manuel Novoa III (wc), Sterling Huxley (vi), and Michiel Huisjes, Prentice Hall and Erik Andersen (MINIX-derived tr). Standard **wc, tr, vi and less** with their selected libbb code are distributed under GPL-2.0-only. Upstream archive SHA-256 `3311dff32e746499f4df0d5df04d7eb396382d7e108bb9250e7b519b837043a4`. See `Licenses/busybox/LICENSE`, `AUTHORS`, `src/ports/busybox-tools` and `scripts/prepare-busybox-tools.py`. | BusyBox contributors; Rob Sullivan; Manuel Novoa III; Sterling Huxley; Michiel Huisjes, Prentice Hall; Erik Andersen |
+| NetBSD sort | [NetBSD src](https://github.com/NetBSD/src/tree/2d14a5ac52347c15248c19373f50b36d52ef8cf4/usr.bin/sort). The NetBSD Foundation, the Regents of the University of California and contributors including Peter McIlroy, Dan Bernstein, Ben Harris, Jaromir Dolecek and the per-file authors retained in `src/vendor/netbsd-sort`. Standard sort uses the BSD-licensed radix/merge implementation at revision `2d14a5ac52347c15248c19373f50b36d52ef8cf4`. Original notices are in `Licenses/netbsd-sort.txt`; separable adapters are in `src/ports/netbsd-sort`. | NetBSD sort; NetBSD Foundation and UC Regents; Peter McIlroy, Dan Bernstein; Ben Harris, Jaromir Dolecek; and contributors |
+| sbase | [sbase](https://git.suckless.org/sbase/) contributors, MIT/X with additional ISC and BSD file terms. Its UTF routines credit Connor Lane Smith and Laslo Hunhold. The Berkeley queue macros retain the Regents’ three-clause notice. Provides grep, sed, head, tail, cut, uniq, tee, basename, dirname, cmp, cksum, sleep, printenv, mktemp and dd. The wc, tr and sort comparison ports remain available in development builds. Revision `c546c3a5724c81cee9a11d816a38ccdf17472129`. Preparation and Macintosh adapters are in `scripts/` and `src/ports/`. The bundled ISC strtonum notice credits Ted Unangst and Todd Miller; additional per-file notices are preserved in the kit. | sbase contributors; Connor Lane Smith, Laslo Hunhold; Ted Unangst, Todd Miller; UC Regents |
+| musl regex and fnmatch | [musl](https://git.musl-libc.org/cgit/musl/) (MIT), Rich Felker and contributors, with Ville Laurikari's BSD-2-Clause TRE-derived regex; retained notices for each snapshot. Regex supports the sbase ports; the byte-oriented fnmatch adaptation serves native file inspection/traversal. See the two musl copyright files and `src/vendor/USERLAND-SOURCES.json`. | musl and TRE; Rich Felker and contributors; Ville Laurikari |
+| One True Awk | [One True Awk](https://github.com/onetrueawk/awk), Lucent Technologies (1997), under its permissive notice. The [pinned upstream README](https://github.com/onetrueawk/awk/blob/72e9b56caddb4a6f8d1405315a5183c26b8650a4/README.md) identifies Al Aho, Brian Kernighan and Peter Weinberger as authors of the book describing this implementation; the retained source copyright is Lucent Technologies. Revision `72e9b56caddb4a6f8d1405315a5183c26b8650a4`. Preparation and Macintosh runtime are in `scripts/prepare-awk.py` and `src/ports/awk-runtime.c`. | One True Awk; Al Aho, Brian Kernighan; Peter Weinberger; Lucent Technologies and contributors |
+| mrsh | [mrsh](https://github.com/emersion/mrsh), emersion and contributors, MIT, revision `4c81598721bc5eeb28f9faa818b3102d0471b7f6`. Parser and AST are adapted; shell execution is Clarice's Macintosh implementation. | mrsh; emersion and contributors |
+| E-Kermit 1.8 | [E-Kermit](https://www.kermitproject.org/ek.html) 1.8 by Frank da Cruz and the Trustees of Columbia University, revised three-clause BSD. Original notices and sources are in `src/ports/ekermit/upstream`. | E-Kermit; Frank da Cruz; Trustees of Columbia University |
+| Macinclaude MacTCP adapter | [Macinclaude](https://github.com/bdecrem/Macinclaude), Bart Decrem, MIT, revision `f4b06160b186c95f0ebc234214fe916ae2b463b9`. Provenance and changes in `src/commands/vendor/mactcp`. | Macinclaude; Bart Decrem |
+| libtelnet | [libtelnet](https://github.com/seanmiddleditch/libtelnet), revision `5f5ecee776b9bdaa4e981e5f807079a9c79d633e`. Sean Middleditch and Jack Kelly signed the public-domain dedication. Credits in `src/commands/vendor/libtelnet`. Used with the native transport and terminal adapter. | libtelnet; Sean Middleditch, Jack Kelly |
+| picohttpparser | [picohttpparser](https://github.com/h2o/picohttpparser), Kazuho Oku, Tokuhiro Matsuno, Daisuke Murase and Shigeo Mitsunari, MIT option, revision `dd573d8fa9264c646a400e96ce9f07dea6f156e4`. HTTP parsing in wget and the updater. | picohttpparser; Kazuho Oku, Tokuhiro Matsuno; Daisuke Murase, Shigeo Mitsunari |
+| OpenBSD regex | The native BusyBox pager uses the BSD-licensed engine in OpenBSD src revision `692afb53157cd7bcaf79c14d4283029b414dcbb2`. The sources retain Henry Spencer and the Regents of the University of California's per-file notices. See `licenses/openbsd-regex.txt` and `src/ports/busybox-less/README.md`. | OpenBSD regex; Henry Spencer; UC Regents and contributors |
+| newlib getopt | [newlib getopt](src/vendor/newlib-getopt/SOURCE.json), Gregory Pietsch, revision `1b7c72fdcc4bde7520407d2d3364146f04fb8312`, public-domain notice preserved in the original source and the kit. Used by the BusyBox tools and NetBSD sort. | newlib getopt; Gregory Pietsch |
+| Macintosh toolchain | Retro68 by Wolfgang Thaller and contributors, GPL-3.0-or-later with GCC Runtime Library Exception 3.1 where marked; Multiversal MIT; GCC runtime exception; individual newlib notices. The pinned image digest is in `scripts/build.sh`. README.md records the pinned Retro68/Multiversal source revisions. Runtime sources and original notices are required for the corresponding binary source companion. | Macintosh runtime support; Retro68 - Wolfgang Thaller; and contributors; Multiversal, GCC and newlib |
+| GNU Bison parser skeleton | Free Software Foundation; GNU Bison 2.3 generated awk parser skeleton, with the parser-output exception detailed below. | GNU Bison parser skeleton; Free Software Foundation |
+| Unicode Character Database | Unicode 15.0.0 data used by the sbase rune tables, with reproduction inputs and terms detailed below. | Unicode Character Database; Unicode, Inc. |
 
 The generated awk parser includes the Free Software Foundation's GNU Bison 2.3
 skeleton, GPL-2.0-or-later with its parser-output exception. The grammar,
@@ -42,6 +51,13 @@ Full TRE, UTF, queue, Bison and BusyBox excerpt notices accompany the kit in
 `Licenses/selected-source-notices.txt`. Unicode data terms are in
 `Licenses/Unicode-Data.txt`.
 
+## Optional components
+
+| Component | Attribution and terms | About credit |
+| --- | --- | --- |
+| fastpbkdf2, optional Telnet service | Joseph Birr-Pixton; CC0-1.0 and exact upstream provenance below. | fastpbkdf2 - optional Telnet service; Joseph Birr-Pixton |
+| macarchive, optional archive tool | Robert Leslie's hfsutils and the UC Regents' Berkeley compress decoder; source terms below. | macarchive - optional archive tool; hfsutils - Robert Leslie; Berkeley compress - UC Regents |
+
 The optional Telnet service links libtelnet and Joseph Birr-Pixton's
 [fastpbkdf2](https://github.com/ctz/fastpbkdf2) HMAC/PBKDF2 adaptation (CC0-1.0).
 The original C file and licence retained in Clarice import `7e3e036` match
@@ -52,6 +68,15 @@ checkout used for the import remains unknown. The SHA-256 in
 notice without a named author. The service sources and CC0 dedication are in
 `src/commands/remote/`. The standard kit uses installed Macintosh fonts and
 includes neither font data nor the operating system or drivers.
+
+## Build-only tools
+
+| Component | Attribution and terms | About credit |
+| --- | --- | --- |
+| Host StuffIt packager | Ken McLeod and contributors; BSD terms, pinned source below. | Host StuffIt packager; Ken McLeod and contributors |
+
+The compiler portions of Retro68/GCC and the host archivers execute only during
+building; their Macintosh runtime portions are distinguished in the kit table.
 
 The compiler and host archivers run at build time. The binaries include selected
 Retro68 startup code, GCC libgcc, newlib libc/libm and Multiversal interface

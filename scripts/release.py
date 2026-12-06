@@ -12,6 +12,7 @@ import re
 import shutil
 import struct
 import subprocess
+import sys
 import tarfile
 import uuid
 
@@ -34,11 +35,64 @@ def inputs(root):
             if p.is_file() and '__pycache__' not in p.parts:
                 h.update(str(p.relative_to(root)).encode()+b'\0')
                 h.update(p.read_bytes())
+    for name in ('THIRD_PARTY.md', 'LICENSING-DECISIONS.md'):
+        h.update(name.encode()+b'\0')
+        h.update((root/name).read_bytes())
     return h.hexdigest()
 
 def build_number(root):
-    return int(re.search(r'#define CLARICE_UPDATE_BUILD (\d+)',
-                          (root/'src/update/version.h').read_text())[1])
+    return build_identity(root)['build']
+
+def build_identity(root):
+    """Read the one C/Rez identity source; a development version is unassigned."""
+    header = (root/'src/update/version.h').read_text()
+    def macro(name, pattern):
+        values = re.findall(r'^#define '+name+r' ('+pattern+r')$', header, re.M)
+        if len(values) != 1:
+            raise ValueError('missing, duplicate or invalid identity macro: '+name)
+        return values[0]
+    build = int(macro('CLARICE_UPDATE_BUILD', r'[0-9]+'))
+    public_build = int(macro('CLARICE_LATEST_PUBLIC_BUILD', r'[0-9]+'))
+    is_release = int(macro('CLARICE_IS_RELEASE', r'[01]'))
+    version = macro('CLARICE_PUBLIC_VERSION', r'"[^"\\]*"')[1:-1]
+    latest = macro('CLARICE_LATEST_PUBLIC_VERSION', r'"[^"\\]*"')[1:-1]
+    semantic = r'(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'
+    if not 0 < public_build <= build <= 0x7fffffff:
+        raise ValueError('invalid current/latest-public build order')
+    if not re.fullmatch(semantic, latest) or len(latest) > 31:
+        raise ValueError('invalid latest published semantic version')
+    if bool(version) != bool(is_release):
+        raise ValueError('development version must be empty; release version must be assigned')
+    if is_release and (not re.fullmatch(semantic, version) or len(version) > 31):
+        raise ValueError('invalid release semantic version')
+    if is_release and public_build == build and version != latest:
+        raise ValueError('same published build has a different semantic version')
+    if (is_release and public_build < build
+            and tuple(map(int, version.split('.'))) <= tuple(map(int, latest.split('.')))):
+        raise ValueError('a newer release build must advance the published semantic version')
+    return dict(build=build, classification='release' if is_release else 'development',
+                public_version=version or None, latest_public_version=latest,
+                latest_public_build=public_build)
+
+def official_version(root, expected=None):
+    """Packaging may assert an identity, but may never choose a second one."""
+    identity = build_identity(root)
+    if identity['classification'] != 'release':
+        raise ValueError('official packaging requires a centrally assigned release identity')
+    version = identity['public_version']
+    if expected is not None and expected != version:
+        raise ValueError('package version differs from src/update/version.h')
+    return version
+
+def identity_resource(identity):
+    values = [identity['public_version'] or '', identity['latest_public_version']]
+    return struct.pack('>HBBII', 1, identity['classification'] == 'release', 0,
+                       identity['build'], identity['latest_public_build']) + b''.join(
+        bytes([len(value)])+value.encode('ascii') for value in values)
+
+def about_metadata(root):
+    subprocess.run([sys.executable, str(root/'scripts/build-about.py'), '--check'], check=True)
+    return json.loads((root/'work/about/credits.json').read_text())
 
 def save(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -49,6 +103,8 @@ def save(path, data):
 def begin(root):
     # Move, never erase, the prior build. Failure cannot expose its outputs as
     # products of this invocation. Also invalidates any previously sealed kit.
+    identity = build_identity(root)
+    about = about_metadata(root)
     state = root/'work/release'
     state.mkdir(parents=True, exist_ok=True)
     (state/'sealed.json').unlink(missing_ok=True)
@@ -57,10 +113,10 @@ def begin(root):
     if build.exists():
         build.rename(root/'work'/('build-before-'+session))
     build.mkdir()
-    save(state/'session.json', dict(session=session, build=build_number(root),
-                                  inputs=inputs(root)))
+    save(state/'session.json', dict(session=session, build=identity['build'],
+                                  build_identity=identity, about=about, inputs=inputs(root)))
 
-def check_core(data, build):
+def check_core(data, build, identity=None):
     if len(data) < 128 or data[65:73] != b'APPLCLRC':
         raise ValueError('not a Clarice MacBinary application')
     if binascii.crc_hqx(data[:124], 0) != int.from_bytes(data[124:126], 'big'):
@@ -82,6 +138,7 @@ def check_core(data, build):
     if types+2+count*8 > rm+ml:
         raise ValueError('resource type table bounds')
     stamp = None
+    display_identity = None
     updater = None
     code = False
     for i in range(count):
@@ -106,15 +163,23 @@ def check_core(data, build):
                 updater = resource[offset+4:offset+4+length]
             if kind == b'CLUP' and ident == 128:
                 stamp = resource[offset+4:offset+4+length]
+            if kind == b'CLID' and ident == 128:
+                if display_identity is not None:
+                    raise ValueError('duplicate Core display identity resource')
+                display_identity = resource[offset+4:offset+4+length]
     if not code or stamp != struct.pack('>4sI4H', b'CLU1', build, 0x600, 1, 1, 2):
         raise ValueError('Core build/compatibility stamp does not match release')
+    if identity is not None and display_identity != identity_resource(identity):
+        raise ValueError('Core C/Rez display identity does not match central metadata')
     return updater
 
 def seal(root):
     state = root/'work/release'
     (state/'sealed.json').unlink(missing_ok=True)
     session = json.loads((state/'session.json').read_text())
-    if session['inputs'] != inputs(root) or session['build'] != build_number(root):
+    if (session['inputs'] != inputs(root) or session['build'] != build_number(root)
+            or session['build_identity'] != build_identity(root)
+            or session['about'] != about_metadata(root)):
         raise ValueError('source changed during build; restart the complete build')
     inventory = entries(root)
     paths = [root/'work/build'/f'{image}.clx' for image in sorted({i for _, i in inventory})]
@@ -123,13 +188,14 @@ def seal(root):
             raise ValueError(f'missing command build: {p.name}')
     updater = root/'work/update-command/clarice.clx'
     core = root/'work/build/Clarice.bin'
-    if check_core(core.read_bytes(), session['build']) != updater.read_bytes():
+    if check_core(core.read_bytes(), session['build'], session['build_identity']) != updater.read_bytes():
         raise ValueError('Core bundled updater does not match validated build')
     records = [dict(name=name, image=image, bytes=(root/f'work/build/{image}.clx').stat().st_size,
                     sha256=digest(root/f'work/build/{image}.clx'),
                     crc32=f'{binascii.crc32((root/f"work/build/{image}.clx").read_bytes()):08x}')
                for name, image in inventory]
-    release = dict(format=1, build=session['build'], session=session['session'],
+    release = dict(format=1, build=session['build'], build_identity=session['build_identity'],
+                   about=session['about'], session=session['session'],
                    inputs=session['inputs'], core=dict(bytes=core.stat().st_size, sha256=digest(core),
                              crc32=f'{binascii.crc32(core.read_bytes()):08x}'),
                    commands=records)
@@ -143,7 +209,9 @@ def verified(root):
     if hashlib.sha256(json.dumps(release, sort_keys=True).encode()).hexdigest() != identity:
         raise ValueError('release manifest identity mismatch')
     release['identity'] = identity
-    if release['inputs'] != inputs(root) or release['build'] != build_number(root):
+    if (release['inputs'] != inputs(root) or release['build'] != build_number(root)
+            or release['build_identity'] != build_identity(root)
+            or release['about'] != about_metadata(root)):
         raise ValueError('source/build changed since complete build')
     if [(x['name'], x['image']) for x in release['commands']] != entries(root):
         raise ValueError('incomplete command inventory')

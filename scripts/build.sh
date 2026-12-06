@@ -3,6 +3,7 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 IMAGE=ghcr.io/autc04/retro68@sha256:dd923969100f408943f73c9618b3c7628686aae819583eecb0ddd1837da6943c
 mkdir -p "$ROOT/work/logs"
+python3 "$ROOT/scripts/build-about.py"
 python3 "$ROOT/scripts/release.py" begin
 # A full build cannot inherit a caller's partial utility selection.
 unset CLARICE_BUILD_COMMANDS

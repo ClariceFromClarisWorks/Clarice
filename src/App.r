@@ -47,6 +47,13 @@ resource 'DITL' (151) {{
 type 'CLUP' { longint; longint; integer; integer; integer; integer; };
 resource 'CLUP' (128) { 'CLU1', CLARICE_UPDATE_BUILD, 0x0600, 1, 1, 2 };
 
+/* Display/package identity supplements CLUP without changing its update ABI. */
+type 'CLID' { integer = 1; byte; byte = 0; longint; longint; pstring; pstring; };
+resource 'CLID' (128) {
+ CLARICE_IS_RELEASE, CLARICE_UPDATE_BUILD, CLARICE_LATEST_PUBLIC_BUILD,
+ CLARICE_PUBLIC_VERSION, CLARICE_LATEST_PUBLIC_VERSION
+};
+
 resource 'DLOG' (142) {{40,60,300,452},dBoxProc,visible,noGoAway,0x0,142,"Telnet server",0};
 resource 'DITL' (142) {{
  {228,290,250,372},Button {enabled,"Apply"};

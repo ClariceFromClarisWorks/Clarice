@@ -3556,12 +3556,12 @@ void app_run_checks(void) {
     dirty = 1;
 }
 
-static void welcome(void);
+#include "about.inc"
 static void menu(long choice) {
     short id = (short)(choice >> 16), item = (short)choice;
     if (id == 128) {
         if (item == 1) {
-            welcome();
+            about_window_open();
         } else {
             MenuHandle m = GetMenuHandle(128);
             unsigned char name[256];
@@ -3706,6 +3706,8 @@ static void update_window(void) {
  * our window's port at native drawing boundaries; do not assume foreground
  * ownership merely because an event was delivered to this application. */
 static void handle(EventRecord *ev) {
+    if (about_event(ev))
+        return;
     if (ev->what == mouseDown || ev->what == activateEvt || ev->what == updateEvt)
         activity_hide();
     WindowPtr clicked;
@@ -4059,14 +4061,16 @@ int main(void) {
      * key/modifier order; the idle wait yields to other Macintosh applications
      * without imposing that sleep on an already queued key. */
     while (!done) {
-        if (remote_pending && !shell_session_active() && !busy) {
+        if (remote_pending && !shell_session_active() && !busy && !about_window) {
             remote_pending = 0;
             execute();
         }
-        shell_service_poll(!busy && !done);
+        /* About keeps transport/cleanup alive; queued authentication and remote
+         * commands resume through this same dispatcher after dismissal. */
+        shell_service_poll(!busy && !done && !about_window);
         int serviced = 0;
         for (int i = 0; i < 32 && !done; i++) {
-            if (!busy && ahead_count) {
+            if (!busy && ahead_count && !about_window) {
                 unsigned int at = ahead_head;
                 ahead_head = (ahead_head + 1) % LINE_CAP;
                 ahead_count--;
@@ -4079,11 +4083,13 @@ int main(void) {
         }
         if (dirty)
             draw();
-        if (serviced || ahead_count)
+        about_idle();
+        if (serviced || (ahead_count && !about_window))
             continue;
         if (WaitNextEvent(everyEvent, &ev, 6, 0))
             handle(&ev);
     }
+    about_window_close();
     UPDATE_LAUNCH_TRACE("cleanup begin");
     direct_stage_dispose();
     history_cache_dispose();
