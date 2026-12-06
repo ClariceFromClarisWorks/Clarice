@@ -34,6 +34,7 @@ python3 "$ROOT/scripts/pack-command.py" "$ROOT/work/build/free.o" "$ROOT/work/bu
 "$ROOT/scripts/build-busybox-tools.sh"
 for name in wc tr; do cp "$ROOT/work/busybox-tools/bb$name.clx" "$ROOT/work/build/bb$name.clx"; done
 "$ROOT/scripts/build-netbsd-sort.sh"
+"$ROOT/scripts/build-less.sh"
  "$ROOT/scripts/build-busybox-vi.sh"
 cp "$ROOT/work/busybox/vi.clx" "$ROOT/work/build/vi.clx"
 "$ROOT/scripts/build-kermit.sh"

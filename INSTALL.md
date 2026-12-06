@@ -7,6 +7,10 @@ System 6.0.8 on writable HFS storage. Core retains its 768 KiB application
 partition. Other 68k/System 7 configurations require their own qualification.
 No Apple System software, ROMs or driver images are included.
 
+## Pager compatibility
+
+The standard `less` pager requires Core runtime 1.12 (development build 2001). When moving from an earlier Core, install the complete matching offline kit with its own installer. Keep the previous installation and its recovery copy until the new Core and pager open successfully.
+
 ## Offline installation
 
 Use the installer and checksums from the matching GitHub release. On the
@@ -63,7 +67,7 @@ Data requires a separate confirmation and removes user content.
 
 ## Editor and runtime limits
 
-The standard kit includes BusyBox `vi`; it is not a complete Unix host. Pipelines
+The standard kit includes BusyBox `vi` and `less`; it is not a complete Unix host. Pipelines
 are sequential file-backed spools, not concurrent processes. Full PTY/job control
 and Unix process isolation are unavailable. Large inputs depend on available heap
 and disk space; do not equate a host test with hardware acceptance. Serial/Kermit

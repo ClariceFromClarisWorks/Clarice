@@ -39,6 +39,7 @@
  CLX_IMPORT("app_screen_flush_input", app_screen_flush_input)
  CLX_IMPORT("app_screen_open", app_screen_open)
  CLX_IMPORT("app_screen_pending", app_screen_pending)
+ CLX_IMPORT("app_screen_read", app_screen_read)
  CLX_IMPORT("app_screen_rows", app_screen_rows)
  CLX_IMPORT("app_serial_input", app_serial_input)
  CLX_IMPORT("app_serial_key", app_serial_key)

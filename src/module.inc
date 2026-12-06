@@ -69,7 +69,7 @@ static void *clx_import(const char *name) {
 /* Runtime 1.0: native 68000 CLX calling convention and explicit import table.
    This capability does not claim POSIX semantics or a public libc ABI. */
 #define CLX_RUNTIME_MAJOR 1
-#define CLX_RUNTIME_MINOR 11
+#define CLX_RUNTIME_MINOR 12
 #define CLX_STRING_INNER(x) #x
 #define CLX_STRING(x) CLX_STRING_INNER(x)
 #define CLX_CAPABILITIES 1UL
