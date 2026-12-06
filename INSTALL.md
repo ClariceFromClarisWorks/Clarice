@@ -10,8 +10,16 @@ No Apple System software, ROMs or driver images are included.
 ## Offline installation
 
 Use the installer and checksums from the matching GitHub release. On the
-Macintosh, expand the `.sit.bin` archive with a compatible StuffIt extractor.
-Keep its complete folder together, quit Clarice, and open **Install Clarice**.
+Macintosh, transfer the `.sit.bin` file in binary mode. Expand it with a
+compatible StuffIt extractor into a new, empty folder on writable HFS. The
+MacBinary wrapper contains a StuffIt archive. The extractor must restore the
+original names, data and resource forks, and Finder type and creator codes.
+
+If the extractor asks to replace files, cancel and choose a fresh folder. If
+it reports an unsupported format, a checksum error or an interrupted extraction,
+leave the existing installation alone and retry from the verified download in
+another empty folder. After successful extraction, keep the complete folder
+together, quit Clarice, and open **Install Clarice**.
 Choose **Install/Upgrade**, retaining existing Core/Data locations and preferences.
 Allow several minutes on an SE. Do not open the enclosed Core instead of installing.
 
