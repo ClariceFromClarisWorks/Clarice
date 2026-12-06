@@ -27,6 +27,35 @@ for p in (root/'src/vendor/awk').iterdir():
   s=s.replace('(void) fcntl(fileno(fp), F_SETFD, FD_CLOEXEC);','(void) 0; /* No child process inherits file descriptors. */')
   s=s.replace('for (a = u; ; a = a->nnext) {','for (a = u; ; a = a->nnext) { port_poll();')
  if p.name=='lib.c':
+  field_builder='void fldbld(void)'
+  field_test='if(is_number(p->sval, & result))'
+  assert s.count(field_builder)==1 and s.count(field_test)==1
+  field_classifier=r"""/* Called only for complete, NUL-terminated fields. The upstream classifier
+ * handles signed numbers, fractions, exponents and longer integers. */
+static bool port_awk_field_number(const char *field, double *number)
+{
+    unsigned char first = (unsigned char)field[0];
+    if (first > '9' && first <= 0x7f)
+        return false;  /* Includes letters. Bare nan and inf are strings in awk. */
+
+    if (first >= '0' && first <= '9') {
+        unsigned value = first - '0';
+        unsigned char next = (unsigned char)field[1];
+        if (next != '\0') {
+            if (next < '0' || next > '9' || field[2] != '\0')
+                return is_number(field, number);
+            value = value * 10 + (next - '0');
+        }
+        errno = 0;
+        *number = (int)value;
+        return true;
+    }
+    return is_number(field, number);
+}
+
+"""
+  s=s.replace(field_builder, field_classifier+field_builder)
+  s=s.replace(field_test, 'if (port_awk_field_number(p->sval, &result))')
   branch='} else if (*rs && rs[1]) {'
   assert s.count(branch)==1
   s=s.replace(branch, """} else if (rs[0] == '\\n' && !rs[1] && port_awk_buffered_line(inf, buf, bufsize)) {
