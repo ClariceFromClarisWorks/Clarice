@@ -21,6 +21,21 @@ Folder.
 
 At the local shell prompt, Command-Left and Command-Right move by whitespace-delimited words. Command-Backspace deletes to the Command-Left boundary and keeps the text after the cursor.
 
+### File transfer over a Telnet session
+
+The optional Telnet service was tested in Snow with C-Kermit 9.0.302. On the
+client, use `SET TELNET BINARY-MODE REQUIRED` before connecting. Set
+`FILE TYPE BINARY`, `BLOCK-CHECK FORCE-3` and `WINDOW 1` with C-Kermit's
+`SET` command. Both Telnet directions must negotiate binary mode.
+
+At the Clarice remote prompt, run `kermit receive /tmp/new.bin` or
+`kermit send /tmp/file.bin`. Wait for `Kermit ready` before starting the
+matching send or receive on the client. A Clarice receive requires a new
+destination name. Transfers carry one data fork; use a MacBinary container for
+a complete Macintosh file. After success press Return if the prompt is no
+longer visible. A failed or interrupted transfer closes the login. Reconnect
+before issuing another shell command.
+
 ## Build from source
 
 Use a fresh checkout, Docker with Linux/AMD64 support, Python 3, a POSIX shell,
