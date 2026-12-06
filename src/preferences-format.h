@@ -7,7 +7,7 @@
 enum { PREFS_STARTUP_HOME, PREFS_STARTUP_CUSTOM };
 struct ClaricePrefs {
     char font[256];
-    int size,inverse,retained,width,height,x,y,fill,control;
+    int size,inverse,retained,width,height,x,y,fill,control,drag_live;
     int startup_mode;
     char startup_path[PREFS_STARTUP_PATH_CAP];
 };
@@ -51,6 +51,12 @@ static int prefs_parse(struct ClaricePrefs *p,char *data,size_t len){
  else if(!strcmp(key,"size")&&n>=6&&n<=24)p->size=n;
  else if(!strcmp(key,"colours")){if(!strcmp(v,"dark"))p->inverse=1;else if(!strcmp(v,"light"))p->inverse=0;}
  else if(!strcmp(key,"control")){int k=control_parse(v);if(k>=0)p->control=k;}
+ else if (!strcmp(key, "drag")) {
+     if (!strcmp(v, "live"))
+         p->drag_live = 1;
+     else if (!strcmp(v, "release"))
+         p->drag_live = 0;
+ }
  else if (!strcmp(key, "startup")) {
      if (!strcmp(v, "home"))
          p->startup_mode = PREFS_STARTUP_HOME;
@@ -82,12 +88,12 @@ static int prefs_format(char *out, size_t cap, const struct ClaricePrefs *p) {
     path_hex[length * 2] = 0;
     return snprintf(out, cap,
         "# Clarice preferences; read at launch. Values are not shell commands.\n"
-        "control=%s\nfont=%s\nsize=%d\ncolours=%s\nscrollback=%d\n"
+        "control=%s\nfont=%s\nsize=%d\ncolours=%s\nscrollback=%d\ndrag=%s\n"
         "startup=%s\nstartup_path_hex=%s\n"
         "# Windowed content geometry; columns follow font and width.\n"
         "width=%d\nheight=%d\nx=%d\ny=%d\nfill=%d\n",
         control_name(p->control), p->font, p->size,
-        p->inverse ? "dark" : "light", p->retained,
+        p->inverse ? "dark" : "light", p->retained, p->drag_live ? "live" : "release",
         p->startup_mode == PREFS_STARTUP_CUSTOM ? "custom" : "home", path_hex,
         p->width, p->height, p->x, p->y, p->fill);
 }

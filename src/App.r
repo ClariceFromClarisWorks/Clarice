@@ -30,7 +30,8 @@ resource 'DITL' (140) {{
  {154, 180, 176, 338}, Button { enabled, "Serial server..." };
  {98, 190, 116, 275}, StaticText { disabled, "Rows:" };
  {98, 290, 116, 338}, EditText { enabled, "24" };
- {210, 180, 232, 338}, Button { enabled, "Startup folder..." }
+ {210, 180, 232, 338}, Button { enabled, "Startup folder..." };
+ {10, 132, 28, 338}, CheckBox { enabled, "Redraw while dragging" }
 }};
 resource 'ALRT' (141) {{100, 65, 220, 445}, 141, {OK, visible, sound1, OK, visible, sound1, OK, visible, sound1, OK, visible, sound1}, 0};
 resource 'DITL' (141) {{

@@ -75,6 +75,7 @@ static Ptr tall_bar_pixels;
 static int tall_bar_rows;
 static int bar_testing, bar_failures, bar_checks;
 static int bar_snapshot(unsigned short *, int);
+static int scroll_limit_from(long newest);
 static int scroll_limit(void);
 static void build_font_cache(void);
 static void draw_native(int first_row, int end_row, long *live_first);
@@ -83,6 +84,7 @@ extern void asm_copy_rows(unsigned char *, const unsigned char *, long, long, lo
 static long current_line, oldest_line;
 static int last_cr;
 static int out_col, columns = 55, visible = 15, scrollback;
+static int drag_live = 1;
 static int tty_reading, tty_ready, tty_count, tty_offset;
 static char tty_buffer[LINE_CAP];
 /* These flags describe UI/invocation ownership, not independent OS processes.
@@ -228,6 +230,31 @@ static long viewport_live_first(void) {
     return first < oldest_line ? oldest_line : first;
 }
 
+/* Negative offsets expose empty viewport space, never transcript rows. Keep
+   the current output/prompt row visible; native input owners keep their view. */
+static int trailing_view_allowed(void) {
+    return !busy && !editor_screen && !paging && !tty_reading;
+}
+
+static int scroll_minimum_from(long live_first) {
+    if (!trailing_view_allowed() || live_first >= current_line)
+        return 0;
+    return (int)(live_first - current_line);
+}
+
+static int scroll_minimum(void) {
+    return scroll_minimum_from(viewport_live_first());
+}
+
+static void clamp_scroll_from(long live_first) {
+    int minimum = scroll_minimum_from(live_first);
+    int maximum = scroll_limit_from(live_first);
+    if (scrollback < minimum)
+        scrollback = minimum;
+    if (scrollback > maximum)
+        scrollback = maximum;
+}
+
 static int compose_input_rows(char screen[40][COLS], long *first, int *prompt, long previous_first,
                               int previous_rows, int previous_prompt, int *begin, int *extent,
                               long *live_first) {
@@ -249,6 +276,8 @@ static int compose_input_rows(char screen[40][COLS], long *first, int *prompt, l
     maintenance must not infer it from the clamped, scrolled first row. */
     if (live_first)
         *live_first = *first;
+    if (scrollback)
+        clamp_scroll_from(*first);
     *first -= scrollback;
     if (*first < oldest_line)
         *first = oldest_line;
@@ -349,16 +378,23 @@ static long copy_printable(char *dst, const char *s, long n) {
 }
 
 static void newline(void) {
+    long trailing_first = scrollback < 0 ? viewport_live_first() - scrollback : 0;
     current_line++;
     if (current_line - retained + 1 > oldest_line)
         oldest_line = current_line - retained + 1;
     out_col = 0;
     clear_terminal_row(text[current_line % ROWS]);
     wrapped[current_line % ROWS] = 0;
-    if (scrollback) {
+    if (scrollback > 0) {
         scrollback++;
         if (scrollback > scroll_limit())
             scrollback = scroll_limit();
+    } else if (scrollback < 0) {
+        /* A short transcript's live origin may not move on a newline. Anchor
+           its existing view rather than assuming that the origin advanced. */
+        long live_first = viewport_live_first();
+        scrollback = (int)(live_first - trailing_first);
+        clamp_scroll_from(live_first);
     }
 }
 
@@ -672,14 +708,11 @@ static int layout(void) {
     }
     if (was_scrolled) {
         scrollback = viewport_live_first() - anchor;
-        if (scrollback < 0)
-            scrollback = 0;
     }
     if (previous_columns != columns || previous_visible != visible)
         select_start = select_end = -1;
     force_draw = dirty = 1;
-    if (scrollback > scroll_limit())
-        scrollback = scroll_limit();
+    clamp_scroll_from(viewport_live_first());
     if (history_bar) {
         MoveControl(history_bar, r.right - 15, 0);
         SizeControl(history_bar, 16, r.bottom - 14);
@@ -1152,10 +1185,12 @@ static int bar_snapshot(unsigned short *saved, int compare) {
 static void sync_history_bar(int force, long live_first) {
     if (!history_bar || !transfer_region)
         return;
-    int limit = live_first < 0 ? scroll_limit() : scroll_limit_from(live_first);
-    if (scrollback > limit)
-        scrollback = limit;
-    int value = limit - scrollback;
+    if (live_first < 0)
+        live_first = viewport_live_first();
+    clamp_scroll_from(live_first);
+    int maximum = scroll_limit_from(live_first);
+    int limit = maximum - scroll_minimum_from(live_first);
+    int value = maximum - scrollback;
     if (!force && GetControlMaximum(history_bar) == limit && GetControlValue(history_bar) == value)
         return;
     SetPort(win);
@@ -1247,10 +1282,7 @@ static void scroll_action(ControlHandle control, short part) {
                 : part == inPageDown   ? 1 - visible
                                        : 0;
     scrollback += delta;
-    if (scrollback < 0)
-        scrollback = 0;
-    if (scrollback > scroll_limit())
-        scrollback = scroll_limit();
+    clamp_scroll_from(viewport_live_first());
     select_start = select_end = -1;
     dirty = 1;
     draw();
@@ -1262,14 +1294,17 @@ static int tracking_key_pending(void) {
     EventRecord ev;
     return EventAvail(keyDownMask | autoKeyMask, &ev);
 }
-/* Track the view with the thumb instead of drawing an outline and waiting
-   for release. Fixed storage; only changed positions repaint, at most 30 Hz. */
+/* Both modes keep queued keys owned by the normal event loop. Release mode
+   previews only the staged control; the transcript redraw waits for exit. */
 static void drag_history(Point start) {
     Rect bar = (*history_bar)->contrlRect;
-    int limit = scroll_limit(), initial = GetControlValue(history_bar),
+    long live_first = viewport_live_first();
+    int maximum = scroll_limit_from(live_first);
+    int limit = maximum - scroll_minimum_from(live_first);
+    int initial = GetControlValue(history_bar),
         travel = bar.bottom - bar.top - 48;
     Point p = start;
-    int value = initial;
+    int value = initial, preview_pending = 0;
     unsigned long painted = TickCount();
     if (travel < 1 || limit < 1)
         return;
@@ -1285,11 +1320,16 @@ static void drag_history(Point start) {
             next = limit;
         if (next != value) {
             value = (int)next;
-            scrollback = limit - value;
+            scrollback = maximum - value;
             dirty = 1;
+            preview_pending = 1;
         }
-        if (dirty && TickCount() - painted >= 2) {
-            draw();
+        if ((drag_live ? dirty : preview_pending) && TickCount() - painted >= 2) {
+            if (drag_live)
+                draw();
+            else
+                sync_history_bar(0, live_first);
+            preview_pending = 0;
             painted = TickCount();
         }
         SystemTask();
@@ -1571,6 +1611,8 @@ void app_profile(unsigned long *paint, unsigned long *events) {
 static void paint_window(const Rect *damage) {
     if (!win)
         return;
+    if (scrollback < 0 && !trailing_view_allowed())
+        scrollback = 0;
     if (editor_screen) {
         draw_editor();
         return;
@@ -1979,6 +2021,7 @@ static void prefs_snapshot(struct ClaricePrefs *p) {
     p->retained = retained;
     p->fill = filled;
     p->control = control_mode;
+    p->drag_live = drag_live;
     p->startup_mode = startup_mode;
     strcpy(p->startup_path, startup_path);
     p->width = filled ? normal_bounds.right - normal_bounds.left : win->portRect.right;
@@ -2052,6 +2095,7 @@ static void load_preferences(void) {
     inverse = p.inverse;
     retained = p.retained;
     control_mode = p.control;
+    drag_live = p.drag_live;
     startup_mode = p.startup_mode;
     strcpy(startup_path, p.startup_path);
     {
@@ -2547,6 +2591,7 @@ static void preferences_window(void) {
     dialog_text(d, 19, b);
     SetControlValue(dialog_control(d, 10), inverse);
     SetControlValue(dialog_control(d, 13), filled);
+    SetControlValue(dialog_control(d, 21), drag_live);
     popup_title(d, 12, lines, cap);
     popup_title(d, 15, controls, ctrl);
     SelectDialogItemText(d, 9, 0, 32767);
@@ -2560,7 +2605,7 @@ static void preferences_window(void) {
             startup_folder_window(&selected_startup_mode, selected_startup_path);
             SetPort(d);
         }
-        if (item == 10 || item == 13) {
+        if (item == 10 || item == 13 || item == 21) {
             ControlHandle c = dialog_control(d, item);
             SetControlValue(c, !GetControlValue(c));
         }
@@ -2613,7 +2658,8 @@ static void preferences_window(void) {
                 continue;
             }
             int want_fill = GetControlValue(dialog_control(d, 13)),
-                dark = GetControlValue(dialog_control(d, 10));
+                dark = GetControlValue(dialog_control(d, 10)),
+                selected_drag_live = GetControlValue(dialog_control(d, 21));
             int change_grid = count != columns || rowcount != visible + 1;
             if (change_grid && want_fill == filled && id == font_id && n == font_size &&
                 same_grid(count, rowcount, cell_w, line_h))
@@ -2626,9 +2672,11 @@ static void preferences_window(void) {
                 control_mode == ctrl - 1) {
                 font_dialog_dispose(d, fonts, sizes);
                 if (startup_mode != selected_startup_mode ||
-                    strcmp(startup_path, selected_startup_path)) {
+                    strcmp(startup_path, selected_startup_path) ||
+                    drag_live != selected_drag_live) {
                     startup_mode = selected_startup_mode;
                     strcpy(startup_path, selected_startup_path);
+                    drag_live = selected_drag_live;
                     save_preferences();
                 } else
                     unchanged_preferences();
@@ -2678,6 +2726,7 @@ static void preferences_window(void) {
             retained = cap == 1 ? 32 : cap == 2 ? 64 : 128;
             inverse = dark;
             control_mode = ctrl - 1;
+            drag_live = selected_drag_live;
             startup_mode = selected_startup_mode;
             strcpy(startup_path, selected_startup_path);
             if (current_line - retained + 1 > oldest_line)
@@ -2709,6 +2758,8 @@ int app_preferences(int argc, char **argv) {
             "Scrollback %d lines; rendering automatic\nControl key: %s (physical Control always works)\n",
             retained, control_name(control_mode));
         term_puts(b);
+        term_puts(drag_live ? "Scrollbar dragging: live redraw\n"
+                           : "Scrollbar dragging: redraw on release\n");
         term_puts("Startup folder: ");
         term_puts(startup_mode == PREFS_STARTUP_HOME ? "/home" : startup_path);
         term_puts(" (local launch; /etc/profile may override)\n");
@@ -2729,6 +2780,20 @@ int app_preferences(int argc, char **argv) {
             term_puts("\n");
         }
         return 0;
+    }
+    if (argc == 3 && !strcmp(argv[1], "drag")) {
+        int selected;
+        if (!strcmp(argv[2], "live"))
+            selected = 1;
+        else if (!strcmp(argv[2], "release"))
+            selected = 0;
+        else
+            return 2;
+        if (drag_live == selected)
+            return unchanged_preferences();
+        drag_live = selected;
+        save_preferences();
+        return preferences_unsaved ? 1 : 0;
     }
     if (argc == 3 && !strcmp(argv[1], "startup")) {
         int mode = !strcmp(argv[2], "home") ? PREFS_STARTUP_HOME : PREFS_STARTUP_CUSTOM;
@@ -2829,7 +2894,7 @@ int app_preferences(int argc, char **argv) {
                     !strcmp(argv[1], "rows") ? n : visible + 1, cell_w, line_h);
     } else {
         term_puts(
-            "prefs [window | fonts | font name | size 6..24 | colours dark/light | control control/option/command | scrollback 32/64/128 | columns N | rows N | fill | startup home/path]\n");
+            "prefs [window | fonts | font name | size 6..24 | colours dark/light | control control/option/command | scrollback 32/64/128 | drag live/release | columns N | rows N | fill | startup home/path]\n");
         return 2;
     }
     /* Grid-only changes reuse the existing font glyphs, as manual resizing does. */
@@ -3453,8 +3518,9 @@ static void key(unsigned char c, unsigned short mods) {
         case 31:
             if (mods & shiftKey) {
                 scrollback -= visible;
-                if (scrollback < 0)
-                    scrollback = 0;
+                int minimum = scroll_minimum();
+                if (scrollback < minimum)
+                    scrollback = minimum;
             } else
                 history_move(1);
             break;

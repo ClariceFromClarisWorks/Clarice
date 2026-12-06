@@ -20,6 +20,14 @@ Folder.
 
 At the local shell prompt, Command-Left and Command-Right move by whitespace-delimited words. Command-Backspace deletes to the Command-Left boundary and keeps the text after the cursor.
 
+Scroll down past the live prompt to leave empty viewing space below it, without
+adding blank lines to the transcript. Typing returns to the normal live view.
+Preferences includes **Redraw while dragging**, enabled by default. Turn it off
+to move the scrollbar thumb first and redraw the text when released. The same
+setting is available as `prefs drag live` or `prefs drag release` and persists
+across launches. Extra space is available at the local prompt; editors and
+running commands keep their existing scrolling behavior.
+
 ### Local startup folder
 
 Preferences → Startup folder selects Home (`/home`, the default) or a custom

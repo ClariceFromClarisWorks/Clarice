@@ -211,6 +211,7 @@ static int builtin_help(const char *topic){
   "  fill\tToggle full-screen.\n"
   "  control KEY\tChoose control, option (default) or command as the Control substitute.\n"
   "  scrollback N\tRetain 32, 64 or 128 lines. Reducing it discards older lines.\n"
+  "  drag live|release\tRedraw text during scrollbar dragging (default), or on release.\n"
   "  columns N, rows N\tSet a positive grid size, clamped to the screen and font.\n"
   "  startup home|PATH\tChoose /home (default) or an existing absolute startup folder.\n"
   "Startup paths use /path or native:Volume:Folder: spelling, up to 255 bytes; quote spaces.\n"
