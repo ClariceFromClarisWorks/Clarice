@@ -3980,13 +3980,9 @@ int main(void) {
         if (dx || dy)
             MoveWindow(win, r.left + dx, r.top + dy, 1);
     }
-    /* Let MultiFinder finish the foreground handoff without consuming queued
-    input. Temporary native feedback is erased by the forced terminal draw. */
+    /* Let MultiFinder finish the foreground handoff without consuming queued input. */
     WaitNextEvent(0, &ev, 0, 0);
     SetPort(win);
-    EraseRect(&win->portRect);
-    MoveTo(4, 16);
-    DrawString((const unsigned char *)"\pStarting Clarice...");
     scroll_region = NewRgn();
     saved_clip = NewRgn();
     transfer_region = NewRgn();
@@ -4034,6 +4030,9 @@ int main(void) {
         StopAlert(151, 0);
         return 1;
     }
+    /* Paint through normal history only after the saved font and layout are ready. */
+    term_puts("Starting Clarice...\n");
+    draw();
     welcome();
     busy = 1;
 #ifndef CLARICE_OFFLINE_INSTALLER
