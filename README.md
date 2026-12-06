@@ -2,7 +2,7 @@
 
 Clarice is a native Unix-like command-line environment for 68k Macintosh systems.
 The validated target is an 8 MHz Macintosh SE, System 6.0.8, 4 MiB RAM, with a
-768 KiB application partition. This source is development build **2026111996**;
+768 KiB application partition. This source is development build **2026111997**;
 the published [v0.6.0 release](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.6.0)
 is build 2026111986.
 

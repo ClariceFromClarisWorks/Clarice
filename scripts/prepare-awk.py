@@ -1,5 +1,10 @@
 """Preserve upstream awk; stage explicit System 6 adaptations separately."""
 from pathlib import Path
+def replace_expected(text, old, new, count=1):
+ if text.count(old) != count:
+  raise ValueError(f"upstream awk field handling changed near {old!r}")
+ return text.replace(old, new)
+
 root=Path(__file__).resolve().parents[1]
 out=root/'work/build/awk';out.mkdir(parents=True,exist_ok=True)
 for p in (root/'src/vendor/awk').iterdir():
@@ -7,6 +12,14 @@ for p in (root/'src/vendor/awk').iterdir():
  s=p.read_text()
  if p.name=='awk.h':
   s=s.replace('#define\tRECSIZE\t(8 * 1024)', '#define\tRECSIZE\t1024')
+  s=replace_expected(s, '#define isnum(n)\t((n)->tval & NUM)', """/* Only fields produced by splitting input can carry this flag. */
+#define FIELD_UNTYPED 02000
+extern int port_awk_classify_field(Cell *field);
+static inline int port_awk_types(Cell *cell)
+{
+    return (cell->tval & FIELD_UNTYPED) ? port_awk_classify_field(cell) : cell->tval;
+}
+#define isnum(n) (port_awk_types(n) & NUM)""")
  if p.name=='b.c':
   s=s.replace('state + 10;', 'state + 3;').replace('calloc(NCHARS, sizeof(gtte))', 'calloc(8, sizeof(gtte))').replace('allocated = NCHARS;', 'allocated = 8;')
  if p.name=='main.c':
@@ -26,10 +39,21 @@ for p in (root/'src/vendor/awk').iterdir():
   s=s.replace('Cell *execute(Node *u)\t/* execute a node of the parse tree */','static Cell *execute_impl(Node *u);\nCell *execute(Node *u) {\n static unsigned depth;\n port_poll();\n if (++depth > 64) FATAL("Clarice: expression/call depth exceeds 64");\n Cell *result=execute_impl(u); --depth; return result;\n}\nstatic Cell *execute_impl(Node *u)')
   s=s.replace('(void) fcntl(fileno(fp), F_SETFD, FD_CLOEXEC);','(void) 0; /* No child process inherits file descriptors. */')
   s=s.replace('for (a = u; ; a = a->nnext) {','for (a = u; ; a = a->nnext) { port_poll();')
+  # Resolve numeric attributes at consumption, after evaluating operands.
+  # Either operand can run user code which splits a replacement record.
+  s=replace_expected(s, 'bool x_is_nan, y_is_nan;', 'bool x_is_nan = false, y_is_nan = false;')
+  s=replace_expected(s, 'x_is_nan = isnan(x->fval);\n\ty_is_nan = isnan(y->fval);\n\tif (x->tval&NUM && y->tval&NUM) {',
+              'if (isnum(x) && isnum(y)) {\n\t\tx_is_nan = isnan(x->fval);\n\t\ty_is_nan = isnan(y->fval);')
+  s=replace_expected(s, 'y->tval = x->tval & ~(CON|FLD|REC)', 'y->tval = port_awk_types(x) & ~(CON|FLD|REC)')
+  s=replace_expected(s, '(y->tval & (STR|NUM)) == (STR|NUM)', '(port_awk_types(y) & (STR|NUM)) == (STR|NUM)', 2)
+  s=replace_expected(s, '~(STR|NUM|DONTFREE)', '~(STR|NUM|DONTFREE|FIELD_UNTYPED)', 3)
+ if p.name=='tran.c':
+  # A write establishes its own type even if the input field was never read.
+  s=replace_expected(s, '~(STR|CONVC|CONVO)', '~(STR|CONVC|CONVO|FIELD_UNTYPED)')
+  s=replace_expected(s, '~(NUM|DONTFREE|CONVC|CONVO)', '~(NUM|DONTFREE|CONVC|CONVO|FIELD_UNTYPED)')
  if p.name=='lib.c':
   field_builder='void fldbld(void)'
-  field_test='if(is_number(p->sval, & result))'
-  assert s.count(field_builder)==1 and s.count(field_test)==1
+  assert s.count(field_builder)==1
   field_classifier=r"""/* Called only for complete, NUL-terminated fields. The upstream classifier
  * handles signed numbers, fractions, exponents and longer integers. */
 static bool port_awk_field_number(const char *field, double *number)
@@ -53,9 +77,33 @@ static bool port_awk_field_number(const char *field, double *number)
     return is_number(field, number);
 }
 
+int port_awk_classify_field(Cell *field)
+{
+    double value;
+    field->tval &= ~FIELD_UNTYPED;
+    if (port_awk_field_number(field->sval, &value)) {
+        field->fval = value;
+        field->tval |= NUM;
+    }
+    return field->tval;
+}
+
 """
   s=s.replace(field_builder, field_classifier+field_builder)
-  s=s.replace(field_test, 'if (port_awk_field_number(p->sval, &result))')
+  # Mark only freshly split fields. Empty slots created by extending NF
+  # and the separate $0 cell keep the type assigned by upstream.
+  s=replace_expected(s, 'fldtab[i]->tval = FLD | STR', 'fldtab[i]->tval = FIELD_UNTYPED | FLD | STR', 5)
+  eager_loop="""	for (j = 1; j <= lastfld; j++) {
+		double result;
+
+		p = fldtab[j];
+		if(is_number(p->sval, & result)) {
+			p->fval = result;
+			p->tval |= NUM;
+		}
+	}
+"""
+  s=replace_expected(s, eager_loop, '')
   branch='} else if (*rs && rs[1]) {'
   assert s.count(branch)==1
   s=s.replace(branch, """} else if (rs[0] == '\\n' && !rs[1] && port_awk_buffered_line(inf, buf, bufsize)) {
