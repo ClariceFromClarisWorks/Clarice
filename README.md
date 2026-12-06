@@ -3,8 +3,7 @@
 Clarice is a native Unix-like command-line environment for 68k Macintosh systems.
 The validated target is an 8 MHz Macintosh SE, System 6.0.8, 4 MiB RAM, with a
 768 KiB application partition. This source is development build **2026111997**;
-the published [v0.6.0 release](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.6.0)
-is build 2026111986.
+the latest public release is **v0.6.1**, build **2026111991**. See the [release registry](#release-registry) for the source revisions and package checksums.
 
 Use `open [--] application` at the local prompt to launch a Macintosh application.
 For example, `open "/mnt/My Disk/TeachText"` names an application on a mounted
@@ -35,6 +34,25 @@ destination name. Transfers carry one data fork; use a MacBinary container for
 a complete Macintosh file. After success press Return if the prompt is no
 longer visible. A failed or interrupted transfer closes the login. Reconnect
 before issuing another shell command.
+
+## Release registry
+
+The product revision identifies the build source. The published tag resolves to the release commit, which can also include packaging, notices and documentation. Each checksum link opens the distributed list. Its label is the SHA-256 prefix of the list itself, with the full digest in the link title.
+
+| Published version | Internal build | Product source | Release commit | Package SHA-256 |
+| --- | --- | --- | --- | --- |
+| [v0.1.0](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.1.0) | Unrecorded | [9a27266](https://github.com/ClariceFromClarisWorks/Clarice/commit/9a27266638f53dff7cda841e4498cfd2610fb834) | [9a27266](https://github.com/ClariceFromClarisWorks/Clarice/commit/9a27266638f53dff7cda841e4498cfd2610fb834) | [f72d79bf0b0f](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.1.0/release-SHA256SUMS.txt "f72d79bf0b0f6231a5043077e83ac5f893c378d888b5f4ed3a438862dd057210") |
+| [v0.2.0](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.2.0) | Unrecorded | [61bc8e2](https://github.com/ClariceFromClarisWorks/Clarice/commit/61bc8e28715c31c7cc795193aff28c8848b35b82) | [6fc74fc](https://github.com/ClariceFromClarisWorks/Clarice/commit/6fc74fc831fc9f0f72691d75cce8b309a0cfd9df) | [69693defd719](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.2.0/SHA256SUMS.txt "69693defd719a92b220293f0c65dbe4b48348b4f5303d702b811a57ea331b347") |
+| [v0.3.0](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.3.0) | Unrecorded | [c99b352](https://github.com/ClariceFromClarisWorks/Clarice/commit/c99b352524897257bb2c4ba385ccec091ca6ecf5) | [c99b352](https://github.com/ClariceFromClarisWorks/Clarice/commit/c99b352524897257bb2c4ba385ccec091ca6ecf5) | [86c7470cbebd](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.3.0/release-0.3-SHA256SUMS.txt "86c7470cbebdb57738a12b905a4523c8dd6b1f2695a36a4e61f4cfd5a3fb035a") |
+| [v0.4.0](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.4.0) | Unrecorded | [f218eca](https://github.com/ClariceFromClarisWorks/Clarice/commit/f218ecaf741b0aa8d460ce245a72324b35d69903) | [f218eca](https://github.com/ClariceFromClarisWorks/Clarice/commit/f218ecaf741b0aa8d460ce245a72324b35d69903) | [b76da9a659f3](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.4.0/SHA256SUMS.txt "b76da9a659f347733b81378a17e180b4d7e164ec4c4442920751c7d919798c34") |
+| [v0.5.0](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.5.0) | 2026111978 | [61b7d99](https://github.com/ClariceFromClarisWorks/Clarice/commit/61b7d99863222caf087cc6ccaeafaa6167bb72fc) | [7df881d](https://github.com/ClariceFromClarisWorks/Clarice/commit/7df881dea8c549fddbd2759006530d1719c932a5) | [4deab5a01ede](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.5.0/SHA256SUMS.txt "4deab5a01edeed586a70c52c0223368596a6b4a27fe61fba5c0f37ea6ddf50b3") |
+| [v0.5.1](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.5.1) | 2026111979 | [0229205](https://github.com/ClariceFromClarisWorks/Clarice/commit/0229205526a97e4c3d7cb1ccf935eb8bbc016186) | [b24d38f](https://github.com/ClariceFromClarisWorks/Clarice/commit/b24d38f9689b908dd1182f6972d4cf939697b904) | [c752ade0aa36](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.5.1/SHA256SUMS.txt "c752ade0aa36dedf2a2a82cc1538ecf04c17e430aa5a0e7145bac9c42786af39") |
+| [v0.6.0](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.6.0) | 2026111986 | [cbb144d](https://github.com/ClariceFromClarisWorks/Clarice/commit/cbb144d3667ac5e48bf2be76b6950e6d37ece66b) | [7e1ad49](https://github.com/ClariceFromClarisWorks/Clarice/commit/7e1ad497a47e2e2f8b6f70930c17e7b00fa75f57) | [b8c79f849169](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.6.0/SHA256SUMS.txt "b8c79f84916927ff127c701850a38daca740cf619e78b18e96bbe53a7225d127") |
+| [v0.6.1](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.6.1) | 2026111991 | [864ec5c](https://github.com/ClariceFromClarisWorks/Clarice/commit/864ec5c04f999043c33bb26b9d1e6c8ccd477bd4) | [a276df4](https://github.com/ClariceFromClarisWorks/Clarice/commit/a276df45ecc491aadf885cf40c2ec1ae7cc158b8) | [5910e0f3cdd7](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.6.1/SHA256SUMS.txt "5910e0f3cdd76035065db4f34151cfb40509d7258750cd38d61abf5bfdfb159e") |
+
+For v0.1.0 through v0.4.0, the packaged source, patches and build scripts match the tagged trees. An internal build number could not be established. For v0.2.0, the tag adds the checksum inventory to the product source revision. Its inventory covers the MacBinary and disk image. The separately verified SHA-256 of the distributed `Clarice.zip` is `c03b6dfb153092939095bb9bf5a98ee272978d88b4bc0eb15ddb65c0890fad28`.
+
+Development builds 2026111992 through 2026111997 have no published release. The latest engineering build is 2026111997 (`f48713f28a0f2b01cb8c9385cc08d95d6ddaf82d`). The next public version is unassigned.
 
 ## Build from source
 
