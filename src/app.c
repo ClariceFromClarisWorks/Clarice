@@ -125,7 +125,6 @@ static short layout_width, layout_height;
 static void save_preferences(void);
 static int font_layout(void);
 static int font_native_selection(short *, int, unsigned long *);
-static void font_view_sizes(unsigned long);
 static void scroll_action(ControlHandle control, short part);
 static RgnHandle scroll_region, saved_clip;
 static long drawn_first = -1;
@@ -694,9 +693,8 @@ static int font_layout(void) {
     short oldid = win->txFont, oldsize = win->txSize, oldw = cell_w, oldh = line_h,
           olda = font_ascent;
     int oldmono = mono;
-    unsigned long sizes;
     short selected = font_id;
-    int size = font_native_selection(&selected, font_size, &sizes);
+    int size = font_native_selection(&selected, font_size, 0);
     if (!size) {
         font_id = oldid;
         font_size = oldsize;
@@ -739,8 +737,6 @@ static int font_layout(void) {
         TextSize(oldsize);
     }
     build_font_cache();
-    if (accepted)
-        font_view_sizes(sizes);
     return accepted;
 }
 
@@ -3597,12 +3593,6 @@ static void menu(long choice) {
         if (item == 5 && !busy)
             history_move(1);
     }
-    if (id == 131 && !busy) {
-        if (item == 1)
-            app_run_checks();
-        if (item == 2)
-            app_metrics(0);
-    }
     if (id == 132) {
         unsigned char name[256];
         GetMenuItemText(GetMenuHandle(132), item, name);
@@ -3619,20 +3609,13 @@ static void menu(long choice) {
         }
     }
     if (id == 133 && !editor_screen) {
-        if ((item == 4 && font_size == 9) || (item == 5 && font_size == 12) ||
-            (item == 6 && font_size == 14))
-            unchanged_preferences();
-        else {
+        if (item == 4 && !busy)
+            app_metrics(0);
+        if (item == 1 || item == 2) {
             if (item == 1)
                 inverse = !inverse;
-            if (item == 2)
+            else
                 fill_window();
-            if (item == 4)
-                font_size = 9;
-            if (item == 5)
-                font_size = 12;
-            if (item == 6)
-                font_size = 14;
             font_layout();
             SetPort(win);
             InvalRect(&win->portRect);
@@ -3967,9 +3950,6 @@ int main(void) {
     m = NewMenu(130, (const unsigned char *)"\pEdit");
     AppendMenu(m, (const unsigned char *)"\pCopy/C;Paste/V;(-;Previous command/H;Next command/J");
     InsertMenu(m, 0);
-    m = NewMenu(131, (const unsigned char *)"\pTests");
-    AppendMenu(m, (const unsigned char *)"\pRun checks/T;Memory and system");
-    InsertMenu(m, 0);
     m = NewMenu(132, (const unsigned char *)"\pFont");
     AppendResMenu(m, 'FONT');
     InsertMenu(m, -1);
@@ -3981,7 +3961,7 @@ int main(void) {
     InsertMenu(m, -1);
     m = NewMenu(133, (const unsigned char *)"\pView");
     AppendMenu(m, (const unsigned char
-                       *)"\pReverse colours;Fill screen / restore;(-;9 point;12 point;14 point");
+                       *)"\pReverse colours;Fill screen / restore;(-;System status");
     InsertMenu(m, 0);
     DrawMenuBar();
     /* Start at the standard document-frame position; still correct against the

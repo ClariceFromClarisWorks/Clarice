@@ -40,13 +40,6 @@ static int font_native_selection(short *id,int requested,unsigned long *availabl
  MenuHandle all=GetMenuHandle(132);if(all)for(int i=1;i<=CountMItems(all);i++){unsigned char name[256];short other;int fixed;GetMenuItemText(all,i,name);if(!installed_font(name,&other))continue;unsigned long sizes=native_font_choices(other,&fixed,1);if(sizes){*id=other;if(available)*available=sizes;return font_nearest_size(sizes,9);}}
  if(available)*available=0;return 0;
 }
-static void font_view_sizes(unsigned long sizes){
- MenuHandle m=GetMenuHandle(133);if(!m)return;
- const int points[3]={9,12,14};for(int i=0;i<3;i++){
-  if(sizes&(1UL<<(points[i]-6)))EnableItem(m,i+4);else DisableItem(m,i+4);
- }
-}
-
 static int font_menu_append(MenuHandle menu,const unsigned char *name){
  int count=CountMItems(menu);AppendMenu(menu,(const unsigned char*)"\p ");
  if(CountMItems(menu)!=count+1)return 0;SetMenuItemText(menu,count+1,name);return MemError()==noErr;
