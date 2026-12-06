@@ -2,6 +2,7 @@
  * Core helper remain the owners of replacement/rollback of individual files. */
 #include "../update/repository.h"
 #include "../update/repository-marker.h"
+#include "../update/retired-commands.h"
 #define REPO_CATALOG "/etc/clarice/installed.catalog"
 #define REPO_MARKER "/etc/clarice/update.incomplete"
 extern int cli_appinstall(const char *,const char *,unsigned long);
@@ -14,6 +15,7 @@ static int repo_read_index(const char *path,RepoItem **list){
  if(n!=1||strcmp(line,"CLARICE-REPOSITORY 1")){e=paramErr;goto end;}
  while((n=repo_next(&r,line,sizeof line))==1){
   RepoRecord rec;if(repo_record(line,&rec,0)||repo_find(*list,&rec)){e=paramErr;break;}
+  if(!rec.core && retired_index(rec.name)<RETIRED_COUNT)continue;
   RepoItem *item=cli_alloc(sizeof *item);if(!item){e=memFullErr;break;}memset(item,0,sizeof *item);item->wanted=rec;item->next=*list;*list=item;cores+=rec.core;
   if(app_yield()){e=userCanceledErr;break;}
  }
@@ -22,7 +24,7 @@ end: {int x=FSClose(r.ref);return e?e:x;}
 }
 /* Complete newline-terminated records are durable catalog entries. A torn last
  * append is ignored, then truncated before the next append. Last record wins. */
-static int repo_catalog(RepoItem *list,const RepoRecord *append){
+static int repo_catalog_many(RepoItem *list,const RepoRecord *append,unsigned count){
  RepoReader r;memset(&r,0,sizeof r);char native[PATH_CAP],canonical[PATH_CAP],line[256];
  int e=checked(REPO_CATALOG,native,canonical,0);if(e)return e;
  e=open_path(REPO_CATALOG,append?fsRdWrPerm:fsRdPerm,&r.ref);
@@ -37,9 +39,10 @@ static int repo_catalog(RepoItem *list,const RepoRecord *append){
   while(!e&&(n=repo_next(&r,line,sizeof line))==1){RepoRecord rec;e=repo_record(line,&rec,1);if(!e){RepoItem *item=repo_find(list,&rec);if(item){item->installed=rec;item->known=1;}}if(!e&&app_yield())e=userCanceledErr;}
   if(!e&&n<0)e=n;
  }else return e;
- if(!e&&append){e=SetEOF(r.ref,r.complete);if(!e)e=SetFPos(r.ref,fsFromStart,r.complete);if(!e)e=repo_line(append,line,sizeof line);if(!e)e=io_write(r.ref,line,strlen(line));}
+ if(!e&&append){e=SetEOF(r.ref,r.complete);if(!e)e=SetFPos(r.ref,fsFromStart,r.complete);for(unsigned i=0;!e&&i<count;i++){e=repo_line(&append[i],line,sizeof line);if(!e)e=io_write(r.ref,line,strlen(line));}}
  int x=FSClose(r.ref);if(!e)e=x;if(!e&&append)e=update_flush(native);return e;
 }
+static int repo_catalog(RepoItem *list,const RepoRecord *append){return repo_catalog_many(list,append,append?1:0);}
 static int repo_marker(const char *text){
  char native[PATH_CAP],canonical[PATH_CAP];int e=checked(REPO_MARKER,native,canonical,0);if(e)return e;
  if(!text){e=cli_native_delete(native);return e==fnfErr?0:e?e:update_flush(native);}

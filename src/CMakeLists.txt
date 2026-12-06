@@ -16,7 +16,8 @@ set_source_files_properties(vendor/mrsh/parser/parser.c PROPERTIES COMPILE_OPTIO
 
 # Offline installation launcher only; the ordinary core gets no installer code.
 if(CLARICE_OFFLINE_INSTALLER)
- target_compile_definitions(Clarice PRIVATE CLARICE_OFFLINE_INSTALLER=1)
+ target_sources(Clarice PRIVATE update/vendor/libutil/sha256.c)
+ target_compile_definitions(Clarice PRIVATE CLARICE_OFFLINE_INSTALLER=1 CLARICE_SHA256_BIG_ENDIAN_COPY=1)
  target_include_directories(Clarice PRIVATE ../work/update-command)
  target_compile_options(Clarice PRIVATE -Wno-unused-function -Wno-sign-compare)
 endif()

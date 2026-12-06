@@ -2,7 +2,7 @@
 
 Clarice is a native Unix-like command-line environment for 68k Macintosh systems.
 The validated target is an 8 MHz Macintosh SE, System 6.0.8, 4 MiB RAM, with a
-768 KiB application partition. This source is development build **2026111997**;
+768 KiB application partition. This source is development build **2026111998**;
 the latest public release is **v0.6.1**, build **2026111991**. See the [release registry](#release-registry) for the source revisions and package checksums.
 
 Use `open [--] application` at the local prompt to launch a Macintosh application.
@@ -52,7 +52,7 @@ The product revision identifies the build source. The published tag resolves to 
 
 For v0.1.0 through v0.4.0, the packaged source, patches and build scripts match the tagged trees. An internal build number could not be established. For v0.2.0, the tag adds the checksum inventory to the product source revision. Its inventory covers the MacBinary and disk image. The separately verified SHA-256 of the distributed `Clarice.zip` is `c03b6dfb153092939095bb9bf5a98ee272978d88b4bc0eb15ddb65c0890fad28`.
 
-Development builds 2026111992 through 2026111997 have no published release. The latest engineering build is 2026111997 (`f48713f28a0f2b01cb8c9385cc08d95d6ddaf82d`). The next public version is unassigned.
+Development builds after 2026111991 remain unpublished. The next public version is unassigned.
 
 ## Build from source
 
@@ -69,7 +69,7 @@ sh scripts/build-installer.sh
 The complete build produces:
 
 - `work/build/Clarice.bin`: fork-preserving MacBinary Core application.
-- `work/distribution/kit/`: Core, all 50 managed utility names and notices.
+- `work/distribution/kit/`: Core, the managed utilities and notices.
 - `work/distribution/Clarice-release.tar`: updater USTAR.
 - `work/install-ux/build/Clarice.bin`: native Install Clarice application.
 - `work/update-helper/ClariceUpdater.bin`: Recover Clarice application.
@@ -81,7 +81,7 @@ sh scripts/build-telnetd.sh
 ```
 
 Their output is `work/remote-sessions/telnetd.clx` and `seriald.clx`; they are not
-part of the 50-command collection. Serial interoperability remains experimental.
+part of the standard collection. Serial interoperability remains experimental.
 See [installation](INSTALL.md) for preserving HFS forks and using the native kit.
 Keep previous recovery packages; building source does not activate an updater.
 
@@ -91,6 +91,8 @@ records are maintained privately and are not prerequisites for compilation.
 The build seal checks source identity, complete inventory, hashes and the embedded
 updater; it is not a claim that a build has passed private runtime qualification.
 All generated files stay under ignored `work/`.
+
+The development build also produces `wc.clx`, `tr.clx` and `sort.clx` under `work/build` for sbase comparisons. On a disposable development installation, use `appinstall install SOURCE NAME` to install them as `wc-sbase`, `tr-sbase` and `sort-sbase`. Install `core.clx` under the names `benchls` and `benchscan` for directory measurements. Standard installations use BusyBox `wc` and `tr` and NetBSD `sort`. For scripts that used the retired names, `wc -m` counts bytes and `tr` operates on bytes. UTF-8 character counting and multibyte translation require the separate development tools.
 
 ## Third-party software
 

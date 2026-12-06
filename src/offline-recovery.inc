@@ -3,6 +3,7 @@
 #include "update-helper-stamp.h"
 #include "update/recovery-native.h"
 #include "update/release-manifest.h"
+#include "update/retired-commands.h"
 /* Same complete identity checks as the online helper cache: native type,
  * creator, exact lengths and both fork checksums from the sealed kit. */
 static int offline_helper_check(const char *path){
@@ -36,6 +37,7 @@ static int offline_recovery(const char *origin,const char *media,uint32_t build)
    line[used]=0;used=0;if(first){first=0;if(strcmp(line,"CLARICE-INSTALLED 1"))e=paramErr;continue;}
    RepoRecord record;e=repo_record(line,&record,1);if(e)break;if(record.core){core=record.version==build?1:-1;continue;}
    if(!strcmp(record.name,"hfsattr")){char old[256];strcpy(old,root_path);strcat(old,"bin:hfsattr");CInfoPBRec present;int found=info(old,&present);if(found==fnfErr)continue;if(found){e=found;break;}}
+   if(build>=COMMAND_RETIREMENT_BUILD && retired_index(record.name)<RETIRED_COUNT)continue;
    unsigned i=3;for(;i<s.header.count;i++)if(!strcmp(s.files[i].name,record.name))break;
    if(i==cap){unsigned next=cap*2;if(next<cap||next>0x7fffffffUL/sizeof *s.files){e=memFullErr;break;}RecoveryFile *p=(RecoveryFile*)NewPtr(next*sizeof *p);if(!p){e=memFullErr;break;}memcpy(p,s.files,cap*sizeof *p);memset(p+cap,0,(next-cap)*sizeof *p);DisposePtr((Ptr)s.files);s.files=p;cap=next;}
    if(i==s.header.count)s.header.count++;strcpy(s.files[i].name,record.name);s.files[i].data=record.size;s.files[i].data_crc=record.crc;
@@ -45,6 +47,25 @@ static int offline_recovery(const char *origin,const char *media,uint32_t build)
  if(ref>=0){int x=FSClose(ref);if(!e)e=x;}if(!e&&core!=1)e=paramErr;
  for(unsigned i=3;!e&&i<s.header.count;i++){
   char path[256];if(strlen(root_path)+strlen(s.files[i].name)+5>256){e=bdNamErr;break;}strcpy(path,root_path);strcat(path,"bin:");strcat(path,s.files[i].name);
+  unsigned retired = retired_index(s.files[i].name);
+  if (retired < RETIRED_COUNT) {
+   /* The original catalog is copied intact. Exclude absent or altered legacy
+    * members from the restore set; finish reports any surviving live file. */
+   CInfoPBRec c;
+   e=info(path,&c);
+   int keep=e==fnfErr;
+   if (!e) keep=(c.hFileInfo.ioFlAttrib&17) || c.hFileInfo.ioFlRLgLen ||
+      !retired_stock_finder((const unsigned char *)&c.hFileInfo.ioFlFndrInfo,(const unsigned char *)&c.hFileInfo.ioFlXFndrInfo) ||
+      (uint32_t)c.hFileInfo.ioFlLgLen!=s.files[i].data ||
+      !retired_stock(retired,s.files[i].data,s.files[i].data_crc);
+   if (!e && !keep) {
+    int matches;
+    e=retired_data_matches(path,NULL,retired,s.files[i].data,&matches);
+    keep=!e && !matches;
+   }
+   if (keep) { s.files[i--]=s.files[--s.header.count]; e=0; }
+   continue;
+  }
   e=update_hash_fork(path,0,&crc,s.files[i].data);if(!e&&crc!=s.files[i].data_crc)e=paramErr;
  }
  unsigned char manifest[RELEASE_MANIFEST_SIZE];char release[256];short release_ref=-1;

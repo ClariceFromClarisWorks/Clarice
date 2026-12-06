@@ -18,12 +18,13 @@ p.write_text('static const unsigned char update_helper_image[]={\n'+''.join(','.
 PY
 docker run --rm --pull never --platform linux/amd64 --network none -v "$ROOT:/src" "$IMAGE" sh -ec '
 FLAGS="-m68000 -Os -ffunction-sections -fdata-sections -Wall -Wextra -Werror=implicit-function-declaration -Wno-multichar -Wno-misleading-indentation -Wno-unused-function -Wno-missing-field-initializers -I/src/work/update-command"
+m68k-apple-macos-gcc $FLAGS -DCLARICE_SHA256_BIG_ENDIAN_COPY -c /src/src/update/vendor/libutil/sha256.c -o /src/work/update-command/sha256.o
 m68k-apple-macos-gcc $FLAGS -c /src/src/commands/clarice.c -o /src/work/update-command/clarice.o
 m68k-apple-macos-gcc $FLAGS -Dclarice_main=update_wget_main -c /src/src/commands/wget.c -o /src/work/update-command/wget.o
 m68k-apple-macos-gcc $FLAGS -c /src/src/commands/vendor/mactcp/nettcp.c -o /src/work/update-command/nettcp.o
 m68k-apple-macos-gcc $FLAGS -c /src/src/commands/network/native.c -o /src/work/update-command/native.o
 m68k-apple-macos-gcc $FLAGS -DNDEBUG -c /src/src/commands/vendor/picohttpparser/picohttpparser.c -o /src/work/update-command/picohttpparser.o
-m68k-apple-macos-ld -r --gc-sections -u clarice_main /src/work/update-command/clarice.o /src/work/update-command/wget.o /src/work/update-command/nettcp.o /src/work/update-command/native.o /src/work/update-command/picohttpparser.o $(m68k-apple-macos-gcc -print-libgcc-file-name) -o /src/work/update-command/command.o
+m68k-apple-macos-ld -r --gc-sections -u clarice_main /src/work/update-command/clarice.o /src/work/update-command/sha256.o /src/work/update-command/wget.o /src/work/update-command/nettcp.o /src/work/update-command/native.o /src/work/update-command/picohttpparser.o $(m68k-apple-macos-gcc -print-libgcc-file-name) -o /src/work/update-command/command.o
 '
 python3 "$ROOT/scripts/pack-command.py" "$ROOT/work/update-command/command.o" "$ROOT/work/update-command/clarice.clx" --runtime 1.11
 cp "$ROOT/work/update-command/clarice.clx" "$ROOT/work/build/clarice.clx"

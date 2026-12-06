@@ -44,6 +44,14 @@ HTTP/FTP/Telnet are unencrypted. Use trusted networks and do not expose the
 optional Telnet server to an untrusted network. It requires separate installation,
 configuration and a password; Core can operate offline.
 
+Development build 1998 retires the stock comparison tools `wc-sbase`,
+`tr-sbase`, `sort-sbase`, `benchls` and `benchscan`. Upgrades verify the
+old installation receipt, both forks, Finder information and the recovery copy
+before removal. A manually supplied copy matching the stock tool and its receipt
+also qualifies. Changed and unreceipted copies stay in place. If an older
+updater stops because a tool differs from its catalog, use the matching new
+offline installer to preserve it and complete the upgrade.
+
 ## Repair and rollback
 
 Keep a separate backup. Repair requires matching-version media. If installation
