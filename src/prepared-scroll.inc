@@ -3,6 +3,10 @@
    Other shifts/geometry remain on their existing paths. */
 static int prepared_scroll_enabled=1;
 static unsigned long prepared_scroll_frames,prepared_scroll_ticks;
+/* Pointers address the first word of each bottom scanline, at matching
+   horizontal phases. The two edge masks protect adjacent window pixels. */
+extern void asm_scroll_scanlines(const void *src, void *dst, long interior_words,
+                                 long left_mask, long right_mask, long height);
 static int prepared_scroll_draw(void){
  if(!prepared_scroll_enabled||force_draw||select_start>=0||!scrollback||paging||
     FrontWindow()!=win||!direct_stage_supported()||!mono||font_id!=4||
@@ -42,14 +46,35 @@ static int prepared_scroll_draw(void){
  if(down){source.top+=11;destination.bottom-=11;exposed.top=exposed.bottom-11;}
  else{source.bottom-=11;destination.top+=11;exposed.bottom=exposed.top+11;}
  SetRect(&row_source,phase,0,phase+columns*6,11);
+ int native_up = !down && visible > 0 && columns * 6 >= 32;
+ if (native_up) {
+  /* Start near the vertical blank. Move the model here, before either
+     pixel transfer, so the prepared row follows the history immediately. */
+  long when;
+  Delay(1, &when);
+  BlockMove(last_screen, last_screen + 1, visible * COLS);
+ }
  ForeColor(blackColor);BackColor(whiteColor);HideCursor();
- CopyBits(&win->portBits,&win->portBits,&source,&destination,srcCopy,0);
- unsigned long moved=TickCount();
- present_native_row(&row_source,&exposed);
+ unsigned long moved;
+ if (native_up) {
+  int right = px + columns * 6 - 1;
+  int interior_words = right / 16 - px / 16 - 1;
+  unsigned long left_mask = 0xffffU >> phase;
+  unsigned long right_mask = 0xffffU << (15 - (right & 15));
+  unsigned char *top = (unsigned char *)win->portBits.baseAddr + py * 64 + (px / 16) * 2;
+  unsigned char *bottom = top + (visible * 11 - 1) * 64;
+  asm_scroll_scanlines(bottom, bottom + 11 * 64, interior_words, left_mask, right_mask, visible * 11);
+  moved = TickCount();
+  asm_scroll_scanlines(prompt_pixels + 10 * 64, top + 10 * 64, interior_words, left_mask, right_mask, 11);
+ } else {
+  CopyBits(&win->portBits,&win->portBits,&source,&destination,srcCopy,0);
+  moved = TickCount();
+  present_native_row(&row_source,&exposed);
+ }
  unsigned long dt=TickCount()-moved;scroll_exposed_ticks+=dt;if(dt>scroll_exposed_worst)scroll_exposed_worst=dt;
  ShowCursor();ForeColor(inverse?whiteColor:blackColor);BackColor(inverse?blackColor:whiteColor);
  if(down)BlockMove(last_screen+1,last_screen,visible*COLS);
- else BlockMove(last_screen,last_screen+1,visible*COLS);
+ else if(!native_up)BlockMove(last_screen,last_screen+1,visible*COLS);
  memcpy(last_screen[down?visible:0],model,COLS);
  drawn_first=first;drawn_prompt=(int)(current_line-first);drawn_rows=visible+1;
  dirty=force_draw=0;last_paint=TickCount();prepared_scroll_frames++;return 1;
