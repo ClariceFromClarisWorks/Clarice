@@ -103,16 +103,16 @@ static int uninstall_dirs(const InstallLocations *p,short *volume,long ids[3],ch
  CInfoPBRec c;e=update_info(catalog,&c);*catid=0;if(!e)*catid=c.hFileInfo.ioDirID;
  return e==fnfErr||e==dirNFErr?0:e;
 }
-static int uninstall_locations(InstallLocations *locations,UninstallCore *core){
- InstallLocations p;uint32_t build;int present;int e=uninstall_probe(&p,&build,&present,core);
+static int uninstall_locations(InstallLocations *p,UninstallCore *core){
+ uint32_t build;int present;int e=uninstall_probe(p,&build,&present,core);
  if(e==fnfErr||e==dirNFErr){
   /* After deleting the catalog, only empty protected directories may remain.
    * The immutable location record still identifies them; never adopt files. */
-  e=locations_read(&p);if(e)return e;CInfoPBRec c;e=update_info(p.core,&c);if(e!=fnfErr)return e?e:paramErr;
-  short v;long ids[3],cat;char path[256];e=uninstall_dirs(&p,&v,ids,path,&cat);if(e)return e;
+  e=locations_read(p);if(e)return e;CInfoPBRec c;e=update_info(p->core,&c);if(e!=fnfErr)return e?e:paramErr;
+  short v;long ids[3],cat;char path[256];e=uninstall_dirs(p,&v,ids,path,&cat);if(e)return e;
   if(cat)return paramErr;if(ids[0])e=uninstall_tree(v,ids[0],ids[1],ids[2],0,1);
  }
- if(e)return e;*locations=p;return 0;
+ return e;
 }
 int shell_uninstall_locations(char *core,char *data){
  InstallLocations locations;
