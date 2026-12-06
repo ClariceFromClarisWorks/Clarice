@@ -12,6 +12,13 @@ disk. MultiFinder keeps the current Clarice session available. Under Finder
 alone Clarice closes before handing control to the application. Use the
 application's File menu to open a document.
 
+Use `df` or `ls /mnt` to find volumes already mounted by the Macintosh.
+To inspect a disk image in an emulator, attach a copy as a disk using the
+emulator's controls. Once its volume appears in Finder, use its name under
+`/mnt`. For read-only access, the emulator or disk driver must enforce write
+protection. Clarice has no command to mount an image file or bless a System
+Folder.
+
 At the local shell prompt, Command-Left and Command-Right move by whitespace-delimited words. Command-Backspace deletes to the Command-Left boundary and keeps the text after the cursor.
 
 ## Build from source
