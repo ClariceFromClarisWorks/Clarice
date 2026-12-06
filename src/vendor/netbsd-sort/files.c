@@ -264,6 +264,29 @@ geteasy(FILE *fp, RECHEADER *rec, u_char *end, struct field *dummy2)
 
 	if ((u_char *)(rec + 1) > end)
 		return (BUFFEND);
+#ifdef __NEWLIB__
+	/* Clarice: copy a complete buffered spool record once. Leave partial
+	 * records untouched for upstream's refill, growth and error handling.
+	 * Peek with memcpy: the stdio cursor need not be 68000-aligned. */
+	if (fp->_r >= (int)sizeof rec->length) {
+		length_t buffered_length;
+		size_t buffered_size;
+
+		memcpy(&buffered_length, fp->_p, sizeof buffered_length);
+		if ((size_t)buffered_length <= (size_t)-1 -
+		    offsetof(RECHEADER, data) - (sizeof(long) - 1)) {
+			buffered_size = REC_ROUNDUP(offsetof(RECHEADER, data) +
+			    buffered_length);
+			if (buffered_size <= (size_t)fp->_r &&
+			    buffered_size <= (size_t)(end - rec->data)) {
+				memcpy(rec, fp->_p, buffered_size);
+				fp->_p += buffered_size;
+				fp->_r -= buffered_size;
+				return (0);
+			}
+		}
+	}
+#endif
 	if (!fread(&rec->length, 1, sizeof rec->length, fp)) {
 		fclose(fp);
 		return (EOF);

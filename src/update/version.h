@@ -1,6 +1,6 @@
 /* Central build identity. A development build has no assigned public version.
  * Latest-public fields record an already verified publication, never a target. */
-#define CLARICE_UPDATE_BUILD 2026112006
+#define CLARICE_UPDATE_BUILD 2026112007
 #define CLARICE_UPDATE_FORMAT 1
 #define CLARICE_IS_RELEASE 0
 #define CLARICE_PUBLIC_VERSION ""
