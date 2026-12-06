@@ -14,9 +14,16 @@ static int uninstall_catalog(const char *path,uint32_t *build){
  while(!e&&(n=repo_next(&r,line,sizeof line))==1){RepoRecord rec;e=repo_record(line,&rec,1);if(!e&&rec.core)*build=rec.version;if(app_yield())e=userCanceledErr;}
  if(!e&&(n||!*build))e=n<0?n:paramErr;int x=FSClose(r.ref);return e?e:x;
 }
+typedef struct {
+ short volume;
+ long id;
+ uint32_t build;
+} UninstallCore;
+
 /* Read-only discovery. Missing/invalid catalogs do not authorize recursive
  * deletion. An empty final scaffold is handled separately for retry. */
-static int uninstall_probe(InstallLocations *p,uint32_t *build,int *present){
+static int uninstall_probe(InstallLocations *p,uint32_t *build,int *present,UninstallCore *core){
+ memset(core,0,sizeof *core);
  int recorded=1,e=locations_read(p);if(e==fnfErr){recorded=0;e=locations_default(p);}if(e)return e;
  if(!locations_valid(p))return paramErr;
  char path[256];CInfoPBRec c;e=uninstall_path(p,"etc:clarice:installed.catalog",path);if(e)return e;
@@ -27,7 +34,33 @@ static int uninstall_probe(InstallLocations *p,uint32_t *build,int *present){
  if(c.hFileInfo.ioFlAttrib&16||c.hFileInfo.ioFlFndrInfo.fdType!='APPL'||c.hFileInfo.ioFlFndrInfo.fdCreator!='CLRC')return paramErr;
  uint32_t actual;unsigned system;e=update_stamp(p->core,&actual,&system);if(e)return e;
  if(actual!=*build)return paramErr;
- int busy;e=update_open_guard(p->core,&busy);return e?e:busy?fBsyErr:0;
+ int busy;e=update_open_guard(p->core,&busy);if(e||busy)return e?e:fBsyErr;
+ core->volume=c.hFileInfo.ioVRefNum;
+ core->id=c.hFileInfo.ioDirID;
+ core->build=actual;
+ return 0;
+}
+/* The progress handoff can let Finder replace or open the selected file.
+ * Bind deletion to discovery's native identity, then repeat the mutable
+ * ownership checks without yielding between validation and HDelete. */
+static int uninstall_remove_core(const char *path,const UninstallCore *core){
+ CInfoPBRec info;
+ int error=update_info(path,&info);
+ if(error==fnfErr)return 0;
+ if(error)return error;
+ if(!core->id||info.hFileInfo.ioVRefNum!=core->volume||
+    info.hFileInfo.ioDirID!=core->id||info.hFileInfo.ioFlAttrib&16||
+    info.hFileInfo.ioFlFndrInfo.fdType!='APPL'||
+    info.hFileInfo.ioFlFndrInfo.fdCreator!='CLRC')return paramErr;
+ uint32_t build;
+ unsigned system;
+ error=update_stamp(path,&build,&system);
+ if(error)return error;
+ if(build!=core->build)return paramErr;
+ int busy;
+ error=update_open_guard(path,&busy);
+ if(error||busy)return error?error:fBsyErr;
+ return recovery_delete(path);
 }
 /* One stack entry per possible HFS component in a 255-byte installation path.
  * The tree itself may have deeper native paths: reject safely at this bound,
@@ -70,8 +103,8 @@ static int uninstall_dirs(const InstallLocations *p,short *volume,long ids[3],ch
  CInfoPBRec c;e=update_info(catalog,&c);*catid=0;if(!e)*catid=c.hFileInfo.ioDirID;
  return e==fnfErr||e==dirNFErr?0:e;
 }
-int shell_uninstall_locations(char *core,char *data){
- InstallLocations p;uint32_t build;int present;int e=uninstall_probe(&p,&build,&present);
+static int uninstall_locations(InstallLocations *locations,UninstallCore *core){
+ InstallLocations p;uint32_t build;int present;int e=uninstall_probe(&p,&build,&present,core);
  if(e==fnfErr||e==dirNFErr){
   /* After deleting the catalog, only empty protected directories may remain.
    * The immutable location record still identifies them; never adopt files. */
@@ -79,10 +112,19 @@ int shell_uninstall_locations(char *core,char *data){
   short v;long ids[3],cat;char path[256];e=uninstall_dirs(&p,&v,ids,path,&cat);if(e)return e;
   if(cat)return paramErr;if(ids[0])e=uninstall_tree(v,ids[0],ids[1],ids[2],0,1);
  }
- if(e)return e;strcpy(core,p.core);strcpy(data,p.data);return 0;
+ if(e)return e;*locations=p;return 0;
+}
+int shell_uninstall_locations(char *core,char *data){
+ InstallLocations locations;
+ UninstallCore identity;
+ int error=uninstall_locations(&locations,&identity);
+ if(error)return error;
+ strcpy(core,locations.core);
+ strcpy(data,locations.data);
+ return 0;
 }
 int shell_uninstall(const char *core,const char *data,int all){
- InstallLocations p;int e=shell_uninstall_locations(p.core,p.data);if(e)return e;
+ InstallLocations p;UninstallCore identity;int e=uninstall_locations(&p,&identity);if(e)return e;
  if(strcmp(core,p.core)||strcmp(data,p.data))return paramErr;
  char path[256],own[256];e=update_application_path(own);if(e)return e;
  /* Never remove the running installer or pending update/recovery state. */
@@ -95,12 +137,13 @@ int shell_uninstall(const char *core,const char *data,int all){
   const char *protected[]={own,system};size_t n=strlen(p.data);
   for(unsigned i=0;i<2;i++)if(strlen(protected[i])>=n){memcpy(a+1,protected[i],n);a[0]=n;update_pstr(b,p.data);if(EqualString(a,b,0,1))return fBsyErr;}
  }
- const char *pending[]={"etc:clarice:update.incomplete","etc:clarice:" UPDATE_PLAN_NAME};
- CInfoPBRec c;for(unsigned i=0;i<2;i++){e=uninstall_path(&p,pending[i],path);if(e)return e;e=update_info(path,&c);if(!e)return fBsyErr;if(e!=fnfErr&&e!=dirNFErr)return e;}
  app_install_progress("Removing the identified Clarice application",0,2);
  if(app_yield())return userCanceledErr;
+ /* Pending recovery state can also appear during the progress handoff. */
+ const char *pending[]={"etc:clarice:update.incomplete","etc:clarice:" UPDATE_PLAN_NAME};
+ CInfoPBRec c;for(unsigned i=0;i<2;i++){e=uninstall_path(&p,pending[i],path);if(e)return e;e=update_info(path,&c);if(!e)return fBsyErr;if(e!=fnfErr&&e!=dirNFErr)return e;}
  e=locations_write(&p);if(e)return e;
- e=update_info(p.core,&c);if(!e)e=recovery_delete(p.core);else if(e==fnfErr)e=0;
+ e=uninstall_remove_core(p.core,&identity);
  if(!e)e=update_flush(p.core);if(e||!all)return e;
  short volume;long ids[3],catid;char catalog[256];e=uninstall_dirs(&p,&volume,ids,catalog,&catid);if(e)return e;
  if(ids[0])e=uninstall_tree(volume,ids[0],ids[1],ids[2],catid,0);if(e)return e;
