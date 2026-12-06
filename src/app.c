@@ -3760,9 +3760,15 @@ static void handle(EventRecord *ev) {
                                 while (StillDown() && !tracking_key_pending()) {
                                     GetMouse(&p);
                                     if (TickCount() >= repeat) {
-                                        if (TestControl(control, p) == hit)
-                                            scroll_action(control, hit);
                                         repeat = TickCount() + 3;
+                                        if (TestControl(control, p) == hit) {
+                                            unsigned long previous_frames = prepared_scroll_frames;
+                                            scroll_action(control, hit);
+                                            /* Count the repeat delay from presentation, including
+                                               the time spent updating the native scroll control. */
+                                            repeat = ((hit == inUpButton && previous_frames != prepared_scroll_frames)
+                                                      ? last_paint : TickCount()) + 3;
+                                        }
                                     }
                                     SystemTask();
                                 }

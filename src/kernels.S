@@ -384,3 +384,83 @@ asm_terminal_row_changed:
  rts
 1: moveq #1,%d0
  rts
+
+/* Source and destination share a 64-byte row stride. Start at their bottom
+   scanline. The masks preserve everything outside the supplied rectangle. */
+.globl asm_scroll_scanlines
+asm_scroll_scanlines:
+ movem.l %d2-%d7/%a2-%a6,-(%sp)
+ movea.l 48(%sp),%a0
+ movea.l 52(%sp),%a1
+ move.l 56(%sp),%d2
+ move.l 60(%sp),%d3
+ move.l 64(%sp),%d4
+ move.l 68(%sp),%d5
+ /* After both edge words and the interior, step back to the preceding row. */
+ move.l %d2,%d0
+ add.w %d0,%d0
+ add.w #68,%d0
+ neg.w %d0
+ movea.w %d0,%a5
+ lea .Lsmall_even(%pc),%a4
+ cmp.w #16,%d2
+ blt .Ltest_odd_small
+ lea .Lbig_even(%pc),%a4
+ btst #0,%d2
+ beq .Lset_jump
+ lea .Lbig_odd(%pc),%a4
+ bra .Lset_jump
+.Ltest_odd_small:
+ btst #0,%d2
+ beq .Lset_jump
+ lea .Lsmall_odd(%pc),%a4
+.Lset_jump:
+ /* Each trailing move.l is two instruction bytes. Enter the selected tail
+    once per scanline, skipping the unused transfers for this width. */
+ move.w %d2,%d0
+ and.w #14,%d0
+ suba.w %d0,%a4
+ subq.w #1,%d5
+.Lrow:
+ move.w (%a1),%d0
+ move.w (%a0)+,%d1
+ eor.w %d0,%d1
+ and.w %d3,%d1
+ eor.w %d1,%d0
+ move.w %d0,(%a1)+
+ jmp (%a4)
+
+.macro trailing_longs
+ .rept 7
+ move.l (%a0)+,(%a1)+
+ .endr
+.endm
+ trailing_longs
+.Lsmall_odd:
+ move.w (%a0)+,(%a1)+
+ bra .Lright_edge
+ trailing_longs
+.Lsmall_even:
+ bra .Lright_edge
+ trailing_longs
+.Lbig_odd:
+ move.w (%a0)+,(%a1)+
+ bra.s .Lburst
+ trailing_longs
+.Lbig_even:
+.Lburst:
+ movem.l (%a0)+,%d0-%d2/%d6-%d7/%a2-%a3/%a6
+ movem.l %d0-%d2/%d6-%d7/%a2-%a3/%a6,(%a1)
+ lea 32(%a1),%a1
+.Lright_edge:
+ move.w (%a1),%d0
+ move.w (%a0)+,%d1
+ eor.w %d0,%d1
+ and.w %d4,%d1
+ eor.w %d1,%d0
+ move.w %d0,(%a1)+
+ adda.l %a5,%a0
+ adda.l %a5,%a1
+ dbra %d5,.Lrow
+ movem.l (%sp)+,%d2-%d7/%a2-%a6
+ rts
