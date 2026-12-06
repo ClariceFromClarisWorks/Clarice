@@ -3,6 +3,26 @@
 #include <locale.h>
 #include <time.h>
 #include <stdint.h>
+/* Consume a complete record already buffered by Newlib. Otherwise leave the
+ * stream untouched for upstream's refill, record growth and EOF handling. */
+static inline int port_awk_buffered_line(FILE *stream, char *record, int capacity)
+{
+#ifdef __NEWLIB__
+    if (stream->_r > 0 && capacity > 0) {
+        size_t limit = stream->_r < capacity ? stream->_r : capacity;
+        unsigned char *end = memchr(stream->_p, '\n', limit);
+        if (end) {
+            size_t length = end - stream->_p;
+            memcpy(record, stream->_p, length);
+            record[length] = '\0';
+            stream->_p += length + 1;
+            stream->_r -= length + 1;
+            return 1;
+        }
+    }
+#endif
+    return 0;
+}
 int port_awk_integer(char *,size_t,const char *,uintmax_t);
 extern char **port_environ;
 char *port_getenv(const char *);

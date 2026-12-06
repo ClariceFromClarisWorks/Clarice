@@ -26,6 +26,12 @@ for p in (root/'src/vendor/awk').iterdir():
   s=s.replace('Cell *execute(Node *u)\t/* execute a node of the parse tree */','static Cell *execute_impl(Node *u);\nCell *execute(Node *u) {\n static unsigned depth;\n port_poll();\n if (++depth > 64) FATAL("Clarice: expression/call depth exceeds 64");\n Cell *result=execute_impl(u); --depth; return result;\n}\nstatic Cell *execute_impl(Node *u)')
   s=s.replace('(void) fcntl(fileno(fp), F_SETFD, FD_CLOEXEC);','(void) 0; /* No child process inherits file descriptors. */')
   s=s.replace('for (a = u; ; a = a->nnext) {','for (a = u; ; a = a->nnext) { port_poll();')
+ if p.name=='lib.c':
+  branch='} else if (*rs && rs[1]) {'
+  assert s.count(branch)==1
+  s=s.replace(branch, """} else if (rs[0] == '\\n' && !rs[1] && port_awk_buffered_line(inf, buf, bufsize)) {
+\t\tisrec = true;
+\t"""+branch)
  if p.name=='math.c':
   s=s.replace('feclearexcept(FE_ALL_EXCEPT);','(void)0;').replace('fetestexcept(FE_INVALID)','0').replace('fetestexcept(FE_DIVBYZERO | FE_OVERFLOW |\n\t    FE_UNDERFLOW)','0')
  if p.name in ('lex.c','b.c','lib.c'):
