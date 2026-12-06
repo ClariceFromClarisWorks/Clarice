@@ -7,9 +7,9 @@
    avoids a second catalog pass when it fits; otherwise retain streaming passes. */
 typedef struct {int detail,human,paged,multi,used,presented,since_poll,measure,longest,columns,cell,slot,width;char row[133],created[17];unsigned long created_seconds,last_poll;int created_valid;char *buffer;unsigned buffered;unsigned char *names;unsigned named,names_capacity;} Listing;
 #define LIST_BUFFER_SIZE 4096
-/* Fifty maximum-length HFS names plus the two synthetic dot entries. A record
-   uses one length/directory byte and the native name, before percent encoding. */
-#define LIST_NAMES_SIZE (52 * 32)
+/* Fifty maximum-length HFS names. Each record has a length/directory byte
+   followed by the native name, before percent encoding. */
+#define LIST_NAMES_SIZE (50 * 32)
 #define LIST_NAMES_MAX (32U * 1024U)
 static void list_drain(Listing *l){if(l->buffered){if(!output_error)ls_emit(l->buffer,l->buffered);l->buffered=0;}}
 static void list_write(Listing *l,const char *s,unsigned n){
@@ -69,8 +69,15 @@ static void list_remember(Listing *l,const char *raw,unsigned n,int dir){
  l->names[l->named++]=(unsigned char)(n|(dir?0x80:0));
  memcpy(l->names+l->named,raw,n);l->named+=n;
 }
-static int list_replay(Listing *l){
+static int list_replay(Listing *l,int all){
  unsigned at=0;CInfoPBRec pb;memset(&pb,0,sizeof pb);
+ /* Navigation entries are already in display form. Only catalog names need encoding. */
+ if(all){
+  int e=list_item(l,".",0);
+  if(e)return e;
+  e=list_item(l,"..",0);
+  if(e)return e;
+ }
  while(at<l->named){
   unsigned tag=l->names[at++],n=tag&31;char raw[32],shown[100];
   memcpy(raw,l->names+at,n);raw[n]=0;at+=n;
@@ -87,10 +94,10 @@ static int list_walk(const char *s,const char *up,const CInfoPBRec *current,int 
  int mounts=!strcmp(up,"/mnt");if(!mounts){
   if(!(current->hFileInfo.ioFlAttrib&16)){e=list_item(l,s,current);return e?e:list_flush(l);}
  }
- if(all&&detail>=0){list_remember(l,".",1,1);if((e=list_item(l,".",mounts?0:current)))return e;
+ if(all&&detail>=0){if((e=list_item(l,".",mounts?0:current)))return e;
   CInfoPBRec parent;char path[PATH_CAP],native[PATH_CAP];strcpy(path,up);parent_path(path);const CInfoPBRec *p=0;
   if(detail>0&&strcmp(path,"/mnt")&&!cli_resolve_info(path,native,0,&parent))p=&parent;
-  list_remember(l,"..",2,1);if((e=list_item(l,"..",p)))return e;
+  if((e=list_item(l,"..",p)))return e;
  }
  LS_PHASE(0);
  short v=mounts?0:current->dirInfo.ioVRefNum;long id=mounts?0:current->dirInfo.ioDrDirID;
@@ -99,10 +106,16 @@ static int list_walk(const char *s,const char *up,const CInfoPBRec *current,int 
  CInfoPBRec pb;unsigned char name[256];memset(&pb,0,sizeof pb);
  for(i=1;;i++){
   char raw[32],shown[100];const CInfoPBRec *entry=&pb;
-  if(mounts){e=volume_name(i,raw);if(e==nsvErr)break;if(!e)e=encode_name(raw,shown,sizeof shown);if(e){error("ls",e);return 1;}entry=0;
+  if(mounts){
+   e=volume_name(i,raw);
+   if(e==nsvErr)break;
+   if(!e&&!all&&raw[0]=='.'){if(app_yield())return 130;continue;}
+   if(!e)e=encode_name(raw,shown,sizeof shown);
+   if(e){error("ls",e);return 1;}
+   entry=0;
    if(detail>0){char root[40];snprintf(root,sizeof root,"%s:",raw);if(!info(root,&pb))entry=&pb;}
   }else{if(i>32767){error("ls",paramErr);return 1;}pb.hFileInfo.ioNamePtr=name;pb.hFileInfo.ioVRefNum=v;pb.hFileInfo.ioDirID=id;pb.hFileInfo.ioFDirIndex=i;e=PBGetCatInfoSync(&pb);if(e==fnfErr)break;if(e){error("ls",e);return 1;}
-   if(!all&&((name[0]&&name[1]=='.')||(pb.hFileInfo.ioFlFndrInfo.fdFlags&0x4000))){if(app_yield())return 130;continue;}
+   if(!all&&name[0]&&name[1]=='.'){if(app_yield())return 130;continue;}
    /* HFS names are at most 31 bytes; reject malformed results before use. */
    if(name[0]>31){error("ls",bdNamErr);return 1;}name[name[0]+1]=0;if(encode_name((char*)name+1,shown,sizeof shown))return 1;
   }
@@ -133,7 +146,7 @@ static int list_impl(const char *s,int detail,int all,int paged,int human,int on
     /* The catalog count sizes storage only. Always enumerate to native EOF. */
     unsigned count=(unsigned short)current.dirInfo.ioDrNmFls;
     if(count>50){
-     unsigned long bytes=(count+2UL)*32;
+     unsigned long bytes=(unsigned long)count*32;
      l.names_capacity=bytes>LIST_NAMES_MAX?LIST_NAMES_MAX:(unsigned)bytes;
     }
    }
@@ -141,7 +154,7 @@ static int list_impl(const char *s,int detail,int all,int paged,int human,int on
   }
   l.measure=1;e=list_walk(s,up,&current,detail,all,&l);l.measure=0;
   l.width=app_columns();l.columns=name_columns(l.longest,l.width);l.cell=l.longest+2;}
- if(!e)e=l.names?list_replay(&l):list_walk(s,up,&current,detail,all,&l);
+ if(!e)e=l.names?list_replay(&l,all):list_walk(s,up,&current,detail,all,&l);
  list_ticks=TickCount()-start;
  /* Preserve already produced output on catalog errors and cancellation. Never
     retry a failed write; stream_write has already handled short writes. */
@@ -167,7 +180,10 @@ static int ls_command(int argc,char **av){
   "List HFS entries in catalog order.\n"
   "Options:\n"
   "  -l\tShow kind and flags, both fork sizes, type and creator, creation date, and name.\n"
-  "  -a\tInclude Finder-invisible entries, dot names, and the dot and dot-dot entries. Explicit operands are shown even when hidden.\n"
+  "  -a\tInclude leading-dot names and the navigation entries (. and ..).\n"
+  "Default listings omit leading-dot names. Explicit file operands are shown.\n"
+  "Finder invisibility is independent of the name; -l marks it with I.\n"
+  "Real HFS children named . and .. appear as %2E and %2E%2E.\n"
   "  -h\tUse KiB/MiB for fork sizes; zero indicates an empty fork.\n"
   "  -1\tShow one entry per line.\n"
   "  -P\tDisable listing paging if enabled.\n"
