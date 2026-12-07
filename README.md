@@ -2,7 +2,7 @@
 
 Clarice is a native Unix-like command-line environment for 68k Macintosh systems.
 The validated target is an 8 MHz Macintosh SE, System 6.0.8, 4 MiB RAM, with a
-768 KiB application partition. This source is development build **2026112011**;
+768 KiB application partition. This source is development build **2026112013**;
 the latest public release is **v0.6.1**, build **2026111991**. See the [release registry](#release-registry) for the source revisions and package checksums.
 
 Use `open [--] application` at the local prompt to launch a Macintosh application.
@@ -152,3 +152,29 @@ byte-for-byte comparison of the whole extracted fork can therefore differ.
 Resource contents, the resource map and all bytes outside that reserved area
 should match. BinHex and supported StuffIt checksums cover the original fork
 including the reserved bytes. Standalone MacBinary supplies no fork checksum.
+
+### Read-only file and resource inspection
+
+`file FILE` reports stored Finder codes and both fork sizes separately from
+content observations. It checks at most 512 data-fork bytes for ASCII text,
+PNG/GIF/PDF headers and MacBinary II/III framing. A recognized header does not
+validate the whole file. Unknown content is reported explicitly. Suggested
+codes are advisory; the command never changes metadata or guesses a creator.
+
+Run `sh scripts/build-rsrc.sh` to build the optional `work/rsrc/rsrc.clx` and
+its package under `work/rsrc/package/`. It requires Core runtime 1.2 or later.
+Install it with `appinstall install /path/to/rsrc.clx rsrc`; it is separate
+from the standard command collection.
+
+- `rsrc list FILE` lists resource types, signed IDs, escaped names and sizes.
+  Empty resource forks produce no rows.
+- `rsrc extract 'STR ' 128 FILE > /tmp/resource.bin` writes one resource's
+  payload. Quote four-byte types containing spaces, or use eight hexadecimal
+  digits after `0x`, such as `0x53545220`. Nonprintable type/name bytes appear
+  as `\xHH` in listings.
+
+Inspect a closed file or a copy: already-open targets, system-reference
+resources and compressed resources are unsupported. Extraction streams the
+payload; the resource map must fit available memory. Always redirect to a
+different file, since the shell can truncate its output before `rsrc` runs.
+Use `rsrc --help` for status and argument details.

@@ -1,6 +1,7 @@
 /* Native HFS traversal and inspection, with demand-allocated traversal and no link following. */
 #include "mac-files.h"
 #include "../help-output.h"
+#include "file-content.h"
 #include <errno.h>
 static char **predicates;static int predicate_count;static int maxdepth=2147483647,all,summarize,human,unit=512,brief;
 static int match(const char *p,const char *s){extern int clarice_fnmatch(const char *,const char *,int);return clarice_fnmatch(p,s,0)==0;}
@@ -105,9 +106,110 @@ static int walk(const char *path,int depth,int du,unsigned long long *total){
  if(walk_buffer){cli_free(walk_buffer);walk_buffer=NULL;}
  return status==130?130:output_error?1:status;
 }
-static void code4(unsigned long x,char *p){for(int i=0;i<4;i++){unsigned char c=x>>(24-8*i);p[i]=c>=32&&c<127?c:'.';}p[4]=0;}
-static int describe(const char *path){char native[PATH_CAP],canonical[PATH_CAP],target[PATH_CAP],type[5],creator[5],buf[160];CInfoPBRec pb;int e=resolve_ex(path,native,canonical,0);if(!e)e=info(native,&pb);if(e){error(path,e);return 1;}if(!brief){say(path);say(": ");}
- if(isdir(&pb))say("HFS directory\n");else if(is_link(&pb)){e=link_target(native,target);if(e)return 1;say("Clarice symbolic link to ");say(target);say("\n");}else{code4(pb.hFileInfo.ioFlFndrInfo.fdType,type);code4(pb.hFileInfo.ioFlFndrInfo.fdCreator,creator);snprintf(buf,sizeof buf,"HFS file, type '%s', creator '%s', data %lu bytes, resource %lu bytes\n",type,creator,(unsigned long)pb.hFileInfo.ioFlLgLen,(unsigned long)pb.hFileInfo.ioFlRLgLen);say(buf);}return output_error?1:0;
+static void code4(unsigned long value, char text[17]) {
+    static const char hex[] = "0123456789ABCDEF";
+    unsigned used = 0;
+    for (unsigned i = 0; i < 4; i++) {
+        unsigned char c = value >> (24 - 8 * i);
+        if (c >= 32 && c < 127 && c != '\'' && c != '\\')
+            text[used++] = c;
+        else {
+            text[used++] = '\\';
+            text[used++] = 'x';
+            text[used++] = hex[c >> 4];
+            text[used++] = hex[c & 15];
+        }
+    }
+    text[used] = 0;
+}
+
+static int describe_content(const char *native, const CInfoPBRec *info, FileContent *content) {
+    if (info->hFileInfo.ioFlLgLen < 0 || info->hFileInfo.ioFlRLgLen < 0)
+        return paramErr;
+    unsigned char bytes[512];
+    long requested = info->hFileInfo.ioFlLgLen;
+    if (requested > (long)sizeof bytes)
+        requested = sizeof bytes;
+    if (requested) {
+        short ref;
+        int error = cli_native_open(native, 0, 0, &ref);
+        if (error)
+            return error;
+        long actual = requested;
+        error = cli_native_read(ref, bytes, &actual);
+        if (!error && actual != requested)
+            error = ioErr;
+        int closed = cli_native_close(ref);
+        if (!error)
+            error = closed;
+        if (error)
+            return error;
+    }
+    *content = file_content(bytes, requested, info->hFileInfo.ioFlLgLen,
+                            info->hFileInfo.ioFlRLgLen);
+    return 0;
+}
+
+static int describe(const char *path) {
+    char native[PATH_CAP], canonical[PATH_CAP];
+    CInfoPBRec catalog;
+    if (app_yield())
+        return 130;
+    int result = resolve_ex(path, native, canonical, 0);
+    if (!result)
+        result = info(native, &catalog);
+    if (result) {
+        error(path, result);
+        return 1;
+    }
+    if (isdir(&catalog)) {
+        if (!brief) {
+            say(path);
+            say(": ");
+        }
+        say("HFS directory\n");
+    } else if (is_link(&catalog)) {
+        char target[PATH_CAP];
+        result = link_target(native, target);
+        if (result) {
+            error(path, result);
+            return 1;
+        }
+        if (!brief) {
+            say(path);
+            say(": ");
+        }
+        say("Clarice symbolic link to ");
+        say(target);
+        say("\n");
+    } else {
+        FileContent content = {"unknown or ambiguous", 0};
+        result = describe_content(native, &catalog, &content);
+        /* No native reference remains open when events are serviced. */
+        int cancelled = app_yield();
+        if (result) {
+            error(path, result);
+            return cancelled ? 130 : 1;
+        }
+        if (cancelled)
+            return 130;
+        char type[17], creator[17], text[160];
+        code4(catalog.hFileInfo.ioFlFndrInfo.fdType, type);
+        code4(catalog.hFileInfo.ioFlFndrInfo.fdCreator, creator);
+        if (!brief) {
+            say(path);
+            say(": ");
+        }
+        snprintf(text, sizeof text,
+                 "HFS file; stored type '%s', creator '%s'; data %lu bytes, resource %lu bytes; content: ",
+                 type, creator, (unsigned long)catalog.hFileInfo.ioFlLgLen,
+                 (unsigned long)catalog.hFileInfo.ioFlRLgLen);
+        say(text);
+        say(content.description);
+        say(content.suggest_text ? "; suggested type 'TEXT', creator unknown\n"
+                                 : "; suggested codes unknown\n");
+    }
+    return output_error ? 1 : 0;
 }
 static int usage(const char *name,int fd){
  const char *text;
@@ -138,7 +240,11 @@ static int usage(const char *name,int fd){
  else text=
   "Usage:\n"
   "  file [-b] [--] file ...\n"
-  "Show HFS kind, symbolic target, type/creator and both fork sizes. Uses metadata, without libmagic content detection.\n"
+  "Show HFS kind, symbolic target, stored type/creator and both fork sizes. Links are not followed.\n"
+  "Inspect at most 512 data-fork bytes for ASCII text, PNG/GIF/PDF headers or MacBinary II/III framing.\n"
+  "Headers are observations, not complete file validation. Other content is unknown or ambiguous.\n"
+  "Suggest TEXT only for complete short ASCII data-only files; creator is unknown. Suggestions never change metadata.\n"
+  "Resource content is not inspected. No filename-suffix guesses.\n"
   "Options:\n"
   "  -b\tOmit filenames.\n";
  int rc=help_output(fd,text);
