@@ -2,7 +2,7 @@
 
 Clarice is a native Unix-like command-line environment for 68k Macintosh systems.
 The validated target is an 8 MHz Macintosh SE, System 6.0.8, 4 MiB RAM, with a
-768 KiB application partition. This source is development build **2026112013**;
+768 KiB application partition. This source is development build **2026112014**;
 the latest public release is **v0.6.1**, build **2026111991**. See the [release registry](#release-registry) for the source revisions and package checksums.
 
 Use `open [--] application` at the local prompt to launch a Macintosh application.
@@ -178,3 +178,24 @@ resources and compressed resources are unsupported. Extraction streams the
 payload; the resource map must fit available memory. Always redirect to a
 different file, since the shell can truncate its output before `rsrc` runs.
 Use `rsrc --help` for status and argument details.
+
+### Optional strings utility
+
+Run `sh scripts/build-busybox-strings.sh` to build the optional BusyBox 1.37.0
+`strings` package. Install its `strings.clx` with
+`appinstall install /path/to/strings.clx strings`.
+
+`strings FILE` finds runs of at least four printable ASCII or tab bytes across
+the whole data fork. Use `-n LEN` for a different minimum, `-f` for filenames,
+and `-o` or `-t o|d|x` for byte offsets. With no file operand, or with `-`, it
+reads stdin. `-a` explicitly selects the whole-input behavior already used by
+default. It does not parse executable sections, decode MacRoman or inspect a
+resource fork; a resource-only application has an empty data stream. Use
+`rsrc` to extract a resource first when that is the intended input.
+
+The minimum-length buffer uses invocation memory and fails if it cannot fit;
+longer matching runs stream without growing that buffer. Errors return nonzero,
+and cancellation returns 130. Input beyond the native signed 32-bit offset
+range fails instead of wrapping; output already emitted is retained on errors
+or cancellation. See `strings --help` for details. The package and
+its notices are separate from the standard command collection.
