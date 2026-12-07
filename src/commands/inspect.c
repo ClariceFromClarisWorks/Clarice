@@ -185,7 +185,7 @@ static int describe(const char *path) {
     } else {
         FileContent content = {"unknown or ambiguous", 0};
         result = describe_content(native, &catalog, &content);
-        /* No native reference remains open when events are serviced. */
+        /* Event service follows the read/close attempt; errors are reported below. */
         int cancelled = app_yield();
         if (result) {
             error(path, result);

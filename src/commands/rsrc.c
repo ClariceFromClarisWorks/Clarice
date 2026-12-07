@@ -259,8 +259,10 @@ static char *escaped(char *out, const unsigned char *bytes, unsigned length) {
         unsigned c = bytes[i];
         if (c >= 32 && c <= 126 && c != '"' && c != '\\') *out++ = (char)c;
         else {
-            *out++ = '\\'; *out++ = 'x';
-            *out++ = hex[c >> 4]; *out++ = hex[c & 15];
+            *out++ = '\\';
+            *out++ = 'x';
+            *out++ = hex[c >> 4];
+            *out++ = hex[c & 15];
         }
     }
     *out++ = '"';
@@ -282,16 +284,25 @@ static int list_resources(short ref, const ResourceState *state,
                           const ResourceMap *map) {
     int e = resource_select(ref);
     short types = 0;
-    if (!e) { types = Count1Types(); e = ResError(); }
+    if (!e) {
+        types = Count1Types();
+        e = ResError();
+    }
     e = resource_restore(state, e);
     if (!e && (types < 0 || (uint32_t)types != map->types)) e = RSRC_MALFORMED;
     uint32_t total = 0;
     for (int i = 1; !e && i <= types; i++) {
         ResType type = 0;
         e = resource_select(ref);
-        if (!e) { Get1IndType(&type, (short)i); e = ResError(); }
+        if (!e) {
+            Get1IndType(&type, (short)i);
+            e = ResError();
+        }
         short count = 0;
-        if (!e) { count = Count1Resources(type); e = ResError(); }
+        if (!e) {
+            count = Count1Resources(type);
+            e = ResError();
+        }
         e = resource_restore(state, e);
         if (!e && count <= 0) e = RSRC_MALFORMED;
         for (int j = 1; !e && j <= count; j++) {
