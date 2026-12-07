@@ -9,6 +9,7 @@ extern int cli_isatty(int);
 #define progress_tty() cli_isatty(2)
 #define progress_row app_progress
 #define progress_columns app_columns
+#define PROGRESS_ETA 1
 #include "progress.h"
 #include "../help-output.h"
 #include "../display-size.h"
@@ -50,6 +51,7 @@ int clarice_main(int argc,char **argv){
   "  wget -O NEW_FILE http://HOST[:port]/path\n"
   "Download HTTP to a temporary file on the same volume, then rename it to NEW_FILE. Existing files are refused.\n"
   "HTTP 200 with Content-Length or chunked encoding; headers up to 8 KiB. Idle timeout: 30 seconds.\n"
+  "Interactive known-length downloads show approximate time remaining when progress is recent and space permits.\n"
   "Uses system DNS. No redirects, close-delimited bodies, credentials, TLS or resume.\n"
   "Ctrl+C cancels after pending DNS work. Incomplete files are removed; cleanup errors report the temporary path.\n"
   "Data forks only. Use MacBinary to preserve complete Macintosh files.\n"
@@ -86,7 +88,12 @@ int clarice_main(int argc,char **argv){
  why="incomplete download";progress_begin();
  struct phr_chunked_decoder decoder;memset(&decoder,0,sizeof decoder);decoder.consume_trailer=1;
  int complete=have_length&&!size;
- while(!complete){int ready=poll_input();if(ready<0)goto done;if(!ready)continue;
+ while(!complete){int ready=poll_input();if(ready<0)goto done;
+  if(!ready){
+   /* An empty receive must also retire a stale estimate; no extra read. */
+   progress_update(written,size,have_length,0);
+   continue;
+  }
   unsigned start=used;size_t decoded=available-used;
   if(chunked){
    ssize_t remaining=phr_decode_chunked(&decoder,(char*)buffer+used,&decoded);
@@ -103,6 +110,7 @@ int clarice_main(int argc,char **argv){
    written+=decoded;progress_update(written,size,have_length,0);
   }
  }
+ progress_settling(written,size,have_length);
  if(app_yield()){cancelled=1;goto done;}
  why="closing download";e=cli_native_close(file);file=-1;if(e)goto done;
  why="committing download";e=cli_native_rename(stage,native);if(e)goto done;owned=0;

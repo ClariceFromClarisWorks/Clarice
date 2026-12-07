@@ -8,6 +8,7 @@ extern int cli_isatty(int);
 #define progress_tty() cli_isatty(2)
 #define progress_row app_progress
 #define progress_columns app_columns
+#define PROGRESS_ETA 1
 #include "progress.h"
 #include "../help-output.h"
 static NetConn control,data;
@@ -65,6 +66,7 @@ int clarice_main(int argc,char **argv){
   "  ftp [options] get HOST REMOTE NEW_LOCAL\n"
   "  ftp [options] put HOST LOCAL REMOTE\n"
   "Transfer data forks over batch binary FTP. Use MacBinary for complete Macintosh files.\n"
+  "Interactive known-size downloads show approximate time remaining when progress is recent and space permits.\n"
   "Options:\n"
   "  -u USER\tLog in as USER. Default: anonymous.\n"
   "  -P PORT\tConnect to PORT. Default: 21.\n"
@@ -101,13 +103,27 @@ int clarice_main(int argc,char **argv){
  if(!put){strcpy(stage,native);char *leaf=strrchr(stage,':');if(!leaf||(size_t)(leaf-stage)+20>=255){failure="temporary path too long";goto done;}
   failure="creating temporary file";for(unsigned j=0;j<16;j++){snprintf(leaf+1,20,".ftp-%08lx-%x",cli_ticks(),j);mac_error=cli_native_create(stage,'BINA','CLRC');if(mac_error!=dupFNErr)break;}if(mac_error)goto done;owned=1;mac_error=cli_native_open(stage,0,1,&file);if(mac_error)goto done;
  }
- progress_begin();activity=cli_ticks();failure="data transfer";
+ progress_begin();
+ /* NetSend owns its blocking wait; uploads have no live idle observation. */
+ progress_estimates=!put;
+ activity=cli_ticks();failure="data transfer";
  for(;;){if(!poll())goto done;long n=sizeof buffer;
   if(put){mac_error=cli_native_read(file,buffer,&n);if(mac_error&&mac_error!=eofErr)goto done;mac_error=0;if(!n)break;if((unsigned long)n>total-done){failure="local file changed during upload";goto done;}mac_error=NetSend(&data,buffer,n);if(mac_error)goto done;}
-  else{n=NetAvailable(&data);if(n==connectionClosing)break;if(n<0){mac_error=n;failure="data status failed";goto done;}if(!n){if(cli_ticks()-activity>1800UL){failure="data timeout";goto done;}if(!idle())goto done;continue;}if(n>(long)sizeof buffer)n=sizeof buffer;n=NetRecv(&data,buffer,n,1);if(n==connectionClosing)break;if(n<=0){if(n<0)mac_error=n;failure="data receive failed";goto done;}
+  else{n=NetAvailable(&data);if(n==connectionClosing)break;if(n<0){mac_error=n;failure="data status failed";goto done;}
+   if(!n){
+    unsigned long now=cli_ticks();
+    if(now-activity>1800UL){failure="data timeout";goto done;}
+    progress_update_at(done,total,known,0,(uint32_t)now);
+    if(!idle())goto done;
+    continue;
+   }
+   if(n>(long)sizeof buffer)n=sizeof buffer;n=NetRecv(&data,buffer,n,1);if(n==connectionClosing)break;if(n<=0){if(n<0)mac_error=n;failure="data receive failed";goto done;}
    if((unsigned long)n>2147483647UL-done||(known&&((unsigned long)n>total-done))){failure="download exceeds declared/platform size";goto done;}long want=n;mac_error=cli_native_write(file,buffer,&n);if(mac_error||n!=want){if(!mac_error)mac_error=ioErr;goto done;}}
-  done+=n;activity=cli_ticks();progress_update(done,total,known,0);
+  done+=n;
+  activity=cli_ticks();
+  progress_update_at(done,total,known,0,(uint32_t)activity);
  }
+ progress_settling(done,total,known);
  if(known&&done!=total){failure="incomplete transfer (size mismatch)";goto done;}
  failure="closing data connection";mac_error=NetClose(&data);if(mac_error)goto done;
  activity=cli_ticks();c=reply();if(c!=226&&c!=250){if(c>=0)failure=reply_text;goto done;}

@@ -2,7 +2,7 @@
 
 Clarice is a native Unix-like command-line environment for 68k Macintosh systems.
 The validated target is an 8 MHz Macintosh SE, System 6.0.8, 4 MiB RAM, with a
-768 KiB application partition. This source is development build **2026112014**;
+768 KiB application partition. This source is development build **2026112015**;
 the latest public release is **v0.6.1**, build **2026111991**. See the [release registry](#release-registry) for the source revisions and package checksums.
 
 Use `open [--] application` at the local prompt to launch a Macintosh application.
@@ -44,6 +44,15 @@ It may explicitly source a personal file; no additional startup file is run
 automatically. Use absolute paths in startup scripts when they should be
 independent of this preference. Child scripts do not replay the profile. Supplementary Telnet and
 serial shells retain their root-directory start and exported-environment policy.
+
+### Download progress
+
+At an interactive terminal, `wget` and `ftp get` show approximate time remaining
+when the download has a known length and a usable average rate. The estimate
+starts after two seconds, is omitted when the window is too narrow, and clears
+after three seconds without observed progress. It also clears before final
+close and commit; it does not predict that finishing work. Unknown-length
+downloads, FTP uploads and Kermit retain their existing progress display.
 
 ### File transfer over a Telnet session
 
