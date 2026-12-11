@@ -118,7 +118,8 @@ static int builtin_help(const char *topic){
  {"shift",
   "Usage:\n"
   "  shift [count]\n"
-  "Drop positional arguments; default one.\n"},
+  "Drop positional arguments; default one. A decimal count must be 0 through $# inclusive.\n"
+  "Status: 0 success, 1 negative/excessive count, 2 invalid or extra operand. Rejection preserves arguments.\n"},
  {"read",
   "Usage:\n"
   "  read [-r] [--] NAME ...\n"
@@ -188,11 +189,15 @@ static int builtin_help(const char *topic){
  {"return",
   "Usage:\n"
   "  return [status]\n"
-  "Return from a function or script.\n"},
+  "Return from a function or script; default status is the last command's.\n"
+  "Accept one signed decimal status in the native 32-bit int range.\n"
+  "Invalid/extra operands or use outside a function/script return 2 without returning.\n"},
  {"exit",
   "Usage:\n"
   "  exit [status]\n"
-  "Exit the script, or quit Clarice at the interactive prompt.\n"},
+  "Exit the script or remote session, or quit Clarice at the local interactive prompt.\n"
+  "Default status is the last command's; accept one signed decimal status in the native 32-bit int range.\n"
+  "Invalid/extra operands return 2 without exiting.\n"},
  {"history",
   "Usage:\n"
   "  history [on|off|clear]\n"

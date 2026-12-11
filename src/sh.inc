@@ -88,6 +88,27 @@ static int sh_position_index(const char *name) {
     return (int)n;
 }
 
+/* Parse before changing arguments or control flow. atoi accepts partial input
+ * and cannot report overflow; signed status values retain the native int range. */
+static int sh_integer(const char *text, int *value) {
+    int negative = *text == '-';
+    if (*text == '-' || *text == '+')
+        text++;
+    if (!*text)
+        return 0;
+    unsigned int number = 0;
+    unsigned int limit = (unsigned int)INT_MAX + (negative ? 1u : 0u);
+    for (; *text; text++) {
+        unsigned char c = *text;
+        if (c < '0' || c > '9' || number > (limit - (c - '0')) / 10)
+            return 0;
+        number = number * 10 + c - '0';
+    }
+    /* Form INT_MIN without either an overflowing signed cast or negation. */
+    *value = negative && number ? -(int)(number - 1) - 1 : (int)number;
+    return 1;
+}
+
 static const char *sh_get(const char *name, char *num) {
     if (!strcmp(name, "?")) {
         snprintf(num, 32, "%d", shell_status);
@@ -1472,7 +1493,9 @@ static int sh_dispatch(struct sh_args *a) {
         return 0;
     }
     if (!strcmp(v[0], "return") || !strcmp(v[0], "exit")) {
-        int rc = n > 1 ? atoi(v[1]) : shell_status;
+        int rc = shell_status;
+        if (n > 2 || (n == 2 && !sh_integer(v[1], &rc)))
+            return sh_fail("return/exit: expected at most one signed decimal status in native int range");
         if (session_io && v[0][0] == 'e') {
             session_exit_requested = 1;
             sh_flow = 4;
@@ -1530,7 +1553,9 @@ static int sh_dispatch(struct sh_args *a) {
         return 0;
     }
     if (!strcmp(v[0], "shift")) {
-        int count = n > 1 ? atoi(v[1]) : 1;
+        int count = 1;
+        if (n > 2 || (n == 2 && !sh_integer(v[1], &count)))
+            return sh_fail("shift: expected at most one decimal count in native int range");
         if (count < 0 || count >= sh_argc)
             return 1;
         memmove(sh_argv + 1, sh_argv + 1 + count, (sh_argc - count - 1) * sizeof(char *));
