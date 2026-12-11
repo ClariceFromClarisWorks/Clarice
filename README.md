@@ -154,16 +154,32 @@ Install it with `appinstall install /path/to/macarchive.clx macarchive`.
 The optional binary and redistribution notices are staged in `work/macarchive/package/`. It adds no command to the standard installation. Use `macarchive --help` for
 the supported forms.
 
-- `macarchive extract INPUT NEW-FOLDER` extracts StuffIt v1 stored and 14-bit LZW files and folders, BinHex 4, or a MacBinary II/III file. For a `.sit.bin`, extract the MacBinary wrapper first and then its enclosed `.sit`. Later StuffIt formats, encryption and other compression methods are unsupported.
-- `macarchive encode FILE NEW.bin` writes MacBinary II for one HFS file, preserving its name, both forks and Finder type/creator. Input names must fit classic HFS. Extraction uses a new destination and never replaces an existing item.
-- BinHex checks the header and each fork. StuffIt v1 checks entry headers and fork CRCs. MacBinary checks the header CRC, fork lengths and file boundaries. A change within either fork can leave all those checks valid. If the sender provided a whole-file checksum, verify it before extraction. Finder comments and secondary-header contents are skipped.
+`macarchive extract INPUT NEW-FOLDER` extracts into a new folder and preserves
+existing items. The following formats were checked on 68000 System 6 in Snow.
 
-When System 6 creates a native copy, it may update its recovery information in
-bytes 16–127 of a valid resource fork, including the new file's identity. A
-byte-for-byte comparison of the whole extracted fork can therefore differ.
-Resource contents, the resource map and all bytes outside that reserved area
-should match. BinHex and supported StuffIt checksums cover the original fork
-including the reserved bytes. Standalone MacBinary supplies no fork checksum.
+| Format | Supported extraction | Representative verification |
+| --- | --- | --- |
+| StuffIt v1 (`.sit`) | Files and folders using stored or 14-bit LZW methods. Entry header and fork CRCs are checked. | Stored two-fork control and the retained Clarice 0.6.1 installer, including 83 files in its LZW archive. |
+| BinHex 4 (`.hqx`) | One file, with header and both fork CRCs checked. | A two-fork Macintosh file converted with hfsutils. A changed payload with its original CRC is rejected. |
+| MacBinary II (`.bin`) | One file, with header CRC, declared fork lengths and file bounds checked. | A two-fork Macintosh file and a round trip through Clarice's encoder. |
+| MacBinary III (`.bin`) | The same checks, with the MacBinary III signature required. Secondary-header contents and Finder comments are skipped. | The retained Clarice 0.6.1 installer wrapper and a two-fork control with a secondary header and comment. |
+
+For a `.sit.bin`, extract the MacBinary wrapper first, then extract the enclosed
+`.sit`. Later StuffIt formats, encryption and other StuffIt compression methods
+are unsupported. If the sender supplies a whole-file checksum for MacBinary,
+verify it before extraction. MacBinary has no fork checksums, so a same-length
+change inside either fork can pass its structural checks.
+
+`macarchive encode FILE NEW.bin` writes MacBinary II for one HFS file, preserving
+its name, both original forks byte-for-byte, and the stored Finder type, creator,
+flags and dates. Names must fit classic HFS.
+
+When System 6 creates a native copy, it may update recovery information in
+bytes 16–127 of a valid resource fork. The structural header, resource contents
+and map, and all bytes outside that reserved area should match. BinHex and
+supported StuffIt checksums cover the original fork including the reserved bytes.
+Command-period cancels extraction. If Clarice cannot verify ownership of a
+staged item during cleanup, it reports the retained path.
 
 ### Read-only file and resource inspection
 
