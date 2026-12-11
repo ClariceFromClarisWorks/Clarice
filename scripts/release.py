@@ -221,6 +221,31 @@ def verified(root):
             raise ValueError(f'missing, replaced or stale build output: {path.name}')
     return release
 
+def installer_stamp(root):
+    """Generate the installer-only native fork identity from a verified seal."""
+    release = verified(root)
+    core = (root/'work/build/Clarice.bin').read_bytes()
+    if hashlib.sha256(core).hexdigest() != release['core']['sha256']:
+        raise ValueError('Core changed while generating installer identity')
+    data_size, resource_size = struct.unpack_from('>II', core, 83)
+    resource_offset = 128 + ((data_size + 127) // 128) * 128
+    data = core[128:128 + data_size]
+    resource = core[resource_offset:resource_offset + resource_size]
+    # Keep the same native resource-fork scope as update/fork-crc.h.
+    fields = dict(build=release['build'], data_size=data_size, resource_size=resource_size,
+                  data_crc=binascii.crc32(data),
+                  resource_crc=binascii.crc32(resource[:16] + resource[128:]))
+    output = root/'work/install-ux/offline-core-stamp.h'
+    output.parent.mkdir(parents=True, exist_ok=True)
+    text = '/* Generated from the verified Core seal. */\n' + ''.join(
+        f'static const uint32_t offline_core_{name} = {value}UL;\n'
+        for name, value in fields.items())
+    if not output.exists() or output.read_text() != text:
+        temporary = output.with_suffix('.writing')
+        temporary.write_text(text)
+        temporary.replace(output)
+
+
 def bundle(root, kit):
     release = verified(root)
     expected = {x['name'] for x in release['commands']}
@@ -256,12 +281,13 @@ def bundle(root, kit):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['begin', 'seal', 'check', 'bundle'])
+    parser.add_argument('action', choices=['begin', 'seal', 'check', 'bundle', 'installer-stamp'])
     a = parser.parse_args()
     try:
         if a.action == 'begin': begin(ROOT)
         elif a.action == 'seal': seal(ROOT)
         elif a.action == 'check': verified(ROOT)
+        elif a.action == 'installer-stamp': installer_stamp(ROOT)
         else: print(bundle(ROOT, ROOT/'work/distribution/kit'))
     except (ValueError, OSError, KeyError, subprocess.CalledProcessError) as e:
         parser.exit(1, f'Release consistency: {e}\n')

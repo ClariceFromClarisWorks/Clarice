@@ -100,6 +100,9 @@ sh scripts/build.sh
 sh scripts/build-installer.sh
 ```
 
+Build the installer after the complete Core build. The installer records the
+sealed Core fork checksums and checks the matching kit before installation.
+
 The complete build produces:
 
 - `work/build/Clarice.bin`: fork-preserving MacBinary Core application.

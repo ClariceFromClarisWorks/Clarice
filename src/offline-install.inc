@@ -8,6 +8,7 @@
 #include "offline-recovery.inc"
 #include "update/recovery-restore.h"
 #include "offline-maintenance.inc"
+#include "offline-core-stamp.h"
 /* All transaction callbacks refer to this one plan. Probe/verify/rename/flush
  * are separate so an interruption can be distinguished from a completed rename.
  * A failed flush must not discard the marker or the recoverable original. */
@@ -201,7 +202,7 @@ static int offline_resume(const char *target, int *finished) {
         *finished = 1;
     return result.error;
 }
-int shell_install_offline(char target[256], int repair) {
+int shell_install_offline(char target[256], int repair, const char *core, const char *data) {
     unsigned steps = sizeof standard_commands / sizeof *standard_commands - 1 + 4;
     app_install_progress("Checking installation and recovery", 1, steps);
     char own[256], source[PATH_CAP], kit[PATH_CAP];
@@ -219,6 +220,55 @@ int shell_install_offline(char target[256], int repair) {
     strcat(source, "Clarice");
     strcpy(kit, own);
     strcat(kit, "Utilities");
+    unsigned char manifest[RELEASE_MANIFEST_SIZE];
+    char media[256];
+    strcpy(media, own);
+    media[strlen(media) - 1] = 0;
+    e = offline_manifest(media, manifest);
+    if (e)
+        return e;
+    uint32_t build = 0, installed = 0;
+    unsigned system = 0, oldsystem = 0;
+    int source_busy = 1;
+    e = update_open_guard(source, &source_busy);
+    if (e || source_busy)
+        return e ? e : fBsyErr;
+    e = update_stamp(source, &build, &system);
+    if (e)
+        return e;
+    if (build != offline_core_build || build != update_be32(manifest + 8))
+        return paramErr;
+    SysEnvRec env;
+    e = SysEnvirons(1, &env);
+    if (e)
+        return e;
+    if (system > (unsigned short)env.systemVersion)
+        return paramErr;
+    e = info(source, &cat);
+    if (e)
+        return e;
+    if (cat.hFileInfo.ioFlFndrInfo.fdType != 'APPL' ||
+        cat.hFileInfo.ioFlFndrInfo.fdCreator != 'CLRC')
+        return paramErr;
+    /* Check the packaged source before location, namespace, recovery or
+       utility writes. The same expected checksums verify the staged copy. */
+    app_install_progress("Checking sealed Core forks", 1, steps);
+    uint32_t hash;
+    e = update_hash_fork(source, 0, &hash, offline_core_data_size);
+    if (!e && hash != offline_core_data_crc)
+        e = paramErr;
+    if (!e)
+        e = update_hash_fork(source, 1, &hash, offline_core_resource_size);
+    if (!e && hash != offline_core_resource_crc)
+        e = paramErr;
+    if (e) {
+        if (e != userCanceledErr)
+            errsay("Core does not match the sealed installer kit. No managed files changed.\n");
+        return e;
+    }
+    e = shell_install_init(core, data);
+    if (e)
+        return e;
     memset(&offline_plan, 0, sizeof offline_plan);
     e = locations_core(root_path, offline_plan.target);
     if (e)
@@ -251,36 +301,6 @@ int shell_install_offline(char target[256], int repair) {
             return e;
     } else if (e)
         return e;
-    unsigned char manifest[RELEASE_MANIFEST_SIZE];
-    char media[256];
-    strcpy(media, own);
-    media[strlen(media) - 1] = 0;
-    e = offline_manifest(media, manifest);
-    if (e)
-        return e;
-    uint32_t build = 0, installed = 0;
-    unsigned system = 0, oldsystem = 0;
-    int source_busy = 1;
-    e = update_open_guard(source, &source_busy);
-    if (e || source_busy)
-        return e ? e : fBsyErr;
-    e = update_stamp(source, &build, &system);
-    if (e)
-        return e;
-    if (build != update_be32(manifest + 8))
-        return paramErr;
-    SysEnvRec env;
-    e = SysEnvirons(1, &env);
-    if (e)
-        return e;
-    if (system > (unsigned short)env.systemVersion)
-        return paramErr;
-    e = info(source, &cat);
-    if (e)
-        return e;
-    if (cat.hFileInfo.ioFlFndrInfo.fdType != 'APPL' ||
-        cat.hFileInfo.ioFlFndrInfo.fdCreator != 'CLRC')
-        return paramErr;
     int present = migrating ? 1 : offline_probe(0, 0), copy = 1;
     if (present < 0)
         return present;
@@ -400,14 +420,10 @@ int shell_install_offline(char target[256], int repair) {
     app_install_progress("Copying and checking Clarice Core", steps - 2, steps);
     say("Copying and checking Clarice Core (both forks)...\n");
     offline_plan.build = build;
-    offline_plan.data_size = cat.hFileInfo.ioFlLgLen;
-    offline_plan.resource_size = cat.hFileInfo.ioFlRLgLen;
-    e = update_hash_fork(source, 0, &offline_plan.data_crc, offline_plan.data_size);
-    if (e)
-        return e;
-    e = update_hash_fork(source, 1, &offline_plan.resource_crc, offline_plan.resource_size);
-    if (e)
-        return e;
+    offline_plan.data_size = offline_core_data_size;
+    offline_plan.resource_size = offline_core_resource_size;
+    offline_plan.data_crc = offline_core_data_crc;
+    offline_plan.resource_crc = offline_core_resource_crc;
     RecoveryFile image;
     e = recovery_stat(source, "@core", &image);
     if (e)

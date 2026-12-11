@@ -11,8 +11,7 @@ static char installer_core[256], installer_data[256];
 extern int shell_install_locations(char *, char *, int *);
 extern int shell_install_choice(short, int, char *);
 extern int shell_install_folder(const char *, short *, long *);
-extern int shell_install_init(const char *, const char *);
-extern int shell_install_offline(char *, int);
+extern int shell_install_offline(char *, int, const char *, const char *);
 static unsigned installer_step, installer_steps;
 static unsigned long installer_last_poll;
 static char installer_line[256];
@@ -325,9 +324,8 @@ static int installer_main(unsigned long launch) {
     MoreMasters();
 
     char target[256];
-    int e = installer_poll() ? userCanceledErr : shell_install_init(installer_core, installer_data);
-    if (!e)
-        e = shell_install_offline(target, installer_repair);
+    int e = installer_poll() ? userCanceledErr :
+        shell_install_offline(target, installer_repair, installer_core, installer_data);
     if (!e)
         app_install_progress("Installation complete. Opening Clarice...", installer_steps,
                              installer_steps);
