@@ -331,7 +331,9 @@ static int hist_record(unsigned long seq, char *out, int writing) {
         return e;
     if (writing) {
         long size = 0;
-        GetEOF(history_ref, &size);
+        e = GetEOF(history_ref, &size);
+        if (e)
+            return e;
         if (size < pos + HISTORY_SLOT) {
             e = SetEOF(history_ref, pos + HISTORY_SLOT);
             if (e)
@@ -342,29 +344,37 @@ static int hist_record(unsigned long seq, char *out, int writing) {
             return e;
         n = 4;
         e = FSWrite(history_ref, &n, &stored);
-        if (e)
-            return e;
+        if (e || n != 4)
+            return e ? e : ioErr;
         n = LINE_CAP;
         e = FSWrite(history_ref, &n, out);
+        if (e || n != LINE_CAP)
+            return e ? e : ioErr;
+        e = SetFPos(history_ref, fsFromStart, pos);
         if (e)
             return e;
-        SetFPos(history_ref, fsFromStart, pos);
         n = 4;
-        return FSWrite(history_ref, &n, &seq);
+        e = FSWrite(history_ref, &n, &seq);
+        if (e)
+            return e;
+        return n == 4 ? 0 : ioErr;
     }
     n = 4;
     e = FSRead(history_ref, &n, &stored);
-    if (e || stored != seq)
+    if (e || n != 4 || stored != seq)
         return -1;
     n = LINE_CAP;
     e = FSRead(history_ref, &n, out);
     out[LINE_CAP - 1] = 0;
-    return e;
+    if (e)
+        return e;
+    return n == LINE_CAP ? 0 : ioErr;
 }
 
 static void history_add(const char *s) {
     char record[LINE_CAP];
     long n;
+    OSErr e;
     unsigned long head[2];
     if (history_ref < 0 || !history_enabled || !s[0] || s[0] == ' ')
         return;
@@ -375,14 +385,21 @@ static void history_add(const char *s) {
         history_enabled = 0;
         return;
     }
-    history_count++;
     head[0] = 0x53364831;
-    head[1] = history_count;
-    SetFPos(history_ref, fsFromStart, 0);
-    n = 8;
-    if (FSWrite(history_ref, &n, head)) {
+    head[1] = history_count + 1;
+    e = SetFPos(history_ref, fsFromStart, 0);
+    if (!e) {
+        n = 8;
+        e = FSWrite(history_ref, &n, head);
+        if (!e && n != 8)
+            e = ioErr;
+    }
+    if (e) {
         history_enabled = 0;
-        term_puts("history: header write failed\n");
+        term_puts("history: header write failed; history disabled\n");
+    } else {
+        /* A committed slot is visible only after its header is committed too. */
+        history_count = head[1];
     }
 }
 
