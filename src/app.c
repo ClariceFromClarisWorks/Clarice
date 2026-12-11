@@ -428,6 +428,7 @@ void term_write(const char *s, long n) {
             out_col = 0;
             last_cr = 0;
         } else if (serial_input == 2 && c == 8) {
+            last_cr = 0;
             if (out_col)
                 out_col--;
         } else if (c == '\n') {
@@ -438,6 +439,7 @@ void term_write(const char *s, long n) {
             newline();
             last_cr = 1;
         } else if (c == '\t') {
+            last_cr = 0;
             int k = 4 - (out_col % 4);
             while (k--) {
                 if (out_col >= columns)
@@ -455,6 +457,9 @@ void term_write(const char *s, long n) {
             long k = copy_printable(text[current_line % ROWS] + out_col, s + i, room);
             out_col += k;
             i += k;
+        } else {
+            /* Only an adjacent LF pairs with CR, even across write calls. */
+            last_cr = 0;
         }
     }
     dirty = 1;
@@ -498,6 +503,7 @@ void app_clear(void) {
     memset(wrapped, 0, sizeof wrapped);
     current_line = oldest_line = 0;
     out_col = scrollback = 0;
+    last_cr = 0;
     dirty = force_draw = 1;
 }
 
