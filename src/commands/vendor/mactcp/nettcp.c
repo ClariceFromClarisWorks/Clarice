@@ -5,6 +5,9 @@
 #include <Memory.h>
 #include <Multiverse.h> /* pinned Multiversal includes MacTCP declarations */
 #include "nettcp.h"
+#ifdef CLARICE_NETTCP_PASSIVE
+#include "nettcp-passive.h"
+#endif
 #include <string.h>
 #define IPP_RCVBUF_LEN 16384UL /* Existing system-heap receive ring per stream. */
 static short gIPPRefNum = 0;
@@ -271,6 +274,83 @@ OSErr NetClose(NetConn *c)
  if(c->rcvBuff){DisposePtr(c->rcvBuff);c->rcvBuff=nil;}
  c->rcvBuffLen=0;c->isOpen=0;return e;
 }
+
+
+#ifdef CLARICE_NETTCP_PASSIVE
+OSErr NetPassiveBegin(NetPassive *listener, unsigned short port, unsigned short ring_size)
+{
+ NetConn *conn = &listener->conn;
+ if (conn->stream || conn->rcvBuff || listener->submitted || !port || !ring_size)
+  return paramErr;
+ OSErr e = NetInit();
+ if (e)
+  return e;
+ conn->rcvBuff = NewPtrSys(ring_size);
+ if (!conn->rcvBuff)
+  return MemError();
+ conn->rcvBuffLen = ring_size;
+ TCPiopb pb;
+ memset(&pb, 0, sizeof pb);
+ pb.ioCRefNum = gIPPRefNum;
+ pb.csCode = TCPCreate;
+ pb.csParam.create.rcvBuff = conn->rcvBuff;
+ pb.csParam.create.rcvBuffLen = ring_size;
+ e = PBControlSync((ParmBlkPtr)&pb);
+ if (e) {
+  NetClose(conn);
+  return e;
+ }
+ conn->stream = pb.tcpStream;
+ TCPiopb *opening = &listener->opening;
+ memset(opening, 0, sizeof *opening);
+ opening->ioCRefNum = gIPPRefNum;
+ opening->csCode = TCPPassiveOpen;
+ opening->tcpStream = conn->stream;
+ opening->csParam.open.localPort = port;
+ e = PBControlAsync((ParmBlkPtr)opening);
+ if (e < 0) {
+  NetClose(conn);
+  return e;
+ }
+ listener->submitted = 1;
+ return noErr;
+}
+
+OSErr NetPassivePoll(NetPassive *listener, unsigned long *peer)
+{
+ if (!listener->submitted)
+  return paramErr;
+ OSErr e = *(volatile short *)&listener->opening.ioResult;
+ if (e > 0)
+  return 1;
+ if (!e) {
+  listener->conn.isOpen = 1;
+  *peer = listener->opening.csParam.open.remoteHost;
+ }
+ return e;
+}
+
+OSErr NetPassiveClose(NetPassive *listener, int abort_connection)
+{
+ NetConn *conn = &listener->conn;
+ if (listener->submitted) {
+  while (*(volatile short *)&listener->opening.ioResult > 0) {
+   (void)net_control(conn, TCPAbort);
+   if (*(volatile short *)&listener->opening.ioResult > 0)
+    net_cleanup_pause();
+  }
+  if (!listener->opening.ioResult && !conn->isOpen)
+   abort_connection = 1; /* An accepted stream was never handed off. */
+ }
+ if (conn->stream && abort_connection) {
+  (void)net_control(conn, TCPAbort);
+  conn->isOpen = 0; /* NetClose still waits for native TCPRelease. */
+ }
+ listener->submitted = 0;
+ return NetClose(conn);
+}
+
+#endif
 
 const char *NetErrStr(OSErr e)
 {

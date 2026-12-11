@@ -59,7 +59,9 @@ Full TRE, UTF, queue, Bison and BusyBox excerpt notices accompany the kit in
 | macarchive, optional archive tool | Robert Leslie's hfsutils and the UC Regents' Berkeley compress decoder; source terms below. | macarchive - optional archive tool; hfsutils - Robert Leslie; Berkeley compress - UC Regents |
 | BusyBox strings, optional byte inspection | Tito Ragusa (2003), GPL-2.0-or-later; the selected BusyBox 1.37.0 applet and existing Clarice adapters are combined under GPL-2.0-only. The pinned archive is identified above; original source notices and separable adaptations are described in `src/ports/busybox-strings/UPSTREAM.md`. | strings - optional byte inspection; BusyBox - Tito Ragusa and contributors |
 
-The optional Telnet service links libtelnet. The optional Telnet and serial
+The optional Telnet service and foreground FTP server link libtelnet. The
+FTP server also uses the existing updater's public-domain SHA-256 code for its
+invocation-only credential comparison. The optional Telnet and serial
 services both use Joseph Birr-Pixton's
 [fastpbkdf2](https://github.com/ctz/fastpbkdf2) HMAC/PBKDF2 adaptation (CC0-1.0).
 The original C file and licence retained in Clarice import `7e3e036` match

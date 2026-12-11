@@ -139,6 +139,35 @@ Peer filtering occurs after a TCP handshake and before negotiation or login.
 Telnet uses MacTCP's configured interface and has no separate bind selector.
 Passwords and commands pass without encryption or cryptographic peer identity.
 
+Build the optional foreground FTP server with `sh scripts/build-ftp.sh --server`.
+Copy `work/ftp/ftpd.clx` to the Macintosh as a binary file and run
+`appinstall install /path/to/ftpd.clx ftpd`. Start it locally with an allowed IPv4 peer,
+a redirected password line and the HFS folder to export.
+
+```
+ftpd --peer 192.0.2.14 --password-stdin /home/exchange < /home/private/ftp-password
+```
+
+The FTP login is `clarice`. Keep the password file outside the export and
+restrict access to it. FTP transmits passwords and files in plaintext. Use
+a trusted network. The server handles one client in the foreground. It uses
+MacTCP's configured interface and passive TCP ports 2121 and 2122 by default,
+with filtering before the control greeting and on the data connection.
+
+The default is read-only. With `--write`, clients can upload new files, make
+directories, rename entries within a directory, and delete files and empty
+directories. `--write --replace` also allows replacement of an unlocked file
+when the client sends `ALLO` with the exact byte count before `STOR`. Plain
+binary transfers operate on data forks. Replacement preserves the existing
+resource fork and Finder metadata. To transfer a whole Macintosh file,
+first encode it as a MacBinary file with `macarchive encode`, transfer
+the container, and extract it explicitly at the destination.
+
+The server does not follow Finder aliases or Clarice links. FTP path components
+are literal HFS names with slash as the separator. `ftpd --help` shows port
+options and the local cancellation key. Active mode, TLS and resumed transfers
+are unsupported.
+
 See [installation](INSTALL.md) for preserving HFS forks and using the native kit.
 Keep previous recovery packages; building source does not activate an updater.
 
