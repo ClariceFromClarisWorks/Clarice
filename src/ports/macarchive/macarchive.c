@@ -79,11 +79,14 @@ static int create_owned(const char *path, int folder, uint32_t type, uint32_t cr
     if (!f) return memFullErr;
     int e = folder ? cli_native_mkdir(path) : cli_native_create(path, type, creator);
     if (e) { cli_free(f); return e; }
+    /* Creation succeeded even if the identity query fails. Keep the pathname
+     * for cleanup reporting, but never adopt an identity discovered later. */
+    f->id = 0;
+    strcpy(f->path, path); f->previous = owned; owned = f;
     CInfoPBRec c;
     e = info(path, &c);
-    if (e) { cli_free(f); return e; }
+    if (e) return e;
     f->id = c.hFileInfo.ioDirID;
-    strcpy(f->path, path); f->previous = owned; owned = f;
     return 0;
 }
 static void dispose_output(int remove_files) {
@@ -92,7 +95,11 @@ static void dispose_output(int remove_files) {
         if (remove_files) {
             CInfoPBRec c;
             int e = info(f->path, &c);
-            if (!e && (uint32_t)c.hFileInfo.ioDirID == f->id) e = cli_native_delete(f->path);
+            if (!e) {
+                if (f->id && (uint32_t)c.hFileInfo.ioDirID == f->id)
+                    e = cli_native_delete(f->path);
+                else e = fBsyErr;
+            }
             if (e && e != fnfErr) { errsay("Staged output retained: "); errsay(f->path); errsay("\n"); }
         }
         cli_free(f);
