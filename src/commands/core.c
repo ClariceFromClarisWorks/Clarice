@@ -25,7 +25,15 @@ void format_decimal_field(char *,unsigned long);
 static int cat_file(const char *s){char b[2048];short ref=-1;int e=0,status=0,standard=!strcmp(s,"-");if(!standard)e=open_path(s,fsRdPerm,&ref);if(e){error("cat",e);return 1;}
  for(;;){long n=sizeof b;if(standard){n=cli_read(0,b,sizeof b);e=n<0?ioErr:0;if(n<0)n=0;}else e=FSRead(ref,&n,b);
  if(n)emit(b,n);if(app_yield()){status=130;break;}if(output_error){status=1;break;}if(e==eofErr||(!e&&!n))break;if(e){error("cat read",e);status=1;break;}}
- if(!standard)FSClose(ref);return status;}
+ if (!standard) {
+  int close_error = FSClose(ref);
+  if (!status && close_error) {
+   error("cat close input", close_error);
+   status = 1;
+  }
+ }
+ return status;
+}
 
 int clarice_main(int argc,char **av){
 int i,status=0;const char *name=strrchr(av[0],'/');name=name?name+1:av[0];
