@@ -1908,16 +1908,22 @@ int app_scroll_bench(int quick) {
     memcpy(timed_profile, profile, sizeof profile);
     /* Incremental forward/backward views must equal a fresh full rendering. */
     render_mode = 2;
-    unsigned char *reference = (unsigned char *)NewPtr(STRIDE * HEIGHT);
+    /* The cached painter renders visible history plus the prompt. Do not
+       compare unused rows or cross from the bitmap into the glyph cache. */
+    size_t pixel_rows = (size_t)(visible + 1) * line_h;
+    if (pixel_rows > HEIGHT)
+        pixel_rows = HEIGHT;
+    size_t reference_bytes = pixel_rows * STRIDE;
+    unsigned char *reference = frame_pixels ? (unsigned char *)NewPtr(reference_bytes) : NULL;
     if (reference) {
         for (i = 0; i < 20; i++) {
             scrollback = (i * 17) % (scroll_limit() + 1);
             dirty = 1;
             draw();
-            memcpy(reference, frame_pixels, STRIDE * HEIGHT);
+            memcpy(reference, frame_pixels, reference_bytes);
             force_draw = dirty = 1;
             draw();
-            if (memcmp(reference, frame_pixels, (visible + 2) * line_h * STRIDE))
+            if (memcmp(reference, frame_pixels, reference_bytes))
                 failed++;
         }
         DisposePtr((Ptr)reference);
