@@ -28,7 +28,7 @@ upstream endorsement. Add a row and display annotation when adding a component.
 | picohttpparser | [picohttpparser](https://github.com/h2o/picohttpparser), Kazuho Oku, Tokuhiro Matsuno, Daisuke Murase and Shigeo Mitsunari, MIT option, revision `dd573d8fa9264c646a400e96ce9f07dea6f156e4`. HTTP parsing in wget and the updater. | picohttpparser; Kazuho Oku, Tokuhiro Matsuno; Daisuke Murase, Shigeo Mitsunari |
 | OpenBSD regex | The native BusyBox pager uses the BSD-licensed engine in OpenBSD src revision `692afb53157cd7bcaf79c14d4283029b414dcbb2`. The sources retain Henry Spencer and the Regents of the University of California's per-file notices. See `licenses/openbsd-regex.txt` and `src/ports/busybox-less/README.md`. | OpenBSD regex; Henry Spencer; UC Regents and contributors |
 | newlib getopt | [newlib getopt](src/vendor/newlib-getopt/SOURCE.json), Gregory Pietsch, revision `1b7c72fdcc4bde7520407d2d3364146f04fb8312`, public-domain notice preserved in the original source and the kit. Used by the BusyBox tools and NetBSD sort. | newlib getopt; Gregory Pietsch |
-| Macintosh toolchain | Retro68 by Wolfgang Thaller and contributors, GPL-3.0-or-later with GCC Runtime Library Exception 3.1 where marked; Multiversal MIT; GCC runtime exception; individual newlib notices. The pinned image digest is in `scripts/build.sh`. README.md records the pinned Retro68/Multiversal source revisions. Runtime sources and original notices are required for the corresponding binary source companion. | Macintosh runtime support; Retro68 - Wolfgang Thaller; and contributors; Multiversal, GCC and newlib |
+| Macintosh toolchain | Retro68 by Wolfgang Thaller and contributors, GPL-3.0-or-later with GCC Runtime Library Exception 3.1 where marked; Multiversal MIT; GCC runtime exception; individual newlib notices. The pinned image digest is in `scripts/build.sh`. The pinned Retro68/Multiversal source revisions are listed under Build-only tools below. Runtime sources and original notices are required for the corresponding binary source companion. | Macintosh runtime support; Retro68 - Wolfgang Thaller; and contributors; Multiversal, GCC and newlib |
 | GNU Bison parser skeleton | Free Software Foundation; GNU Bison 2.3 generated awk parser skeleton, with the parser-output exception detailed below. | GNU Bison parser skeleton; Free Software Foundation |
 | Unicode Character Database | Unicode 15.0.0 data used by the sbase rune tables, with reproduction inputs and terms detailed below. | Unicode Character Database; Unicode, Inc. |
 
@@ -55,11 +55,12 @@ Full TRE, UTF, queue, Bison and BusyBox excerpt notices accompany the kit in
 
 | Component | Attribution and terms | About credit |
 | --- | --- | --- |
-| fastpbkdf2, optional Telnet service | Joseph Birr-Pixton; CC0-1.0 and exact upstream provenance below. | fastpbkdf2 - optional Telnet service; Joseph Birr-Pixton |
+| fastpbkdf2, optional Telnet and serial services | Joseph Birr-Pixton; CC0-1.0 and source provenance below. | fastpbkdf2 - Telnet and serial services; Joseph Birr-Pixton |
 | macarchive, optional archive tool | Robert Leslie's hfsutils and the UC Regents' Berkeley compress decoder; source terms below. | macarchive - optional archive tool; hfsutils - Robert Leslie; Berkeley compress - UC Regents |
 | BusyBox strings, optional byte inspection | Tito Ragusa (2003), GPL-2.0-or-later; the selected BusyBox 1.37.0 applet and existing Clarice adapters are combined under GPL-2.0-only. The pinned archive is identified above; original source notices and separable adaptations are described in `src/ports/busybox-strings/UPSTREAM.md`. | strings - optional byte inspection; BusyBox - Tito Ragusa and contributors |
 
-The optional Telnet service links libtelnet and Joseph Birr-Pixton's
+The optional Telnet service links libtelnet. The optional Telnet and serial
+services both use Joseph Birr-Pixton's
 [fastpbkdf2](https://github.com/ctz/fastpbkdf2) HMAC/PBKDF2 adaptation (CC0-1.0).
 The original C file and licence retained in Clarice import `7e3e036` match
 [upstream commit `bb9c8af`](https://github.com/ctz/fastpbkdf2/tree/bb9c8af4fe8adbfa6a1a770d369c6653c65f9240)
