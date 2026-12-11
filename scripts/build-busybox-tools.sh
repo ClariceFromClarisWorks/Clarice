@@ -9,10 +9,20 @@ cd /src
 w=work/busybox-tools
 u=work/busybox/busybox-1.37.0
 flags="-std=gnu99 -m68000 -Os -funsigned-char -ffunction-sections -fdata-sections -I/src/src/ports/busybox-tools -I/src/work/busybox-tools -I/src/src/ports/include"
+# The container pins the compiler and its system headers. Ask GCC for the
+# actual include graph under the flags for each object, including forced includes.
+toolchain=$(m68k-apple-macos-gcc --version)
 compile() {
  srcfile="$1"; objfile="$2"; shift 2
- key=$( (echo "$flags $*"; cat "$srcfile" src/ports/busybox-tools/libbb.h src/ports/busybox-tools/common_bufsiz.h work/busybox-tools/config.h work/busybox-tools/help.h src/ports/compat.h ${entry_header:+"$entry_header"}) | sha256sum | cut -d" " -f1)
+ dependencies=$(m68k-apple-macos-gcc $flags "$@" -MM -MT object "$srcfile")
+ dependencies=$(printf "%s\n" "$dependencies" | sed -e "s/^object: //" -e "s/\\\\$//")
+ # Inputs have whitespace-free paths inside /src. Hash each file separately
+ # so missing files fail the build and dependency boundaries remain visible.
+ hashes=$(sha256sum $dependencies ${entry_header:+"$entry_header"})
+ key=$(printf "%s\n" "$toolchain" "$flags" "$@" "$hashes" | sha256sum | cut -d" " -f1)
  if [ -f "$objfile" ] && [ -f "$objfile.key" ] && [ "$(cat "$objfile.key")" = "$key" ]; then return; fi
+ # Invalidate the old stamp before replacing the object.
+ rm -f "$objfile.key"
  m68k-apple-macos-gcc $flags "$@" -c "$srcfile" -o "$objfile"
  echo "$key" > "$objfile.key"
 }
