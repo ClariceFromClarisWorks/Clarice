@@ -3,12 +3,15 @@
  * otherwise local screen ownership selects editor input/output versus the shell.
  * Native file references and virtual spools follow their separate paths below.
  */
+#include "serial-stream.inc"
 #include "virtual-stream.h"
 /* Three standard descriptors. -1/-3 are terminal output/error; -2 is explicitly closed.
    Duplications share a Mac file reference and therefore its current offset. */
 static long stream_write(short ref, const void *data, unsigned long count) {
-    if (vstream_code(ref)) {
-        long n = vstream_write(ref, count);
+    int code = vstream_code(ref);
+    if (code) {
+        long n = code >= SERIAL_STREAM_FIRST ? serial_stream_write(code, data, count)
+                                             : vstream_write(ref, count);
         if (n < 0)
             output_error = 1;
         return n;
@@ -75,7 +78,10 @@ static long cli_read(int fd, void *data, unsigned long count) {
         return -1;
     if (!count)
         return 0;
-    if (vstream_code(input_ref))
+    int code = vstream_code(input_ref);
+    if (code >= SERIAL_STREAM_FIRST)
+        return serial_stream_read(code, data, count);
+    if (code)
         return vstream_read(input_ref, data, count);
     if (input_ref < 0) {
         if (session_io)

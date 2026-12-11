@@ -800,7 +800,7 @@ static int sh_glob_component(struct sh_args *out, const char *prefix, const char
         candidate[used + length] = 0;
         char native[PATH_CAP];
         CInfoPBRec pb;
-        int e = resolve_full(candidate, native, NULL, more, &pb);
+        int e = resolve_full(candidate, native, NULL, more, &pb, 0);
         if (e == fnfErr || e == dirNFErr || (!e && more && !(pb.hFileInfo.ioFlAttrib & 16)))
             return 0;
         if (e) {
@@ -1776,9 +1776,11 @@ static int sh_simple(struct mrsh_simple_command *c, struct mrsh_command *compoun
                 rc = sh_fail("too many redirections");
             else if (r->op == MRSH_IO_LESS && (r->io_number < 0 || r->io_number == 0)) {
                 short ref;
-                if (stream_input_open(w->text, &ref))
-                    rc = sh_fail("input redirection failed");
-                else {
+                int e = stream_input_open(w->text, &ref);
+                if (e) {
+                    error("input redirection", e);
+                    rc = 2;
+                } else {
                     input_ref = ref;
                     opened[opened_count++] = ref;
                 }
@@ -1789,9 +1791,10 @@ static int sh_simple(struct mrsh_simple_command *c, struct mrsh_command *compoun
                 int e = redirect(w->text, r->op == MRSH_IO_DGREAT);
                 short ref = output_ref;
                 output_ref = prior;
-                if (e)
-                    rc = sh_fail("output redirection failed");
-                else {
+                if (e) {
+                    error("output redirection", e);
+                    rc = 2;
+                } else {
                     opened[opened_count++] = ref;
                     if (r->io_number == 2)
                         error_ref = ref;
@@ -1867,7 +1870,12 @@ static int sh_simple(struct mrsh_simple_command *c, struct mrsh_command *compoun
         rc = 1;
     while (opened_count) {
         short ref = opened[--opened_count];
-        if (!vstream_code(ref) && FSClose(ref) && !rc)
+        int code = vstream_code(ref);
+        if (code >= SERIAL_STREAM_FIRST && app_yield())
+            rc = 130;
+        int e = code >= SERIAL_STREAM_FIRST ? serial_stream_close(code)
+              : code ? 0 : FSClose(ref);
+        if (e && !rc)
             rc = 1;
     }
     while (temp_count) {

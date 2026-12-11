@@ -127,6 +127,26 @@ for the shell. Both use 8N1 with no flow control. The password-protected serial
 shell starts only when enabled. Free the printer port from AppleTalk first.
 Three-wire cable removal cannot be detected reliably.
 
+### Modem and printer redirection
+
+The local shell exposes `/dev/tty.modem` and `/dev/tty.printer` as raw byte
+streams at **9600 baud, 8N1, with no flow control**. For example:
+
+```sh
+printf 'hello\r' >/dev/tty.modem
+dd bs=1 count=16 </dev/tty.modem >received.bin
+cat send.bin >/dev/tty.printer
+```
+
+Choose one open direction per port. `>` and `>>` both send bytes to the port.
+The stream has no file position, truncation or carrier-based end of file. Reads
+wait for input. Use a count for a bounded capture or Command-period to cancel a
+waiting command. Busy ports are refused. Free the printer port from AppleTalk
+before using it, and reserve the two device names for local commands. The
+dedicated `serial` command remains available for selectable baud rates and
+interactive sessions.
+
+
 `telnet HOST [PORT]` uses the VT100 display. `telnet --dumb HOST [PORT]` uses
 a plain scrolling terminal and sends keys immediately. `telnet --line HOST [PORT]`
 adds local line editing while the peer leaves echo local. Return submits the

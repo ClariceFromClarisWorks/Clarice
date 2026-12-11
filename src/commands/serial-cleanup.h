@@ -2,9 +2,12 @@
  * receive buffer while the driver can still use it. A broken driver may keep
  * cleanup waiting; cancellation is not permission to free live I/O storage.
  * No callbacks, retained allocations or idle service are needed. */
+#ifndef SERIAL_CLEANUP_REPORT
+#define SERIAL_CLEANUP_REPORT(s, n) cli_write(2, s, n)
+#endif
 static void serial_cleanup_error(const char *operation,int error){
  char text[112];int n=snprintf(text,sizeof text,"Serial %s failed (Mac error %d); waiting for safe cleanup.\n",operation,error);
- cli_write(2,text,n);
+ SERIAL_CLEANUP_REPORT(text,n);
 }
 static void serial_cleanup_wait(void){
  long ignored;

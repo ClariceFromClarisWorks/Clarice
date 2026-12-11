@@ -277,9 +277,12 @@ static int command_path(const char *name, char *out, int *kind) {
 static int stream_input_open(const char *path, short *ref) {
     char native[PATH_CAP], canonical[PATH_CAP];
     unsigned char name[256];
-    int e = resolve_ex(path, native, canonical, 1);
+    int e = stream_resolve(path, native, canonical);
     if (e)
         return e;
+    int port = serial_device_port(native);
+    if (port >= 0)
+        return serial_stream_open(port, 0, ref);
     int kind = vstream_kind(canonical);
     if (kind) {
         *ref = -(kind * 4 + 1);
@@ -292,9 +295,12 @@ static int stream_input_open(const char *path, short *ref) {
 static int redirect(const char *s, int append) {
     char p[PATH_CAP], canonical[PATH_CAP];
     unsigned char n[256];
-    int e = resolve_ex(s, p, canonical, 1);
+    int e = stream_resolve(s, p, canonical);
     if (e)
         return e;
+    int port = serial_device_port(p);
+    if (port >= 0)
+        return serial_stream_open(port, 1, &output_ref);
     int kind = vstream_kind(canonical);
     if (kind) {
         output_ref = -(kind * 4 + 2);

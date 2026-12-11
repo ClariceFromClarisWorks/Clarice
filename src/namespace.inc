@@ -217,7 +217,7 @@ static void parent_path(char *s) {
 /* Resolve one component at a time: a link/.. applies to the target's parent.
    No recursion, fixed buffers, at most 16 traversals per operation. */
 static int resolve_full(const char *s, char *native, char *canonical, int follow,
-                        CInfoPBRec *result) {
+                        CInfoPBRec *result, int allow_serial) {
     char pending[PATH_CAP], done[PATH_CAP] = "/", part[100], target[PATH_CAP];
     int links = 0, have_info = 0;
     CInfoPBRec pb;
@@ -281,6 +281,13 @@ static int resolve_full(const char *s, char *native, char *canonical, int follow
         if (e)
             return e;
         have_info = 0;
+        if (serial_device_port(native) >= 0) {
+            /* Stop before catalog lookup, including for a preexisting HFS
+             * file or link of the same name. Only stream opens may use it. */
+            if (*pending || !allow_serial)
+                return fnfErr;
+            break;
+        }
         e = info(native, &pb);
         if (e) {
             if (e == fnfErr && !*pending)
@@ -320,13 +327,16 @@ static int resolve_full(const char *s, char *native, char *canonical, int follow
     return e;
 }
 static int resolve_ex(const char *s, char *native, char *canonical, int follow) {
-    return resolve_full(s, native, canonical, follow, 0);
+    return resolve_full(s, native, canonical, follow, 0, 0);
+}
+static int stream_resolve(const char *s, char *native, char *canonical) {
+    return resolve_full(s, native, canonical, 1, 0, 1);
 }
 /* Same-operation metadata only: no retained pathname/catalog cache. */
 static int cli_resolve_info(const char *s, char *native, char *canonical, CInfoPBRec *result) {
     if (!result)
         return paramErr;
-    return resolve_full(s, native, canonical, 1, result);
+    return resolve_full(s, native, canonical, 1, result, 0);
 }
 static int resolve(const char *s, char *out) {
     return resolve_ex(s, out, 0, 1);

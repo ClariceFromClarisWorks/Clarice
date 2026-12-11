@@ -15,7 +15,7 @@ static void *cli_alloc(unsigned long n){
 static void cli_free(void *p){if(p)DisposePtr((Ptr)p);}
 /* Data-fork I/O for portable command stdio. Standard descriptors stay separate. */
 static int port_errno(int e){
- switch(e){case fnfErr:case dirNFErr:errno=ENOENT;break;case permErr:case wPrErr:case fLckdErr:errno=EACCES;break;case dskFulErr:errno=ENOSPC;break;case tmfoErr:errno=EMFILE;break;case memFullErr:errno=ENOMEM;break;default:errno=EIO;break;}return -1;
+ switch(e){case fnfErr:case dirNFErr:errno=ENOENT;break;case permErr:case wPrErr:case fLckdErr:errno=EACCES;break;case dskFulErr:errno=ENOSPC;break;case tmfoErr:errno=EMFILE;break;case memFullErr:errno=ENOMEM;break;case fBsyErr:errno=EBUSY;break;case userCanceledErr:errno=EINTR;break;default:errno=EIO;break;}return -1;
 }
 /* Opaque file tokens already distinguish virtual streams. Keep append intent
    above the native signed-short reference; no retained per-open allocation. */
@@ -26,7 +26,14 @@ static int cli_file_open(const char *path,const char *mode){
  int binary=0,update=0;for(const char *m=mode+1;*m;m++){
   if(*m=='b'&&!binary)binary=1;else if(*m=='+'&&!update)update=1;else{errno=EINVAL;return -1;}
  }
- e=resolve_ex(path,p,canonical,1);if(e)return port_errno(e);
+ e=stream_resolve(path,p,canonical);if(e)return port_errno(e);
+ int port=serial_device_port(p);
+ if(port>=0){
+  if(mode[0]=='x'){errno=EEXIST;return -1;}
+  if(update){errno=EINVAL;return -1;}
+  e=serial_stream_open(port,mode[0]!='r',&ref);
+  return e?port_errno(e):VSTREAM_TAG-ref;
+ }
  int kind=vstream_kind(canonical);if(kind){if(mode[0]=='x'){errno=EEXIST;return -1;}return VSTREAM_TAG+kind*4+(update?3:mode[0]=='r'?1:2);}
  pstr(name,p);
  short permission=strchr(mode,'+')?fsRdWrPerm:mode[0]=='r'?fsRdPerm:fsWrPerm;
@@ -36,13 +43,26 @@ static int cli_file_open(const char *path,const char *mode){
  if(mode[0]=='w')e=SetEOF(ref,0);else if(mode[0]=='a')e=SetFPos(ref,fsFromLEOF,0);
  if(e){FSClose(ref);return port_errno(e);}return mode[0]=='a'?(int)ref|PORT_APPEND_REF:ref;
 }
-static long cli_file_read(int ref,void *buf,unsigned long count){if(vstream_code(ref))return vstream_read(ref,buf,count);long n=count;
+static long cli_file_read(int ref,void *buf,unsigned long count){
+ int code=vstream_code(ref);
+ if(code>=SERIAL_STREAM_FIRST)return serial_stream_read(code,buf,count);
+ if(code)return vstream_read(ref,buf,count);
+ long n=count;
  int e=FSRead(ref,&n,buf);
-if(e&&e!=eofErr)return port_errno(e);return n;}
-static long cli_file_write(int ref,const void *buf,unsigned long count){if(vstream_code(ref))return vstream_write(ref,count);long n=count;int e;
+ return e&&e!=eofErr?port_errno(e):n;
+}
+static long cli_file_write(int ref,const void *buf,unsigned long count){
+ int code=vstream_code(ref);
+ if(code>=SERIAL_STREAM_FIRST)return serial_stream_write(code,buf,count);
+ if(code)return vstream_write(ref,count);
+ long n=count;int e;
  if(ref&PORT_APPEND_REF){ParamBlockRec pb;memset(&pb,0,sizeof pb);pb.ioParam.ioRefNum=(short)ref;pb.ioParam.ioBuffer=(Ptr)buf;pb.ioParam.ioReqCount=count;pb.ioParam.ioPosMode=fsFromLEOF;e=PBWriteSync(&pb);n=pb.ioParam.ioActCount;}
  else e=FSWrite(ref,&n,buf);if(e)return port_errno(e);return n;}
-static int cli_file_close(int ref){if(vstream_code(ref))return 0;int e=FSClose(ref);return e?port_errno(e):0;}
+static int cli_file_close(int ref){
+ int code=vstream_code(ref);
+ int e=code>=SERIAL_STREAM_FIRST?serial_stream_close(code):code?0:FSClose(ref);
+ return e?port_errno(e):0;
+}
 /* newlib retains FILE records for reuse. Allocate that bounded pool before any
    command image, so a late FILE allocation cannot split the freed image hole. */
 static int cli_empty_read(void *cookie,char *buf,int n){(void)cookie;(void)buf;(void)n;return 0;}
