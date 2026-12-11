@@ -36,7 +36,10 @@ compile $f $w/objects/$(basename $f .c).o -Dhidden= -DCHARCLASS_NAME_MAX=14 -DRE
 done
 compile src/ports/runtime.c $w/objects/runtime.o
 rm -f $w/objects/libc_a-getopt.o
-compile src/vendor/newlib-getopt/getopt.c $w/objects/getopt.o -I/src/src/ports/terminal -include /src/src/ports/terminal/ncurses-compat.h
+# Use the same qualified lone-dash operand handling as sort and less.
+python3 scripts/prepare-userland-getopt.py "$w/getopt.c"
+compile "$w/getopt.c" "$w/objects/getopt.o" -I/src/src/vendor/newlib-getopt \
+ -I/src/src/ports/terminal -include /src/src/ports/terminal/ncurses-compat.h
 compile src/ports/terminal/platform.c $w/objects/env-platform.o -I/src/src/ports/terminal
 (cd $w/objects; m68k-apple-macos-ar x $(m68k-apple-macos-gcc -print-file-name=libc.a) libc_a-strspn.o libc_a-strsep.o libc_a-strtok_r.o)
 for name in wc tr; do
