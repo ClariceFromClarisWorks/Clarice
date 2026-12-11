@@ -8,10 +8,11 @@
 #include "../../service.h"
 #include "../../remote-settings.h"
 #ifdef REMOTE_SERIAL
-#include <Serial.h>
+#include "../serial-baud.h"
 #include <Devices.h>
 #define SERVICE_SLOT 1
 #define SERVICE_NAME "seriald"
+#define SERVICE_DEFAULT_PORT CLARICE_SERIAL_DEFAULT_BAUD
 #define AUTH_PATH "/etc/clarice/serial.conf"
 #define AUTH_MAGIC "CLARICE-SERIAL-1"
 typedef void telnet_t;
@@ -28,6 +29,7 @@ static void serial_text(const char *, unsigned long);
 #else
 #define SERVICE_SLOT 0
 #define SERVICE_NAME "telnetd"
+#define SERVICE_DEFAULT_PORT 2323
 #include "../network/telnet-engine.h"
 #include "../vendor/mactcp/nettcp.c"
 #endif
@@ -994,11 +996,11 @@ static void poll_service(int execute) {
 }
 int clarice_main(int argc, char **argv) {
     int explicit_no_password = 0;
-    port = SERVICE_SLOT ? 57600 : 2323;
+    port = SERVICE_DEFAULT_PORT;
 #ifdef REMOTE_SERIAL
     if (argc == 2 && !strcmp(argv[1], "--help")) {
         const char *h =
-            "seriald [--preferences]\nOptional password-protected serial shell. Configure modem/printer in\nPreferences, 57600 baud, 8N1, no flow control. Press Return to log in.\nOne shared remote shell; exit logs out. Three-wire cable removal is not\nreliably detectable. remote off closes both remote transports.\n";
+            "seriald [--preferences]\nOptional password-protected serial shell. Configure modem/printer in\nPreferences. Baud: " CLARICE_SERIAL_BAUD_LIST " (default).\n8N1 only, no flow control. Press Return to log in.\nOne shared remote shell; exit logs out. Three-wire cable removal is not\nreliably detectable. remote off closes both remote transports.\n";
         cli_write(1, h, strlen(h));
         return 0;
     }
@@ -1015,8 +1017,13 @@ int clarice_main(int argc, char **argv) {
         ClariceRemoteSettings settings;
         memset(&settings, 0, sizeof settings);
         if (config_load(&settings)) {
+#ifdef REMOTE_SERIAL
+            const char *m =
+                "seriald: missing or invalid settings. Use Preferences > Serial server.\n";
+#else
             const char *m =
                 "telnetd: missing/invalid password settings; use Preferences > Telnet server.\n";
+#endif
             cli_write(2, m, strlen(m));
             return 1;
         }

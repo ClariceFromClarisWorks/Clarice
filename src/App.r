@@ -93,5 +93,5 @@ resource 'DITL' (143) {{
  {96,180,114,370},EditText {enabled,""};
  {130,16,148,370},CheckBox {enabled,"Enable now (off after Clarice restarts)"};
  {78,16,118,172},StaticText {disabled,"Password: blank keeps existing"};
- {164,16,218,370},StaticText {disabled,"Device modem or printer, 57600 baud, 8N1. Password required. Plain text serial; one remote shell. Apply disconnects this serial session."}
+ {164,16,218,370},StaticText {disabled,"Modem or printer, 4800/9600/19200/38400/57600 baud, 8N1, no flow control. Password required. Plain text serial. Apply disconnects the serial session."}
 }};

@@ -120,6 +120,13 @@ sh scripts/build-telnetd.sh
 Their output is `work/remote-sessions/telnetd.clx` and `seriald.clx`; they are not
 part of the standard collection. Serial interoperability remains experimental.
 
+The outgoing `serial` terminal and optional incoming `seriald` shell both
+support modem or printer at 4800, 9600, 19200, 38400 or 57600 baud (default).
+Use `serial -b BAUD DEVICE` for the terminal and Preferences > Serial server
+for the shell. Both use 8N1 with no flow control. The password-protected serial
+shell starts only when enabled. Free the printer port from AppleTalk first.
+Three-wire cable removal cannot be detected reliably.
+
 `telnet HOST [PORT]` uses the VT100 display. `telnet --dumb HOST [PORT]` uses
 a plain scrolling terminal and sends keys immediately. `telnet --line HOST [PORT]`
 adds local line editing while the peer leaves echo local. Return submits the

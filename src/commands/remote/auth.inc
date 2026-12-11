@@ -38,7 +38,13 @@ static int unhex(unsigned char *out,const char *in,int n){if(strlen(in)!=(size_t
 static int config_load(ClariceRemoteSettings *s){
  char data[256],ip[16],a[33],b[65],extra;unsigned p=0,rounds=0;int ref=cli_file_open(AUTH_PATH,"r");if(ref<0)return -1;
  long n=cli_file_read(ref,data,sizeof data-1);int e=cli_file_close(ref);if(n<0||n>=(long)sizeof data-1||e||memchr(data,0,n))return -1;data[n]=0;
- if(sscanf(data,AUTH_MAGIC " %15s %u %u %32s %64s %c",ip,&p,&rounds,a,b,&extra)!=5||!p||p>65535||(rounds!=AUTH_ROUNDS&&rounds!=1000)||!NetParseIP(ip)||unhex(salt,a,16)||unhex(verifier,b,32))return -1;
+#ifdef REMOTE_SERIAL
+ char speed[7];
+ if(sscanf(data,AUTH_MAGIC " %15s %6s %u %32s %64s %c",ip,speed,&rounds,a,b,&extra)!=5||!(p=serial_parse_baud(speed)))return -1;
+#else
+ if(sscanf(data,AUTH_MAGIC " %15s %u %u %32s %64s %c",ip,&p,&rounds,a,b,&extra)!=5||!p||p>65535)return -1;
+#endif
+ if((rounds!=AUTH_ROUNDS&&rounds!=1000)||!NetParseIP(ip)||unhex(salt,a,16)||unhex(verifier,b,32))return -1;
 #ifndef REMOTE_SERIAL
  auth_rounds=rounds;
 #endif
@@ -52,10 +58,13 @@ static int config_save(ClariceRemoteSettings *s){
  if(e){cli_replace_abort(save);return -1;}return cli_replace_commit(save);
 }
 static int configure(void){
- ClariceRemoteSettings s;memset(&s,0,sizeof s);s.port=SERVICE_SLOT?57600:2323;s.enabled=cli_service_enabled_slot(SERVICE_SLOT);int existing=!config_load(&s);
+ ClariceRemoteSettings s;memset(&s,0,sizeof s);s.port=SERVICE_DEFAULT_PORT;s.enabled=cli_service_enabled_slot(SERVICE_SLOT);int existing=!config_load(&s);
  int result=(SERVICE_SLOT?app_serial_remote_settings(&s):app_remote_settings(&s));if(result<=0){wipe(s.password,sizeof s.password);return result<0?1:0;}
+#ifdef REMOTE_SERIAL
+ if(serial_baud_setting(s.port)<0){wipe(s.password,sizeof s.password);const char *m="seriald: baud must be " CLARICE_SERIAL_BAUD_LIST "; settings unchanged.\n";cli_write(2,m,strlen(m));return 1;}
+#endif
  if(!s.enabled&&!existing&&!s.password[0])return cli_service_stop_slot(SERVICE_SLOT)?1:0;
- if((SERVICE_SLOT&&s.port!=57600)||!NetParseIP(s.peer)||(s.enabled&&!existing&&!s.password[0])){wipe(s.password,sizeof s.password);const char *m="telnetd: valid peer and password required; settings unchanged.\n";cli_write(2,m,strlen(m));return 1;}
+ if(!NetParseIP(s.peer)||(s.enabled&&!existing&&!s.password[0])){wipe(s.password,sizeof s.password);const char *m=SERVICE_NAME ": valid peer and password required; settings unchanged.\n";cli_write(2,m,strlen(m));return 1;}
  if(s.password[0]){
 #ifndef REMOTE_SERIAL
   auth_rounds=AUTH_ROUNDS;
@@ -64,8 +73,8 @@ static int configure(void){
   struct sha256 h;unsigned char digest[32];unsigned long time=cli_mac_time(),ticks=TickCount();sha256_init(&h);sha256_update(&h,salt,16);sha256_update(&h,&time,sizeof time);sha256_update(&h,&ticks,sizeof ticks);sha256_update(&h,s.peer,strlen(s.peer));sha256_sum(&h,digest);memcpy(salt,digest,16);wipe(&h,sizeof h);wipe(digest,sizeof digest);
   result=derive(s.password,verifier);wipe(s.password,sizeof s.password);if(result)return 130;existing=1;
  }
- if(cli_service_stop_slot(SERVICE_SLOT)){const char *m="telnetd: current service busy; retry after its command finishes.\n";cli_write(2,m,strlen(m));return 1;}
- if(existing&&config_save(&s)){const char *m="telnetd: settings save failed; service stopped, previous file retained or recoverable.\n";cli_write(2,m,strlen(m));return 1;}
+ if(cli_service_stop_slot(SERVICE_SLOT)){const char *m=SERVICE_NAME ": current service busy; retry after its command finishes.\n";cli_write(2,m,strlen(m));return 1;}
+ if(existing&&config_save(&s)){const char *m=SERVICE_NAME ": settings save failed; service stopped, previous file retained or recoverable.\n";cli_write(2,m,strlen(m));return 1;}
  if(!s.enabled)return 0;
  peer=NetParseIP(s.peer);port=s.port;protected_login=1;return 3; /* start below */
 }

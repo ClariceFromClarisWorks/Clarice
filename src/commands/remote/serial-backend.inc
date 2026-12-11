@@ -18,9 +18,10 @@ static int release_stream(void){int e;
  connected=opening_pending=send_pending=0;app_remote_indicator(1,0);return 0;
 }
 static int listen_again(void){int e;SerShk h;
+ int baud=serial_baud_setting(port);if(baud<0)return paramErr;
  e=OpenDriver((const unsigned char*)(peer==2?"\004.BIn":"\004.AIn"),&driver->in);if(e){driver->in=0;return e;}
  e=OpenDriver((const unsigned char*)(peer==2?"\005.BOut":"\005.AOut"),&driver->out);if(e){driver->out=0;return e;}
- e=SerReset(driver->out,baud57600|data8|noParity|stop10);if(e)return e;
+ e=SerReset(driver->out,baud|data8|noParity|stop10);if(e)return e;
  memset(&h,0,sizeof h);h.xOn=17;h.xOff=19;e=SerHShake(driver->in,&h);if(e)return e;
  e=SerSetBuf(driver->in,(Ptr)driver->ring,sizeof driver->ring);if(e)return e;driver->buffer_set=1;return 0;
 }

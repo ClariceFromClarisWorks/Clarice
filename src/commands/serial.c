@@ -1,6 +1,6 @@
 /* Native Serial Driver text client. No SCC register access or terminal emulator. */
 #include "../sys6.h"
-#include <Serial.h>
+#include "serial-baud.h"
 #include <Devices.h>
 #include <Files.h>
 #include <Errors.h>
@@ -29,7 +29,7 @@ int clarice_main(int argc,char **argv){
   "  serial [-b BAUD] DEVICE [--test]\n"
   "Connect to /dev/tty.modem or /dev/tty.printer using a text terminal with remote echo.\n"
   "Options:\n"
-  "  -b BAUD\t4800, 9600, 19200, 38400 or 57600 (default). Also accepts positional baud.\n"
+  "  -b BAUD\t" CLARICE_SERIAL_BAUD_LIST " (default). Also accepts positional baud.\n"
   "  --test\tSend CLARICE-PING and wait 15 seconds for CLARICE-PONG.\n"
   "Aliases: modem and printer. Uses 8N1 with no flow control. Free the printer port from AppleTalk first.\n"
   "Ctrl+] then q exits; Ctrl+] twice sends Ctrl+]. Ctrl+C interrupts the remote end; Command-period cancels locally.\n"
@@ -42,9 +42,9 @@ int clarice_main(int argc,char **argv){
   if(!strcmp(arg,"/dev/tty.modem")||!strcmp(arg,"modem")){if(port!=-1)goto usage_error;port=0;continue;}
   if(!strcmp(arg,"/dev/tty.printer")||!strcmp(arg,"printer")){if(port!=-1)goto usage_error;port=1;continue;}
   if(!strcmp(arg,"-b")){if(++i==argc)goto usage_error;arg=argv[i];}
-  if(!strcmp(arg,"4800"))baud=baud4800;else if(!strcmp(arg,"9600"))baud=baud9600;
-  else if(!strcmp(arg,"19200"))baud=baud19200;else if(!strcmp(arg,"38400"))baud=baud38400;
-  else if(!strcmp(arg,"57600"))baud=baud57600;else goto usage_error;
+  unsigned long rate=serial_parse_baud(arg);
+  if(!rate)goto usage_error;
+  baud=serial_baud_setting(rate);
  }
  if(port<0)goto usage_error;
  if(!probe&&(!cli_isatty(0)||!cli_isatty(1))){output("serial: interactive session requires terminal input and output\n");return 2;}
