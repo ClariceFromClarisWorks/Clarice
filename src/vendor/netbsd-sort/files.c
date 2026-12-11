@@ -257,7 +257,7 @@ putkeydump(const RECHEADER *rec, FILE *fp)
 int
 geteasy(FILE *fp, RECHEADER *rec, u_char *end, struct field *dummy2)
 {
-	length_t file_len;
+	size_t file_len, header_read;
 	int i;
 
 	(void)sizeof (char[offsetof(RECHEADER, length) == 0 ? 1 : -1]);
@@ -287,17 +287,33 @@ geteasy(FILE *fp, RECHEADER *rec, u_char *end, struct field *dummy2)
 		}
 	}
 #endif
-	if (!fread(&rec->length, 1, sizeof rec->length, fp)) {
+	/* Clarice: EOF is clean only before any header bytes are read. */
+	header_read = fread(&rec->length, 1, sizeof rec->length, fp);
+	if (header_read != sizeof rec->length) {
+		if (ferror(fp))
+			err(2, "failed to read sort spool header");
+		if (header_read != 0 || !feof(fp))
+			errx(2, "truncated sort spool header");
 		fclose(fp);
 		return (EOF);
 	}
-	file_len = REC_ROUNDUP(offsetof(RECHEADER, data) + rec->length);
-	if (end - rec->data < (ptrdiff_t)file_len) {
-		for (i = sizeof rec->length - 1; i >= 0;  i--)
-			ungetc(*((char *) rec + i), fp);
+	if ((size_t)rec->length > (size_t)-1 -
+	    offsetof(RECHEADER, data) - (sizeof(long) - 1))
+		errx(2, "invalid sort spool record length");
+	file_len = REC_ROUNDUP(offsetof(RECHEADER, data) +
+	    (size_t)rec->length);
+	if (file_len > (size_t)(end - rec->data)) {
+		for (i = sizeof rec->length - 1; i >= 0; i--)
+			if (ungetc(((unsigned char *)rec)[i], fp) == EOF)
+				errx(2, "failed to restore sort spool header");
 		return (BUFFEND);
 	}
 
-	fread(&rec->length + 1, file_len - sizeof rec->length, 1, fp);
+	file_len -= sizeof rec->length;
+	if (fread(&rec->length + 1, 1, file_len, fp) != file_len) {
+		if (ferror(fp))
+			err(2, "failed to read sort spool record");
+		errx(2, "truncated sort spool record");
+	}
 	return (0);
 }
