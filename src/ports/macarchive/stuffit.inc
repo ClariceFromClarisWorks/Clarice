@@ -41,9 +41,10 @@ static int extract_sit_fork(FILE *fp, const char *path, int fork, unsigned metho
     if (!e && crc!=expected) e=paramErr;
     return close_ref(ref,e);
 }
-static int extract_sit(FILE *fp, uint32_t total, const char *dir) {
+static int extract_sit(FILE *fp, uint32_t total, const char *dir, const unsigned char prefix[4]) {
     unsigned char h[112]; char current[256],path[256]; unsigned roots=0;
-    int e=read_exact(fp,h,22);
+    memcpy(h,prefix,4);
+    int e=read_exact(fp,h+4,18);
     if (e) return e;
     if (memcmp(h,"SIT!",4) || memcmp(h+10,"rLau",4) || h[14]!=1 || update_be32(h+6)!=total) return paramErr;
     sit_crc_init();

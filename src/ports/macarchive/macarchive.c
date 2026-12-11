@@ -20,7 +20,7 @@ typedef struct Owned {
 } Owned;
 typedef struct Input {
     short ref;
-    uint32_t size, left;
+    uint32_t left;
     int error;
 } Input;
 typedef struct ForkSource {
@@ -145,47 +145,88 @@ static unsigned padding(uint32_t size) { return (-size) & 127; }
 
 #include "macbinary.inc"
 #include "stuffit.inc"
+#include "arsenic.inc"
+#include "stuffit5.inc"
 #include "binhex.inc"
+
+static int read_archive(const char *path, uint32_t size, const char *directory,
+                        int listing) {
+    Input input = {0};
+    input.left = size;
+    int error = cli_native_open(path, 0, 0, &input.ref);
+    if (error) return error;
+    FILE *file = funopen(&input, input_read, NULL, NULL, NULL);
+    if (!file) return close_ref(input.ref, memFullErr);
+
+    int first = getc(file);
+    if (first == EOF || ungetc(first, file) == EOF) error = ioErr;
+    else if (first == 'S') {
+        unsigned char prefix[4];
+        error = read_exact(file, prefix, sizeof prefix);
+        if (!error) {
+            if (!memcmp(prefix, "Stuf", 4))
+                error = extract_sit5(file, size, prefix, directory, listing);
+            else if (!listing && !memcmp(prefix, "SIT!", 4))
+                error = extract_sit(file, size, directory, prefix);
+            else error = paramErr;
+        }
+    } else if (listing) error = paramErr;
+    else if (!first) error = extract_macbinary(file, size, directory);
+    else error = extract_hqx(file, directory);
+
+    if (input.error) error = input.error;
+    if (fclose(file) && !error) error = ioErr;
+    return close_ref(input.ref, error);
+}
 
 int clarice_main(int argc, char **argv) {
     if (argc == 2 && !strcmp(argv[1], "--help"))
-        return help_output(1,"Usage:\n  macarchive extract INPUT NEW-FOLDER\n  macarchive encode FILE NEW.bin\nExtract StuffIt v1 (stored/LZW), BinHex 4 or MacBinary II/III.\nEncode one HFS file as MacBinary II, preserving both forks and Finder codes.\nA .sit.bin unwraps to a .sit; extract that file for its contents.\nBoth destinations must be new. No replacements. Command-period cancels.\nMacBinary has a header CRC only. Fork payload damage can go undetected.\nExit: 0 success, 1 file/format error, 2 usage, 130 cancelled.\n");
+        return help_output(1, "Usage:\n"
+            "  macarchive list INPUT\n"
+            "  macarchive extract INPUT NEW-FOLDER\n"
+            "  macarchive encode FILE NEW.bin\n"
+            "List supported StuffIt 5 archives (headers only).\n"
+            "Extract StuffIt v1 (stored/LZW), StuffIt 5 (stored/Arsenic),\n"
+            "BinHex 4 or MacBinary II/III. StuffIt 5: unencrypted Macintosh\n"
+            "archives, single volume and non-randomized blocks.\n"
+            "Encode one HFS file as MacBinary II, preserving both forks and Finder codes.\n"
+            "A .sit.bin unwraps to a .sit; extract that file for its contents.\n"
+            "Both destinations must be new. No replacements. Command-period cancels.\n"
+            "MacBinary has a header CRC only. Fork payload damage can go undetected.\n"
+            "Exit: 0 success, 1 file/format error, 2 usage, 130 cancelled.\n");
+
+    int listing = argc == 3 && !strcmp(argv[1], "list");
     int encode = argc == 4 && !strcmp(argv[1], "encode");
-    if (argc != 4 || (!encode && strcmp(argv[1], "extract"))) { errsay("Use macarchive --help.\n"); return 2; }
-    char src[PATH_CAP], dest[PATH_CAP], canonical[PATH_CAP], stage[256];
-    int e = resolve(argv[2], src);
-    if (!e) e = checked(argv[3], dest, canonical, 0);
-    CInfoPBRec c;
-    if (!e) e = info(src, &c);
-    if (!e && ((c.hFileInfo.ioFlAttrib & 16) || strlen(dest)>255)) e = paramErr;
-    uint32_t stage_id = 0;
-    if (!e) e = stage_at(dest, stage, !encode);
-    if (!e) stage_id = owned->id;
-    if (!e && encode) e = encode_macbinary(src, stage, &c);
-    if (!e && !encode) {
-        Input input = {0};
-        input.size = input.left = c.hFileInfo.ioFlLgLen;
-        e = cli_native_open(src, 0, 0, &input.ref);
-        if (!e) {
-            FILE *fp = funopen(&input, input_read, NULL, NULL, NULL);
-            if (!fp) e = memFullErr;
-            else {
-                int first = getc(fp);
-                if (first == EOF || ungetc(first,fp)==EOF) e = ioErr;
-                else if (!first) e = extract_macbinary(fp, input.size, stage);
-                else if (first == 'S') e = extract_sit(fp, input.size, stage);
-                else e = extract_hqx(fp, stage);
-                if (input.error) e = input.error;
-                if (fclose(fp) && !e) e = ioErr;
-            }
-            e = close_ref(input.ref, e);
-        }
+    int extract = argc == 4 && !strcmp(argv[1], "extract");
+    if (!listing && !encode && !extract) {
+        errsay("Use macarchive --help.\n");
+        return 2;
     }
-    if (!e) e = poll_input();
-    if (!e) e = info(stage, &c);
-    if (!e && (uint32_t)c.hFileInfo.ioDirID != stage_id) e = fBsyErr;
-    if (!e) e = cli_native_rename(stage, dest);
-    dispose_output(e != 0);
-    if (e) error("macarchive", e);
-    return cancelled ? 130 : e ? 1 : 0;
+
+    char src[PATH_CAP], dest[PATH_CAP], canonical[PATH_CAP], stage[256];
+    int error_code = resolve(argv[2], src);
+    if (!error_code && !listing) error_code = checked(argv[3], dest, canonical, 0);
+    CInfoPBRec catalog;
+    if (!error_code) error_code = info(src, &catalog);
+    if (!error_code && (isdir(&catalog) || (!listing && strlen(dest) > 255)))
+        error_code = paramErr;
+
+    if (!error_code && listing)
+        error_code = read_archive(src, catalog.hFileInfo.ioFlLgLen, NULL, 1);
+    if (!listing) {
+        uint32_t stage_id = 0;
+        if (!error_code) error_code = stage_at(dest, stage, extract);
+        if (!error_code) stage_id = owned->id;
+        if (!error_code && encode) error_code = encode_macbinary(src, stage, &catalog);
+        if (!error_code && extract)
+            error_code = read_archive(src, catalog.hFileInfo.ioFlLgLen, stage, 0);
+        if (!error_code) error_code = poll_input();
+        if (!error_code) error_code = info(stage, &catalog);
+        if (!error_code && (uint32_t)catalog.hFileInfo.ioDirID != stage_id)
+            error_code = fBsyErr;
+        if (!error_code) error_code = cli_native_rename(stage, dest);
+        dispose_output(error_code != 0);
+    }
+    if (error_code) error("macarchive", error_code);
+    return cancelled ? 130 : error_code ? 1 : 0;
 }

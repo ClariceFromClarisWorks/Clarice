@@ -160,12 +160,18 @@ existing items. The following formats were checked on 68000 System 6 in Snow.
 | Format | Supported extraction | Representative verification |
 | --- | --- | --- |
 | StuffIt v1 (`.sit`) | Files and folders using stored or 14-bit LZW methods. Entry header and fork CRCs are checked. | Stored two-fork control and the retained Clarice 0.6.1 installer, including 83 files in its LZW archive. |
+| StuffIt 5 (`.sit`) | Unencrypted, single-volume Macintosh archives. Stored forks and non-randomized Arsenic (method 15). Header CRCs and the CRC supplied with each fork are checked. | Apple MacsBug 6.2.2 and MR-MacsBug, plus a stored-fork control. |
 | BinHex 4 (`.hqx`) | One file, with header and both fork CRCs checked. | A two-fork Macintosh file converted with hfsutils. A changed payload with its original CRC is rejected. |
 | MacBinary II (`.bin`) | One file, with header CRC, declared fork lengths and file bounds checked. | A two-fork Macintosh file and a round trip through Clarice's encoder. |
 | MacBinary III (`.bin`) | The same checks, with the MacBinary III signature required. Secondary-header contents and Finder comments are skipped. | The retained Clarice 0.6.1 installer wrapper and a two-fork control with a secondary header and comment. |
 
+`macarchive list INPUT` reads the catalog of a supported StuffIt 5 archive
+without creating files. It checks headers and fork bounds. Extraction also
+checks fork contents. StuffIt 5 preserves type, creator, Finder flags and dates
+where recorded. Archive comments and extended Finder fields are skipped.
+
 For a `.sit.bin`, extract the MacBinary wrapper first, then extract the enclosed
-`.sit`. Later StuffIt formats, encryption and other StuffIt compression methods
+`.sit`. StuffIt X, encrypted or split archives, and unlisted compression methods
 are unsupported. If the sender supplies a whole-file checksum for MacBinary,
 verify it before extraction. MacBinary has no fork checksums, so a same-length
 change inside either fork can pass its structural checks.
