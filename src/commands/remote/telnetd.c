@@ -402,8 +402,9 @@ static void receive_pending(void) {
         received_at = received_count = 0;
 }
 #ifndef REMOTE_SERIAL
+/* Width is advisory and belongs to this approved connection only. */
+static unsigned short peer_columns;
 static void event(telnet_t *t, telnet_event_t *e, void *ctx) {
-    (void)t;
     (void)ctx;
     switch (e->type) {
         case TELNET_EV_SEND:
@@ -416,6 +417,17 @@ static void event(telnet_t *t, telnet_event_t *e, void *ctx) {
             break;
         case TELNET_EV_DATA:
             characters(e->data.buffer, e->data.size);
+            break;
+        case TELNET_EV_WONT:
+            if (e->neg.telopt == TELNET_TELOPT_NAWS)
+                peer_columns = 0;
+            break;
+        case TELNET_EV_SUBNEGOTIATION:
+            if (e->sub.telopt == TELNET_TELOPT_NAWS && e->sub.size == 4 &&
+                clarice_telnet_enabled(t, TELNET_TELOPT_NAWS, 0)) {
+                const unsigned char *size = (const unsigned char *)e->sub.buffer;
+                peer_columns = ((unsigned)size[0] << 8) | size[1];
+            }
             break;
         case TELNET_EV_IAC:
             if (e->iac.cmd == TELNET_IP || e->iac.cmd == TELNET_BREAK)
@@ -633,6 +645,7 @@ static void pump(void) {
             failed = 1;
             return;
         }
+        peer_columns = 0;
         connected = 1;
         app_remote_indicator(SERVICE_SLOT, 1);
         next_retry_tick = 0;
@@ -640,6 +653,7 @@ static void pump(void) {
         static const telnet_telopt_t options[] = {{TELNET_TELOPT_BINARY, TELNET_WILL, TELNET_DO},
                                                   {TELNET_TELOPT_ECHO, TELNET_WILL, TELNET_DONT},
                                                   {TELNET_TELOPT_SGA, TELNET_WILL, TELNET_DO},
+                                                  {TELNET_TELOPT_NAWS, TELNET_WONT, TELNET_DO},
                                                   {-1, 0, 0}};
         engine = telnet_init(options, event, 0, 0);
         if (!engine) {
@@ -660,6 +674,7 @@ static void pump(void) {
         telnet_negotiate(engine, TELNET_DO, TELNET_TELOPT_BINARY);
         telnet_negotiate(engine, TELNET_WILL, TELNET_TELOPT_ECHO);
         telnet_negotiate(engine, TELNET_WILL, TELNET_TELOPT_SGA);
+        telnet_negotiate(engine, TELNET_DO, TELNET_TELOPT_NAWS);
         text(
             "Clarice remote shell (unencrypted; one session)\nLine editing: arrows/Home/End, Backspace, Ctrl-U; Up recalls last command.\nTab is whitespace (no completion). Reconnect after disconnect cleanup.\n");
         if (protected_login) {
@@ -759,6 +774,10 @@ static void pump(void) {
 /* Raw bytes are owned only for a foreground transfer. LibTelnet still handles
    IAC framing; line editing/echo and ordinary text output must not touch payload. */
 static long session_wire(int op, void *data, unsigned long size) {
+#ifndef REMOTE_SERIAL
+    if (op == CLARICE_SESSION_WIRE_COLUMNS)
+        return peer_columns;
+#endif
     if (op == 0)
         return 1;
     if (op == 1) {
@@ -1019,7 +1038,7 @@ int clarice_main(int argc, char **argv) {
             port = n;
         } else {
             const char *help =
-                "telnetd [--preferences] | --no-password --peer IPv4 [--port N]\nOne supplementary plain-text shell; trusted peer required.\nBare telnetd requires saved password settings. remote off stops it.\nOther peers may complete TCP, but are closed before negotiation or login.\nPassword settings: Preferences > Telnet server, or telnetd --preferences.\n1023-byte lines, 4 KiB pending input, arrows/Home/End, last-command Up/Down; overflow rejected.\nTab is whitespace, not completion. Low-memory reconnects may require retry.\nSettings: /etc/clarice/telnet.conf (salted verifier, never plaintext).\nPasswords: 1-127 ASCII bytes; 60-second login timeout, 5-second failure cooldown.\n"
+                "telnetd [--preferences] | --no-password --peer IPv4 [--port N]\nOne supplementary plain-text shell; trusted peer required.\nBare telnetd requires saved password settings. remote off stops it.\nOther peers may complete TCP, but are closed before negotiation or login.\nNAWS sets the command layout width, up to 130 columns. Default is 80.\nPassword settings: Preferences > Telnet server, or telnetd --preferences.\n1023-byte lines, 4 KiB pending input, arrows/Home/End, last-command Up/Down; overflow rejected.\nTab is whitespace, not completion. Low-memory reconnects may require retry.\nSettings: /etc/clarice/telnet.conf (salted verifier, never plaintext).\nPasswords: 1-127 ASCII bytes; 60-second login timeout, 5-second failure cooldown.\n"
 #ifndef REMOTE_SERIAL
                 "Private-LAN passwords: 32 PBKDF2 rounds; existing 1000-round settings kept until password re-entry.\n"
 #endif

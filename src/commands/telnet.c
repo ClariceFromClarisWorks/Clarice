@@ -37,6 +37,10 @@ static unsigned dn,tn;
 static telnet_t *engine;
 static int protocol_failed;
 static int cr,escaped,mac_error;
+#define LOCAL_LINE_CAPACITY 512
+static unsigned char *local_line;
+static unsigned local_used;
+static int local_overflow;
 static unsigned long protocol_tick;
 static const char *reason;
 static int raw_flush(void){if(dn&&cli_write(1,display,dn)!=(long)dn){reason="terminal output failed";return 0;}dn=0;return 1;}
@@ -58,6 +62,19 @@ static int flush_display(void){
 static int flush_tx(void){if(tn){mac_error=NetSend(&conn,tx,tn);if(mac_error){reason="send failed";return 0;}}tn=0;return 1;}
 static int wire(unsigned char c){if(tn==sizeof tx&&!flush_tx())return 0;tx[tn++]=c;return 1;}
 static int reply(void *context,const char *s,unsigned n){(void)context;telnet_send(engine,s,n);return !protocol_failed;}
+static int erase_local_byte(void) {
+ return show(8) && show(' ') && show(8);
+}
+
+static int clear_local_line(void) {
+ while (local_used) {
+  local_line[--local_used] = 0;
+  if (!erase_local_byte()) return 0;
+ }
+ local_overflow = 0;
+ return 1;
+}
+
 static int size_reply(void){unsigned char bytes[4];int cols=vt?vt->s.cols:app_columns(),rows=vt?vt->s.rows:app_screen_rows();
  bytes[0]=cols>>8;bytes[1]=cols;bytes[2]=rows>>8;bytes[3]=rows;
  telnet_subnegotiation(engine,NAWS,(const char *)bytes,sizeof bytes);return !protocol_failed;}
@@ -71,6 +88,13 @@ static void protocol_event(telnet_t *t,telnet_event_t *e,void *context){
    /* Keep CR LF for the native screen; only remove NVT CR padding. */
    if(cr){cr=0;if(!c)continue;}if(c=='\r')cr=1;
    if(!show(c)){protocol_failed=1;break;}}
+  break;
+ case TELNET_EV_WILL:
+  /* A peer taking over echo also takes over character input. Never send a
+     buffered fragment into a potentially different prompt. */
+  if (e->neg.telopt == ECHO && local_line && (local_used || local_overflow)) {
+   if (!clear_local_line() || !show('\a')) protocol_failed = 1;
+  }
   break;
  case TELNET_EV_DO:if(e->neg.telopt==NAWS&&!size_reply())protocol_failed=1;break;
  case TELNET_EV_TTYPE:
@@ -109,9 +133,45 @@ static int send_key(unsigned c){
   if(c>=32||c=='\t')return show(c);
  }return 1;
 }
+static int local_line_key(unsigned char key) {
+ if (key == 3 || key == 21) {
+  if (!clear_local_line()) return 0;
+  return key == 21 || send_key(key);
+ }
+ if (key == 8 || key == 127) {
+  if (!local_used || local_overflow) return 1;
+  local_line[--local_used] = 0;
+  return erase_local_byte();
+ }
+ if (key == '\r' || key == '\n') {
+  if (local_overflow) {
+   if (!clear_local_line()) return 0;
+   return show('\a');
+  }
+  telnet_send(engine, (const char *)local_line, local_used);
+  memset(local_line, 0, local_used);
+  local_used = 0;
+  return !protocol_failed && send_key('\r');
+ }
+ if (key == 4 && local_used)
+  return 1;
+ if (key < 32 && key != '\t')
+  return send_key(key);
+ if (local_used == LOCAL_LINE_CAPACITY) {
+  if (local_overflow) return 1;
+  local_overflow = 1;
+  return show('\a');
+ }
+ local_line[local_used++] = key;
+ /* Match the server line editor's one-column representation of a tab. */
+ return show(key == '\t' ? ' ' : key);
+}
+
 /* Core screen keys are normal CSI arrows; honour remote DECCKM without
  * confusing a physical arrow with the explicit Ctrl+] local escape. */
 static int terminal_key(unsigned c){
+ if (local_line && !clarice_telnet_enabled(engine, ECHO, 0))
+  return local_line_key((unsigned char)c);
  if(!vt)return send_key(c);
  if(key_state==1){if(c=='['){key_state=2;return 1;}key_state=0;if(!send_key(27))return 0;}
  else if(key_state==2){key_state=0;if(c>='A'&&c<='D'){return wire(27)&&wire(vt->appcursor?'O':'[')&&wire(c);}if(!send_key(27)||!send_key('['))return 0;}
@@ -122,16 +182,20 @@ static int flush_pending_key(void){
  return !pending||(send_key(27)&&(pending!=2||send_key('[')));
 }
 static void message(const char *s){cli_write(2,s,strlen(s));}
-static const char usage[]="usage: telnet [--dumb] HOST [PORT]\n";
+static const char usage[]="usage: telnet [--dumb|--line] HOST [PORT]\n";
 int clarice_main(int argc,char **argv){
  unsigned long ip=0,port=23;int result=1,tty=0;memset(&conn,0,sizeof conn);engine=0;protocol_failed=0;
+ int line_mode=0;local_line=NULL;local_used=0;local_overflow=0;
  dn=tn=0;cr=escaped=mac_error=0;vt=0;dumb=key_state=0;lastrow=lastcol=lastcursor=-1;paint_tick=0;paint_bytes=0;reason="connection failed";
  if(argc==2&&!strcmp(argv[1],"--help"))return help_output(1,
   "Usage:\n"
-  "  telnet [--dumb] HOST [PORT]\n"
+  "  telnet [--dumb|--line] HOST [PORT]\n"
   "Use a monochrome VT100/ANSI terminal over unencrypted TCP. Default port: 23. Both streams must be terminals.\n"
   "Options:\n"
-  "  --dumb\tUse the line-oriented NVT instead of a full-screen terminal.\n"
+  "  --dumb\tUse the plain terminal and send keys immediately.\n"
+  "  --line\tUse the plain terminal and edit locally while the peer leaves echo local.\n"
+  "In --line, Return sends the line, Backspace removes one byte, and Ctrl-U clears the line.\n"
+  "Lines exceeding 512 bytes are discarded. If the peer takes over echo, keys go through immediately.\n"
   "Ctrl+] then q exits; Ctrl+] twice sends Ctrl+]. Command-period cancels locally. Ctrl+C sends Telnet IP.\n"
   "Return sends CR LF; Backspace sends DEL. Application arrows are supported.\n"
   "Uses libtelnet and TERM=vt100 with NAWS. Resize before connecting; size is fixed for the session.\n"
@@ -141,9 +205,16 @@ int clarice_main(int argc,char **argv){
   "No idle timeout. Incomplete controls time out after 30 seconds. Overflow ends the session.\n"
   "Status: 0 peer close/local escape, 1 error, 2 usage, 130 cancelled.\n");
  if(argc>1&&!strcmp(argv[1],"--dumb")){dumb=1;argc--;argv++;}
+ else if (argc>1 && !strcmp(argv[1],"--line")) {
+  dumb=1;line_mode=1;argc--;argv++;
+ }
  if(argc<2||argc>3||argv[1][0]=='-')goto usage;
  if(argc==3){port=0;if(!*argv[2])goto usage;for(const char *p=argv[2];*p;p++){if(*p<'0'||*p>'9'||port>6553)goto usage;port=port*10+*p-'0';}if(!port||port>65535)goto usage;}
  if(!cli_isatty(0)||!cli_isatty(1)){message("telnet: interactive terminal input/output required\n");return 2;}
+ if (line_mode) {
+  local_line = cli_alloc(LOCAL_LINE_CAPACITY);
+  if (!local_line) {reason="insufficient memory for local Telnet line";goto end;}
+ }
  if(!protocol_open())goto end;
  reason="system hostname resolution";mac_error=NetResolve(argv[1],&ip,app_yield,1800);if(mac_error)goto end;
  reason="opening connection";mac_error=NetConnect(&conn,ip,port);if(mac_error)goto end;
@@ -179,6 +250,11 @@ int clarice_main(int argc,char **argv){
  }
 end:
  if(tty){if(!flush_display()&&!result)result=1;if(tty==2)app_screen_close();else app_serial_tty(0);app_activity_interactive(0);}if(vt){cli_free(vt);vt=0;}
+ if (local_line) {
+  memset(local_line,0,local_used);
+  cli_free(local_line);
+  local_line=NULL;
+ }
  if(engine){telnet_free(engine);engine=0;}
  /* NetClose retains native ownership until release. The already requested
     cancellation is not a second cleanup failure; real driver errors still are. */

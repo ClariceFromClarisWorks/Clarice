@@ -119,6 +119,19 @@ sh scripts/build-telnetd.sh
 
 Their output is `work/remote-sessions/telnetd.clx` and `seriald.clx`; they are not
 part of the standard collection. Serial interoperability remains experimental.
+
+`telnet HOST [PORT]` uses the VT100 display. `telnet --dumb HOST [PORT]` uses
+a plain scrolling terminal and sends keys immediately. `telnet --line HOST [PORT]`
+adds local line editing while the peer leaves echo local. Return submits the
+line, Backspace removes one byte and Ctrl-U clears it. The client discards
+buffered input when the peer takes over echo and switches to immediate keys.
+
+The optional Telnet server uses negotiated window columns (NAWS) for command
+layout. It defaults to 80 and uses up to 130 columns. It offers a line shell.
+Peer filtering occurs after a TCP handshake and before negotiation or login.
+Telnet uses MacTCP's configured interface and has no separate bind selector.
+Passwords and commands pass without encryption or cryptographic peer identity.
+
 See [installation](INSTALL.md) for preserving HFS forks and using the native kit.
 Keep previous recovery packages; building source does not activate an updater.
 

@@ -12,6 +12,8 @@ typedef struct {
 /* Binary protocol ownership: query=0, begin=1, read=2, write=3, end=4.
    Existing session ABI stays unchanged; optional callback is registered separately. */
 typedef long (*ClariceSessionWire)(int,void *,unsigned long);
+/* Optional synchronous geometry query. Older transports report unsupported. */
+enum { CLARICE_SESSION_WIRE_COLUMNS = 5 };
 int cli_session_set_wire(void *,ClariceSessionWire);
 long cli_remote_wire(int,void *,unsigned long);
 void *cli_session_open(const ClariceSessionIO *);

@@ -546,7 +546,12 @@ int app_open_application(const char *native) {
 }
 
 int app_columns(void) {
-    return shell_session_remote_io() ? 80 : columns;
+    if (!shell_session_remote_io())
+        return columns;
+    long reported = cli_remote_wire(CLARICE_SESSION_WIRE_COLUMNS, NULL, 0);
+    if (reported <= 0)
+        return 80;
+    return reported > COLS - 2 ? COLS - 2 : (int)reported;
 }
 
 void app_metrics(int human) {
