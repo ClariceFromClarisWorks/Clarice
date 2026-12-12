@@ -158,8 +158,11 @@ static int prompt_prefix(char *out) {
         strcpy(out, "> ");
         return 2;
     }
-    char full[132];
-    shell_prompt(full, sizeof full);
+    static char full[132];
+    if (prompt_dirty) {
+        shell_prompt(full, sizeof full);
+        prompt_dirty = 0;
+    }
     int n = strlen(full), limit = columns / 2;
     if (limit < 2)
         limit = 2;
@@ -2041,6 +2044,7 @@ static void prefs_snapshot(struct ClaricePrefs *p) {
     p->drag_live = drag_live;
     p->startup_mode = startup_mode;
     strcpy(p->startup_path, startup_path);
+    strcpy(p->prompt, prompt_format);
     p->width = filled ? normal_bounds.right - normal_bounds.left : win->portRect.right;
     p->height = filled ? normal_bounds.bottom - normal_bounds.top : win->portRect.bottom;
     p->x = filled ? normal_bounds.left : origin.h;
@@ -2115,6 +2119,8 @@ static void load_preferences(void) {
     drag_live = p.drag_live;
     startup_mode = p.startup_mode;
     strcpy(startup_path, p.startup_path);
+    strcpy(prompt_format, p.prompt);
+    prompt_dirty = 1;
     {
         Point origin = {0, 0};
         SetPort(win);
@@ -2572,6 +2578,34 @@ static int startup_folder_window(int *mode, char *path) {
     return 0;
 }
 
+static void prompt_window(char *format) {
+    static const char *const formats[] = { PROMPT_DEFAULT, "%m %~ >", "%1~ >" };
+    static const char *const titles[] = { "Default", "Full path", "Minimal", "Custom" };
+    DialogPtr d = GetNewDialog(145, 0, (WindowPtr)-1);
+    if (!d) return;
+    char value[256];
+    short item;
+    dialog_text(d, 6, format);
+    SelectDialogItemText(d, 6, 0, 32767);
+    do {
+        dialog_read(d, 6, value);
+        int preset = 0;
+        while (preset < 3 && strcmp(value, formats[preset])) ++preset;
+        dialog_text(d, 8, titles[preset]);
+        ModalDialog(0, &item);
+        if (item >= 3 && item <= 5) dialog_text(d, 6, formats[item-3]);
+        if (item == 1) {
+            dialog_read(d, 6, value);
+            TEHandle t = ((DialogPeek)d)->textH;
+            if ((t && (*t)->teLength >= PROMPT_FORMAT_CAP) || !pref_prompt_valid(value)) {
+                ParamText((const unsigned char *)"\pUse 1-63 printable characters without outer spaces.",0,0,0);
+                StopAlert(151,0);
+                item = 0;
+            } else strcpy(format,value);
+        }
+    } while (item != 1 && item != 2);
+    DisposeDialog(d);
+}
 static void preferences_window(void) {
     sync_window_geometry();
     DialogPtr d = GetNewDialog(140, 0, (WindowPtr)-1);
@@ -2582,6 +2616,8 @@ static void preferences_window(void) {
     MenuHandle lines = GetMenuHandle(134), controls = GetMenuHandle(136), fonts = 0, sizes = 0;
     unsigned char name[256];
     char b[256];
+    char selected_prompt[PROMPT_FORMAT_CAP];
+    strcpy(selected_prompt,prompt_format);
     char selected_startup_path[PREFS_STARTUP_PATH_CAP];
     int selected_startup_mode = startup_mode;
     strcpy(selected_startup_path, startup_path);
@@ -2616,6 +2652,10 @@ static void preferences_window(void) {
             ModalDialog(0, &item);
         if (item == 16 || item == 17) {
             shell_run(item == 16 ? "/bin/telnetd --preferences" : "/bin/seriald --preferences");
+            SetPort(d);
+        }
+        if (item == 22) {
+            prompt_window(selected_prompt);
             SetPort(d);
         }
         if (item == 20) {
@@ -2688,11 +2728,13 @@ static void preferences_window(void) {
                                         : 128) &&
                 control_mode == ctrl - 1) {
                 font_dialog_dispose(d, fonts, sizes);
-                if (startup_mode != selected_startup_mode ||
+                if (strcmp(selected_prompt,prompt_format) || startup_mode != selected_startup_mode ||
                     strcmp(startup_path, selected_startup_path) ||
                     drag_live != selected_drag_live) {
                     startup_mode = selected_startup_mode;
                     strcpy(startup_path, selected_startup_path);
+                    strcpy(prompt_format, selected_prompt);
+                    prompt_dirty = dirty = 1;
                     drag_live = selected_drag_live;
                     save_preferences();
                 } else
@@ -2746,6 +2788,8 @@ static void preferences_window(void) {
             drag_live = selected_drag_live;
             startup_mode = selected_startup_mode;
             strcpy(startup_path, selected_startup_path);
+            strcpy(prompt_format, selected_prompt);
+            prompt_dirty = dirty = 1;
             if (current_line - retained + 1 > oldest_line)
                 oldest_line = current_line - retained + 1;
             /* Closing a dialog invalidates only its former rectangle. Font/theme changes
@@ -3409,7 +3453,7 @@ static void key(unsigned char c, unsigned short mods) {
     }
     if (c == 3) {
         char prefix[132];
-        shell_prompt(prefix, sizeof prefix);
+        prompt_prefix(prefix);
         term_puts(prefix);
         term_puts(input);
         term_puts("^C\n");

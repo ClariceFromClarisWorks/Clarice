@@ -832,7 +832,7 @@ static int run_args(int argc, char **av) {
             return 2;
         }
         char path[PATH_CAP], canonical[PATH_CAP];
-        const char *to = argc > 1 ? av[1] : "~";
+        const char *to = argc > 1 ? av[1] : env_get("HOME");
         int e = resolve_directory(to, path, canonical);
         if (e) {
             error("cd", e);

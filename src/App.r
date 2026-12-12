@@ -31,7 +31,8 @@ resource 'DITL' (140) {{
  {98, 190, 116, 275}, StaticText { disabled, "Rows:" };
  {98, 290, 116, 338}, EditText { enabled, "24" };
  {210, 180, 232, 338}, Button { enabled, "Startup folder..." };
- {10, 132, 28, 338}, CheckBox { enabled, "Redraw while dragging" }
+ {10, 132, 28, 338}, CheckBox { enabled, "Redraw while dragging" };
+ {238, 16, 260, 152}, Button { enabled, "Prompt..." }
 }};
 resource 'ALRT' (141) {{100, 65, 220, 445}, 141, {OK, visible, sound1, OK, visible, sound1, OK, visible, sound1, OK, visible, sound1}, 0};
 resource 'DITL' (141) {{
@@ -51,6 +52,19 @@ resource 'DITL' (144) {{
  {100, 16, 158, 372}, StaticText { disabled, "Absolute /path or native:Volume:Folder:. Up to 255 bytes. Used next launch; /etc/profile may change it." }
 }};
 
+resource 'DLOG' (145) {
+ {60, 60, 258, 452}, dBoxProc, visible, noGoAway, 0x0, 145, "Shell prompt", 0
+};
+resource 'DITL' (145) {{
+ {158, 290, 182, 372}, Button { enabled, "OK" };
+ {158, 196, 182, 278}, Button { enabled, "Cancel" };
+ {12, 14, 35, 118}, Button { enabled, "Default" };
+ {12, 130, 35, 235}, Button { enabled, "Full path" };
+ {12, 247, 35, 355}, Button { enabled, "Minimal" };
+ {54, 16, 73, 370}, EditText { enabled, "" };
+ {90, 16, 146, 372}, StaticText { disabled, "%m computer name, %1~ folder, %~ home-relative path, %/ absolute path, %% percent. Edit the format to customise it." };
+ {130, 16, 150, 372}, StaticText { disabled, "" }
+}};
 resource 'ALRT' (151) { {80,60,210,452},151,{OK,visible,silent,OK,visible,silent,OK,visible,silent,OK,visible,silent},0 };
 resource 'DITL' (151) {{
  {92,300,114,372}, Button {enabled,"OK"};

@@ -7,11 +7,20 @@
 enum { PREFS_STARTUP_HOME, PREFS_STARTUP_CUSTOM };
 struct ClaricePrefs {
     char font[256];
+    char prompt[64];
     int size,inverse,retained,width,height,x,y,fill,control,drag_live;
     int startup_mode;
     char startup_path[PREFS_STARTUP_PATH_CAP];
 };
 static int pref_uint(const char *s){int n=0;if(!*s)return -1;while(*s){if(*s<'0'||*s>'9'||n>10000)return -1;n=n*10+*s++-'0';}return n;}
+static int pref_prompt_valid(const char *s) {
+    size_t n = strlen(s);
+    if (!n || n >= sizeof ((struct ClaricePrefs *)0)->prompt || s[0] == ' ' || s[n-1] == ' ')
+        return 0;
+    for (; *s; ++s)
+        if ((unsigned char)*s < 32 || (unsigned char)*s == 127) return 0;
+    return 1;
+}
 static char *pref_trim(char *s){char *end;while(*s==' '||*s=='\t')s++;end=s+strlen(s);while(end>s&&(end[-1]==' '||end[-1]=='\t'))*--end=0;return s;}
 static int pref_hex_digit(unsigned char c) {
     if (c >= '0' && c <= '9')
@@ -48,6 +57,7 @@ static int prefs_parse(struct ClaricePrefs *p,char *data,size_t len){
  char *line=data;while(*line){char *next=line;while(*next&&*next!='\n'&&*next!='\r')next++;if(*next)*next++=0;
  char *key=pref_trim(line),*eq=strchr(key,'=');if(*key!='#'&&eq){*eq++=0;key=pref_trim(key);char *v=pref_trim(eq);int n=pref_uint(v);
  if(!strcmp(key,"font")){size_t k=strlen(v);if(k&&k<sizeof p->font)memcpy(p->font,v,k+1);}
+ else if(!strcmp(key,"prompt") && pref_prompt_valid(v))strcpy(p->prompt,v);
  else if(!strcmp(key,"size")&&n>=6&&n<=24)p->size=n;
  else if(!strcmp(key,"colours")){if(!strcmp(v,"dark"))p->inverse=1;else if(!strcmp(v,"light"))p->inverse=0;}
  else if(!strcmp(key,"control")){int k=control_parse(v);if(k>=0)p->control=k;}
@@ -89,12 +99,12 @@ static int prefs_format(char *out, size_t cap, const struct ClaricePrefs *p) {
     return snprintf(out, cap,
         "# Clarice preferences; read at launch. Values are not shell commands.\n"
         "control=%s\nfont=%s\nsize=%d\ncolours=%s\nscrollback=%d\ndrag=%s\n"
-        "startup=%s\nstartup_path_hex=%s\n"
+        "startup=%s\nstartup_path_hex=%s\nprompt=%s\n"
         "# Windowed content geometry; columns follow font and width.\n"
         "width=%d\nheight=%d\nx=%d\ny=%d\nfill=%d\n",
         control_name(p->control), p->font, p->size,
         p->inverse ? "dark" : "light", p->retained, p->drag_live ? "live" : "release",
-        p->startup_mode == PREFS_STARTUP_CUSTOM ? "custom" : "home", path_hex,
+        p->startup_mode == PREFS_STARTUP_CUSTOM ? "custom" : "home", path_hex, p->prompt,
         p->width, p->height, p->x, p->y, p->fill);
 }
 #endif

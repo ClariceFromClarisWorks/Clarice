@@ -39,6 +39,10 @@ int shell_init(void);
    error; apply=0 validates without changing cwd, status, history or HOME. */
 int shell_startup_directory(const char *path,char *canonical,size_t capacity,int apply);
 void shell_profile(void);
+#define PROMPT_FORMAT_CAP 64
+#define PROMPT_DEFAULT "%m %1~ >"
+extern char prompt_format[PROMPT_FORMAT_CAP];
+extern int prompt_dirty;
 void shell_prompt(char *out,size_t cap);
 int shell_run(const char *s);
 int shell_complete(char *s, int *cursor);

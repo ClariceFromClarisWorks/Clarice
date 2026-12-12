@@ -231,19 +231,6 @@ static int resolve_full(const char *s, char *native, char *canonical, int follow
         int e = unix_from_native(s + 7, pending);
         if (e)
             return e;
-    } else if (*s == '~' && (s[1] == '/' || !s[1])) {
-        if (strlen(s) >= PATH_CAP)
-            return bdNamErr;
-        const char *home = env_get("HOME"), *base = *home && *home != '/' ? unix_cwd : "";
-        if (strlen(base) + strlen(home) + strlen(s + 1) + 2 >= PATH_CAP)
-            return bdNamErr;
-        strcpy(pending, base);
-        if (*base)
-            strcat(pending, "/");
-        strcat(pending, home);
-        strcat(pending, s + 1);
-        if (!*pending)
-            strcpy(pending, "/");
     } else if (*s == '/') {
         if (strlen(s) >= PATH_CAP)
             return bdNamErr;
@@ -373,22 +360,62 @@ static int create_dir(const unsigned char *name, long *id) {
         *id = pb.fileParam.ioDirID;
     return e;
 }
-void shell_prompt(char *out, size_t cap) {
-    const char *dir = strrchr(unix_cwd, '/');
-    dir = dir && dir[1] ? dir + 1 : "/";
-    const char *host = env_get("HOSTNAME");
-    char safe[33];
-    int n = 0;
-    while (*host && n < 32) {
-        unsigned char c = *host++;
-        if (isalnum(c) || c == '-' || c == '_' || c == '.')
-            safe[n++] = c;
+char prompt_format[PROMPT_FORMAT_CAP] = PROMPT_DEFAULT;
+int prompt_dirty = 1;
+
+/* Keep the right-hand end, including the input separator, for narrow displays. */
+static void prompt_append(char *out, size_t cap, size_t *used, const char *text, size_t n) {
+    if (n >= cap) {
+        memcpy(out, text + n - cap + 1, cap - 1);
+        *used = cap - 1;
+    } else {
+        if (*used + n >= cap) {
+            *used = cap - 1 - n;
+            memmove(out, out + strlen(out) - *used, *used);
+        }
+        memcpy(out + *used, text, n);
+        *used += n;
     }
-    safe[n] = 0;
-    if (n)
-        snprintf(out, cap, "%s %s > ", safe, dir);
-    else
-        snprintf(out, cap, "%s > ", dir);
+    out[*used] = 0;
+}
+void shell_prompt(char *out, size_t cap) {
+    if (!cap) return;
+    const char *host = env_get("HOSTNAME"), *home = env_get("HOME");
+    char safe[33];
+    size_t used = 0, hn = 0, base = strlen(home);
+    while (*host && hn < sizeof safe - 1) {
+        unsigned char c = *host++;
+        if (isalnum(c) || c == '-' || c == '_' || c == '.') safe[hn++] = c;
+    }
+    safe[hn] = 0;
+    while (base > 1 && home[base-1] == '/') --base;
+    int inside = base && !strncmp(home, unix_cwd, base) &&
+                 (!unix_cwd[base] || unix_cwd[base] == '/' || base == 1 && *home == '/');
+    const char *leaf = strrchr(unix_cwd, '/');
+    leaf = leaf && leaf[1] ? leaf + 1 : "/";
+    out[0] = 0;
+    for (const char *p = prompt_format; *p; ++p) {
+        const char *piece = p;
+        size_t n = 1;
+        if (*p == '%' && p[1]) {
+            if (p[1] == 'm') {
+                ++p; piece = safe; n = hn;
+                if (!hn && !used && p[1] == ' ') ++p;
+            } else if (p[1] == '1' && p[2] == '~') {
+                p += 2; piece = inside && !unix_cwd[base] ? "~" : leaf; n = strlen(piece);
+            } else if (p[1] == '~' || p[1] == '/') {
+                piece = unix_cwd;
+                if (*++p == '~' && inside) {
+                    prompt_append(out, cap, &used, "~", 1);
+                    piece += base;
+                    if (base == 1 && *piece) prompt_append(out, cap, &used, "/", 1);
+                }
+                n = strlen(piece);
+            } else if (p[1] == '%') ++p;
+        }
+        prompt_append(out, cap, &used, piece, n);
+    }
+    prompt_append(out, cap, &used, " ", 1);
 }
 /* First-run installer. Locate the running System's actual directory by WD ID,
    never by assuming its folder name or the application's launch volume. */

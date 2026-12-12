@@ -2232,6 +2232,7 @@ int shell_run(const char *source) {
     sh_flow = 0;
     output_error = 0;
     rc = sh_source(source);
+    prompt_dirty = 1;
     if (sh_flow == 3 || sh_flow == 4)
         rc = sh_flow_status;
     sh_flow = 0;
@@ -2248,6 +2249,7 @@ void shell_profile(void) {
     }
     char *args[] = {"/etc/profile"};
     int rc = sh_file(args[0], 1, args, 1);
+    prompt_dirty = 1;
     if (rc == 130)
         term_puts("Profile interrupted; built-ins remain available.\n");
     else if (rc)
