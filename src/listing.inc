@@ -1,4 +1,6 @@
 #include "name-columns.h"
+#include "serial-names.h"
+static const CInfoPBRec list_device = {0};
 #define LS_START ((void)0)
 #define LS_PHASE(n) ((void)0)
 #define ls_emit emit
@@ -27,15 +29,15 @@ static int list_item(Listing *l,const char *name,const CInfoPBRec *pb){
   if(n>l->longest)l->longest=n;return app_yield()?130:0;}
  int dir=!pb||(pb->hFileInfo.ioFlAttrib&16),e;
  if(l->detail){char meta[PATH_CAP+128],data[32],resource[32],kind[6],type[10];unsigned int flags=pb?pb->hFileInfo.ioFlFndrInfo.fdFlags:0;int j;
-  kind[0]=dir?'d':is_link(pb)?'l':'-';kind[1]=pb&&(pb->hFileInfo.ioFlAttrib&1)?'L':'-';kind[2]=flags&0x4000?'I':'-';kind[3]=flags&0x1000?'N':'-';kind[4]=flags&0x2000?'B':'-';kind[5]=0;
-  for(j=0;j<8;j++){unsigned char c=dir?'-':((unsigned char*)&pb->hFileInfo.ioFlFndrInfo)[j];type[j+(j>=4)]=(c>=32&&c<127)?c:'.';}type[4]=' ';type[9]=0;
+  kind[0]=pb==&list_device?'c':dir?'d':is_link(pb)?'l':'-';kind[1]=pb&&(pb->hFileInfo.ioFlAttrib&1)?'L':'-';kind[2]=flags&0x4000?'I':'-';kind[3]=flags&0x1000?'N':'-';kind[4]=flags&0x2000?'B':'-';kind[5]=0;
+  for(j=0;j<8;j++){unsigned char c=dir||pb==&list_device?'-':((unsigned char*)&pb->hFileInfo.ioFlFndrInfo)[j];type[j+(j>=4)]=(c>=32&&c<127)?c:'.';}type[4]=' ';type[9]=0;
   /* Avoid general printf parsing for every catalog entry. */
   int k=0,n;static const char hex[]= "0123456789ABCDEF";k=l->detail==2?5:3;memcpy(meta,kind,k);meta[k++]=' ';
-  if(l->detail==2){for(j=12;j>=0;j-=4)meta[k++]=pb?hex[(flags>>j)&15]:'-';meta[k++]=' ';}
-  if(!pb||dir){memset(meta+k,' ',22);k+=22;}
+  if(l->detail==2){for(j=12;j>=0;j-=4)meta[k++]=pb&&pb!=&list_device?hex[(flags>>j)&15]:'-';meta[k++]=' ';}
+  if(!pb||dir||pb==&list_device){memset(meta+k,' ',22);k+=22;}
   else if(!l->human){format_decimal_field(meta+k,(unsigned long)pb->hFileInfo.ioFlLgLen);k+=10;meta[k++]=' ';format_decimal_field(meta+k,(unsigned long)pb->hFileInfo.ioFlRLgLen);k+=10;meta[k++]=' ';}
   else{format_size(data,(unsigned long)pb->hFileInfo.ioFlLgLen,1);format_size(resource,(unsigned long)pb->hFileInfo.ioFlRLgLen,1);const char *sizes[2]={data,resource};for(j=0;j<2;j++){n=strlen(sizes[j]);if(n<10){memset(meta+k,' ',10-n);k+=10-n;}memcpy(meta+k,sizes[j],n);k+=n;meta[k++]=' ';}}
-  memcpy(meta+k,type,9);k+=9;meta[k++]=' ';if(pb){unsigned long seconds=dir?(unsigned long)pb->dirInfo.ioDrCrDat:(unsigned long)pb->hFileInfo.ioFlCrDat;
+  memcpy(meta+k,type,9);k+=9;meta[k++]=' ';if(pb&&pb!=&list_device){unsigned long seconds=dir?(unsigned long)pb->dirInfo.ioDrCrDat:(unsigned long)pb->hFileInfo.ioFlCrDat;
    /* One invocation-local value, exact timestamp key; no directory cache. */
    if(!l->created_valid||l->created_seconds!=seconds){format_created(l->created,seconds);l->created_seconds=seconds;l->created_valid=1;}memcpy(meta+k,l->created,16);}else memset(meta+k,' ',16);k+=16;meta[k++]=' ';n=strlen(name);memcpy(meta+k,name,n);k+=n;if(dir&&strcmp(name,".")&&strcmp(name,".."))meta[k++]='/';meta[k++]='\n';LS_PHASE(2);list_write(l,meta,k);return output_error?1:ls_yield(l->paged)?130:0;
  }
@@ -88,7 +90,7 @@ static int list_replay(Listing *l,int all){
  return list_flush(l);
 }
 static unsigned long list_ticks,list_first,list_entries;
-static int list_walk(const char *s,const char *up,const CInfoPBRec *current,int detail,int all,Listing *l){
+static int list_walk(const char *s,const char *up,const CInfoPBRec *current,int detail,int all,int devices,Listing *l){
  LS_START;unsigned long started=TickCount();int e,i;
  list_first=list_entries=0;app_page_begin();
  int mounts=!strcmp(up,"/mnt");if(!mounts){
@@ -98,6 +100,14 @@ static int list_walk(const char *s,const char *up,const CInfoPBRec *current,int 
   CInfoPBRec parent;char path[PATH_CAP],native[PATH_CAP];strcpy(path,up);parent_path(path);const CInfoPBRec *p=0;
   if(detail>0&&strcmp(path,"/mnt")&&!cli_resolve_info(path,native,0,&parent))p=&parent;
   if((e=list_item(l,"..",p)))return e;
+ }
+ if(devices){
+  for(int port=0;port<2;port++){
+   const char *name=serial_node_names[port];
+   list_remember(l,name,strlen(name),0);
+   if((e=list_item(l,name,&list_device)))return e;
+   list_entries++;
+  }
  }
  LS_PHASE(0);
  short v=mounts?0:current->dirInfo.ioVRefNum;long id=mounts?0:current->dirInfo.ioDrDirID;
@@ -117,7 +127,8 @@ static int list_walk(const char *s,const char *up,const CInfoPBRec *current,int 
   }else{if(i>32767){error("ls",paramErr);return 1;}pb.hFileInfo.ioNamePtr=name;pb.hFileInfo.ioVRefNum=v;pb.hFileInfo.ioDirID=id;pb.hFileInfo.ioFDirIndex=i;e=PBGetCatInfoSync(&pb);if(e==fnfErr)break;if(e){error("ls",e);return 1;}
    if(!all&&name[0]&&name[1]=='.'){if(app_yield())return 130;continue;}
    /* HFS names are at most 31 bytes; reject malformed results before use. */
-   if(name[0]>31){error("ls",bdNamErr);return 1;}name[name[0]+1]=0;if(encode_name((char*)name+1,shown,sizeof shown))return 1;
+   if(name[0]>31){error("ls",bdNamErr);return 1;}name[name[0]+1]=0;if(devices && serial_node_index((char*)name+1)>=0)continue;
+   if(encode_name((char*)name+1,shown,sizeof shown))return 1;
   }
   LS_PHASE(1);list_entries++;
   list_remember(l,mounts?raw:(char*)name+1,mounts?strlen(raw):name[0],!entry||(entry->hFileInfo.ioFlAttrib&16));
@@ -126,14 +137,35 @@ static int list_walk(const char *s,const char *up,const CInfoPBRec *current,int 
  }
  e=list_flush(l);list_ticks=TickCount()-started;return e;
 }
+/* Match only the installation's dev directory, including a native or /mnt alias. */
+static int list_device_directory(const char *native) {
+ const char *leaf=strrchr(native, ':');
+ if(!leaf || !same_name(leaf+1,"dev"))return 0;
+ char dev[PATH_CAP];
+ return !resolve("/dev",dev) && same_name(native,dev);
+}
 static int list_impl(const char *s,int detail,int all,int paged,int human,int one){
- Listing l;memset(&l,0,sizeof l);l.detail=detail;l.human=human;l.paged=paged;l.multi=!one&&output_ref<0&&!script_depth;
+ Listing l;memset(&l,0,sizeof l);l.width=app_columns();l.detail=detail;l.human=human;l.paged=paged;l.multi=!one&&output_ref<0&&!script_depth;
  /* Buffer only native file output, not terminal/session/device streams. Failure
     to obtain this optional working memory retains direct streaming. */
  if(output_ref>=0&&detail>=0)l.buffer=cli_alloc(LIST_BUFFER_SIZE);
- unsigned long start=TickCount();char np[PATH_CAP],up[PATH_CAP];CInfoPBRec current;
+ unsigned long start=TickCount();char np[PATH_CAP]={0},up[PATH_CAP]={0};CInfoPBRec current;
  /* Resolve once for both passes. This metadata belongs only to this invocation. */
  int e=cli_resolve_info(s,np,up,&current);
+ int devices=!e && (current.hFileInfo.ioFlAttrib&16) && list_device_directory(np);
+ /* A reserved device lookup deliberately stops before the HFS catalog. Reuse
+    that native path only after confirming it identifies this installation. */
+ if(e==permErr && *up){
+  char *leaf=strrchr(np, ':');
+  if(leaf && serial_node_index(leaf+1)>=0){
+   *leaf=0;
+   if(list_device_directory(np)){
+    l.multi=0; e=list_item(&l,s,&list_device);
+    if(!e)e=list_flush(&l);
+    goto finished;
+   }
+  }
+ }
  /* /mnt is virtual even when its backing folder is absent. */
  if(e==fnfErr){int missing=e;if(!resolve_ex(s,np,up,1)&&!strcmp(up,"/mnt"))e=0;else e=missing;}
  if(e){error("ls",e);e=1;}
@@ -152,9 +184,10 @@ static int list_impl(const char *s,int detail,int all,int paged,int human,int on
    }
    l.names=cli_alloc(l.names_capacity);
   }
-  l.measure=1;e=list_walk(s,up,&current,detail,all,&l);l.measure=0;
+  l.measure=1;e=list_walk(s,up,&current,detail,all,devices,&l);l.measure=0;
   l.width=app_columns();l.columns=name_columns(l.longest,l.width);l.cell=l.longest+2;}
- if(!e)e=l.names?list_replay(&l,all):list_walk(s,up,&current,detail,all,&l);
+ if(!e)e=l.names?list_replay(&l,all):list_walk(s,up,&current,detail,all,devices,&l);
+finished:
  list_ticks=TickCount()-start;
  /* Preserve already produced output on catalog errors and cancellation. Never
     retry a failed write; stream_write has already handled short writes. */
@@ -190,7 +223,7 @@ static int ls_command(int argc,char **av){
   "  --full\tAdd N/B flags and raw Finder hex.\n"
   "  --legend\tAdd headings and explanations. Implies -l.\n"
   "Long listing:\n"
-  "  Kind: d directory, l Clarice link, - ordinary file.\n"
+  "  Kind: d directory, l Clarice link, c serial device, - ordinary file.\n"
   "  Flags: L locked, I invisible, N name-locked, B bundle (OS-dependent), - clear.\n"
   "  Fork lengths are logical bytes. Directory and unavailable virtual sizes are blank.\n"
   "  Creation date comes from HFS, YYYY-MM-DD HH:MM, when available.\n"
@@ -201,7 +234,7 @@ static int ls_command(int argc,char **av){
 int detail=0,all=0,paged=1,human=0,one=0,legend=0,options=1,n=0,i;int operand=1,operand_options=1;
  for(i=1;i<argc;i++){if(options&&!strcmp(av[i],"--legend")){legend=1;continue;}if(options&&!strcmp(av[i],"--full")){detail=2;continue;}if(options&&!strcmp(av[i],"--")){options=0;continue;}if(options&&av[i][0]=='-'&&av[i][1]){const char *f=av[i]+1;while(*f){switch(*f++){case 'l':if(!detail)detail=1;break;case 'a':all=1;break;case 'h':human=1;break;case '1':one=1;break;case 'P':paged=0;break;default:errsay("usage: ls [-lah1P] [--full] [--legend] [--] [path ...]\n");return 2;}}}else n++;}
  if(legend){if(!detail)detail=1;
-  say("FLG: kind (d directory, l link, - file), L locked, I invisible.\n"
+  say("FLG: kind (d directory, l link, c device, - file), L locked, I invisible.\n"
       "DATA/RESOURCE: logical fork sizes; blank for directories.\n"
       "TYPE/CREA: Macintosh type/creator; '.' marks nonprintable bytes.\n"
       "CREATED: HFS creation date/time. NAME: encoded filename.\n");

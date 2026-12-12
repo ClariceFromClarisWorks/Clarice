@@ -2,7 +2,7 @@
 
 Clarice is a native Unix-like command-line environment for 68k Macintosh systems.
 The validated target is an 8 MHz Macintosh SE, System 6.0.8, 4 MiB RAM, with a
-768 KiB application partition. This source is development build **2026112016**;
+768 KiB application partition. This source is development build **2026112023**;
 the latest public release is **v0.6.1**, build **2026111991**. See the [release registry](#release-registry) for the source revisions and package checksums.
 
 Use `open [--] application` at the local prompt to launch a Macintosh application.
@@ -137,6 +137,8 @@ printf 'hello\r' >/dev/tty.modem
 dd bs=1 count=16 </dev/tty.modem >received.bin
 cat send.bin >/dev/tty.printer
 ```
+
+List the virtual ports with `ls /dev`. Long listings mark them as character devices (c). The names exist independently of attached cables. For a wired test, open and configure the peer at 9600 8N1 before starting a read on the Macintosh.
 
 Choose one open direction per port. `>` and `>>` both send bytes to the port.
 The stream has no file position, truncation or carrier-based end of file. Reads

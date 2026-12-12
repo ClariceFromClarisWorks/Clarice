@@ -113,6 +113,7 @@ static int cli_remove(const char *path){
  if(n<=prefix)return port_errno(bdNamErr);
  /* resolve_ex copies its input before writing output: reuse the path buffer. */
  int e=resolve_ex(native,native,0,0);
+ if(!e&&serial_directory(native))e=permErr;
  if(!e&&trailing){CInfoPBRec p;e=info(native,&p);if(!e&&!(p.hFileInfo.ioFlAttrib&16))e=dirNFErr;}
  if(!e){pstr(name,native);e=HDelete(0,0,name);}return e?port_errno(e):0;
 }

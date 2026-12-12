@@ -29,17 +29,16 @@ static pascal OSErr module_kill_io(short);
 
 /* Check the resolved HFS spelling as well as ordinary shell path spelling.
  * The native comparison covers case, percent decoding and mounted-volume paths. */
+static int same_name(const char *, const char *);
+#include "serial-names.h"
+
 static int serial_device_port(const char *native)
 {
     size_t root = strlen(root_path);
     if (strncasecmp(native, root_path, root))
         return -1;
     native += root;
-    if (!strcasecmp(native, "dev:tty.modem"))
-        return 0;
-    if (!strcasecmp(native, "dev:tty.printer"))
-        return 1;
-    return -1;
+    return strncasecmp(native, "dev:", 4) ? -1 : serial_node_index(native + 4);
 }
 
 static int serial_driver_open(short ref)

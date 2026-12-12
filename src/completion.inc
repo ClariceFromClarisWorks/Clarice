@@ -7,7 +7,7 @@ typedef struct {
     const char *prefix;
     char common[PATH_CAP];
     int count, show, shown, stop, page_count, page_chars;
-    int mode, limit, longest, columns, width, cell, resume, next_index, error, mounts;
+    int mode, limit, longest, columns, width, cell, resume, next_index, error, mounts, devices;
     short volume;
     long parent;
     unsigned long modified;
@@ -180,6 +180,17 @@ static void complete_directory(const char *dir, Completion *c, int command) {
         index = c->resume;
     else
         c->resume = 1; /* A fresh scan already covers the portion before the old cursor. */
+    if (c->mode != 2)
+        c->devices = serial_directory(native);
+    /* Reserve the first two cycle positions for virtual names. Native
+       indexes and catalog probes below stay in File Manager coordinates. */
+    if (c->devices && !command) {
+        for (; index <= 2 && !c->stop; index++) {
+            c->next_index = index + 1;
+            completion_item(c, serial_node_names[index - 1]);
+        }
+        index -= 2;
+    }
     c->volume = vol;
     c->parent = id;
     c->modified = (unsigned long)pb.dirInfo.ioDrMdDat;
@@ -203,7 +214,7 @@ static void complete_directory(const char *dir, Completion *c, int command) {
             c->stop = 2;
             break;
         }
-        if (ordered && !command && !c->show && (preceding || c->count >= 2) &&
+        if (ordered && !c->devices && !command && !c->show && (preceding || c->count >= 2) &&
             index >= next_probe && items >= 4 * COMPLETION_SPAN &&
             index <= 32768 - COMPLETION_SPAN && (unsigned)index + COMPLETION_SPAN - 1 <= items &&
             dir_length + 96 < sizeof full) {
@@ -270,6 +281,7 @@ static void complete_directory(const char *dir, Completion *c, int command) {
             break;
         }
         name[name[0] + 1] = 0;
+        if (c->devices && serial_node_index((char *)name + 1) >= 0) continue;
         if (ordered && catalog_past_prefix(name + 1, c->prefix))
             break;
         preceding = ordered &&
@@ -313,7 +325,7 @@ static void complete_directory(const char *dir, Completion *c, int command) {
             if (folder)
                 strcat(candidate, "/");
         }
-        c->next_index = index;
+        c->next_index = index + (c->devices && !command ? 2 : 0);
         completion_item(c, candidate);
     }
 }

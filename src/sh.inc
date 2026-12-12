@@ -830,6 +830,17 @@ static int sh_glob_component(struct sh_args *out, const char *prefix, const char
     int mounts = !strcmp(canonical, "/mnt");
     if (!mounts && !(parent.hFileInfo.ioFlAttrib & 16))
         return 0;
+    int devices = serial_directory(native);
+    if (devices && !more) {
+        for (int port = 0; port < 2; port++) {
+            const char *node = serial_node_names[port];
+            if (!sh_pattern(pattern, node)) continue;
+            if (used + strlen(node) >= sizeof candidate)
+                return sh_fail("expanded pathname too long");
+            strcpy(candidate + used, node);
+            if (sh_arg(out, candidate)) return 2;
+        }
+    }
     int ordered = 0;
     for (long index = 1; index <= 32767; index++) {
         if ((index & 7) == 1 && app_yield())
@@ -858,6 +869,7 @@ static int sh_glob_component(struct sh_args *out, const char *prefix, const char
             error("glob", e);
             return 2;
         }
+        if (devices && serial_node_index((char *)name + 1) >= 0) continue;
         if (ordered && catalog_past_prefix(name + 1, pattern))
             return 0;
         if (name[1] == '.' && pattern[0] != '.' && strncmp(pattern, "%2E", 3))
@@ -1190,10 +1202,15 @@ static int sh_test(int n, char **v) {
             break;
         }
         if (!strcmp(v[0], "-e") || !strcmp(v[0], "-f") || !strcmp(v[0], "-d") ||
-            !strcmp(v[0], "-s")) {
+            !strcmp(v[0], "-s") || !strcmp(v[0], "-c")) {
             char p[PATH_CAP];
             CInfoPBRec pb;
-            if (resolve(v[1], p) || info(p, &pb)) {
+            int e = stream_resolve(v[1], p, 0);
+            if (!e && serial_device_port(p) >= 0) {
+                result = !(v[0][1] == 'e' || v[0][1] == 'c');
+                break;
+            }
+            if (e || v[0][1] == 'c' || info(p, &pb)) {
                 result = 1;
                 break;
             }

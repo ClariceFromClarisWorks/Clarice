@@ -150,6 +150,10 @@ static int native_path(const char *u, char *out) {
     }
     return 0;
 }
+static int serial_directory(const char *native) {
+    size_t root = strlen(root_path);
+    return !strncasecmp(native, root_path, root) && same_name(native + root, "dev");
+}
 static int unix_from_native(const char *native, char *out) {
     char copy[PATH_CAP], encoded[100];
     const char *p = native;
@@ -284,8 +288,13 @@ static int resolve_full(const char *s, char *native, char *canonical, int follow
         if (serial_device_port(native) >= 0) {
             /* Stop before catalog lookup, including for a preexisting HFS
              * file or link of the same name. Only stream opens may use it. */
-            if (*pending || !allow_serial)
-                return fnfErr;
+            if (*pending || !allow_serial) {
+                /* Read-only listing can recognize a reserved final name.
+                 * A descendant or failed traversal never identifies a device. */
+                if (!*pending && canonical)
+                    strcpy(canonical, done);
+                return *pending ? dirNFErr : permErr;
+            }
             break;
         }
         e = info(native, &pb);
@@ -346,6 +355,13 @@ static int protected_path(const char *canonical) {
         return 1;
     if (!strncmp(canonical, "/mnt/", 5) && !strchr(canonical + 5, '/'))
         return 1;
+    const char *leaf = strrchr(canonical, '/');
+    if (leaf) {
+        char native[PATH_CAP];
+        if ((same_name(leaf + 1, "dev") || strchr(leaf, '%')) &&
+            !native_path(canonical, native) && serial_directory(native))
+            return 1;
+    }
     return 0;
 }
 static int create_dir(const unsigned char *name, long *id) {
