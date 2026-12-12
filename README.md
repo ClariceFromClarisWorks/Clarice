@@ -2,8 +2,8 @@
 
 Clarice is a native Unix-like command-line environment for 68k Macintosh systems.
 The validated target is an 8 MHz Macintosh SE, System 6.0.8, 4 MiB RAM, with a
-768 KiB application partition. This source is based on **v0.7.0**, build
-**2026112028**. The [release registry](#release-registry) identifies the exact
+768 KiB application partition. This source identifies **v0.8.0**, build
+**2026112029**. Telnet, serial and FTP server modules are available in the separate Services package. The [release registry](#release-registry) identifies the exact
 source revisions and package checksums for each published version.
 
 Preferences → Prompt selects the default folder name, a home-relative full path, a minimal prompt, or a custom format of up to 63 printable characters. Use `%m` for HOSTNAME, `%1~` for the current folder, `%~` for the home-relative path, `%/` for the absolute path, and `%%` for a percent sign. Other tokens appear literally. The prompt follows the effective HOME (default /home) independently of the startup folder.
