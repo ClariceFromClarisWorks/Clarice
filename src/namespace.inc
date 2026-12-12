@@ -390,7 +390,7 @@ void shell_prompt(char *out, size_t cap) {
     safe[hn] = 0;
     while (base > 1 && home[base-1] == '/') --base;
     int inside = base && !strncmp(home, unix_cwd, base) &&
-                 (!unix_cwd[base] || unix_cwd[base] == '/' || base == 1 && *home == '/');
+                 (!unix_cwd[base] || unix_cwd[base] == '/' || (base == 1 && *home == '/'));
     const char *leaf = strrchr(unix_cwd, '/');
     leaf = leaf && leaf[1] ? leaf + 1 : "/";
     out[0] = 0;
