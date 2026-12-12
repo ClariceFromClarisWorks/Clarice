@@ -965,11 +965,8 @@ static int sh_glob(struct sh_args *a, char *s, unsigned char *mode) {
     return app_yield() ? 130 : 0;
 }
 
-static int sh_fields(struct sh_word *w, struct sh_args *a) {
-    int rc = 0, i, start, prior = a->n;
-    const char *ifs;
-    ifs = sh_isset("IFS") ? env_get("IFS") : " \t\n";
-    if (!rc && w->used && w->text[0] == '~' && w->mode[0] == 0 &&
+static int sh_expand_home(struct sh_word *w) {
+    if (w->used && w->text[0] == '~' && w->mode[0] == 0 &&
         (w->text[1] == '/' || !w->text[1])) {
         const char *home = env_get("HOME");
         /* Only the substituted home is quoted. Preserve the slash, wildcard
@@ -1000,6 +997,13 @@ static int sh_fields(struct sh_word *w, struct sh_args *a) {
             w->quote_end += (int)home_len - (int)skip;
 
     }
+    return 0;
+}
+
+static int sh_fields(struct sh_word *w, struct sh_args *a) {
+    int rc = sh_expand_home(w), i, start, prior = a->n;
+    const char *ifs;
+    ifs = sh_isset("IFS") ? env_get("IFS") : " \t\n";
 
     if (!rc) {
         if (!w->used && w->quoted)
@@ -1787,7 +1791,8 @@ static int sh_simple(struct mrsh_simple_command *c, struct mrsh_command *compoun
             rc = 2;
             break;
         }
-        rc = sh_word(r->name, w, 1);
+        rc = sh_word(r->name, w, 0);
+        if (!rc) rc = sh_expand_home(w);
         if (!rc) {
             if (opened_count >= 16)
                 rc = sh_fail("too many redirections");
