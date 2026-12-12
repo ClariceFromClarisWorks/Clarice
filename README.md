@@ -2,8 +2,9 @@
 
 Clarice is a native Unix-like command-line environment for 68k Macintosh systems.
 The validated target is an 8 MHz Macintosh SE, System 6.0.8, 4 MiB RAM, with a
-768 KiB application partition. This source is development build **2026112027**;
-the latest public release is **v0.6.1**, build **2026111991**. See the [release registry](#release-registry) for the source revisions and package checksums.
+768 KiB application partition. This source is based on **v0.7.0**, build
+**2026112028**. The [release registry](#release-registry) identifies the exact
+source revisions and package checksums for each published version.
 
 Preferences → Prompt selects the default folder name, a home-relative full path, a minimal prompt, or a custom format of up to 63 printable characters. Use `%m` for HOSTNAME, `%1~` for the current folder, `%~` for the home-relative path, `%/` for the absolute path, and `%%` for a percent sign. Other tokens appear literally. The prompt follows the effective HOME (default /home) independently of the startup folder.
 
@@ -85,10 +86,9 @@ The product revision identifies the build source. The published tag resolves to 
 | [v0.5.1](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.5.1) | 2026111979 | [0229205](https://github.com/ClariceFromClarisWorks/Clarice/commit/0229205526a97e4c3d7cb1ccf935eb8bbc016186) | [b24d38f](https://github.com/ClariceFromClarisWorks/Clarice/commit/b24d38f9689b908dd1182f6972d4cf939697b904) | [c752ade0aa36](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.5.1/SHA256SUMS.txt "c752ade0aa36dedf2a2a82cc1538ecf04c17e430aa5a0e7145bac9c42786af39") |
 | [v0.6.0](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.6.0) | 2026111986 | [cbb144d](https://github.com/ClariceFromClarisWorks/Clarice/commit/cbb144d3667ac5e48bf2be76b6950e6d37ece66b) | [7e1ad49](https://github.com/ClariceFromClarisWorks/Clarice/commit/7e1ad497a47e2e2f8b6f70930c17e7b00fa75f57) | [b8c79f849169](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.6.0/SHA256SUMS.txt "b8c79f84916927ff127c701850a38daca740cf619e78b18e96bbe53a7225d127") |
 | [v0.6.1](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.6.1) | 2026111991 | [864ec5c](https://github.com/ClariceFromClarisWorks/Clarice/commit/864ec5c04f999043c33bb26b9d1e6c8ccd477bd4) | [a276df4](https://github.com/ClariceFromClarisWorks/Clarice/commit/a276df45ecc491aadf885cf40c2ec1ae7cc158b8) | [5910e0f3cdd7](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.6.1/SHA256SUMS.txt "5910e0f3cdd76035065db4f34151cfb40509d7258750cd38d61abf5bfdfb159e") |
+| [v0.7.0](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.7.0) | 2026112028 | [c476dc8](https://github.com/ClariceFromClarisWorks/Clarice/commit/c476dc8f0b58a928e081ef40209c5eca000ec686) | [c476dc8](https://github.com/ClariceFromClarisWorks/Clarice/commit/c476dc8f0b58a928e081ef40209c5eca000ec686) | [25c5ce661083](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.7.0/SHA256SUMS.txt "25c5ce66108320a717ccdc053d3b206a2807f767441370acaed8af0f873d9608") |
 
 For v0.1.0 through v0.4.0, the packaged source, patches and build scripts match the tagged trees. An internal build number could not be established. For v0.2.0, the tag adds the checksum inventory to the product source revision. Its inventory covers the MacBinary and disk image. The separately verified SHA-256 of the distributed `Clarice.zip` is `c03b6dfb153092939095bb9bf5a98ee272978d88b4bc0eb15ddb65c0890fad28`.
-
-Development builds after 2026111991 remain unpublished. The next public version is unassigned.
 
 ## Build from source
 
