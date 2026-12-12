@@ -404,8 +404,18 @@ int shell_complete(char *line, int *cursor) {
         char *slash = strrchr(token, '/');
         if (slash) {
             size_t n = (size_t)(slash - token) + 1;
-            memcpy(dir, token, n);
-            dir[n] = 0;
+            if (line[start] == '~' && token[0] == '~' && token[1] == '/') {
+                const char *home = env_get("HOME");
+                size_t h = strlen(home);
+                if (h + n - 1 >= sizeof dir)
+                    return 0;
+                memcpy(dir, home, h);
+                memcpy(dir + h, token + 1, n - 1);
+                dir[h + n - 1] = 0;
+            } else {
+                memcpy(dir, token, n);
+                dir[n] = 0;
+            }
             base = slash + 1;
         } else {
             strcpy(dir, ".");
@@ -530,7 +540,7 @@ int shell_complete(char *line, int *cursor) {
             encoded[j++] = '\'';
             encoded[j++] = '\'';
         } else {
-            if (strchr(escape, ch))
+            if (strchr(escape, ch) || (!q && !i && ch == '~' && line[start] != '~'))
                 encoded[j++] = '\\';
             encoded[j++] = ch;
         }
