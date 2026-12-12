@@ -18,7 +18,8 @@ static int pref_prompt_valid(const char *s) {
     if (!n || n >= sizeof ((struct ClaricePrefs *)0)->prompt || s[0] == ' ' || s[n-1] == ' ')
         return 0;
     for (; *s; ++s)
-        if ((unsigned char)*s < 32 || (unsigned char)*s == 127) return 0;
+        if ((unsigned char)*s < 32 || (unsigned char)*s == 127)
+            return 0;
     return 1;
 }
 static char *pref_trim(char *s){char *end;while(*s==' '||*s=='\t')s++;end=s+strlen(s);while(end>s&&(end[-1]==' '||end[-1]=='\t'))*--end=0;return s;}
@@ -56,8 +57,9 @@ static int prefs_parse(struct ClaricePrefs *p,char *data,size_t len){
  if(len>PREFS_TEXT_MAX||memchr(data,0,len))return 0;data[len]=0;
  char *line=data;while(*line){char *next=line;while(*next&&*next!='\n'&&*next!='\r')next++;if(*next)*next++=0;
  char *key=pref_trim(line),*eq=strchr(key,'=');if(*key!='#'&&eq){*eq++=0;key=pref_trim(key);char *v=pref_trim(eq);int n=pref_uint(v);
- if(!strcmp(key,"font")){size_t k=strlen(v);if(k&&k<sizeof p->font)memcpy(p->font,v,k+1);}
- else if(!strcmp(key,"prompt") && pref_prompt_valid(v))strcpy(p->prompt,v);
+ if(!strcmp(key,"font")){size_t k=strlen(v);if(k&&k<sizeof p->font)memcpy(p->font,v,k+1);
+ } else if (!strcmp(key, "prompt") && pref_prompt_valid(v))
+     strcpy(p->prompt, v);
  else if(!strcmp(key,"size")&&n>=6&&n<=24)p->size=n;
  else if(!strcmp(key,"colours")){if(!strcmp(v,"dark"))p->inverse=1;else if(!strcmp(v,"light"))p->inverse=0;}
  else if(!strcmp(key,"control")){int k=control_parse(v);if(k>=0)p->control=k;}

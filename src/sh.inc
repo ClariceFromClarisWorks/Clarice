@@ -834,11 +834,13 @@ static int sh_glob_component(struct sh_args *out, const char *prefix, const char
     if (devices && !more) {
         for (int port = 0; port < 2; port++) {
             const char *node = serial_node_names[port];
-            if (!sh_pattern(pattern, node)) continue;
+            if (!sh_pattern(pattern, node))
+                continue;
             if (used + strlen(node) >= sizeof candidate)
                 return sh_fail("expanded pathname too long");
             strcpy(candidate + used, node);
-            if (sh_arg(out, candidate)) return 2;
+            if (sh_arg(out, candidate))
+                return 2;
         }
     }
     int ordered = 0;
@@ -869,7 +871,8 @@ static int sh_glob_component(struct sh_args *out, const char *prefix, const char
             error("glob", e);
             return 2;
         }
-        if (devices && serial_node_index((char *)name + 1) >= 0) continue;
+        if (devices && serial_node_index((char *)name + 1) >= 0)
+            continue;
         if (ordered && catalog_past_prefix(name + 1, pattern))
             return 0;
         if (name[1] == '.' && pattern[0] != '.' && strncmp(pattern, "%2E", 3))
@@ -1792,7 +1795,8 @@ static int sh_simple(struct mrsh_simple_command *c, struct mrsh_command *compoun
             break;
         }
         rc = sh_word(r->name, w, 0);
-        if (!rc) rc = sh_expand_home(w);
+        if (!rc)
+            rc = sh_expand_home(w);
         if (!rc) {
             if (opened_count >= 16)
                 rc = sh_fail("too many redirections");

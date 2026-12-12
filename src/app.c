@@ -2582,7 +2582,8 @@ static void prompt_window(char *format) {
     static const char *const formats[] = { PROMPT_DEFAULT, "%m %~ >", "%1~ >" };
     static const char *const titles[] = { "Default", "Full path", "Minimal", "Custom" };
     DialogPtr d = GetNewDialog(145, 0, (WindowPtr)-1);
-    if (!d) return;
+    if (!d)
+        return;
     char value[256];
     short item;
     dialog_text(d, 6, format);
@@ -2590,10 +2591,12 @@ static void prompt_window(char *format) {
     do {
         dialog_read(d, 6, value);
         int preset = 0;
-        while (preset < 3 && strcmp(value, formats[preset])) ++preset;
+        while (preset < 3 && strcmp(value, formats[preset]))
+            ++preset;
         dialog_text(d, 8, titles[preset]);
         ModalDialog(0, &item);
-        if (item >= 3 && item <= 5) dialog_text(d, 6, formats[item-3]);
+        if (item >= 3 && item <= 5)
+            dialog_text(d, 6, formats[item - 3]);
         if (item == 1) {
             dialog_read(d, 6, value);
             TEHandle t = ((DialogPeek)d)->textH;
@@ -2601,7 +2604,8 @@ static void prompt_window(char *format) {
                 ParamText((const unsigned char *)"\pUse 1-63 printable characters without outer spaces.",0,0,0);
                 StopAlert(151,0);
                 item = 0;
-            } else strcpy(format,value);
+            } else
+                strcpy(format, value);
         }
     } while (item != 1 && item != 2);
     DisposeDialog(d);
@@ -4001,8 +4005,11 @@ static void handle(EventRecord *ev) {
                                             scroll_action(control, hit);
                                             /* Count the repeat delay from presentation, including
                                                the time spent updating the native scroll control. */
-                                            repeat = ((hit == inUpButton && previous_frames != prepared_scroll_frames)
-                                                      ? last_paint : TickCount()) + 3;
+                                            repeat = ((hit == inUpButton &&
+                                                       previous_frames != prepared_scroll_frames)
+                                                          ? last_paint
+                                                          : TickCount()) +
+                                                     3;
                                         }
                                     }
                                     SystemTask();

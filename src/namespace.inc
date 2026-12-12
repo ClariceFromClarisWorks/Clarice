@@ -379,16 +379,19 @@ static void prompt_append(char *out, size_t cap, size_t *used, const char *text,
     out[*used] = 0;
 }
 void shell_prompt(char *out, size_t cap) {
-    if (!cap) return;
+    if (!cap)
+        return;
     const char *host = env_get("HOSTNAME"), *home = env_get("HOME");
     char safe[33];
     size_t used = 0, hn = 0, base = strlen(home);
     while (*host && hn < sizeof safe - 1) {
         unsigned char c = *host++;
-        if (isalnum(c) || c == '-' || c == '_' || c == '.') safe[hn++] = c;
+        if (isalnum(c) || c == '-' || c == '_' || c == '.')
+            safe[hn++] = c;
     }
     safe[hn] = 0;
-    while (base > 1 && home[base-1] == '/') --base;
+    while (base > 1 && home[base - 1] == '/')
+        --base;
     int inside = base && !strncmp(home, unix_cwd, base) &&
                  (!unix_cwd[base] || unix_cwd[base] == '/' || (base == 1 && *home == '/'));
     const char *leaf = strrchr(unix_cwd, '/');
@@ -399,16 +402,22 @@ void shell_prompt(char *out, size_t cap) {
         size_t n = 1;
         if (*p == '%' && p[1]) {
             if (p[1] == 'm') {
-                ++p; piece = safe; n = hn;
-                if (!hn && !used && p[1] == ' ') ++p;
+                ++p;
+                piece = safe;
+                n = hn;
+                if (!hn && !used && p[1] == ' ')
+                    ++p;
             } else if (p[1] == '1' && p[2] == '~') {
-                p += 2; piece = inside && !unix_cwd[base] ? "~" : leaf; n = strlen(piece);
+                p += 2;
+                piece = inside && !unix_cwd[base] ? "~" : leaf;
+                n = strlen(piece);
             } else if (p[1] == '~' || p[1] == '/') {
                 piece = unix_cwd;
                 if (*++p == '~' && inside) {
                     prompt_append(out, cap, &used, "~", 1);
                     piece += base;
-                    if (base == 1 && *piece) prompt_append(out, cap, &used, "/", 1);
+                    if (base == 1 && *piece)
+                        prompt_append(out, cap, &used, "/", 1);
                 }
                 n = strlen(piece);
             } else if (p[1] == '%') ++p;

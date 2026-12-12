@@ -281,7 +281,8 @@ static void complete_directory(const char *dir, Completion *c, int command) {
             break;
         }
         name[name[0] + 1] = 0;
-        if (c->devices && serial_node_index((char *)name + 1) >= 0) continue;
+        if (c->devices && serial_node_index((char *)name + 1) >= 0)
+            continue;
         if (ordered && catalog_past_prefix(name + 1, c->prefix))
             break;
         preceding = ordered &&

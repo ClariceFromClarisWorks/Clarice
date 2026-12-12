@@ -11,7 +11,8 @@ static const char *const retired_commands[] = {
 #define RETIRED_COUNT (sizeof retired_commands / sizeof retired_commands[0])
 static unsigned retired_index(const char *name) {
     for (unsigned i = 0; i < RETIRED_COUNT; ++i)
-        if (!strcmp(retired_commands[i], name)) return i;
+        if (!strcmp(retired_commands[i], name))
+            return i;
     return RETIRED_COUNT;
 }
 /* Finder can initialise an icon when displaying a folder. Custom flags,
@@ -56,13 +57,16 @@ static int retired_data_matches(const char *path, const char *backup, unsigned i
     short file = -1, copy = -1;
     int e = update_open(path, 0, 0, &file);
     *matches = 0;
-    if (!e && backup) e = update_open(backup, 0, 0, &copy);
+    if (!e && backup)
+        e = update_open(backup, 0, 0, &copy);
     sha256_init(&hash);
     while (!e && size) {
         long n = size < sizeof data ? size : sizeof data;
         e = recovery_read(file, data, n);
-        if (!e && backup) e = recovery_read(copy, saved, n);
-        if (e || (backup && memcmp(data, saved, n))) break;
+        if (!e && backup)
+            e = recovery_read(copy, saved, n);
+        if (e || (backup && memcmp(data, saved, n)))
+            break;
         sha256_update(&hash, data, n);
         size -= n;
         e = RECOVERY_POLL();
@@ -71,8 +75,16 @@ static int retired_data_matches(const char *path, const char *backup, unsigned i
         sha256_sum(&hash, digest);
         *matches = !memcmp(digests[identity], digest, sizeof digest);
     }
-    if (copy >= 0) { int x = FSClose(copy); if (!e) e = x; }
-    if (file >= 0) { int x = FSClose(file); if (!e) e = x; }
+    if (copy >= 0) {
+        int x = FSClose(copy);
+        if (!e)
+            e = x;
+    }
+    if (file >= 0) {
+        int x = FSClose(file);
+        if (!e)
+            e = x;
+    }
     return e;
 }
 #endif

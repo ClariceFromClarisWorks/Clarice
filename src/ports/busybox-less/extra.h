@@ -61,13 +61,19 @@
 #undef exit_SUCCESS
 #define exit_SUCCESS() port_exit(0)
 #define fflush_all() fflush(NULL)
-extern int app_screen_open(void),app_screen_rows(void),app_columns(void),app_screen_pending(void),cli_pause_ticks(unsigned long);
+extern int app_screen_open(void), app_screen_rows(void), app_columns(void),
+    app_screen_pending(void), cli_pause_ticks(unsigned long);
 extern void app_screen_close(void);
 int study_less_key(void),study_less_begin(void);
 extern int study_less_fd;
 #ifdef __m68k__
 extern unsigned long cli_unix_time(void);
-static time_t study_less_time(time_t *p){time_t t=cli_unix_time();if(p)*p=t;return t;}
+static time_t study_less_time(time_t *p) {
+    time_t t = cli_unix_time();
+    if (p)
+        *p = t;
+    return t;
+}
 #define time study_less_time
 #endif
 
@@ -75,7 +81,8 @@ int study_less_isatty(int);
 #undef isatty
 #define isatty study_less_isatty
 
-int xopen(const char *,int);unsigned bb_strtou(const char *,char **,int);
+int xopen(const char *, int);
+unsigned bb_strtou(const char *, char **, int);
 
 int cli_isatty(int),app_yield(void);
 #if UINT_MAX == ULONG_MAX
@@ -100,7 +107,9 @@ char *port_curses_getenv(const char *);
 #define KEYCODE_CTRL_LEFT (-5 & ~0x40)
 #define KEYCODE_CURSOR_POS (-0x100)
 extern long app_screen_read(void *,unsigned long);
-struct study_pollfd {int fd,events;};
+struct study_pollfd {
+    int fd, events;
+};
 int study_key_poll(struct study_pollfd *,int,int);
 long study_key_read(int,void *,unsigned long);
 int64_t read_key(int,char *,int);
