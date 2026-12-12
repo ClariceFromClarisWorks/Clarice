@@ -12,7 +12,7 @@
   */
  //
  //Things To Do:
-@@ -391,6 +391,7 @@
+@@ -391,6 +396,7 @@
  	char *edit_file__cur_line;
  #endif
  	int refresh__old_offset;
@@ -20,7 +20,7 @@
  	int format_edit_status__tot;
  
  	// a few references only
-@@ -515,6 +516,7 @@
+@@ -515,6 +521,7 @@
  
  #define edit_file__cur_line     (G.edit_file__cur_line)
  #define refresh__old_offset     (G.refresh__old_offset)
@@ -28,7 +28,47 @@
  #define format_edit_status__tot (G.format_edit_status__tot)
  
  #define YDreg          (G.YDreg         )
-@@ -813,6 +815,7 @@
+@@ -650,6 +657,17 @@
+ //  23,0    ...     23,79   <- status line
+ 
+ //----- Move the cursor to row x col (count from 0, not 1) -------
++/* Cursor coordinates on supported terminals fit in three decimal digits. */
++static char *append_coordinate(char *out, unsigned n)
++{
++	if (n >= 100)
++		*out++ = '0' + n / 100;
++	if (n >= 10)
++		*out++ = '0' + n / 10 % 10;
++	*out++ = '0' + n % 10;
++	return out;
++}
++
+ static void place_cursor(int row, int col)
+ {
+ 	char cm1[sizeof(ESC_SET_CURSOR_POS) + sizeof(int)*3 * 2];
+@@ -659,8 +677,19 @@
+ 	if (col < 0) col = 0;
+ 	if (col >= columns) col = columns - 1;
+ 
+-	sprintf(cm1, ESC_SET_CURSOR_POS, row + 1, col + 1);
+-	write1(cm1);
++	if (row >= 999 || col >= 999) {
++		sprintf(cm1, ESC_SET_CURSOR_POS, row + 1, col + 1);
++		write1(cm1);
++		return;
++	}
++	char *out = cm1;
++	*out++ = 27;
++	*out++ = '[';
++	out = append_coordinate(out, row + 1);
++	*out++ = ';';
++	out = append_coordinate(out, col + 1);
++	*out++ = 'H';
++	bb_out(cm1, out - cm1);
+ }
+ 
+ //----- Erase from cursor to end of line -----------------------
+@@ -813,6 +842,7 @@
  //----- Erase the Screen[] memory ------------------------------
  static void screen_erase(void)
  {
@@ -36,7 +76,7 @@
  	memset(screen, ' ', screensize);	// clear new screen
  }
  
-@@ -992,9 +995,13 @@
+@@ -992,9 +1022,13 @@
  //
  static void refresh(int full_screen)
  {
@@ -50,7 +90,7 @@
  	char *tp, *sp;		// pointer into text[] and screen[]
  
  	if (ENABLE_FEATURE_VI_WIN_RESIZE IF_FEATURE_VI_ASK_TERMINAL(&& !G.get_rowcol_error) ) {
-@@ -1011,6 +1018,15 @@
+@@ -1011,6 +1045,15 @@
  #endif
  	}
  	sync_cursor(dot, &crow, &ccol);	// where cursor will be (on "dot")
@@ -66,7 +106,7 @@
  	tp = screenbegin;	// index into text[] of top line
  
  	// compare text[] to screen[] and mark screen[] lines that need updating
-@@ -1070,15 +1086,20 @@
+@@ -1070,15 +1113,20 @@
  			memcpy(sp+cs, out_buf+cs, ce-cs+1);
  			place_cursor(li, cs);
  			// write line out to terminal
@@ -91,7 +131,7 @@
  	old_offset = offset;
  #undef old_offset
  }
-@@ -1323,6 +1344,9 @@
+@@ -1323,6 +1371,9 @@
  
  static void show_status_line(void)
  {
@@ -101,7 +141,7 @@
  	int cnt = 0, cksum = 0;
  
  	// either we already have an error or status message, or we
-@@ -1346,6 +1370,9 @@
+@@ -1346,6 +1397,9 @@
  		place_cursor(crow, ccol);  // put cursor back in correct place
  	}
  	fflush_all();
@@ -111,7 +151,7 @@
  }
  
  //----- format the status buffer, the bottom line of screen ------
-@@ -1499,11 +1526,14 @@
+@@ -1499,11 +1553,14 @@
  
  	if (size <= 0)
  		return bias;
@@ -130,7 +170,7 @@
  		bias = (new_text - text);
  		screenbegin += bias;
  		dot         += bias;
-@@ -1519,6 +1549,7 @@
+@@ -1519,6 +1576,7 @@
  #endif
  		text = new_text;
  	}
@@ -138,7 +178,7 @@
  	memmove(p + size, p, end - size - p);
  	memset(p, ' ', size);	// clear new hole
  	return bias;
-@@ -2030,7 +2061,7 @@
+@@ -2030,7 +2088,7 @@
  	 && ((access(fn, W_OK) < 0) ||
  		// root will always have access()
  		// so we check fileperms too
@@ -147,7 +187,7 @@
  	    )
  	) {
  		SET_READONLY_FILE(readonly_mode);
-@@ -2310,6 +2341,7 @@
+@@ -2310,6 +2368,7 @@
  
  	// allocate/reallocate text buffer
  	free(text);
@@ -155,7 +195,7 @@
  	text_size = 10240;
  	screenbegin = dot = end = text = xzalloc(text_size);
  
-@@ -2363,23 +2395,8 @@
+@@ -2363,23 +2422,8 @@
  		status_line_bold("No current filename");
  		return -2;
  	}
@@ -180,7 +220,7 @@
  }
  
  #if ENABLE_FEATURE_VI_SEARCH
-@@ -3046,7 +3063,7 @@
+@@ -3046,7 +3090,7 @@
  			r = end_line(dot);
  		}
  		go_bottom_and_clear_to_eol();
@@ -189,7 +229,23 @@
  		for (; q <= r; q++) {
  			int c_is_no_print;
  
-@@ -4911,7 +4928,21 @@
+@@ -4799,8 +4843,15 @@
+ }
+ #endif
+ 
++extern unsigned long cli_ticks(void);
++extern int bb_vi_local(void);
++
+ static void edit_file(char *fn)
+ {
++	unsigned long last_frame = cli_ticks(), last_key = 0;
++	unsigned skipped = 0;
++	int previous_direction = 0;
++	const int local = bb_vi_local();
+ #if ENABLE_FEATURE_VI_YANKMARK
+ #define cur_line edit_file__cur_line
+ #endif
+@@ -4911,15 +4962,41 @@
  			start_new_cmd_q(c);
  		}
  #endif
@@ -204,14 +260,41 @@
 +		unsigned long command_tick = cli_ticks(); bb_profile[4]++;
 +#endif
  		do_cmd(c);		// execute the user command
+-
+-		// poll to see if there is input already waiting. if we are
+-		// not able to display output fast enough to keep up, skip
+-		// the display update until we catch up with input.
+-		if (!readbuffer[0] && mysleep(0) == 0) {
+-			// no input pending - so update output
 +#ifdef CLARICE_VI_PROFILE
 +		bb_profile[3] += cli_ticks() - command_tick;
 +#endif
 +		if (!motion) refresh__clean = FALSE;
- 
- 		// poll to see if there is input already waiting. if we are
- 		// not able to display output fast enough to keep up, skip
-@@ -4979,7 +5010,7 @@
++
++		/* Briefly group repeated local vertical motions. Keep input in order
++		 * and allow intermediate viewport updates during a sustained hold. */
++		unsigned long now = cli_ticks();
++		int vertical = local && cmd_mode == 0 && (c == KEYCODE_DOWN ||
++			c == KEYCODE_UP || c == 'j' || c == 'k');
++		int wait = vertical && c == previous_direction && now - last_key < 20 ? 5 : 0;
++		previous_direction = vertical ? c : 0;
++		last_key = now;
++		int idle = !readbuffer[0] && mysleep(wait) == 0;
++		if (idle || (vertical && skipped >= 8 && cli_ticks() - last_frame >= 22)) {
+ 			refresh(FALSE);
+-			show_status_line();
++			if (idle || have_status_msg)
++				show_status_line();
++			else
++				fflush_all();
++			last_frame = cli_ticks();
++			skipped = 0;
++		} else if (skipped < 8) {
++			skipped++;
+ 		}
+ #if ENABLE_FEATURE_VI_CRASHME
+ 		if (crashme > 0)
+@@ -4979,7 +5056,7 @@
  
  	// 0: all of our options are disabled by default in vim
  	//vi_setops = 0;
@@ -220,7 +303,7 @@
  
  #if ENABLE_FEATURE_VI_CRASHME
  	if (opts & OPT_C)
-@@ -5007,26 +5038,8 @@
+@@ -5007,26 +5084,8 @@
  
  		if (exinit) {
  			cmds = xstrdup(exinit);
@@ -249,7 +332,7 @@
  
  		if (cmds) {
  			init_text_buffer(NULL);
-@@ -5051,3 +5064,11 @@
+@@ -5051,3 +5110,11 @@
  
  	return 0;
  }

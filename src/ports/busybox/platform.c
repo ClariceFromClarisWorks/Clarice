@@ -287,6 +287,10 @@ int bb_vi_options(int argc, char **argv, llist_t **cmds) {
     return flags;
 }
 
+int bb_vi_local(void) {
+    return !remote;
+}
+
 int upstream_main(int argc, char **argv) {
     if (argc == 2 && (!strcmp(argv[1], "--help") || !strcmp(argv[1], "--version") ||
                       !strcmp(argv[1], "-h") || !strcmp(argv[1], "-H")))
