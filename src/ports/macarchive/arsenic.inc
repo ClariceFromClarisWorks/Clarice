@@ -36,10 +36,11 @@ static unsigned arsenic_bit(ArsenicBits *bits) {
     return (bits->byte >> --bits->bits) & 1;
 }
 
-static void arsenic_model(ArsenicModel *model, uint16_t *weights,
-                          unsigned count, unsigned step, unsigned limit) {
+static void arsenic_model(ArsenicModel *model, uint16_t *weights, unsigned count, unsigned step,
+                          unsigned limit) {
     *model = (ArsenicModel){weights, count, count * step, step, limit};
-    for (unsigned i = 0; i < count; ++i) weights[i] = step;
+    for (unsigned i = 0; i < count; ++i)
+        weights[i] = step;
 }
 
 /* The stock CPU divides a long by a word in one instruction when the
@@ -55,7 +56,8 @@ static inline uint32_t arsenic_quotient(uint32_t dividend, uint32_t divisor) {
 }
 
 static unsigned arsenic_symbol(ArsenicBits *bits, ArsenicModel *model) {
-    if (bits->error) return 0;
+    if (bits->error)
+        return 0;
     uint32_t unit = arsenic_quotient(bits->span, model->total);
     if (!unit || bits->value >= bits->span) {
         bits->error = paramErr;
@@ -68,8 +70,7 @@ static unsigned arsenic_symbol(ArsenicBits *bits, ArsenicModel *model) {
         lower += model->weights[symbol++];
     uint32_t start = unit * lower;
     bits->value -= start;
-    bits->span = symbol + 1 == model->count
-        ? bits->span - start : unit * model->weights[symbol];
+    bits->span = symbol + 1 == model->count ? bits->span - start : unit * model->weights[symbol];
     while (bits->span <= (UINT32_C(1) << 24) && !bits->error) {
         unsigned bit = arsenic_bit(bits);
         bits->value = (bits->value << 1) | bit;
@@ -102,14 +103,17 @@ typedef struct ArsenicBlock {
     uint32_t capacity;
 } ArsenicBlock;
 
-static int arsenic_repeat(ArsenicBlock *block, uint32_t start,
-                          uint32_t count, unsigned char value) {
+static int arsenic_repeat(ArsenicBlock *block, uint32_t start, uint32_t count,
+                          unsigned char value) {
     for (uint32_t i = 0; i < count; ++i) {
-        if (block->rows) block->rows[start + i] = value;
-        else block->wide_rows[start + i] = value;
+        if (block->rows)
+            block->rows[start + i] = value;
+        else
+            block->wide_rows[start + i] = value;
         if ((i & 4095) == 4095) {
             int error = poll_input();
-            if (error) return error;
+            if (error)
+                return error;
         }
     }
     return 0;
@@ -123,7 +127,8 @@ static int arsenic_column(ArsenicBits *bits, ArsenicBlock *block, uint32_t *leng
     arsenic_model(&selector, selector_weights, 11, 8, 1024);
     for (unsigned i = 0, start = 2; i < 7; ++i, start *= 2)
         arsenic_model(&ranks[i], rank_weights + start - 2, start, steps[i], 1024);
-    for (unsigned i = 0; i < 256; ++i) alphabet[i] = i;
+    for (unsigned i = 0; i < 256; ++i)
+        alphabet[i] = i;
 
     uint32_t used = 0;
     unsigned steps_until_poll = 1;
@@ -131,16 +136,19 @@ static int arsenic_column(ArsenicBits *bits, ArsenicBlock *block, uint32_t *leng
     while (!bits->error && token != 10) {
         if (!--steps_until_poll) {
             int error = poll_input();
-            if (error) return error;
+            if (error)
+                return error;
             steps_until_poll = 256;
         }
         if (token < 2) {
             uint32_t weight = 1;
             do {
                 uint32_t run = weight << token;
-                if (run > block->capacity - used) return paramErr;
+                if (run > block->capacity - used)
+                    return paramErr;
                 int error = arsenic_repeat(block, used, run, alphabet[0]);
-                if (error) return error;
+                if (error)
+                    return error;
                 used += run;
                 weight <<= 1;
                 token = arsenic_symbol(bits, &selector);
@@ -151,12 +159,15 @@ static int arsenic_column(ArsenicBits *bits, ArsenicBlock *block, uint32_t *leng
         unsigned rank = 1;
         if (token > 2)
             rank = (1U << (token - 2)) + arsenic_symbol(bits, &ranks[token - 3]);
-        if (used == block->capacity) return paramErr;
+        if (used == block->capacity)
+            return paramErr;
         unsigned char next = alphabet[rank];
         memmove(alphabet + 1, alphabet, rank);
         alphabet[0] = next;
-        if (block->rows) block->rows[used++] = next;
-        else block->wide_rows[used++] = next;
+        if (block->rows)
+            block->rows[used++] = next;
+        else
+            block->wide_rows[used++] = next;
         token = arsenic_symbol(bits, &selector);
     }
     *length = used;
@@ -165,14 +176,16 @@ static int arsenic_column(ArsenicBits *bits, ArsenicBlock *block, uint32_t *leng
 
 static int arsenic_flush(ArsenicOutput *out) {
     int error = write_exact(out->ref, buffer, out->used);
-    if (error) return error;
+    if (error)
+        return error;
     update_crc32_bytes(&out->crc, buffer, out->used);
     out->used = 0;
     return poll_input();
 }
 
 static int arsenic_emit(ArsenicOutput *out, unsigned char value, unsigned count) {
-    if (count > out->remaining) return paramErr;
+    if (count > out->remaining)
+        return paramErr;
     out->remaining -= count;
     while (count) {
         unsigned space = sizeof buffer - out->used;
@@ -182,7 +195,8 @@ static int arsenic_emit(ArsenicOutput *out, unsigned char value, unsigned count)
         count -= chunk;
         if (out->used == sizeof buffer) {
             int error = arsenic_flush(out);
-            if (error) return error;
+            if (error)
+                return error;
         }
     }
     return 0;
@@ -193,7 +207,8 @@ static unsigned char arsenic_mask(uint32_t index) {
 }
 
 static uint32_t arsenic_link(const ArsenicBlock *block, uint32_t index) {
-    if (block->wide_rows) return block->wide_rows[index];
+    if (block->wide_rows)
+        return block->wide_rows[index];
     uint32_t value = block->rows[index];
     if (block->high && (block->high[index >> 3] & arsenic_mask(index)))
         value += UINT32_C(65536);
@@ -208,16 +223,18 @@ static void arsenic_set_link(ArsenicBlock *block, uint32_t index, uint32_t value
     block->rows[index] = value;
     if (block->high) {
         unsigned char mask = arsenic_mask(index);
-        if (value >= UINT32_C(65536)) block->high[index >> 3] |= mask;
-        else block->high[index >> 3] &= (unsigned char)~mask;
+        if (value >= UINT32_C(65536))
+            block->high[index >> 3] |= mask;
+        else
+            block->high[index >> 3] &= (unsigned char)~mask;
     }
 }
 
-static int arsenic_reverse_links(ArsenicBlock *block, uint32_t length,
-                                 unsigned char *visited) {
+static int arsenic_reverse_links(ArsenicBlock *block, uint32_t length, unsigned char *visited) {
     unsigned until_poll = 4096;
     for (uint32_t first = 0; first < length; ++first) {
-        if (visited[first >> 3] & arsenic_mask(first)) continue;
+        if (visited[first >> 3] & arsenic_mask(first))
+            continue;
         uint32_t previous = first;
         uint32_t current = arsenic_link(block, first);
         /* The counting sort assigns every row a unique destination. Walk each
@@ -230,7 +247,8 @@ static int arsenic_reverse_links(ArsenicBlock *block, uint32_t length,
             current = next;
             if (!--until_poll) {
                 int error = poll_input();
-                if (error) return error;
+                if (error)
+                    return error;
                 until_poll = 4096;
             }
         } while (previous != first);
@@ -238,14 +256,16 @@ static int arsenic_reverse_links(ArsenicBlock *block, uint32_t length,
     return 0;
 }
 
-static int arsenic_unrotate(ArsenicOutput *out, ArsenicBlock *block,
-                            uint32_t length, uint32_t position) {
-    if (position >= length) return paramErr;
+static int arsenic_unrotate(ArsenicOutput *out, ArsenicBlock *block, uint32_t length,
+                            uint32_t position) {
+    if (position >= length)
+        return paramErr;
     uint32_t ends[256] = {0};
     uint32_t bytes = (length + 7) >> 3;
     int needs_high = block->rows && length > UINT32_C(65536);
     unsigned char *marks = cli_alloc(needs_high ? bytes * 2 : bytes);
-    if (!marks) return memFullErr;
+    if (!marks)
+        return memFullErr;
     memset(marks, 0, needs_high ? bytes * 2 : bytes);
     block->high = needs_high ? marks + bytes : NULL;
 
@@ -253,7 +273,8 @@ static int arsenic_unrotate(ArsenicOutput *out, ArsenicBlock *block,
     for (uint32_t i = 0; i < length; ++i) {
         unsigned char value = block->rows ? block->rows[i] : block->wide_rows[i];
         ++ends[value];
-        if ((i & 4095) == 4095 && (error = poll_input())) goto done;
+        if ((i & 4095) == 4095 && (error = poll_input()))
+            goto done;
     }
 
     uint32_t next = 0;
@@ -265,26 +286,31 @@ static int arsenic_unrotate(ArsenicOutput *out, ArsenicBlock *block,
     for (uint32_t i = 0; i < length; ++i) {
         unsigned char value = block->rows ? block->rows[i] : block->wide_rows[i];
         arsenic_set_link(block, i, ends[value]++);
-        if ((i & 4095) == 4095 && (error = poll_input())) goto done;
+        if ((i & 4095) == 4095 && (error = poll_input()))
+            goto done;
     }
     error = arsenic_reverse_links(block, length, marks);
-    if (error) goto done;
+    if (error)
+        goto done;
 
     /* Each bucket starts at a row in the sorted first column. The anchor
      * places the search near its symbol without a byte array for all rows. */
     unsigned char anchors[512];
     unsigned shift = 0;
-    while (((length - 1) >> shift) >= sizeof anchors) ++shift;
+    while (((length - 1) >> shift) >= sizeof anchors)
+        ++shift;
     unsigned anchor_count = ((length - 1) >> shift) + 1;
     unsigned symbol = 0;
     for (unsigned i = 0; i < anchor_count; ++i) {
         uint32_t row = (uint32_t)i << shift;
-        while (row >= ends[symbol]) ++symbol;
+        while (row >= ends[symbol])
+            ++symbol;
         anchors[i] = symbol;
     }
     for (uint32_t i = 0; i < length; ++i) {
         unsigned char value = anchors[position >> shift];
-        while (position >= ends[value]) ++value;
+        while (position >= ends[value])
+            ++value;
         position = arsenic_link(block, position);
         if (out->repeat == 4) {
             error = arsenic_emit(out, out->previous, value);
@@ -298,9 +324,11 @@ static int arsenic_unrotate(ArsenicOutput *out, ArsenicBlock *block,
             }
             --out->remaining;
             buffer[out->used++] = value;
-            if (out->used == sizeof buffer) error = arsenic_flush(out);
+            if (out->used == sizeof buffer)
+                error = arsenic_flush(out);
         }
-        if (error) break;
+        if (error)
+            break;
     }
 done:
     cli_free(marks);
@@ -318,8 +346,10 @@ static int arsenic_fork(FILE *file, uint32_t packed, uint32_t expanded, short re
         bits.value = (bits.value << 1) | bit;
     }
     uint32_t signature = arsenic_field(&bits, &binary, 16);
-    if (bits.error) return bits.error;
-    if (signature != 0x7341) return paramErr;
+    if (bits.error)
+        return bits.error;
+    if (signature != 0x7341)
+        return paramErr;
     unsigned index_bits = 9 + arsenic_field(&bits, &binary, 4);
     /* Four output bytes can require five transformed bytes. Cap the allocation
      * by the declared fork size as well as the block size in the bitstream. */
@@ -353,20 +383,29 @@ static int arsenic_fork(FILE *file, uint32_t packed, uint32_t expanded, short re
         }
         uint32_t length = 0;
         error = arsenic_column(&bits, &block, &length);
-        if (!error) error = arsenic_unrotate(&out, &block, length, position);
-        if (error) break;
+        if (!error)
+            error = arsenic_unrotate(&out, &block, length, position);
+        if (error)
+            break;
     }
-    if (!error) error = bits.error;
+    if (!error)
+        error = bits.error;
     if (!error) {
         uint32_t expected = arsenic_field(&bits, &binary, 32);
-        if (bits.error) error = bits.error;
-        else if (out.remaining || out.repeat == 4 || bits.packed) error = paramErr;
+        if (bits.error)
+            error = bits.error;
+        else if (out.remaining || out.repeat == 4 || bits.packed)
+            error = paramErr;
         else {
-            if (out.used) error = arsenic_flush(&out);
-            if (!error && update_crc32_sum(&out.crc) != expected) error = paramErr;
+            if (out.used)
+                error = arsenic_flush(&out);
+            if (!error && update_crc32_sum(&out.crc) != expected)
+                error = paramErr;
         }
     }
-    if (block.rows) cli_free(block.rows);
-    if (block.wide_rows) cli_free(block.wide_rows);
+    if (block.rows)
+        cli_free(block.rows);
+    if (block.wide_rows)
+        cli_free(block.wide_rows);
     return error;
 }
