@@ -35,15 +35,13 @@ typedef struct {
 
 static FtpServer server;
 
-static void ftp_wipe(void *bytes, size_t length)
-{
+static void ftp_wipe(void *bytes, size_t length) {
     volatile unsigned char *p = bytes;
     while (length--)
         *p++ = 0;
 }
 
-static void ftp_digest(const char *password, size_t length, unsigned char *out)
-{
+static void ftp_digest(const char *password, size_t length, unsigned char *out) {
     struct sha256 context;
     sha256_init(&context);
     sha256_update(&context, password, length);
@@ -51,8 +49,7 @@ static void ftp_digest(const char *password, size_t length, unsigned char *out)
     ftp_wipe(&context, sizeof context);
 }
 
-static int ftp_password(void)
-{
+static int ftp_password(void) {
     char password[128];
     size_t n = 0;
     int terminated = 0, valid = 1;
@@ -80,8 +77,7 @@ static int ftp_password(void)
     return valid && n;
 }
 
-static int ftp_decimal(const char *text, unsigned long max, unsigned long *number)
-{
+static int ftp_decimal(const char *text, unsigned long max, unsigned long *number) {
     if (!*text)
         return 0;
     unsigned long result = 0;
@@ -95,55 +91,53 @@ static int ftp_decimal(const char *text, unsigned long max, unsigned long *numbe
     return 1;
 }
 
-static void ftp_event(telnet_t *telnet, telnet_event_t *event, void *context)
-{
+static void ftp_event(telnet_t *telnet, telnet_event_t *event, void *context) {
     (void)telnet;
     (void)context;
     switch (event->type) {
-    case TELNET_EV_SEND:
-        if (!server.control_error)
-            server.control_error = NetSend(&server.control.conn, event->data.buffer,
-                                          event->data.size);
-        break;
-    case TELNET_EV_IAC:
-        if (event->iac.cmd == TELNET_IP && server.transferring)
-            server.aborted = 1;
-        break;
-    case TELNET_EV_DATA:
-        for (size_t i = 0; i < event->data.size; ++i) {
-            unsigned char ch = event->data.buffer[i];
-            if (ch == '\n' && server.after_cr) {
-                server.line[server.line_used] = 0;
-                server.line_ready = 1;
-                break;
-            }
-            if (server.after_cr || ch == '\n') {
-                /* Reject broken framing and resynchronise at the next LF. */
-                server.bad_line = 1;
-                if (ch == '\n') {
+        case TELNET_EV_SEND:
+            if (!server.control_error)
+                server.control_error =
+                    NetSend(&server.control.conn, event->data.buffer, event->data.size);
+            break;
+        case TELNET_EV_IAC:
+            if (event->iac.cmd == TELNET_IP && server.transferring)
+                server.aborted = 1;
+            break;
+        case TELNET_EV_DATA:
+            for (size_t i = 0; i < event->data.size; ++i) {
+                unsigned char ch = event->data.buffer[i];
+                if (ch == '\n' && server.after_cr) {
+                    server.line[server.line_used] = 0;
                     server.line_ready = 1;
                     break;
                 }
-            }
-            server.after_cr = ch == '\r';
-            if (!server.after_cr && !server.bad_line) {
-                if (ch < 32 || ch == 127 || server.line_used == sizeof server.line - 1)
+                if (server.after_cr || ch == '\n') {
+                    /* Reject broken framing and resynchronise at the next LF. */
                     server.bad_line = 1;
-                else
-                    server.line[server.line_used++] = ch;
+                    if (ch == '\n') {
+                        server.line_ready = 1;
+                        break;
+                    }
+                }
+                server.after_cr = ch == '\r';
+                if (!server.after_cr && !server.bad_line) {
+                    if (ch < 32 || ch == 127 || server.line_used == sizeof server.line - 1)
+                        server.bad_line = 1;
+                    else
+                        server.line[server.line_used++] = ch;
+                }
             }
-        }
-        break;
-    case TELNET_EV_ERROR:
-        server.control_error = ioErr;
-        break;
-    default:
-        break;
+            break;
+        case TELNET_EV_ERROR:
+            server.control_error = ioErr;
+            break;
+        default:
+            break;
     }
 }
 
-static void ftp_reply(int code, const char *message)
-{
+static void ftp_reply(int code, const char *message) {
     if (server.control_error || server.control_eof)
         return;
     char reply[2 * FTP_PATH_CAP + 32];
@@ -155,14 +149,12 @@ static void ftp_reply(int code, const char *message)
     telnet_send(server.telnet, reply, size);
 }
 
-static void ftp_reset_line(void)
-{
+static void ftp_reset_line(void) {
     ftp_wipe(server.line, server.line_used);
     server.line_used = server.line_ready = server.bad_line = server.after_cr = 0;
 }
 
-static int ftp_read_line(void)
-{
+static int ftp_read_line(void) {
     if (server.line_ready)
         return 1;
     if (server.wire_at == server.wire_count) {
@@ -192,16 +184,14 @@ static int ftp_read_line(void)
     return server.line_ready;
 }
 
-static int ftp_wait(void)
-{
+static int ftp_wait(void) {
     if (!cli_pause_ticks(1))
         return 1;
     server.cancelled = 1;
     return 0;
 }
 
-static int ftp_poll_transfer(void)
-{
+static int ftp_poll_transfer(void) {
     if (app_yield()) {
         server.cancelled = 1;
         return 0;
@@ -220,15 +210,13 @@ static int ftp_poll_transfer(void)
     return !server.aborted && !server.control_eof && !server.control_error;
 }
 
-static void ftp_reset_data(int abort_connection)
-{
+static void ftp_reset_data(int abort_connection) {
     OSErr e = NetPassiveClose(&server.data, abort_connection);
     if (e == userCanceledErr)
         server.cancelled = 1;
 }
 
-static void ftp_passive(int extended)
-{
+static void ftp_passive(int extended) {
     if (!extended && server.epsv_only) {
         ftp_reply(501, "EPSV ALL is in effect.");
         return;
@@ -247,14 +235,13 @@ static void ftp_passive(int extended)
     } else {
         unsigned long address = server.address;
         snprintf(message, sizeof message, "Entering Passive Mode (%lu,%lu,%lu,%lu,%u,%u).",
-                 (address >> 24) & 255, (address >> 16) & 255,
-                 (address >> 8) & 255, address & 255, port >> 8, port & 255);
+                 (address >> 24) & 255, (address >> 16) & 255, (address >> 8) & 255, address & 255,
+                 port >> 8, port & 255);
         ftp_reply(227, message);
     }
 }
 
-static int ftp_data_connect(void)
-{
+static int ftp_data_connect(void) {
     if (!server.data.submitted) {
         ftp_reply(425, "Use PASV or EPSV first.");
         return 0;
@@ -276,22 +263,19 @@ static int ftp_data_connect(void)
     return 0;
 }
 
-static int ftp_validated_path(const char *input, char path[FTP_PATH_CAP], FtpPath *target)
-{
+static int ftp_validated_path(const char *input, char path[FTP_PATH_CAP], FtpPath *target) {
     int e = ftp_normalize(server.cwd, input, path);
     if (!e)
         e = ftp_lookup(&server.root, path, target);
     return e;
 }
 
-static int ftp_send_data(const char *data, unsigned length)
-{
+static int ftp_send_data(const char *data, unsigned length) {
     return ftp_poll_transfer() && !NetSend(&server.data.conn, data, length);
 }
 
-static int ftp_list_line(const CInfoPBRec *catalog, const FtpLeaf leaf, int names_only,
-                         char *line, size_t capacity)
-{
+static int ftp_list_line(const CInfoPBRec *catalog, const FtpLeaf leaf, int names_only, char *line,
+                         size_t capacity) {
     if (names_only)
         return snprintf(line, capacity, "%.*s\r\n", (int)leaf[0], leaf + 1);
     static const char months[12][4] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
@@ -305,14 +289,13 @@ static int ftp_list_line(const CInfoPBRec *catalog, const FtpLeaf leaf, int name
     if (directory)
         mode = server.write_enabled ? "drwx------" : "dr-x------";
     else
-        mode = server.write_enabled && !(catalog->hFileInfo.ioFlAttrib & 1) ?
-               "-rw-------" : "-r--------";
-    return snprintf(line, capacity, "%s 1 clarice clarice %ld %s %2d %4d %.*s\r\n",
-                    mode, size, month, date.day, date.year, (int)leaf[0], leaf + 1);
+        mode = server.write_enabled && !(catalog->hFileInfo.ioFlAttrib & 1) ? "-rw-------"
+                                                                            : "-r--------";
+    return snprintf(line, capacity, "%s 1 clarice clarice %ld %s %2d %4d %.*s\r\n", mode, size,
+                    month, date.day, date.year, (int)leaf[0], leaf + 1);
 }
 
-static int ftp_list(const FtpPath *target, int names_only)
-{
+static int ftp_list(const FtpPath *target, int names_only) {
     char line[128];
     if (!isdir(&target->catalog)) {
         int n = ftp_list_line(&target->catalog, target->name, names_only, line, sizeof line);
@@ -333,8 +316,7 @@ static int ftp_list(const FtpPath *target, int names_only)
         if (e)
             return 0;
         if (!ftp_leaf_ok((const char *)name + 1, name[0]) || ftp_link(&catalog) ||
-            (name[0] == 1 && name[1] == '.') ||
-            (name[0] == 2 && name[1] == '.' && name[2] == '.'))
+            (name[0] == 1 && name[1] == '.') || (name[0] == 2 && name[1] == '.' && name[2] == '.'))
             continue;
         int n = ftp_list_line(&catalog, name, names_only, line, sizeof line);
         if (n <= 0 || (size_t)n >= sizeof line)
@@ -352,8 +334,7 @@ static int ftp_list(const FtpPath *target, int names_only)
 
 /* A passive connect can yield to Finder. Revalidate the opened name before
  * touching its fork or reporting an individual entry. */
-static int ftp_refresh_read_target(FtpPath *target)
-{
+static int ftp_refresh_read_target(FtpPath *target) {
     if (!target->name[0])
         return !ftp_inside(&server.root, server.root.cnid);
     if (ftp_inside(&server.root, target->parent))
@@ -372,11 +353,10 @@ static int ftp_refresh_read_target(FtpPath *target)
     return 1;
 }
 
-static int ftp_download(const FtpPath *target)
-{
+static int ftp_download(const FtpPath *target) {
     short file;
-    int e = HOpen(server.root.volume, target->parent, (unsigned char *)target->name,
-                  fsRdPerm, &file);
+    int e =
+        HOpen(server.root.volume, target->parent, (unsigned char *)target->name, fsRdPerm, &file);
     if (e)
         return 0;
     int success = 0;
@@ -395,8 +375,7 @@ static int ftp_download(const FtpPath *target)
     return !FSClose(file) && success;
 }
 
-static int ftp_receive_file(short file, int known, unsigned long expected, int *mac_error)
-{
+static int ftp_receive_file(short file, int known, unsigned long expected, int *mac_error) {
     unsigned long total = 0, last = cli_ticks();
     while (ftp_poll_transfer()) {
         long n = NetAvailable(&server.data.conn);
@@ -425,8 +404,7 @@ static int ftp_receive_file(short file, int known, unsigned long expected, int *
     return 0;
 }
 
-static void ftp_transfer(const char *verb, const char *input)
-{
+static void ftp_transfer(const char *verb, const char *input) {
     int storing = !strcmp(verb, "STOR");
     int names_only = !strcmp(verb, "NLST");
     int listing = names_only || !strcmp(verb, "LIST");
@@ -434,16 +412,15 @@ static void ftp_transfer(const char *verb, const char *input)
     unsigned long expected = server.allocation;
     if (storing)
         server.allocation_set = 0;
-    if (listing && (!strcmp(input, "-l") || !strcmp(input, "-a") ||
-                    !strcmp(input, "-al") || !strcmp(input, "-la")))
+    if (listing && (!strcmp(input, "-l") || !strcmp(input, "-a") || !strcmp(input, "-al") ||
+                    !strcmp(input, "-la")))
         input = "";
     FtpUpload upload = {0};
     char path[FTP_PATH_CAP];
     int e = ftp_validated_path(input, path, &upload.target);
     int exists = !e;
     int safe_name = *input && input[strlen(input) - 1] != '/' && upload.target.name[0];
-    if (storing && (!server.write_enabled || !safe_name ||
-                    (e && e != fnfErr) ||
+    if (storing && (!server.write_enabled || !safe_name || (e && e != fnfErr) ||
                     (exists && (!server.replace_enabled || !known ||
                                 (upload.target.catalog.hFileInfo.ioFlAttrib & 17))))) {
         ftp_reset_data(1);
@@ -510,7 +487,8 @@ static void ftp_transfer(const char *verb, const char *input)
     if (e == dskFulErr || e == dirFulErr)
         ftp_reply(452, "Insufficient HFS space. Upload was not completed.");
     else
-        ftp_reply(success ? 226 : 426, success ? "Transfer complete." : "Transfer failed or interrupted.");
+        ftp_reply(success ? 226 : 426,
+                  success ? "Transfer complete." : "Transfer failed or interrupted.");
     if (!success && server.aborted && !server.quit)
         ftp_reply(226, "Abort complete.");
 done:
@@ -518,8 +496,7 @@ done:
     server.aborted = 0;
 }
 
-static void ftp_login(const char *verb, const char *argument)
-{
+static void ftp_login(const char *verb, const char *argument) {
     if (!strcmp(verb, "USER")) {
         ftp_reset_data(1);
         server.binary = 0;
@@ -552,8 +529,7 @@ static void ftp_login(const char *verb, const char *argument)
         server.quit = 1;
 }
 
-static void ftp_pwd(void)
-{
+static void ftp_pwd(void) {
     char reply[2 * FTP_PATH_CAP + 3];
     char *out = reply;
     *out++ = '"';
@@ -567,18 +543,15 @@ static void ftp_pwd(void)
     ftp_reply(257, reply);
 }
 
-static long ftp_catalog_id(const CInfoPBRec *catalog)
-{
+static long ftp_catalog_id(const CInfoPBRec *catalog) {
     return isdir(catalog) ? catalog->dirInfo.ioDrDirID : catalog->hFileInfo.ioDirID;
 }
 
-static unsigned long ftp_catalog_date(const CInfoPBRec *catalog)
-{
+static unsigned long ftp_catalog_date(const CInfoPBRec *catalog) {
     return isdir(catalog) ? catalog->dirInfo.ioDrCrDat : catalog->hFileInfo.ioFlCrDat;
 }
 
-static int ftp_current_directory(long id)
-{
+static int ftp_current_directory(long id) {
     FtpPath cwd;
     if (ftp_lookup(&server.root, server.cwd, &cwd))
         return 1; /* An externally moved cwd must be recovered with CWD. */
@@ -597,8 +570,7 @@ static int ftp_current_directory(long id)
     return 1;
 }
 
-static void ftp_rename(const char *verb, const char *input)
-{
+static void ftp_rename(const char *verb, const char *input) {
     char path[FTP_PATH_CAP];
     FtpPath target;
     int e = ftp_validated_path(input, path, &target);
@@ -635,8 +607,7 @@ static void ftp_rename(const char *verb, const char *input)
     ftp_reply(e ? 550 : 250, e ? "Rename failed." : "Renamed.");
 }
 
-static void ftp_file_operation(const char *verb, const char *argument)
-{
+static void ftp_file_operation(const char *verb, const char *argument) {
     if (!server.write_enabled) {
         ftp_reply(550, "This export is read-only.");
         return;
@@ -651,8 +622,7 @@ static void ftp_file_operation(const char *verb, const char *argument)
     int mkdir = !strcmp(verb, "MKD"), rmdir = !strcmp(verb, "RMD");
     if (mkdir && e == fnfErr && *argument)
         e = ftp_mkdir(&server.root, &target);
-    else if (!mkdir && !e && *argument && target.name[0] &&
-             isdir(&target.catalog) == rmdir &&
+    else if (!mkdir && !e && *argument && target.name[0] && isdir(&target.catalog) == rmdir &&
              (!rmdir || !ftp_current_directory(ftp_catalog_id(&target.catalog)))) {
         /* HDelete rejects nonempty directories and locked files. */
         e = ftp_delete(&server.root, target.parent, target.name);
@@ -660,12 +630,15 @@ static void ftp_file_operation(const char *verb, const char *argument)
         e = permErr;
     if (!e)
         e = FlushVol(NULL, server.root.volume);
-    ftp_reply(e ? 550 : mkdir ? 257 : 250,
-              e ? "File operation refused or failed." : mkdir ? "Directory created." : "Removed.");
+    ftp_reply(e       ? 550
+              : mkdir ? 257
+                      : 250,
+              e       ? "File operation refused or failed."
+              : mkdir ? "Directory created."
+                      : "Removed.");
 }
 
-static void ftp_dispatch(char *command)
-{
+static void ftp_dispatch(char *command) {
     char *argument = strchr(command, ' ');
     if (argument)
         *argument++ = 0;
@@ -739,16 +712,17 @@ static void ftp_dispatch(char *command)
             ftp_reply(213, length);
         }
     } else if (!strcmp(command, "ALLO")) {
-        server.allocation_set = server.write_enabled &&
-            ftp_decimal(argument, 2147483647UL, &server.allocation);
-        ftp_reply(server.allocation_set ? 200 : 504,
-                  server.allocation_set ? "Expected upload size recorded." : "Send ALLO with a byte count.");
+        server.allocation_set =
+            server.write_enabled && ftp_decimal(argument, 2147483647UL, &server.allocation);
+        ftp_reply(server.allocation_set ? 200 : 504, server.allocation_set
+                                                         ? "Expected upload size recorded."
+                                                         : "Send ALLO with a byte count.");
     } else if (!strcmp(command, "ABOR")) {
         ftp_reset_data(1);
         server.allocation_set = 0;
         ftp_reply(225, "No transfer in progress.");
-    } else if (!strcmp(command, "LIST") || !strcmp(command, "NLST") ||
-               !strcmp(command, "RETR") || !strcmp(command, "STOR"))
+    } else if (!strcmp(command, "LIST") || !strcmp(command, "NLST") || !strcmp(command, "RETR") ||
+               !strcmp(command, "STOR"))
         ftp_transfer(command, argument);
     else if (!strcmp(command, "MKD") || !strcmp(command, "RMD") || !strcmp(command, "DELE") ||
              !strcmp(command, "RNFR") || !strcmp(command, "RNTO"))
@@ -757,8 +731,7 @@ static void ftp_dispatch(char *command)
         ftp_reply(502, "Command is unsupported.");
 }
 
-static int ftp_accept_control(void)
-{
+static int ftp_accept_control(void) {
     unsigned long start = cli_ticks();
     while (cli_ticks() - start < FTP_IDLE) {
         if (!server.control.submitted &&
@@ -789,8 +762,7 @@ static const char ftp_help[] =
     "Finder aliases and Clarice links are excluded. Local Command-period cancels. Idle timeout 30 seconds.\n"
     "Status: 0 ended normally, 1 startup or session failure, 2 usage, 130 cancelled.\n";
 
-int clarice_main(int argc, char **argv)
-{
+int clarice_main(int argc, char **argv) {
     if (argc == 2 && !strcmp(argv[1], "--help"))
         return help_output(1, ftp_help);
     memset(&server, 0, sizeof server);
@@ -849,7 +821,8 @@ int clarice_main(int argc, char **argv)
         errsay("ftpd: can't read the MacTCP address.\n");
         goto cleanup;
     }
-    errsay("ftpd: plaintext FTP for one allowed peer. Command-period stops the foreground server.\n");
+    errsay(
+        "ftpd: plaintext FTP for one allowed peer. Command-period stops the foreground server.\n");
     if (!ftp_accept_control()) {
         if (!server.cancelled)
             errsay("ftpd: unable to accept the configured peer before timeout.\n");

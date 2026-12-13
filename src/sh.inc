@@ -950,8 +950,8 @@ static int sh_glob(struct sh_args *a, char *s, unsigned char *mode) {
             if (i && app_yield())
                 rc = 130;
             else
-                rc = sh_glob_component(out, pos == first ? prefix : parents.v[i],
-                                       s + pos, end - pos, wild ? pattern : NULL, more);
+                rc = sh_glob_component(out, pos == first ? prefix : parents.v[i], s + pos,
+                                       end - pos, wild ? pattern : NULL, more);
         }
         sh_args_clear(&parents);
         parents = children;
@@ -969,8 +969,7 @@ static int sh_glob(struct sh_args *a, char *s, unsigned char *mode) {
 }
 
 static int sh_expand_home(struct sh_word *w) {
-    if (w->used && w->text[0] == '~' && w->mode[0] == 0 &&
-        (w->text[1] == '/' || !w->text[1])) {
+    if (w->used && w->text[0] == '~' && w->mode[0] == 0 && (w->text[1] == '/' || !w->text[1])) {
         const char *home = env_get("HOME");
         /* Only the substituted home is quoted. Preserve the slash, wildcard
          * and quoting modes in the rest of the original word. */
@@ -998,7 +997,6 @@ static int sh_expand_home(struct sh_word *w) {
         w->used = home_len + tail_len;
         if (w->quote_end >= (int)skip)
             w->quote_end += (int)home_len - (int)skip;
-
     }
     return 0;
 }
@@ -1519,7 +1517,8 @@ static int sh_dispatch(struct sh_args *a) {
     if (!strcmp(v[0], "return") || !strcmp(v[0], "exit")) {
         int rc = shell_status;
         if (n > 2 || (n == 2 && !sh_integer(v[1], &rc)))
-            return sh_fail("return/exit: expected at most one signed decimal status in native int range");
+            return sh_fail(
+                "return/exit: expected at most one signed decimal status in native int range");
         if (session_io && v[0][0] == 'e') {
             session_exit_requested = 1;
             sh_flow = 4;
@@ -1899,8 +1898,7 @@ static int sh_simple(struct mrsh_simple_command *c, struct mrsh_command *compoun
         int code = vstream_code(ref);
         if (code >= SERIAL_STREAM_FIRST && app_yield())
             rc = 130;
-        int e = code >= SERIAL_STREAM_FIRST ? serial_stream_close(code)
-              : code ? 0 : FSClose(ref);
+        int e = code >= SERIAL_STREAM_FIRST ? serial_stream_close(code) : code ? 0 : FSClose(ref);
         if (e && !rc)
             rc = 1;
     }

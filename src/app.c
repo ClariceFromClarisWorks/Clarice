@@ -1315,8 +1315,7 @@ static void drag_history(Point start) {
     long live_first = viewport_live_first();
     int maximum = scroll_limit_from(live_first);
     int limit = maximum - scroll_minimum_from(live_first);
-    int initial = GetControlValue(history_bar),
-        travel = bar.bottom - bar.top - 48;
+    int initial = GetControlValue(history_bar), travel = bar.bottom - bar.top - 48;
     Point p = start;
     int value = initial, preview_pending = 0;
     unsigned long painted = TickCount();
@@ -2222,10 +2221,9 @@ static void select_startup_directory(void) {
     if (!error)
         return;
     char message[160];
-    if (startup_mode == PREFS_STARTUP_CUSTOM &&
-        !shell_startup_directory("/home", 0, 0, 1))
-        snprintf(message, sizeof message,
-                 "Startup folder unavailable (Mac OS %d); using /home.\n", error);
+    if (startup_mode == PREFS_STARTUP_CUSTOM && !shell_startup_directory("/home", 0, 0, 1))
+        snprintf(message, sizeof message, "Startup folder unavailable (Mac OS %d); using /home.\n",
+                 error);
     else
         snprintf(message, sizeof message,
                  "Cannot open startup folder (Mac OS %d); keeping current folder.\n", error);
@@ -2553,16 +2551,17 @@ static int startup_folder_window(int *mode, char *path) {
             TEHandle text = ((DialogPeek)dialog)->textH;
             int too_long = text && (*text)->teLength >= PREFS_STARTUP_PATH_CAP;
             if (too_long) {
-                ParamText((const unsigned char *)"\pUse a startup path of at most 255 bytes.",
-                          0, 0, 0);
+                ParamText((const unsigned char *)"\pUse a startup path of at most 255 bytes.", 0, 0,
+                          0);
                 StopAlert(151, 0);
                 continue;
             }
             dialog_read(dialog, 5, proposed);
-            if (selected == PREFS_STARTUP_CUSTOM &&
-                shell_startup_directory(proposed, 0, 0, 0)) {
-                ParamText((const unsigned char *)"\pChoose an existing absolute folder: /path or native:Volume:Folder:.",
-                          0, 0, 0);
+            if (selected == PREFS_STARTUP_CUSTOM && shell_startup_directory(proposed, 0, 0, 0)) {
+                ParamText(
+                    (const unsigned char
+                         *)"\pChoose an existing absolute folder: /path or native:Volume:Folder:.",
+                    0, 0, 0);
                 StopAlert(151, 0);
                 continue;
             }
@@ -2579,8 +2578,8 @@ static int startup_folder_window(int *mode, char *path) {
 }
 
 static void prompt_window(char *format) {
-    static const char *const formats[] = { PROMPT_DEFAULT, "%m %~ >", "%1~ >" };
-    static const char *const titles[] = { "Default", "Full path", "Minimal", "Custom" };
+    static const char *const formats[] = {PROMPT_DEFAULT, "%m %~ >", "%1~ >"};
+    static const char *const titles[] = {"Default", "Full path", "Minimal", "Custom"};
     DialogPtr d = GetNewDialog(145, 0, (WindowPtr)-1);
     if (!d)
         return;
@@ -2601,8 +2600,10 @@ static void prompt_window(char *format) {
             dialog_read(d, 6, value);
             TEHandle t = ((DialogPeek)d)->textH;
             if ((t && (*t)->teLength >= PROMPT_FORMAT_CAP) || !pref_prompt_valid(value)) {
-                ParamText((const unsigned char *)"\pUse 1-63 printable characters without outer spaces.",0,0,0);
-                StopAlert(151,0);
+                ParamText(
+                    (const unsigned char *)"\pUse 1-63 printable characters without outer spaces.",
+                    0, 0, 0);
+                StopAlert(151, 0);
                 item = 0;
             } else
                 strcpy(format, value);
@@ -2621,7 +2622,7 @@ static void preferences_window(void) {
     unsigned char name[256];
     char b[256];
     char selected_prompt[PROMPT_FORMAT_CAP];
-    strcpy(selected_prompt,prompt_format);
+    strcpy(selected_prompt, prompt_format);
     char selected_startup_path[PREFS_STARTUP_PATH_CAP];
     int selected_startup_mode = startup_mode;
     strcpy(selected_startup_path, startup_path);
@@ -2653,7 +2654,7 @@ static void preferences_window(void) {
     popup_title(d, 15, controls, ctrl);
     SelectDialogItemText(d, 9, 0, 32767);
     while (item != 2) {
-            ModalDialog(0, &item);
+        ModalDialog(0, &item);
         if (item == 16 || item == 17) {
             shell_run(item == 16 ? "/bin/telnetd --preferences" : "/bin/seriald --preferences");
             SetPort(d);
@@ -2732,7 +2733,8 @@ static void preferences_window(void) {
                                         : 128) &&
                 control_mode == ctrl - 1) {
                 font_dialog_dispose(d, fonts, sizes);
-                if (strcmp(selected_prompt,prompt_format) || startup_mode != selected_startup_mode ||
+                if (strcmp(selected_prompt, prompt_format) ||
+                    startup_mode != selected_startup_mode ||
                     strcmp(startup_path, selected_startup_path) ||
                     drag_live != selected_drag_live) {
                     startup_mode = selected_startup_mode;
@@ -2824,7 +2826,7 @@ int app_preferences(int argc, char **argv) {
             retained, control_name(control_mode));
         term_puts(b);
         term_puts(drag_live ? "Scrollbar dragging: live redraw\n"
-                           : "Scrollbar dragging: redraw on release\n");
+                            : "Scrollbar dragging: redraw on release\n");
         term_puts("Startup folder: ");
         term_puts(startup_mode == PREFS_STARTUP_HOME ? "/home" : startup_path);
         term_puts(" (local launch; /etc/profile may override)\n");
@@ -2863,13 +2865,11 @@ int app_preferences(int argc, char **argv) {
     if (argc == 3 && !strcmp(argv[1], "startup")) {
         int mode = !strcmp(argv[2], "home") ? PREFS_STARTUP_HOME : PREFS_STARTUP_CUSTOM;
         if (mode == PREFS_STARTUP_CUSTOM &&
-            (strlen(argv[2]) >= sizeof startup_path ||
-             shell_startup_directory(argv[2], 0, 0, 0))) {
+            (strlen(argv[2]) >= sizeof startup_path || shell_startup_directory(argv[2], 0, 0, 0))) {
             term_puts("Use an existing absolute startup folder, at most 255 bytes.\n");
             return 2;
         }
-        if (startup_mode == mode &&
-            (mode == PREFS_STARTUP_HOME || !strcmp(startup_path, argv[2])))
+        if (startup_mode == mode && (mode == PREFS_STARTUP_HOME || !strcmp(startup_path, argv[2])))
             return unchanged_preferences();
         startup_mode = mode;
         if (mode == PREFS_STARTUP_CUSTOM)
@@ -2946,8 +2946,7 @@ int app_preferences(int argc, char **argv) {
     else if (!strcmp(argv[1], "cache") || !strcmp(argv[1], "renderer")) {
         term_puts("Rendering is selected automatically.\n");
         return 2;
-    }
-    else if (argc == 3 && (!strcmp(argv[1], "columns") || !strcmp(argv[1], "rows"))) {
+    } else if (argc == 3 && (!strcmp(argv[1], "columns") || !strcmp(argv[1], "rows"))) {
         int n = preference_number(argv[2]);
         if (n < 1)
             return 2;
@@ -4210,8 +4209,8 @@ int main(void) {
     AppendMenu(m, (const unsigned char *)"\pControl only;Option;Command");
     InsertMenu(m, -1);
     m = NewMenu(133, (const unsigned char *)"\pView");
-    AppendMenu(m, (const unsigned char
-                       *)"\pReverse colours;Fill screen / restore;(-;System status");
+    AppendMenu(m,
+               (const unsigned char *)"\pReverse colours;Fill screen / restore;(-;System status");
     InsertMenu(m, 0);
     DrawMenuBar();
     /* Start at the standard document-frame position; still correct against the
@@ -4374,8 +4373,9 @@ int main(void) {
             char detail[150];
             snprintf(
                 detail, sizeof detail,
-                application_handoff ? "Application could not launch (Mac OS %d)." :
-                "Update helper could not launch (Mac OS %d). Original application remains installed.",
+                application_handoff
+                    ? "Application could not launch (Mac OS %d)."
+                    : "Update helper could not launch (Mac OS %d). Original application remains installed.",
                 e);
             message[0] = strlen(detail);
             memcpy(message + 1, detail, message[0]);

@@ -29,8 +29,7 @@ typedef struct {
     int replacing, staged, moved;
 } FtpUpload;
 
-static int ftp_volume_date(short volume, unsigned long *created)
-{
+static int ftp_volume_date(short volume, unsigned long *created) {
     HParamBlockRec params;
     memset(&params, 0, sizeof params);
     params.volumeParam.ioVRefNum = volume;
@@ -40,8 +39,7 @@ static int ftp_volume_date(short volume, unsigned long *created)
     return e;
 }
 
-static int ftp_root_init(FtpRoot *root, const char *path)
-{
+static int ftp_root_init(FtpRoot *root, const char *path) {
     char native[PATH_CAP], canonical[PATH_CAP];
     int e = checked(path, native, canonical, 1);
     CInfoPBRec info;
@@ -61,8 +59,7 @@ static int ftp_root_init(FtpRoot *root, const char *path)
 }
 
 static int ftp_catalog(const FtpRoot *root, long directory, FtpLeaf leaf, short index,
-                       CInfoPBRec *catalog)
-{
+                       CInfoPBRec *catalog) {
     FtpLeaf ignored;
     memset(catalog, 0, sizeof *catalog);
     catalog->hFileInfo.ioVRefNum = root->volume;
@@ -74,15 +71,13 @@ static int ftp_catalog(const FtpRoot *root, long directory, FtpLeaf leaf, short 
     return e;
 }
 
-static int ftp_volume_valid(const FtpRoot *root)
-{
+static int ftp_volume_valid(const FtpRoot *root) {
     unsigned long created;
     int e = ftp_volume_date(root->volume, &created);
     return e ? e : created == root->volume_created ? 0 : nsvErr;
 }
 
-static int ftp_inside(const FtpRoot *root, long directory)
-{
+static int ftp_inside(const FtpRoot *root, long directory) {
     int e = ftp_volume_valid(root);
     if (e)
         return e;
@@ -104,8 +99,7 @@ static int ftp_inside(const FtpRoot *root, long directory)
     return dirNFErr;
 }
 
-static int ftp_reserved(const char *name, size_t length)
-{
+static int ftp_reserved(const char *name, size_t length) {
     const char prefix[] = FTP_STAGE_PREFIX;
     if (length < sizeof prefix - 1)
         return 0;
@@ -119,8 +113,7 @@ static int ftp_reserved(const char *name, size_t length)
     return 1;
 }
 
-static int ftp_leaf_ok(const char *name, size_t length)
-{
+static int ftp_leaf_ok(const char *name, size_t length) {
     if (!length || length > 31 || ftp_reserved(name, length))
         return 0;
     for (size_t i = 0; i < length; ++i) {
@@ -131,8 +124,7 @@ static int ftp_leaf_ok(const char *name, size_t length)
     return 1;
 }
 
-static int ftp_normalize(const char *cwd, const char *input, char path[FTP_PATH_CAP])
-{
+static int ftp_normalize(const char *cwd, const char *input, char path[FTP_PATH_CAP]) {
     strcpy(path, *input == '/' ? "/" : cwd);
     while (*input) {
         while (*input == '/')
@@ -160,15 +152,13 @@ static int ftp_normalize(const char *cwd, const char *input, char path[FTP_PATH_
     return 0;
 }
 
-static int ftp_link(const CInfoPBRec *catalog)
-{
+static int ftp_link(const CInfoPBRec *catalog) {
     return !isdir(catalog) &&
            (is_link(catalog) || ((unsigned short)catalog->hFileInfo.ioFlFndrInfo.fdFlags & 0x8000));
 }
 
 /* path is normalized. An absent final entry still supplies its verified parent. */
-static int ftp_lookup(const FtpRoot *root, const char *path, FtpPath *found)
-{
+static int ftp_lookup(const FtpRoot *root, const char *path, FtpPath *found) {
     int e = ftp_inside(root, root->cnid);
     if (e)
         return e == fnfErr ? dirNFErr : e;
@@ -195,17 +185,13 @@ static int ftp_lookup(const FtpRoot *root, const char *path, FtpPath *found)
     }
 }
 
-static int ftp_same_file(const CInfoPBRec *a, const CInfoPBRec *b)
-{
-    return !isdir(a) && !isdir(b) &&
-           a->hFileInfo.ioDirID == b->hFileInfo.ioDirID &&
+static int ftp_same_file(const CInfoPBRec *a, const CInfoPBRec *b) {
+    return !isdir(a) && !isdir(b) && a->hFileInfo.ioDirID == b->hFileInfo.ioDirID &&
            a->hFileInfo.ioFlCrDat == b->hFileInfo.ioFlCrDat;
 }
 
-static int ftp_unchanged(const CInfoPBRec *a, const CInfoPBRec *b)
-{
-    return ftp_same_file(a, b) &&
-           a->hFileInfo.ioFlMdDat == b->hFileInfo.ioFlMdDat &&
+static int ftp_unchanged(const CInfoPBRec *a, const CInfoPBRec *b) {
+    return ftp_same_file(a, b) && a->hFileInfo.ioFlMdDat == b->hFileInfo.ioFlMdDat &&
            a->hFileInfo.ioFlLgLen == b->hFileInfo.ioFlLgLen &&
            a->hFileInfo.ioFlRLgLen == b->hFileInfo.ioFlRLgLen &&
            a->hFileInfo.ioFlAttrib == b->hFileInfo.ioFlAttrib &&
@@ -215,8 +201,7 @@ static int ftp_unchanged(const CInfoPBRec *a, const CInfoPBRec *b)
                    sizeof a->hFileInfo.ioFlXFndrInfo);
 }
 
-static int ftp_delete(const FtpRoot *root, long parent, FtpLeaf name)
-{
+static int ftp_delete(const FtpRoot *root, long parent, FtpLeaf name) {
     HParamBlockRec params;
     memset(&params, 0, sizeof params);
     params.fileParam.ioVRefNum = root->volume;
@@ -225,8 +210,7 @@ static int ftp_delete(const FtpRoot *root, long parent, FtpLeaf name)
     return PBHDeleteSync(&params);
 }
 
-static int ftp_rename_leaf(const FtpRoot *root, long parent, FtpLeaf from, FtpLeaf to)
-{
+static int ftp_rename_leaf(const FtpRoot *root, long parent, FtpLeaf from, FtpLeaf to) {
     HParamBlockRec params;
     memset(&params, 0, sizeof params);
     params.fileParam.ioVRefNum = root->volume;
@@ -236,8 +220,7 @@ static int ftp_rename_leaf(const FtpRoot *root, long parent, FtpLeaf from, FtpLe
     return PBHRenameSync(&params);
 }
 
-static int ftp_create(const FtpRoot *root, long parent, FtpLeaf name)
-{
+static int ftp_create(const FtpRoot *root, long parent, FtpLeaf name) {
     HParamBlockRec params;
     memset(&params, 0, sizeof params);
     params.fileParam.ioVRefNum = root->volume;
@@ -260,8 +243,7 @@ static int ftp_create(const FtpRoot *root, long parent, FtpLeaf name)
     return e;
 }
 
-static int ftp_mkdir(const FtpRoot *root, FtpPath *target)
-{
+static int ftp_mkdir(const FtpRoot *root, FtpPath *target) {
     HParamBlockRec params;
     memset(&params, 0, sizeof params);
     params.fileParam.ioVRefNum = root->volume;
@@ -270,8 +252,7 @@ static int ftp_mkdir(const FtpRoot *root, FtpPath *target)
     return PBDirCreateSync(&params);
 }
 
-static int ftp_target_unchanged(const FtpRoot *root, FtpUpload *upload)
-{
+static int ftp_target_unchanged(const FtpRoot *root, FtpUpload *upload) {
     int e = ftp_inside(root, upload->target.parent);
     if (e)
         return e;
@@ -284,16 +265,14 @@ static int ftp_target_unchanged(const FtpRoot *root, FtpUpload *upload)
     return ftp_unchanged(&upload->target.catalog, &current) ? 0 : permErr;
 }
 
-static void ftp_recovery(long parent, const FtpLeaf leaf)
-{
+static void ftp_recovery(long parent, const FtpLeaf leaf) {
     char message[96];
     snprintf(message, sizeof message, "ftpd: HFS recovery file in directory CNID %ld: %.*s\n",
              parent, (int)leaf[0], leaf + 1);
     errsay(message);
 }
 
-static int ftp_stage_owned(const FtpRoot *root, FtpUpload *upload, CInfoPBRec *catalog)
-{
+static int ftp_stage_owned(const FtpRoot *root, FtpUpload *upload, CInfoPBRec *catalog) {
     int e = ftp_volume_valid(root);
     if (!e)
         e = ftp_catalog(root, upload->target.parent, upload->stage, 0, catalog);
@@ -304,8 +283,7 @@ static int ftp_stage_owned(const FtpRoot *root, FtpUpload *upload, CInfoPBRec *c
     return catalog->hFileInfo.ioFlCrDat == upload->stage_created ? 0 : permErr;
 }
 
-static void ftp_upload_abort(const FtpRoot *root, FtpUpload *upload)
-{
+static void ftp_upload_abort(const FtpRoot *root, FtpUpload *upload) {
     if (upload->moved)
         ftp_recovery(upload->target.parent, upload->backup);
     if (!upload->staged)
@@ -319,8 +297,7 @@ static void ftp_upload_abort(const FtpRoot *root, FtpUpload *upload)
     upload->staged = 0;
 }
 
-static int ftp_upload_open(const FtpRoot *root, FtpUpload *upload, short *file)
-{
+static int ftp_upload_open(const FtpRoot *root, FtpUpload *upload, short *file) {
     char name[32];
     CInfoPBRec catalog;
     long parent = upload->target.parent;
@@ -360,8 +337,7 @@ static int ftp_upload_open(const FtpRoot *root, FtpUpload *upload, short *file)
 /* Use the same sibling-stage and rollback strategy as the Clarice safe-save
  * service, with CNID-bound operations instead of shell pathname resolution. */
 static int ftp_copy_metadata(const FtpRoot *root, FtpUpload *upload, char *buffer, long size,
-                             int (*poll)(void))
-{
+                             int (*poll)(void)) {
     short input, output;
     long parent = upload->target.parent;
     int e = ftp_target_unchanged(root, upload);
@@ -415,8 +391,7 @@ static int ftp_copy_metadata(const FtpRoot *root, FtpUpload *upload, char *buffe
     return e;
 }
 
-static int ftp_upload_commit(const FtpRoot *root, FtpUpload *upload)
-{
+static int ftp_upload_commit(const FtpRoot *root, FtpUpload *upload) {
     CInfoPBRec catalog;
     long parent = upload->target.parent;
     int e = ftp_target_unchanged(root, upload);

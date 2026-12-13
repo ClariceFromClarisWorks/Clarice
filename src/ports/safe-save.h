@@ -7,7 +7,7 @@
    Do not access stage after either. Host aborts abandoned tokens on invocation exit.
    Errors use errno; recovery paths are reported if cleanup/rollback fails.
    No concurrency, atomic replacement, or power-loss guarantees. */
-void *cli_replace_begin(const char *,char *,unsigned long);
+void *cli_replace_begin(const char *, char *, unsigned long);
 int cli_replace_commit(void *);
 void cli_replace_abort(void *);
 #endif

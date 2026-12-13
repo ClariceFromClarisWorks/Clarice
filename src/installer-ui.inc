@@ -324,8 +324,9 @@ static int installer_main(unsigned long launch) {
     MoreMasters();
 
     char target[256];
-    int e = installer_poll() ? userCanceledErr :
-        shell_install_offline(target, installer_repair, installer_core, installer_data);
+    int e = installer_poll()
+                ? userCanceledErr
+                : shell_install_offline(target, installer_repair, installer_core, installer_data);
     if (!e)
         app_install_progress("Installation complete. Opening Clarice...", installer_steps,
                              installer_steps);

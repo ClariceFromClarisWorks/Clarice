@@ -12,8 +12,7 @@ typedef struct {
 static SerialStream serial_streams[2];
 static const unsigned char *const serial_names[2][2] = {
     {(const unsigned char *)"\004.AIn", (const unsigned char *)"\005.AOut"},
-    {(const unsigned char *)"\004.BIn", (const unsigned char *)"\005.BOut"}
-};
+    {(const unsigned char *)"\004.BIn", (const unsigned char *)"\005.BOut"}};
 static const short serial_refs[2][2] = {{-6, -7}, {-8, -9}};
 static void *cli_alloc(unsigned long);
 static void cli_free(void *);
@@ -32,8 +31,7 @@ static pascal OSErr module_kill_io(short);
 static int same_name(const char *, const char *);
 #include "serial-names.h"
 
-static int serial_device_port(const char *native)
-{
+static int serial_device_port(const char *native) {
     size_t root = strlen(root_path);
     if (strncasecmp(native, root_path, root))
         return -1;
@@ -41,8 +39,7 @@ static int serial_device_port(const char *native)
     return strncasecmp(native, "dev:", 4) ? -1 : serial_node_index(native + 4);
 }
 
-static int serial_driver_open(short ref)
-{
+static int serial_driver_open(short ref) {
     /* The pinned SDK declares GetDCtlEntry without its 68K glue. Use
      * the documented, read-only unit table lookup for the fixed ROM refs. */
     unsigned unit = (unsigned)(-ref - 1);
@@ -60,18 +57,15 @@ static int serial_driver_open(short ref)
 
 /* CLX modules import OpenDriver with its existing Pascal calling convention.
  * Refuse their attempts to open either half of a currently leased port. */
-static pascal OSErr cli_open_driver(ConstStringPtr name, short *ref)
-{
+static pascal OSErr cli_open_driver(ConstStringPtr name, short *ref) {
     for (unsigned port = 0; port < 2; ++port)
-        if (serial_streams[port].token &&
-            (EqualString(name, serial_names[port][0], 0, 1) ||
-             EqualString(name, serial_names[port][1], 0, 1)))
+        if (serial_streams[port].token && (EqualString(name, serial_names[port][0], 0, 1) ||
+                                           EqualString(name, serial_names[port][1], 0, 1)))
             return fBsyErr;
     return OpenDriver(name, ref);
 }
 
-static int serial_stream_release(SerialStream *stream)
-{
+static int serial_stream_release(SerialStream *stream) {
     int result = serial_detach(stream->input, &stream->attached);
     int e = serial_close_driver(&stream->input);
     if (!result)
@@ -84,13 +78,12 @@ static int serial_stream_release(SerialStream *stream)
     return result;
 }
 
-static int serial_stream_open(int port, int writing, short *ref)
-{
+static int serial_stream_open(int port, int writing, short *ref) {
     SerialStream *stream = &serial_streams[port];
     if (session_io)
         return permErr;
-    if (stream->token || cli_service_enabled_slot(1) ||
-        serial_driver_open(serial_refs[port][0]) || serial_driver_open(serial_refs[port][1]))
+    if (stream->token || cli_service_enabled_slot(1) || serial_driver_open(serial_refs[port][0]) ||
+        serial_driver_open(serial_refs[port][1]))
         return fBsyErr;
     if (!writing) {
         stream->ring = cli_alloc(SERIAL_RX_BYTES);
@@ -140,8 +133,7 @@ static int serial_stream_open(int port, int writing, short *ref)
     return 0;
 }
 
-static SerialStream *serial_stream_for(int code, int writing)
-{
+static SerialStream *serial_stream_for(int code, int writing) {
     SerialStream *stream = &serial_streams[(code - SERIAL_STREAM_FIRST) / 2];
     if (stream->token == code && (code & 1) == writing)
         return stream;
@@ -149,14 +141,12 @@ static SerialStream *serial_stream_for(int code, int writing)
     return NULL;
 }
 
-static int serial_stream_close(int code)
-{
+static int serial_stream_close(int code) {
     SerialStream *stream = serial_stream_for(code, code & 1);
     return stream ? serial_stream_release(stream) : paramErr;
 }
 
-static long serial_stream_read(int code, void *data, unsigned long count)
-{
+static long serial_stream_read(int code, void *data, unsigned long count) {
     SerialStream *stream = serial_stream_for(code, 0);
     if (!stream)
         return -1;
@@ -184,8 +174,7 @@ static long serial_stream_read(int code, void *data, unsigned long count)
     return -1;
 }
 
-static long serial_stream_write(int code, const void *data, unsigned long count)
-{
+static long serial_stream_write(int code, const void *data, unsigned long count) {
     SerialStream *stream = serial_stream_for(code, 1);
     if (!stream)
         return -1;

@@ -6,13 +6,13 @@
 #define MAX_ARGS 32
 #define PATH_CAP 512
 #ifdef CLARICE_OFFLINE_INSTALLER
-void app_install_progress(const char *,unsigned,unsigned);
+void app_install_progress(const char *, unsigned, unsigned);
 #endif
 void term_write(const char *s, long n);
 void term_puts(const char *s);
 void term_present(void);
-void app_progress(const char *,int);
-long app_terminal_read(void *,unsigned long);
+void app_progress(const char *, int);
+long app_terminal_read(void *, unsigned long);
 void app_page_begin(void);
 int app_page(void);
 int app_yield(void);
@@ -28,22 +28,22 @@ int app_update_handoff(const char *);
 void app_metrics(int human);
 int app_columns(void);
 void app_output_batch(int bulk);
-void app_profile(unsigned long *,unsigned long *);
+void app_profile(unsigned long *, unsigned long *);
 /* out must provide at least 32 bytes. */
-void format_size(char *out,unsigned long long bytes,int human);
+void format_size(char *out, unsigned long long bytes, int human);
 int app_scroll_bench(int quick);
-int app_preferences(int argc,char **argv);
+int app_preferences(int argc, char **argv);
 void app_run_checks(void);
 int shell_init(void);
 /* Absolute startup pathname only. Optional canonical output is unchanged on
    error; apply=0 validates without changing cwd, status, history or HOME. */
-int shell_startup_directory(const char *path,char *canonical,size_t capacity,int apply);
+int shell_startup_directory(const char *path, char *canonical, size_t capacity, int apply);
 void shell_profile(void);
 #define PROMPT_FORMAT_CAP 64
 #define PROMPT_DEFAULT "%m %1~ >"
 extern char prompt_format[PROMPT_FORMAT_CAP];
 extern int prompt_dirty;
-void shell_prompt(char *out,size_t cap);
+void shell_prompt(char *out, size_t cap);
 int shell_run(const char *s);
 int shell_complete(char *s, int *cursor);
 void shell_completion_reset(void);
@@ -57,21 +57,22 @@ extern int shell_status;
 extern unsigned long shell_commands;
 unsigned long asm_length(const char *s);
 int asm_contains(const char *s, const char *needle);
-void asm_glyph(unsigned char *dest,const unsigned char *src,unsigned long stride,unsigned long height);
+void asm_glyph(unsigned char *dest, const unsigned char *src, unsigned long stride,
+               unsigned long height);
 #endif
 
 /* Interactive screen owners suppress the passive busy overlay. */
 void app_activity_interactive(int);
 
-int shell_state_path(char *out,const char *file,const char *legacy);
+int shell_state_path(char *out, const char *file, const char *legacy);
 
-int shell_rename(const unsigned char *source,const unsigned char *newname);
+int shell_rename(const unsigned char *source, const unsigned char *newname);
 int shell_flush_native(const char *path);
-void shell_temp_path(char *out,const char *file);
+void shell_temp_path(char *out, const char *file);
 
 int cli_pause_ticks(unsigned long ticks);
 
-int app_pager_begin(void),app_pager_end(int);
+int app_pager_begin(void), app_pager_end(int);
 
 int app_screen_active(void);
 int app_screen_open(void);
@@ -79,5 +80,5 @@ void app_screen_close(void);
 int app_screen_rows(void);
 int app_screen_pending(void);
 void app_screen_flush_input(void);
-long app_screen_read(void *,unsigned long);
-long app_screen_write(const void *,unsigned long);
+long app_screen_read(void *, unsigned long);
+long app_screen_write(const void *, unsigned long);

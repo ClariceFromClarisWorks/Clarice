@@ -18,7 +18,8 @@ case "$#:${1-}" in
 esac
 mkdir -p "$ROOT/work/ftp"
 rm -f "$ROOT/work/ftp/$command.clx"
-docker run --rm --pull never --platform linux/amd64 --network none -v "$ROOT:/src" ghcr.io/autc04/retro68@sha256:dd923969100f408943f73c9618b3c7628686aae819583eecb0ddd1837da6943c sh -ec '
+docker run --rm --pull never --platform linux/amd64 --network none -v "$ROOT:/src" \
+    ghcr.io/autc04/retro68@sha256:dd923969100f408943f73c9618b3c7628686aae819583eecb0ddd1837da6943c sh -ec '
 command=$1
 compile() {
     source=$1
@@ -46,4 +47,5 @@ m68k-apple-macos-ld -r --gc-sections -u clarice_main "$@" \
     "$(m68k-apple-macos-gcc -print-libgcc-file-name)" \
     -o "/src/work/ftp/$command-linked.o"
 ' sh "$command"
-python3 "$ROOT/scripts/pack-command.py" "$ROOT/work/ftp/$command-linked.o" "$ROOT/work/ftp/$command.clx" --runtime "$runtime"
+python3 "$ROOT/scripts/pack-command.py" "$ROOT/work/ftp/$command-linked.o" \
+    "$ROOT/work/ftp/$command.clx" --runtime "$runtime"

@@ -40,11 +40,11 @@ static char root_path[PATH_CAP], unix_cwd[PATH_CAP] = "/";
 #include "shell-env.inc"
 static unsigned long history_count;
 static int builtin_help(const char *);
-static const char *commands[] = {"clarice", "remote",     "env",         "time",    "command",
-                                 "help",    "open",       "appinstall", "scrollbench", "prefs",   "sh",
-                                 "test",    "printf",     "true",        "false",   "pwd",
-                                 "cd",      "echo",       "export",      "history", "clear",
-                                 "status",  "selftest",   "checks",      "exit",    0};
+static const char *commands[] = {
+    "clarice",    "remote",      "env",    "time", "command", "help",    "open",
+    "appinstall", "scrollbench", "prefs",  "sh",   "test",    "printf",  "true",
+    "false",      "pwd",         "cd",     "echo", "export",  "history", "clear",
+    "status",     "selftest",    "checks", "exit", 0};
 static void pstr(unsigned char *p, const char *s) {
     size_t n = strlen(s);
     if (n > 255)
@@ -787,7 +787,8 @@ static int run_args(int argc, char **av) {
         char path[PATH_CAP];
         CInfoPBRec file;
         int e = cli_resolve_info(av[first], path, 0, &file);
-        if (!e && ((file.hFileInfo.ioFlAttrib & 16) || file.hFileInfo.ioFlFndrInfo.fdType != 'APPL')) {
+        if (!e &&
+            ((file.hFileInfo.ioFlAttrib & 16) || file.hFileInfo.ioFlFndrInfo.fdType != 'APPL')) {
             errsay("open: expected a Macintosh application (APPL)\n");
             return 1;
         }
@@ -802,7 +803,8 @@ static int run_args(int argc, char **av) {
                 errsay(av[first]);
                 errsay("\n");
                 if (!mac_error_description(e))
-                    errsay("Check available application memory and whether the application is already open.\n");
+                    errsay(
+                        "Check available application memory and whether the application is already open.\n");
             }
         }
         if (e) {
@@ -909,17 +911,16 @@ static int run_args(int argc, char **av) {
         } else
             app_metrics(argc == 2);
     } else if (!strcmp(av[0], "scrollbench"))
-        status = app_scroll_bench(
-            argc > 1 && !strcmp(av[1], "cached")   ? 3
-            : argc > 1 && !strcmp(av[1], "native") ? 2
-                                                   : argc > 1 && !strcmp(av[1], "quick"));
+        status = app_scroll_bench(argc > 1 && !strcmp(av[1], "cached") ? 3
+                                  : argc > 1 && !strcmp(av[1], "native")
+                                      ? 2
+                                      : argc > 1 && !strcmp(av[1], "quick"));
     else if (!strcmp(av[0], "prefs"))
         status = app_preferences(argc, av);
     else if (!strcmp(av[0], "checks"))
         app_run_checks();
     else if (!strcmp(av[0], "selftest"))
-        status =
-                                                   selftest();
+        status = selftest();
     else if (!strcmp(av[0], "exit"))
         app_quit();
     else {

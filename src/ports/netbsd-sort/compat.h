@@ -10,8 +10,8 @@ void setprogname(const char *);
 #ifndef __UNCONST
 #define __UNCONST(a) ((void *)(const void *)(a))
 #endif
-void *erealloc(void *,size_t);
-FILE *study_sort_open(const char *,const char *);
+void *erealloc(void *, size_t);
+FILE *study_sort_open(const char *, const char *);
 int study_sort_close(FILE *);
 #undef fopen
 #define fopen study_sort_open
@@ -24,5 +24,5 @@ int study_sort_close(FILE *);
 void study_sort_rewind(FILE *);
 #define rewind study_sort_rewind
 
-int sort_asprintf(char **,const char *,...);
+int sort_asprintf(char **, const char *, ...);
 #define asprintf sort_asprintf

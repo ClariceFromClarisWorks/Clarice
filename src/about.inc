@@ -231,8 +231,8 @@ static void about_window_open(void) {
     }
     /* Do not take input ownership from a command, remote transfer or queued
      * terminal edit. EventAvail observes queued keys without consuming them. */
-    if (busy || editor_screen || shell_session_active() || serial_input || tty_reading ||
-        paging || searching || completing || remote_pending || ahead_count ||
+    if (busy || editor_screen || shell_session_active() || serial_input || tty_reading || paging ||
+        searching || completing || remote_pending || ahead_count ||
         EventAvail(keyDownMask | autoKeyMask, &queued)) {
         SysBeep(1);
         return;
@@ -250,9 +250,8 @@ static void about_window_open(void) {
     int top = bounds.top + menu_bar_height() + 18;
     top += (bounds.bottom - top - 276) / 2;
     SetRect(&bounds, left, top, left + 440, top + 276);
-    about->window = NewWindow(&about->record, &bounds,
-                              (const unsigned char *)"\pAbout Clarice", 0, noGrowDocProc,
-                              (WindowPtr)-1, 1, 0);
+    about->window = NewWindow(&about->record, &bounds, (const unsigned char *)"\pAbout Clarice", 0,
+                              noGrowDocProc, (WindowPtr)-1, 1, 0);
     if (!about->window)
         goto fail;
     about->clip = NewRgn();
@@ -277,8 +276,8 @@ static void about_window_open(void) {
     TextFont(0);
     TextSize(12);
     SetRect(&bounds, 344, 246, 424, 266);
-    about->okay = NewControl(about->window, &bounds, (const unsigned char *)"\pOK", 1,
-                             0, 0, 1, pushButProc, 0);
+    about->okay = NewControl(about->window, &bounds, (const unsigned char *)"\pOK", 1, 0, 0, 1,
+                             pushButProc, 0);
     if (!about->okay)
         goto fail;
     if (EventAvail(keyDownMask | autoKeyMask, &queued))

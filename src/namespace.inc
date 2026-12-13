@@ -345,8 +345,8 @@ static int protected_path(const char *canonical) {
     const char *leaf = strrchr(canonical, '/');
     if (leaf) {
         char native[PATH_CAP];
-        if ((same_name(leaf + 1, "dev") || strchr(leaf, '%')) &&
-            !native_path(canonical, native) && serial_directory(native))
+        if ((same_name(leaf + 1, "dev") || strchr(leaf, '%')) && !native_path(canonical, native) &&
+            serial_directory(native))
             return 1;
     }
     return 0;
@@ -420,7 +420,8 @@ void shell_prompt(char *out, size_t cap) {
                         prompt_append(out, cap, &used, "/", 1);
                 }
                 n = strlen(piece);
-            } else if (p[1] == '%') ++p;
+            } else if (p[1] == '%')
+                ++p;
         }
         prompt_append(out, cap, &used, piece, n);
     }

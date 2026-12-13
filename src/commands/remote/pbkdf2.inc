@@ -24,7 +24,7 @@
 #if defined(__GNUC__) && !defined(__clang__) && defined(__m68k__) && !defined(REMOTE_SERIAL)
 struct sha256;
 static void processblock(struct sha256 *, const uint8_t *)
-  __attribute__((optimize("O3","unroll-loops")));
+    __attribute__((optimize("O3", "unroll-loops")));
 /* memcpy preserves arbitrary byte alignment; no cast to an aligned word pointer.
  * Only this big-endian Telnet build opts in, not the updater or serial service. */
 #define CLARICE_SHA256_BIG_ENDIAN_COPY 1
@@ -40,45 +40,43 @@ static void processblock(struct sha256 *, const uint8_t *)
 /* --- Common useful things --- */
 #define MIN(a, b) ((a) > (b)) ? (b) : (a)
 
-static inline void write32_be(uint32_t n, uint8_t out[4])
-{
+static inline void write32_be(uint32_t n, uint8_t out[4]) {
 #if 0
   uint32_t tmp = __builtin_bswap32(n); memcpy(out, &tmp, 4);
 #else
-  out[0] = (n >> 24) & 0xff;
-  out[1] = (n >> 16) & 0xff;
-  out[2] = (n >> 8) & 0xff;
-  out[3] = n & 0xff;
+    out[0] = (n >> 24) & 0xff;
+    out[1] = (n >> 16) & 0xff;
+    out[2] = (n >> 8) & 0xff;
+    out[3] = n & 0xff;
 #endif
 }
 
-static inline void write64_be(uint64_t n, uint8_t out[8])
-{
-#if defined(__GNUC__) &&  __GNUC__ >= 4 && __BYTE_ORDER == __LITTLE_ENDIAN
-  uint64_t tmp = __builtin_bswap64(n); memcpy(out, &tmp, 8);
+static inline void write64_be(uint64_t n, uint8_t out[8]) {
+#if defined(__GNUC__) && __GNUC__ >= 4 && __BYTE_ORDER == __LITTLE_ENDIAN
+    uint64_t tmp = __builtin_bswap64(n);
+    memcpy(out, &tmp, 8);
 #else
-  write32_be((n >> 32) & 0xffffffff, out);
-  write32_be(n & 0xffffffff, out + 4);
+    write32_be((n >> 32) & 0xffffffff, out);
+    write32_be(n & 0xffffffff, out + 4);
 #endif
 }
 
 /* --- Optional OpenMP parallelisation of consecutive blocks --- */
 #ifdef WITH_OPENMP
-# define OPENMP_PARALLEL_FOR _Pragma("omp parallel for")
+#define OPENMP_PARALLEL_FOR _Pragma("omp parallel for")
 #else
-# define OPENMP_PARALLEL_FOR
+#define OPENMP_PARALLEL_FOR
 #endif
 
 /* Prepare block (of blocksz bytes) to contain md padding denoting a msg-size
  * message (in bytes).  block has a prefix of used bytes.
  *
  * Message length is expressed in 32 bits (so suitable for sha1, sha256, sha512). */
-static inline void md_pad(uint8_t *block, size_t blocksz, size_t used, size_t msg)
-{
-  memset(block + used, 0, blocksz - used - 4);
-  block[used] = 0x80;
-  block += blocksz - 4;
-  write32_be((uint32_t) (msg * 8), block);
+static inline void md_pad(uint8_t *block, size_t blocksz, size_t used, size_t msg) {
+    memset(block + used, 0, blocksz - used - 4);
+    block[used] = 0x80;
+    block += blocksz - 4;
+    write32_be((uint32_t)(msg * 8), block);
 }
 
 /* Internal function/type names for hash-specific things. */
@@ -114,8 +112,8 @@ static inline void md_pad(uint8_t *block, size_t blocksz, size_t used, size_t ms
  *
  * The resulting function is named PBKDF2(_name).
  */
-#define DECL_PBKDF2(_name, _blocksz, _hashsz, _ctx,                           \
-                    _init, _update, _xform, _final, _xcpy, _xtract, _xxor)    \
+#define DECL_PBKDF2(_name, _blocksz, _hashsz, _ctx, _init, _update, _xform, _final, _xcpy,         \
+                    _xtract, _xxor)    \
   typedef struct {                                                            \
     _ctx inner;                                                               \
     _ctx outer;                                                               \
@@ -255,16 +253,24 @@ static inline void md_pad(uint8_t *block, size_t blocksz, size_t used, size_t ms
     wipe(&ctx,sizeof ctx);                                                   \
   }
 
-
 /* Thin libutil SHA256 adapter. No OpenSSL or permanent allocation. */
-static void finish(void *out,struct sha256 *c){sha256_sum(c,out);}
-static void copy_state(struct sha256 *out,const struct sha256 *in){memcpy(out->h,in->h,sizeof out->h);}
-static void extract(struct sha256 *c,uint8_t *out){
+static void finish(void *out, struct sha256 *c) {
+    sha256_sum(c, out);
+}
+static void copy_state(struct sha256 *out, const struct sha256 *in) {
+    memcpy(out->h, in->h, sizeof out->h);
+}
+static void extract(struct sha256 *c, uint8_t *out) {
 #ifdef CLARICE_SHA256_BIG_ENDIAN_COPY
- memcpy(out,c->h,sizeof c->h);
+    memcpy(out, c->h, sizeof c->h);
 #else
- for(int i=0;i<8;i++)write32_be(c->h[i],out+4*i);
+    for (int i = 0; i < 8; i++)
+        write32_be(c->h[i], out + 4 * i);
 #endif
 }
-static void xor_state(struct sha256 *out,const struct sha256 *in){for(int i=0;i<8;i++)out->h[i]^=in->h[i];}
-DECL_PBKDF2(sha256,64,32,struct sha256,sha256_init,sha256_update,processblock,finish,copy_state,extract,xor_state)
+static void xor_state(struct sha256 *out, const struct sha256 *in) {
+    for (int i = 0; i < 8; i++)
+        out->h[i] ^= in->h[i];
+}
+DECL_PBKDF2(sha256, 64, 32, struct sha256, sha256_init, sha256_update, processblock, finish,
+            copy_state, extract, xor_state)

@@ -14,38 +14,74 @@
  * All adapter errors are negative. Nothing here deletes a recoverable file.
  */
 typedef struct {
- void *context;
- int (*probe)(void *,int);
- int (*check)(void *,int);
- int (*closed)(void *,int);
- int (*move)(void *,int,int);
- int (*flush)(void *);
+    void *context;
+    int (*probe)(void *, int);
+    int (*check)(void *, int);
+    int (*closed)(void *, int);
+    int (*move)(void *, int, int);
+    int (*flush)(void *);
 } UpdateOps;
 typedef struct {
- int error, rollback_error;
- int installed, previous_retained, candidate_retained;
+    int error, rollback_error;
+    int installed, previous_retained, candidate_retained;
 } UpdateResult;
-static UpdateResult update_commit(const UpdateOps *o){
- UpdateResult r={0,0,0,0,0};int present,e;void *c=o->context;
- present=o->probe(c,0);if(present<0){r.error=present;return r;}
- e=o->probe(c,2);if(e){r.error=e<0?e:-48;return r;}
- e=o->probe(c,1);if(e!=1){r.error=e<0?e:-43;return r;}r.candidate_retained=1;
- if((e=o->check(c,1))||(e=o->closed(c,1))||(present&&(e=o->closed(c,0)))||(e=o->flush(c))){r.error=e;return r;}
- if(present){
-  e=o->move(c,0,2);if(e){r.error=e;return r;}r.previous_retained=1;
-  e=o->flush(c);if(e)goto rollback;
- }
- e=o->move(c,1,0);if(e)goto rollback;
- r.installed=1;r.candidate_retained=0;
- /* A failed final flush/check does not discard either version. Return error
+static UpdateResult update_commit(const UpdateOps *o) {
+    UpdateResult r = {0, 0, 0, 0, 0};
+    int present, e;
+    void *c = o->context;
+    present = o->probe(c, 0);
+    if (present < 0) {
+        r.error = present;
+        return r;
+    }
+    e = o->probe(c, 2);
+    if (e) {
+        r.error = e < 0 ? e : -48;
+        return r;
+    }
+    e = o->probe(c, 1);
+    if (e != 1) {
+        r.error = e < 0 ? e : -43;
+        return r;
+    }
+    r.candidate_retained = 1;
+    if ((e = o->check(c, 1)) || (e = o->closed(c, 1)) || (present && (e = o->closed(c, 0))) ||
+        (e = o->flush(c))) {
+        r.error = e;
+        return r;
+    }
+    if (present) {
+        e = o->move(c, 0, 2);
+        if (e) {
+            r.error = e;
+            return r;
+        }
+        r.previous_retained = 1;
+        e = o->flush(c);
+        if (e)
+            goto rollback;
+    }
+    e = o->move(c, 1, 0);
+    if (e)
+        goto rollback;
+    r.installed = 1;
+    r.candidate_retained = 0;
+    /* A failed final flush/check does not discard either version. Return error
     and exact locations; recovery must be explicit, not a destructive retry. */
- e=o->flush(c);if(!e)e=o->check(c,0);r.error=e;return r;
+    e = o->flush(c);
+    if (!e)
+        e = o->check(c, 0);
+    r.error = e;
+    return r;
 rollback:
- r.error=e;
- if(r.previous_retained){
-  r.rollback_error=o->move(c,2,0);
-  if(!r.rollback_error){r.previous_retained=0;r.rollback_error=o->flush(c);}
- }
- return r;
+    r.error = e;
+    if (r.previous_retained) {
+        r.rollback_error = o->move(c, 2, 0);
+        if (!r.rollback_error) {
+            r.previous_retained = 0;
+            r.rollback_error = o->flush(c);
+        }
+    }
+    return r;
 }
 #endif

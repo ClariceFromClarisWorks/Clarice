@@ -5,7 +5,7 @@
 #undef ENABLE_FEATURE_LESS_ASK_TERMINAL
 #define ENABLE_FEATURE_LESS_ASK_TERMINAL 0
 #undef IF_FEATURE_LESS_ASK_TERMINAL
-#define IF_FEATURE_LESS_ASK_TERMINAL(...) 
+#define IF_FEATURE_LESS_ASK_TERMINAL(...)
 #undef ENABLE_FEATURE_LESS_BRACKETS
 #define ENABLE_FEATURE_LESS_BRACKETS 1
 #undef IF_FEATURE_LESS_BRACKETS
@@ -21,7 +21,7 @@
 #undef ENABLE_FEATURE_LESS_FLAGS
 #define ENABLE_FEATURE_LESS_FLAGS 0
 #undef IF_FEATURE_LESS_FLAGS
-#define IF_FEATURE_LESS_FLAGS(...) 
+#define IF_FEATURE_LESS_FLAGS(...)
 #undef ENABLE_FEATURE_LESS_LINENUMS
 #define ENABLE_FEATURE_LESS_LINENUMS 1
 #undef IF_FEATURE_LESS_LINENUMS
@@ -45,7 +45,7 @@
 #undef ENABLE_FEATURE_LESS_WINCH
 #define ENABLE_FEATURE_LESS_WINCH 0
 #undef IF_FEATURE_LESS_WINCH
-#define IF_FEATURE_LESS_WINCH(...) 
+#define IF_FEATURE_LESS_WINCH(...)
 #undef CONFIG_FEATURE_LESS_MAXLINES
 #define CONFIG_FEATURE_LESS_MAXLINES 9999999
 #define COMMON_BUFSIZE 4096
@@ -64,7 +64,7 @@
 extern int app_screen_open(void), app_screen_rows(void), app_columns(void),
     app_screen_pending(void), cli_pause_ticks(unsigned long);
 extern void app_screen_close(void);
-int study_less_key(void),study_less_begin(void);
+int study_less_key(void), study_less_begin(void);
 extern int study_less_fd;
 #ifdef __m68k__
 extern unsigned long cli_unix_time(void);
@@ -84,10 +84,10 @@ int study_less_isatty(int);
 int xopen(const char *, int);
 unsigned bb_strtou(const char *, char **, int);
 
-int cli_isatty(int),app_yield(void);
+int cli_isatty(int), app_yield(void);
 #if UINT_MAX == ULONG_MAX
 #define bb_strtou bb_strtoul
-unsigned long bb_strtoul(const char *,char **,int);
+unsigned long bb_strtoul(const char *, char **, int);
 #endif
 
 #ifdef __m68k__
@@ -106,10 +106,10 @@ char *port_curses_getenv(const char *);
 #define KEYCODE_CTRL_RIGHT (-4 & ~0x40)
 #define KEYCODE_CTRL_LEFT (-5 & ~0x40)
 #define KEYCODE_CURSOR_POS (-0x100)
-extern long app_screen_read(void *,unsigned long);
+extern long app_screen_read(void *, unsigned long);
 struct study_pollfd {
     int fd, events;
 };
-int study_key_poll(struct study_pollfd *,int,int);
-long study_key_read(int,void *,unsigned long);
-int64_t read_key(int,char *,int);
+int study_key_poll(struct study_pollfd *, int, int);
+long study_key_read(int, void *, unsigned long);
+int64_t read_key(int, char *, int);

@@ -10,8 +10,7 @@
 /* Same bytewise endian and CRC16 operations as update/package.h, without
  * importing its updater-specific package policy into the inspection command. */
 static uint32_t file_be32(const unsigned char *p) {
-    return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) |
-           ((uint32_t)p[2] << 8) | p[3];
+    return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) | p[3];
 }
 static uint16_t file_crc16(const unsigned char *p, unsigned n) {
     uint16_t c = 0;
@@ -33,9 +32,9 @@ static unsigned file_word(const unsigned char *bytes) {
 }
 
 static int file_macbinary(const unsigned char *bytes, unsigned count, uint32_t total) {
-    if (count < 128 || total < 128 || bytes[0] || !bytes[1] || bytes[1] > 31 ||
-        bytes[74] || bytes[82] || (bytes[122] != 129 && bytes[122] != 130) ||
-        bytes[123] != 129 || (bytes[122] == 130 && memcmp(bytes + 102, "mBIN", 4)))
+    if (count < 128 || total < 128 || bytes[0] || !bytes[1] || bytes[1] > 31 || bytes[74] ||
+        bytes[82] || (bytes[122] != 129 && bytes[122] != 130) || bytes[123] != 129 ||
+        (bytes[122] == 130 && memcmp(bytes + 102, "mBIN", 4)))
         return 0;
     for (unsigned i = 0; i < bytes[1]; i++)
         if (!bytes[2 + i] || bytes[2 + i] == ':')
@@ -43,8 +42,8 @@ static int file_macbinary(const unsigned char *bytes, unsigned count, uint32_t t
     if (file_word(bytes + 124) != file_crc16(bytes, 124))
         return 0;
     uint32_t remaining = total - 128;
-    uint32_t lengths[] = {file_word(bytes + 120), file_be32(bytes + 83),
-                          file_be32(bytes + 87), file_word(bytes + 99)};
+    uint32_t lengths[] = {file_word(bytes + 120), file_be32(bytes + 83), file_be32(bytes + 87),
+                          file_word(bytes + 99)};
     for (unsigned i = 0; i < 4; i++) {
         if (lengths[i] > remaining)
             return 0;
@@ -59,12 +58,12 @@ static int file_macbinary(const unsigned char *bytes, unsigned count, uint32_t t
 }
 
 static int file_png(const unsigned char *bytes, unsigned count) {
-    if (count < 33 || memcmp(bytes, "\211PNG\r\n\032\n", 8) ||
-        file_be32(bytes + 8) != 13 || memcmp(bytes + 12, "IHDR", 4))
+    if (count < 33 || memcmp(bytes, "\211PNG\r\n\032\n", 8) || file_be32(bytes + 8) != 13 ||
+        memcmp(bytes + 12, "IHDR", 4))
         return 0;
     uint32_t width = file_be32(bytes + 16), height = file_be32(bytes + 20);
-    if (!width || !height || width > 0x7fffffffUL || height > 0x7fffffffUL ||
-        bytes[26] || bytes[27] || bytes[28] > 1)
+    if (!width || !height || width > 0x7fffffffUL || height > 0x7fffffffUL || bytes[26] ||
+        bytes[27] || bytes[28] > 1)
         return 0;
     unsigned depth = bytes[24], colour = bytes[25];
     if (colour == 0)
@@ -74,8 +73,8 @@ static int file_png(const unsigned char *bytes, unsigned count) {
     return (colour == 2 || colour == 4 || colour == 6) && (depth == 8 || depth == 16);
 }
 
-static FileContent file_content(const unsigned char *bytes, unsigned count,
-                                uint32_t total, uint32_t resource_size) {
+static FileContent file_content(const unsigned char *bytes, unsigned count, uint32_t total,
+                                uint32_t resource_size) {
     FileContent unknown = {"unknown or ambiguous", 0};
     if (!total)
         return (FileContent){"empty data fork; resource content not inspected", 0};
@@ -83,7 +82,8 @@ static FileContent file_content(const unsigned char *bytes, unsigned count,
     if (macbinary)
         return (FileContent){macbinary == 129
                                  ? "MacBinary II header/framing; payloads not checked"
-                                 : "MacBinary III header/framing; payloads not checked", 0};
+                                 : "MacBinary III header/framing; payloads not checked",
+                             0};
     if (file_png(bytes, count))
         return (FileContent){"PNG header; file not fully validated", 0};
     if (count >= 3 && !memcmp(bytes, "GIF", 3)) {

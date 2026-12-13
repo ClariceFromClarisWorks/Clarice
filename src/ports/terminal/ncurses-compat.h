@@ -8,7 +8,7 @@
 int port_fileno(FILE *);
 int cli_isatty(int);
 char *port_curses_getenv(const char *);
-ssize_t port_terminal_read(int,void *,size_t);
+ssize_t port_terminal_read(int, void *, size_t);
 #undef read
 #define read port_terminal_read
 #define fileno port_fileno

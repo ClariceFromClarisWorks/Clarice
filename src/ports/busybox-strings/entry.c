@@ -18,8 +18,7 @@ static const char strings_help[] =
     "Status: 0 success, nonzero failure, 130 cancellation.\n"
     "BusyBox 1.37.0 / Clarice optional strings.\n";
 
-int upstream_main(int argc, char **argv)
-{
+int upstream_main(int argc, char **argv) {
     applet_name = "strings";
     GETOPT_RESET();
     if (argc == 2 && !strcmp(argv[1], "--version")) {

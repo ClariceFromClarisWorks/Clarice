@@ -18,4 +18,6 @@ void *archive_lzw_open(FILE *input) {
 int archive_lzw_read(void *decoder, void *bytes, int requested) {
     return zread(decoder, bytes, requested);
 }
-void archive_lzw_close(void *decoder) { cli_free(decoder); }
+void archive_lzw_close(void *decoder) {
+    cli_free(decoder);
+}

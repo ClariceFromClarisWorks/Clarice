@@ -1000,7 +1000,8 @@ int clarice_main(int argc, char **argv) {
 #ifdef REMOTE_SERIAL
     if (argc == 2 && !strcmp(argv[1], "--help")) {
         const char *h =
-            "seriald [--preferences]\nOptional password-protected serial shell. Configure modem/printer in\nPreferences. Baud: " CLARICE_SERIAL_BAUD_LIST " (default).\n8N1 only, no flow control. Press Return to log in.\nOne shared remote shell; exit logs out. Three-wire cable removal is not\nreliably detectable. remote off closes both remote transports.\n";
+            "seriald [--preferences]\nOptional password-protected serial shell. Configure modem/printer in\nPreferences. Baud: " CLARICE_SERIAL_BAUD_LIST
+            " (default).\n8N1 only, no flow control. Press Return to log in.\nOne shared remote shell; exit logs out. Three-wire cable removal is not\nreliably detectable. remote off closes both remote transports.\n";
         cli_write(1, h, strlen(h));
         return 0;
     }
@@ -1045,7 +1046,16 @@ int clarice_main(int argc, char **argv) {
             port = n;
         } else {
             const char *help =
-                "telnetd [--preferences] | --no-password --peer IPv4 [--port N]\nOne supplementary plain-text shell; trusted peer required.\nBare telnetd requires saved password settings. remote off stops it.\nOther peers may complete TCP, but are closed before negotiation or login.\nNAWS sets the command layout width, up to 130 columns. Default is 80.\nPassword settings: Preferences > Telnet server, or telnetd --preferences.\n1023-byte lines, 4 KiB pending input, arrows/Home/End, last-command Up/Down; overflow rejected.\nTab is whitespace, not completion. Low-memory reconnects may require retry.\nSettings: /etc/clarice/telnet.conf (salted verifier, never plaintext).\nPasswords: 1-127 ASCII bytes; 60-second login timeout, 5-second failure cooldown.\n"
+                "telnetd [--preferences] | --no-password --peer IPv4 [--port N]\n"
+                "One supplementary plain-text shell; trusted peer required.\n"
+                "Bare telnetd requires saved password settings. remote off stops it.\n"
+                "Other peers may complete TCP, but are closed before negotiation or login.\n"
+                "NAWS sets the command layout width, up to 130 columns. Default is 80.\n"
+                "Password settings: Preferences > Telnet server, or telnetd --preferences.\n"
+                "1023-byte lines, 4 KiB pending input, arrows/Home/End, last-command Up/Down; overflow rejected.\n"
+                "Tab is whitespace, not completion. Low-memory reconnects may require retry.\n"
+                "Settings: /etc/clarice/telnet.conf (salted verifier, never plaintext).\n"
+                "Passwords: 1-127 ASCII bytes; 60-second login timeout, 5-second failure cooldown.\n"
 #ifndef REMOTE_SERIAL
                 "Private-LAN passwords: 32 PBKDF2 rounds; existing 1000-round settings kept until password re-entry.\n"
 #endif

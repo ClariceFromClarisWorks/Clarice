@@ -6,7 +6,11 @@ typedef unsigned long tcflag_t;
 typedef unsigned long speed_t;
 typedef unsigned char cc_t;
 #define NCCS 16
-struct termios {tcflag_t c_iflag,c_oflag,c_cflag,c_lflag;cc_t c_cc[NCCS];speed_t c_ispeed,c_ospeed;};
+struct termios {
+    tcflag_t c_iflag, c_oflag, c_cflag, c_lflag;
+    cc_t c_cc[NCCS];
+    speed_t c_ispeed, c_ospeed;
+};
 #define VEOF 0
 #define VEOL 1
 #define VERASE 2
@@ -68,11 +72,11 @@ struct termios {tcflag_t c_iflag,c_oflag,c_cflag,c_lflag;cc_t c_cc[NCCS];speed_t
 #define B9600 9600
 #define B19200 19200
 #define B38400 38400
-int tcgetattr(int,struct termios *);
-int tcsetattr(int,int,const struct termios *);
-int tcflush(int,int);
+int tcgetattr(int, struct termios *);
+int tcsetattr(int, int, const struct termios *);
+int tcflush(int, int);
 speed_t cfgetospeed(const struct termios *);
 speed_t cfgetispeed(const struct termios *);
-int cfsetospeed(struct termios *,speed_t);
-int cfsetispeed(struct termios *,speed_t);
+int cfsetospeed(struct termios *, speed_t);
+int cfsetispeed(struct termios *, speed_t);
 #endif
