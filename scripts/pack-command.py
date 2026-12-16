@@ -2,12 +2,43 @@
 """Pack a big-endian m68000 ELF relocatable object into the CLX1 command ABI."""
 
 from pathlib import Path
-import struct, sys
+import re
+import struct
 
 u = lambda b, o: struct.unpack_from(">I", b, o)[0]
 
 
+def check_target(source_dir, imports, runtime, capabilities):
+    """Check against this checkout. Older installations still need clarice check."""
+    # clx_import uses binary search, so an unordered table is not a valid target.
+    table = (source_dir / "clx-imports.inc").read_bytes()
+    exports = re.findall(rb'^CLX_IMPORT\("([^"]+)",', table, re.MULTILINE)
+    if not exports or len(exports) != table.count(b"CLX_IMPORT(") or exports != sorted(set(exports)):
+        raise ValueError("expected a sorted, unique Core export table in clx-imports.inc")
+    missing = sorted(set(imports).difference(exports))
+    if missing:
+        names = ", ".join(name.decode("ascii", "backslashreplace") for name in missing)
+        raise ValueError(f"Core does not export {names}. Link the missing code or adapt the call.")
+    if runtime is None:
+        return
+
+    loader = (source_dir / "module.inc").read_text()
+
+    def limit(name):
+        match = re.search(rf"^#define CLX_{name} ([0-9]+)(?:UL)?$", loader, re.MULTILINE)
+        if not match:
+            raise ValueError(f"cannot read CLX_{name} from module.inc")
+        return int(match[1])
+
+    major, minor = limit("RUNTIME_MAJOR"), limit("RUNTIME_MINOR")
+    if runtime[0] != major or runtime[1] > minor:
+        raise ValueError(f"required runtime is incompatible with Core {major}.{minor}")
+    if capabilities & ~limit("CAPABILITIES"):
+        raise ValueError("required runtime capabilities unavailable in this Core")
+
+
 def pack(source, runtime=None, capabilities=1):
+    """Build the image in memory. Each caller checks its target before writing."""
     b = Path(source).read_bytes()
     if b[:7] != b"\x7fELF\x01\x02\x01" or struct.unpack_from(">HH", b, 16) != (1, 4):
         raise ValueError("requires ELF32 big-endian m68k ET_REL")
@@ -89,7 +120,9 @@ def pack(source, runtime=None, capabilities=1):
                     if not -(1 << (size * 8 - 1)) <= value < (1 << (size * 8 - 1)):
                         raise ValueError("PC relative relocation overflow")
                     image[off : off + size] = value.to_bytes(size, "big", signed=True)
-    if entry is None or entry & 1:
+    if len(imports) > 128 or len(relocs) > 8192 or len(image) > 262144:
+        raise ValueError("command exceeds Core image, relocation or import limits")
+    if entry is None or entry >= len(image) or entry & 1:
         raise ValueError("missing/alignment error in clarice_main")
     relocs.sort()
     last = -4
@@ -164,6 +197,10 @@ if __name__ == "__main__":
             parser.error("--runtime must be MAJOR.MINOR")
     elif args.capabilities != 1:
         parser.error("--capabilities requires --runtime")
-    data, imports = pack(args.source, runtime, args.capabilities)
+    try:
+        data, imports = pack(args.source, runtime, args.capabilities)
+        check_target(Path(__file__).resolve().parents[1] / "src", imports, runtime, args.capabilities)
+    except (ValueError, OSError) as exc:
+        parser.error(str(exc))
     Path(args.output).write_bytes(data)
     print(f"{args.output}: {len(data)} bytes, imports " + ", ".join(s.decode() for s in imports))

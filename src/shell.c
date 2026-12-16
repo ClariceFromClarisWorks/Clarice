@@ -864,6 +864,24 @@ int shell_save_transcript(short wdref, const unsigned char *name, const char *by
 #include "service.inc"
 #include "module.inc"
 #include "self-update.inc"
+
+/* MultiFinder can inspect a newly installed application while it is
+ * running and clear hasBundle without registering the document types.
+ * This can happen after the first quit. Retry on a later normal exit
+ * only for the running application that Finder marked as initialized. */
+void shell_finish_registration(void) {
+    char path[256];
+    CInfoPBRec cat;
+    if (update_application_path(path) || info(path, &cat) || (cat.hFileInfo.ioFlAttrib & 17) ||
+        cat.hFileInfo.ioFlFndrInfo.fdType != 'APPL' ||
+        cat.hFileInfo.ioFlFndrInfo.fdCreator != 'CLRC' ||
+        (cat.hFileInfo.ioFlFndrInfo.fdFlags & 0x2100) != 0x0100)
+        return;
+    update_core_bundle(&cat);
+    if (!cli_native_set(path, &cat))
+        update_flush(path);
+}
+
 static int shell_topic(const char *name);
 #include "help.inc"
 #include "clipboard.inc"
@@ -1093,6 +1111,41 @@ static void terminal_restore(void) {
         terminal_set(0);
         terminal_mode = 0;
     }
+}
+
+/* Pass a literal absolute path to the installed viewer. A document name
+ * may contain shell syntax and even a text script is always opened as data. */
+void shell_view_document(short wdref, const unsigned char *name) {
+    WDPBRec wd = {0};
+    CInfoPBRec file;
+    char path[256], argument[PATH_CAP], resolved[PATH_CAP];
+    short volume;
+    wd.ioVRefNum = wdref;
+    if (!name[0] || name[0] > 31 || memchr(name + 1, ':', name[0]) ||
+        memchr(name + 1, 0, name[0]) || PBGetWDInfoSync(&wd) ||
+        locations_directory(wd.ioWDVRefNum, wd.ioWDDirID, path))
+        goto invalid;
+    size_t prefix = strlen(path);
+    if (prefix + name[0] >= sizeof path)
+        goto invalid;
+    memcpy(path + prefix, name + 1, name[0]);
+    path[prefix + name[0]] = 0;
+    /* Refuse shadowed HFS names such as dev:zero. The viewer must
+     * resolve the same ordinary file on the Finder-selected volume. */
+    if (cli_native_volume(path, &volume) || volume != wd.ioWDVRefNum ||
+        unix_from_native(path, argument) || cli_resolve_info(argument, resolved, NULL, &file) ||
+        strcmp(resolved, path) || (file.hFileInfo.ioFlAttrib & 16) ||
+        file.hFileInfo.ioFlFndrInfo.fdType != 'TEXT' ||
+        file.hFileInfo.ioFlFndrInfo.fdCreator != 'CLRC')
+        goto invalid;
+    char *args[] = {"less", argument, NULL};
+    output_error = 0;
+    shell_status = module_load("/bin/less", 2, args, 1);
+    terminal_restore();
+    prompt_dirty = 1;
+    return;
+invalid:
+    term_puts("Cannot open the selected Clarice text file.\n");
 }
 
 static int terminal_stty(int argc, char **av) {

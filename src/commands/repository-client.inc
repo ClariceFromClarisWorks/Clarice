@@ -165,6 +165,7 @@ static int repo_marker(const char *text) {
     return e ? e : update_flush(native);
 }
 #include "repository-recovery.inc"
+#include "repository-registration.inc"
 static int repo_finish(void) {
     char text[768], own[256];
     int e = read_text(REPO_MARKER, text, sizeof text);
@@ -217,6 +218,7 @@ static int repo_finish(void) {
         return e;
     short ref;
     e = cli_native_open(planpath, 0, 0, &ref);
+    int replacing = !e;
     if (!e) {
         UpdatePlan p;
         unsigned char bytes[UPDATE_PLAN_SIZE];
@@ -249,7 +251,12 @@ static int repo_finish(void) {
                 old = paramErr;
             e = old;
         }
-        if (!e)
+        if (!e && registration_needed(&p)) {
+            int handed = 0;
+            e = register_update(&p, planpath, &handed);
+            if (handed)
+                return 0;
+        } else if (!e)
             e = update_verify_candidate(own, &p);
         if (!e)
             e = repo_recovery_cleanup(&p, own);
@@ -265,7 +272,7 @@ static int repo_finish(void) {
     if (!e)
         e = repo_marker(0);
     if (!e)
-        say("Clarice update complete.\n");
+        say(replacing ? "Clarice update complete.\n" : "Clarice installation complete.\n");
     return e;
 }
 
@@ -342,6 +349,8 @@ static const char *repo_local_file(const RepoRecord *r, const char *root, int *e
 static int repo_inspect(int verify) {
     RepoItem *items = NULL;
     char root[PATH_CAP], line[96];
+    unsigned long checked = 0, passed = 0;
+    const char *core_result = "missing record";
     int core = 0, failed = 0, e = repo_catalog_members(&items, 1);
     if (!e && verify)
         e = resolve("/", root);
@@ -363,6 +372,13 @@ static int repo_inspect(int verify) {
         if (verify) {
             say("  ");
             say(reason ? reason : "OK");
+            if (r->core)
+                core_result = reason ? reason : "verified";
+            else {
+                ++checked;
+                if (!reason)
+                    ++passed;
+            }
             if (reason)
                 failed = 1;
         }
@@ -383,13 +399,19 @@ static int repo_inspect(int verify) {
         error("installed catalog", e);
     else if (!core && !output_error)
         errsay("installed catalog: missing Core record\n");
+    /* The Core row can scroll off the screen long before the last tool. */
+    if (verify && !e && !output_error) {
+        snprintf(line, sizeof line, "Tools passed: %lu of %lu\nCore: %s\n", passed, checked,
+                 core_result);
+        say(line);
+    }
     return e || output_error || failed || !core ? 1 : 0;
 }
 
 int clarice_main(int argc, char **argv) {
     if (argc == 2 && (!strcmp(argv[1], "list") || !strcmp(argv[1], "verify")))
         return repo_inspect(!strcmp(argv[1], "verify"));
-    int check = 0, yes = 0, e = 0, changes = 0;
+    int check = 0, yes = 0, e = 0, changes = 0, finish_required = 0;
     char source[768] = "", index[PATH_CAP] = "", payload[PATH_CAP] = "", text[1024], own[256];
     RepoItem *items = 0, *core = 0;
     if (argc == 3 && !strcmp(argv[1], "update") && !strcmp(argv[2], "--finish")) {
@@ -591,8 +613,9 @@ int clarice_main(int argc, char **argv) {
         if (e)
             goto done;
     }
-    e = repo_recovery_prepare(items, own, current, index_size, index_crc, changes);
-    if (e)
+    e = repo_recovery_prepare(items, own, current, index_size, index_crc, changes,
+                              &finish_required);
+    if (e || finish_required)
         goto done;
     e = repo_marker_header(text, sizeof text, 0, index_size, index_crc);
     if (e < 0)
@@ -691,6 +714,12 @@ done:
         RepoItem *next = items->next;
         cli_free(items);
         items = next;
+    }
+    /* An installed Core has a different retry path. Do not tell the user
+     * to restart the transaction or suggest that the index is invalid. */
+    if (finish_required) {
+        errsay("Finish the installed update first: clarice update --finish\n");
+        return 1;
     }
     if (e) {
         error("clarice update", e);

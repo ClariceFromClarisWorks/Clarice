@@ -28,6 +28,9 @@ int app_serial_tty(int enabled);
 int app_serial_key(void);
 void app_clear(void);
 void app_quit(void);
+/* Finder retains ownership of the launch directory and Pascal name. */
+void shell_view_document(short, const unsigned char *);
+void shell_finish_registration(void);
 int shell_save_transcript(short, const unsigned char *, const char *, long);
 int app_open_application(const char *, short, long, unsigned long, const char *);
 int app_update_handoff(const char *);

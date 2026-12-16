@@ -449,15 +449,30 @@ static int offline_install_directory(char target[256], int repair, const char *c
         return e;
     image.data_crc = offline_plan.data_crc;
     image.resource_crc = offline_plan.resource_crc;
-    e = recovery_resume_copy(source, offline_plan.stage, &image);
+    /* An interrupted copy belongs to recovery. Only remove a failed
+     * copy when this invocation created the staging file. */
+    e = info(offline_plan.stage, &cat);
+    int fresh_stage = e == fnfErr;
+    if (fresh_stage)
+        e = recovery_create_stage(offline_plan.stage);
     if (e)
         return e;
+    e = recovery_resume_copy(source, offline_plan.stage, &image);
+    if (e) {
+        if (fresh_stage) {
+            int cleanup = recovery_delete(offline_plan.stage);
+            if (cleanup)
+                return cleanup;
+        }
+        return e;
+    }
     e = info(offline_plan.stage, &cat);
     if (e)
         return e;
     if (present) {
         cat.hFileInfo.ioFlFndrInfo = original.hFileInfo.ioFlFndrInfo;
         cat.hFileInfo.ioFlXFndrInfo = original.hFileInfo.ioFlXFndrInfo;
+        update_core_bundle(&cat);
         cat.hFileInfo.ioFlCrDat = original.hFileInfo.ioFlCrDat;
         e = cli_native_set(offline_plan.stage, &cat);
         if (e)

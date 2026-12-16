@@ -83,6 +83,7 @@ typedef struct {
     UpdateCRC32 hash, package_crc;
     uint32_t hashes[2], fork_offset, resource_size;
     int fork;
+    uint32_t reserved_id;
 } Extract;
 static int ex_read(void *c, void *p, unsigned n) {
     Extract *s = c;
@@ -128,6 +129,12 @@ static int ex_begin(void *c, int fork) {
     s->fork = fork;
     s->fork_offset = 0;
     update_crc32_init(&s->hash);
+    if (s->reserved_id) {
+        CInfoPBRec c;
+        int e = info(s->dest, &c);
+        if (e || (uint32_t)c.hFileInfo.ioDirID != s->reserved_id)
+            return e ? e : paramErr;
+    }
     return cli_native_open(s->dest, fork, 1, &s->out);
 }
 static int ex_write(void *c, const void *p, unsigned n) {
@@ -156,14 +163,25 @@ static int extract(Extract *s, const UpdatePackage *p) {
     e = update_extract(&o, p);
     return e ? e : ex_seek(s, s->length);
 }
-static int install_helper_image(const char *path, const unsigned char *image) {
+static int install_helper_image(const char *path, const unsigned char *image,
+                                uint32_t reserved_id) {
     UpdatePackage p;
     int e = update_package_kind(image, update_helper_length, &p, "CLUP");
     if (e)
         return e;
     CInfoPBRec cat;
     e = info(path, &cat);
-    if (!e) {
+    if (reserved_id) {
+        /* Only the registration receipt permits retrying a partial helper.
+         * Other transactions must still verify an existing helper as-is. */
+        if (e || (uint32_t)cat.hFileInfo.ioDirID != reserved_id ||
+            (cat.hFileInfo.ioFlAttrib & 17) ||
+            cat.hFileInfo.ioFlFndrInfo.fdType != 'APPL' ||
+            cat.hFileInfo.ioFlFndrInfo.fdCreator != 'CLUP' ||
+            (uint32_t)cat.hFileInfo.ioFlLgLen > p.data_size ||
+            (uint32_t)cat.hFileInfo.ioFlRLgLen > p.resource_size)
+            return e ? e : paramErr;
+    } else if (!e) {
         if (cat.hFileInfo.ioFlFndrInfo.fdType != 'APPL' ||
             cat.hFileInfo.ioFlFndrInfo.fdCreator != 'CLUP')
             return paramErr;
@@ -180,16 +198,20 @@ static int install_helper_image(const char *path, const unsigned char *image) {
                 return e ? e : paramErr;
         }
         return 0;
+    } else {
+        if (e != fnfErr)
+            return e;
+        e = cli_native_create(path, 'APPL', 'CLUP');
+        if (e)
+            return e;
     }
-    if (e != fnfErr)
-        return e;
-    e = cli_native_create(path, 'APPL', 'CLUP');
-    if (e)
-        return e;
     Extract s = {-1, -1, image, update_helper_length, 0, path};
+    s.reserved_id = reserved_id;
     e = extract(&s, &p);
     if (!e)
         e = info(path, &cat);
+    if (!e && reserved_id && (uint32_t)cat.hFileInfo.ioDirID != reserved_id)
+        e = paramErr;
     if (!e) {
         cat.hFileInfo.ioFlFndrInfo.fdFlags = p.flags;
         cat.hFileInfo.ioFlCrDat = p.created;
@@ -209,7 +231,7 @@ static int install_helper_image(const char *path, const unsigned char *image) {
             }
         }
     }
-    if (e) {
+    if (e && !reserved_id) {
         int x = cli_native_delete(path);
         if (x)
             error("retained incomplete updater helper", x);
@@ -220,7 +242,7 @@ static int install_helper_image(const char *path, const unsigned char *image) {
 /* List and verify need only the repository code. Load the helper from the
  * running application only when staging a Core change, and pin its bytes
  * across extraction and event processing. Never search another resource map. */
-static int install_helper(const char *path) {
+static int install_helper_at(const char *path, uint32_t reserved_id) {
     unsigned char name[256], digest[32];
     short application, previous = CurResFile();
     Handle params;
@@ -260,12 +282,16 @@ static int install_helper(const char *path) {
             if (memcmp(digest, update_helper_sha256, sizeof digest))
                 e = paramErr;
             else
-                e = install_helper_image(path, (const unsigned char *)*helper);
+                e = install_helper_image(path, (const unsigned char *)*helper, reserved_id);
         }
     }
     HUnlock(helper);
     ReleaseResource(helper);
     return e;
+}
+
+static int install_helper(const char *path) {
+    return install_helper_at(path, 0);
 }
 
 static char repository_target[256];
@@ -465,7 +491,7 @@ static int core_update(int argc, char **argv) {
         goto done;
     say("Staging application forks...\n");
     unsigned long stage_start = TickCount();
-    e = cli_native_create(plan.stage, 'APPL', 'CLRC');
+    e = recovery_create_stage(plan.stage);
     if (e)
         goto done;
     staged = 1;
@@ -490,9 +516,10 @@ static int core_update(int argc, char **argv) {
     if (e)
         goto done;
     /* New resource fork/code comes from the package. Keep existing Finder placement
-    and creation date, including its existing bundle flag. */
+    and creation date. Refresh only the bundle registration bits. */
     cat.hFileInfo.ioFlFndrInfo = original.hFileInfo.ioFlFndrInfo;
     cat.hFileInfo.ioFlXFndrInfo = original.hFileInfo.ioFlXFndrInfo;
+    update_core_bundle(&cat);
     cat.hFileInfo.ioFlCrDat = original.hFileInfo.ioFlCrDat;
     cat.hFileInfo.ioFlMdDat = pkg.modified;
     e = cli_native_set(plan.stage, &cat);

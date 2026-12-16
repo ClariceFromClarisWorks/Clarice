@@ -68,7 +68,8 @@ static int repo_catalog_members(RepoItem **items, int inspection) {
 }
 
 static int repo_recovery_prepare(RepoItem *items, const char *own, uint32_t build,
-                                 uint32_t index_size, uint32_t index_crc, int changes) {
+                                 uint32_t index_size, uint32_t index_crc, int changes,
+                                 int *finish_required) {
     char root[256], canonical[PATH_CAP], marker[PATH_CAP];
     int e = resolve("/", root);
     if (e)
@@ -92,6 +93,21 @@ static int repo_recovery_prepare(RepoItem *items, const char *own, uint32_t buil
         e = repo_marker_parse(text, &size, &crc, &body, &bound);
         if (e < 0)
             return e;
+        /* Once Core is running, preserve READY and its recovery plan until
+         * Finder registration and catalog finalisation have both succeeded. */
+        if (e == 2) {
+            char *end = strchr((char *)body, '\n');
+            RepoRecord pending;
+            if (!end)
+                return paramErr;
+            *end = 0;
+            if (repo_record((char *)body, &pending, 1) || !pending.core)
+                return paramErr;
+            if (pending.version == build) {
+                *finish_required = 1;
+                return 0;
+            }
+        }
         if (bound && (size != index_size || crc != index_crc)) {
             errsay(
                 "Incomplete update belongs to a different repository index. Resume the original index or use Recover Clarice.\n");

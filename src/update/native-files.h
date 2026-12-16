@@ -7,6 +7,14 @@
 #include <Files.h>
 #include <Errors.h>
 #include <string.h>
+/* Only the replacement Clarice application gets a new document bundle.
+ * Preserve placement and unrelated flags, but let Finder register the new
+ * resources even if a previous install lost hasBundle or was initialised. */
+static inline void update_core_bundle(CInfoPBRec *cat) {
+    FInfo *finder = &cat->hFileInfo.ioFlFndrInfo;
+    finder->fdFlags = (finder->fdFlags | 0x2000) & ~0x0100;
+}
+
 static inline int update_volume(const char *path, short *volume) {
     const char *end = strchr(path, ':');
     if (!end || end == path || end - path > 31 || strlen(path) > 255)

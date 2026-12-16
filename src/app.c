@@ -4395,9 +4395,8 @@ static void find_transcript(int again) {
 static void save_transcript(void) {
     SFReply reply;
     Point where = {40, 30};
-    SFPutFile(where,
-              (const unsigned char *)"\pSave transcript as:", (const unsigned char *)"\pTranscript",
-              0, &reply);
+    SFPutFile(where, (const unsigned char *)"\pSave retained lines as:",
+              (const unsigned char *)"\pTranscript", 0, &reply);
     SetPort(win);
     if (!reply.good)
         return;
@@ -4875,11 +4874,33 @@ static void welcome(void) {
 }
 #ifdef CLARICE_OFFLINE_INSTALLER
 #include "installer-ui.inc"
+#else
+static void start_local_shell(void) {
+    /* Consume the traditional Finder launch list before a startup script
+     * can launch another application. Finder owns the working directory. */
+    short message = appOpen, count = 0;
+    AppFile document = {0};
+    CountAppFiles(&message, &count);
+    if (count == 1 && message == appOpen)
+        GetAppFiles(1, &document);
+    for (short i = count; i > 0; --i)
+        ClrAppFiles(i);
+    select_startup_directory();
+    shell_profile();
+    if (count && !done) {
+        if (count == 1 && message == appOpen && document.fType == 'TEXT')
+            shell_view_document(document.vRefNum, document.fName);
+        else
+            term_puts("Open one Clarice text file at a time. Printing is unavailable.\n");
+        cancelled = 0;
+    }
+}
 #endif
 int main(void) {
     Rect r;
     MenuHandle m;
     EventRecord ev;
+    int registration_safe = 0;
     unsigned long launch = TickCount();
     busy = 1;
     InitGraf(&qd.thePort);
@@ -5005,13 +5026,21 @@ int main(void) {
         short ref;
         shell_state_path(pending, "update.incomplete", 0);
         pstr(pn, pending);
-        if (!HOpen(0, 0, pn, fsRdPerm, &ref)) {
+        OSErr marker_error = HOpen(0, 0, pn, fsRdPerm, &ref);
+        if (marker_error == fnfErr)
+            registration_safe = 1;
+        else if (marker_error == noErr) {
             FSClose(ref);
-            shell_run("clarice update --finish");
+            /* An interrupted update can return to the shell with its
+             * marker intact. Leave that installation alone. */
+            CInfoPBRec marker;
+            registration_safe = shell_run("clarice update --finish") == 0 &&
+                                update_info(pending, &marker) == fnfErr;
         }
     }
-    select_startup_directory();
-    shell_profile();
+    /* An older updater may need a final transfer. Run profiles only once. */
+    if (!update_handoff)
+        start_local_shell();
 #endif
     busy = 0;
     dirty = 1;
@@ -5079,6 +5108,8 @@ int main(void) {
     if (saved_clip)
         DisposeRgn(saved_clip);
     CloseWindow(win);
+    if (registration_safe && !update_handoff)
+        shell_finish_registration();
     UPDATE_LAUNCH_TRACE("cleanup done");
     if (update_handoff) {
         /* Invocation/stream/history cleanup has completed before transfer launch. */

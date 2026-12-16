@@ -1904,7 +1904,10 @@ static int shell_topic(const char *name) {
                     char *args[] = {path + 5, "--help", NULL};
                     return module_load(path, 2, args, 1);
                 }
+        /* Unknown commands may ignore --help and act on files or devices. */
         identify(name, path);
+        say("External command. If trusted, try the path\n"
+            "above with --help for usage.\n");
         return output_error ? 1 : 0;
     }
     return builtin_help(name);

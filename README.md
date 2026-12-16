@@ -14,22 +14,44 @@ The design target is an **8 MHz Macintosh SE, 4 MiB RAM, System 6.0.8 and
 HFS**. Under MultiFinder, Core and the active utility share a 768 KiB
 application partition. With Finder alone, Clarice can use more memory.
 
-[Download v0.9.0](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.9.0) · [Installation](INSTALL.md) · [Command inventory](#command-inventory) · [Build](#build-from-source) · [Porting](#developing-clarice-and-porting-commands) · [Releases](#release-registry)
+[Download v0.9.1](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.9.1) · [Installation](INSTALL.md) · [Command inventory](#command-inventory) · [Build](#build-from-source) · [Porting](#developing-clarice-and-porting-commands) · [Releases](#release-registry)
 
-**Clarice 0.9.0** ([build 2026112107](src/update/version.h)) has
+**Clarice 0.9.1** ([build 2026112112](#release-registry)) has
 **53 built-in names and 59 standard utilities**. The
-[MacBinary installer](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.9.0/Clarice-2107-Installer.bin)
+[MacBinary installer](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.9.1/Clarice-2112-Installer.bin)
 contains the full collection, including `vi`, `macarchive` and the
 FTP, Telnet and serial servers. Services start disabled.
+
+This patch adds a Finder text viewer, a clearer verification summary and
+a worked example for porting an optional command. If you use
+`clarice update` from 0.9.0, allow an extra 1 MiB of free space
+and wait through both automatic restarts before quitting.
 
 <p align="center">
   <img src="images/clarice-weather.png" width="512" alt="The Weather folder open in Finder above a dark Clarice window. grep finds rain at 10:00 and 12:00 in the Readings file.">
 </p>
 
-**When did it rain?** Open the Weather folder in Finder or run
-`cd /mnt/Archive/Weather` in Clarice. The `Readings` document in Finder
-is the same file that `grep -i rain Readings` searches. It shows rain
-at 10:00 and 12:00.
+**When did it rain?** The screenshots use a disk called Archive.
+To try the same example on your own Mac, run these commands one at a
+time. If the folder already exists, choose a new name before continuing.
+
+```sh
+mkdir /home/Weather
+cd /home/Weather
+printf 'Time Temp Wind Conditions\n' > Readings
+printf '06:00 11 4 Fog\n' >> Readings
+printf '08:00 13 7 Cloudy\n' >> Readings
+printf '10:00 15 14 Rain\n' >> Readings
+printf '12:00 16 18 Rain\n' >> Readings
+printf '14:00 19 10 Cloudy\n' >> Readings
+printf '16:00 21 8 Clear\n' >> Readings
+printf '18:00 17 5 Clear\n' >> Readings
+grep -i rain Readings
+```
+
+You should see the 10:00 and 12:00 rows. The `Readings` document in
+Finder is the same file that `grep` searches. With default installation
+locations, look in **System Folder → Clarice Data → home → Weather**.
 
 These three screenshots show a development build of Clarice running
 under System 6.0.8 in Snow. The weather observations are fictional.
@@ -107,7 +129,8 @@ Scripts can reach files outside Clarice Data through `/mnt`.
 
 Clarice normally installs at the root of the startup disk, **Macintosh HD**
 in this example. The weather files are on a second disk, **Archive**.
-You can list both locations in one command.
+To try this with the files you created, use `/home/Weather` in place
+of `/mnt/Archive/Weather` and substitute your startup disk name.
 
 ```sh
 cd "/mnt/Macintosh HD"
@@ -207,7 +230,12 @@ dimensions regardless of overrides.
 
 The local terminal supports command and pathname completion, persistent
 history, word editing, wrapped input, searchable scrollback, selection,
-transcript saving and Macintosh Clipboard text. Fonts, geometry, prompt,
+transcript saving and Macintosh Clipboard text. **File → Save Transcript**
+writes only the lines still in scrollback. To keep the full output of a
+long command, redirect it from the start, for example
+`clarice verify > Check`. Use a new filename to avoid replacing a file.
+
+Fonts, geometry, prompt,
 startup directory, colour and Control-key substitution are configurable.
 `pbpaste` supplies text with LF line endings. `pbcopy` expects MacRoman.
 
@@ -215,11 +243,28 @@ startup directory, colour and Control-key substitution are configurable.
   <img src="images/clarice-vi.png" width="512" alt="BusyBox vi editing the Daily shell script in Clarice. It counts weather conditions and finds the warmest reading.">
 </p>
 
-Back in `/mnt/Archive/Weather`, `vi Daily` opens the script that counts
-weather conditions and finds the warmest reading. Running
-`sh Daily Readings > Report` saves the result as a document you can
-drag onto the desktop. Switch between the light and dark terminals
-shown here with `prefs colours light` and `prefs colours dark`.
+In `vi`, press `i` to insert text. Press Escape or Control+[ to finish
+inserting, then type `:wq` and press Return to save and quit. On keyboards
+without Escape, use Option+[ when Option is set to act as Control.
+
+Return to the example with `cd /home/Weather`, then use `vi Daily` to
+save these two lines.
+
+```sh
+tail -n +2 "$1" | awk '{print $4}' | sort | uniq -c
+tail -n +2 "$1" | sort -k2,2nr | head -1
+```
+
+Run `sh Daily Readings > Report` and `cat Report`. Expect two Clear,
+two Cloudy, one Fog and two Rain observations, then the warmest reading,
+`16:00 21 8 Clear`. You can drag the report onto the desktop.
+Switch between the light and dark terminals shown here with
+`prefs colours light` and `prefs colours dark`.
+
+After installing 0.9.1, quit Clarice and double-click `Report` in Finder. Clarice opens a single text document in `less`. Press
+`q` to return to the prompt. You can read a script this way without
+running it. If Clarice is already running, use `less Report` or `vi Report`
+from the file's folder.
 
 A Telnet or serial login gets a separate working directory, prompt,
 environment and streams. It shares the local filesystem and the single
@@ -263,7 +308,9 @@ also run `ftpd` in the foreground. `remote off` stops all three services.
 
 `help builtins` and `help commands` describe the running installation.
 Use `help NAME` for options, for example `help ls | more`. Some shell
-built-ins treat `--help` as an ordinary argument.
+built-ins treat `--help` as an ordinary argument. For commands outside the
+standard set, `help NAME` shows the resolved path without running the
+program. If you trust the program, try that path with `--help`.
 
 `clarice list` reports recorded versions. `clarice verify` checks the
 managed utilities' data forks. It returns 1 for an incomplete check when
@@ -384,11 +431,77 @@ process to consume its output while it runs will need a different approach.
 | Trace a shell command | [shell.c](src/shell.c) includes [sh.inc](src/sh.inc) for execution and [streams.inc](src/streams.inc) for input and output |
 | Work with Macintosh files | [namespace.inc](src/namespace.inc) resolves paths. [files.c](src/commands/files.c) shows how to copy both HFS forks and Finder metadata. |
 | Understand the CLX format | [pack-command.py](scripts/pack-command.py) creates the image. [module.inc](src/module.inc) validates, relocates and runs it. |
-| Adapt an existing Unix utility | Follow the [BusyBox strings adapter](src/ports/busybox-strings/entry.c) and its [build script](scripts/build-busybox-strings.sh) |
+| Adapt an existing Unix utility | Follow the [optional hexdump port](src/ports/busybox-hexdump/entry.c) and its [build script](scripts/build-busybox-hexdump.sh) |
 | Call the Macintosh Toolbox from a command | See the [resource inspector](src/commands/rsrc.c) and its [build script](scripts/build-rsrc.sh) |
 
+### Worked example — porting hexdump
+
+The optional `hexdump` command displays the bytes in a file's data fork or
+a pipeline. It builds separately and takes no space in a standard install.
+The port uses BusyBox 1.37.0 and the included
+[hexdump build script](scripts/build-busybox-hexdump.sh).
+
+1. **Choose the behaviour.** The [source adapter](scripts/prepare-busybox-hexdump.py)
+   keeps BusyBox's built-in formats. It reads 16-bit words high byte first,
+   including on an odd final byte. Custom formats (`-e`, `-f`) and size
+   suffixes are outside this port. Keep [the upstream notices](src/ports/busybox-hexdump/UPSTREAM.md)
+   with the port.
+2. **Connect the command to Clarice.** The [entry point](src/ports/busybox-hexdump/entry.c)
+   handles help and gives the option parser a private copy of the arguments.
+   The [reader](src/ports/busybox-hexdump/input.inc) buffers 512 bytes,
+   seeks in named files and reads through skipped bytes on standard input.
+   It limits each read to the remaining `-n` count. Look in the
+   [port runtime](src/ports/runtime.c) for Unix I/O calls and the
+   [BusyBox adapters](src/ports/busybox-tools/platform.c) for helpers
+   such as `open_or_warn_stdin`.
+3. **Resolve dependencies.** The build links BusyBox's `skip_whitespace.c`
+   directly. Leaving it out would require a function the Core doesn't export.
+   Pass the linked `work/busybox-hexdump/linked.o.gdb` to the packer with
+   `--runtime 1.9`. The build script does this for you. The packer checks
+   remaining imports against this checkout. Use `clarice check` on the
+   target Mac as installed versions can differ.
+
+Run the first two lines of [Build from source](#build-from-source) to fetch
+the compiler. In the checkout root, run just the optional build.
+
+```sh
+sh scripts/build-busybox-hexdump.sh
+```
+
+The script verifies the BusyBox archive and downloads it if missing. For an
+offline build with the compiler already present, you can first extract the
+same archive from the [v0.9.1 source package](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.9.1/Clarice-0.9.1-2026112112-Source.tar.gz)
+in the checkout root.
+
+```sh
+tar -xzf Clarice-0.9.1-2026112112-Source.tar.gz work/busybox/busybox-1.37.0.tar.bz2
+```
+
+Transfer `work/busybox-hexdump/hexdump.clx` in binary mode to
+`/tmp/hexdump.clx` on a test Mac. Use an unused command name. At the
+Clarice prompt, check the file and continue only if the check succeeds.
+
+```sh
+cd /tmp
+clarice check hexdump.clx
+clarice install hexdump.clx hexdump
+which hexdump
+hexdump --help
+hexdump -n 16 /bin/strings
+printf ABC | hexdump
+```
+
+Expect `/bin/hexdump` from `which`. The last command shows `4142 4300`
+and a final byte count of `0000003`. Use the compact default on a narrow
+screen. For individual bytes and ASCII, `-C` uses up to 78 columns. Use
+an 80-column window or redirect the output to a new file.
+
+```sh
+hexdump -C -n 32 /bin/strings > Dump
+```
+
 <details>
-<summary>Example CLX module and build instructions</summary>
+<summary>Minimal CLX example without an upstream dependency</summary>
 
 ### Your first CLX command
 
@@ -432,6 +545,24 @@ Expect `Hello, Clarice!` followed by the prompt. For longer commands, call
 on cancellation.
 
 </details>
+
+### Starter prompt for an AI coding assistant
+
+Replace the bracketed task with your goal and give the assistant access to a checkout.
+
+> My task is [describe the change or utility to port]. Work from
+> https://github.com/ClariceFromClarisWorks/Clarice and identify the revision
+> you are using. Read the developer guide and build instructions in README.md,
+> then INSTALL.md and THIRD_PARTY.md. Trace the closest existing implementation
+> before editing. Target the stock 8 MHz Motorola 68000 Macintosh SE running
+> System 6.0.8 with 4 MiB RAM and a 768 KiB application partition. For a command,
+> prefer a standalone CLX and reuse suitably licensed upstream code. Check
+> src/clx-imports.inc for available services and src/ports/ for adapters.
+> Account for cooperative multitasking and sequential pipelines. Preserve
+> standard streams, exit statuses, cancellation, HFS forks, Finder metadata
+> and upstream notices. Build with the pinned Retro68 toolchain. Test the
+> changed behaviour in a 68000 System 6 emulator such as Snow where available.
+> Report what changed, what you verified and what remains untested.
 
 ## Third-party software
 

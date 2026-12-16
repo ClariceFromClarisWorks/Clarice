@@ -7,6 +7,7 @@
 #include "native-files.h"
 #include "fork-crc.h"
 #include "transaction.h"
+#include "plan.h"
 #include "stamp.h"
 #include "open-guard.h"
 #ifndef RECOVERY_ALLOC
@@ -81,6 +82,27 @@ static int recovery_set(const char *path, CInfoPBRec *c) {
     return PBSetCatInfoSync(c);
 }
 #endif
+/* MultiFinder can cache a generic icon if it sees a new application
+ * while its forks are still empty. Hide only the file we just created,
+ * before the first cooperative yield. The normal copy restores Finder
+ * metadata before the installation plan is verified. */
+static inline int recovery_create_stage(const char *path) {
+    int e = recovery_create(path, 'APPL', 'CLRC');
+    if (e)
+        return e;
+    CInfoPBRec c;
+    e = update_info(path, &c);
+    if (!e) {
+        c.hFileInfo.ioFlFndrInfo.fdFlags |= 0x4000;
+        e = recovery_set(path, &c);
+    }
+    if (e) {
+        int cleanup = recovery_delete(path);
+        if (cleanup)
+            return cleanup;
+    }
+    return e;
+}
 static int recovery_read(short ref, void *p, long n) {
     long got = n;
     int e = FSRead(ref, &got, p);
@@ -90,6 +112,83 @@ static int recovery_write(short ref, const void *p, long n) {
     long got = n;
     int e = FSWrite(ref, &got, p);
     return e ? e : got == n ? 0 : ioErr;
+}
+static inline int recovery_plan_read(const char *path, UpdatePlan *p) {
+    short ref;
+    int e = update_open(path, 0, 0, &ref);
+    if (e)
+        return e;
+    long size;
+    e = GetEOF(ref, &size);
+    unsigned char b[UPDATE_PLAN_SIZE];
+    if (!e && size != sizeof b)
+        e = paramErr;
+    if (!e)
+        e = recovery_read(ref, b, sizeof b);
+    int x = FSClose(ref);
+    if (!e)
+        e = x;
+    return e ? e : update_plan_decode(b, p);
+}
+static inline int recovery_plan_write(const char *path, const UpdatePlan *p) {
+    unsigned char b[UPDATE_PLAN_SIZE];
+    int e = update_plan_encode(p, b);
+    if (e)
+        return e;
+    e = recovery_create(path, 'DATA', 'CLRC');
+    if (e)
+        return e;
+    short ref;
+    e = update_open(path, 0, 1, &ref);
+    if (!e) {
+        e = recovery_write(ref, b, sizeof b);
+        int x = FSClose(ref);
+        if (!e)
+            e = x;
+    }
+    if (e) { /* No installed rename has begun; remove only this newly created plan. */
+        recovery_delete(path);
+        return e;
+    }
+    return update_flush(path);
+}
+static inline int recovery_resume_plan(const char *path, const UpdatePlan *plan) {
+    unsigned char expected[UPDATE_PLAN_SIZE], actual[UPDATE_PLAN_SIZE];
+    int e = update_plan_encode(plan, expected);
+    if (e)
+        return e;
+    CInfoPBRec c;
+    e = update_info(path, &c);
+    if (e)
+        return e;
+    if (c.hFileInfo.ioFlAttrib & 17 || c.hFileInfo.ioFlFndrInfo.fdType != 'DATA' ||
+        c.hFileInfo.ioFlFndrInfo.fdCreator != 'CLRC' || c.hFileInfo.ioFlRLgLen)
+        return paramErr;
+    short ref;
+    e = update_open(path, 0, 0, &ref);
+    if (e)
+        return e;
+    long n;
+    e = GetEOF(ref, &n);
+    if (!e && (n < 0 || n > UPDATE_PLAN_SIZE))
+        e = paramErr;
+    if (!e)
+        e = recovery_read(ref, actual, n);
+    if (!e && memcmp(actual, expected, n))
+        e = paramErr;
+    int x = FSClose(ref);
+    if (!e)
+        e = x;
+    if (e)
+        return e;
+    e = update_open(path, 0, 1, &ref);
+    if (e)
+        return e;
+    e = recovery_write(ref, expected, sizeof expected);
+    x = FSClose(ref);
+    if (!e)
+        e = x;
+    return e ? e : update_flush(path);
 }
 /* A snapshot CRC covers its recorded fork length. Own both references through
  * cancellation and close failures; application resources use the shared
