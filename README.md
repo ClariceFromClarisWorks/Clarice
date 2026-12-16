@@ -22,14 +22,27 @@ application partition. With Finder alone, Clarice can use more memory.
 contains the full collection, including `vi`, `macarchive` and the
 FTP, Telnet and serial servers. Services start disabled.
 
+<p align="center">
+  <img src="images/clarice-weather.png" width="512" alt="The Weather folder open in Finder above a dark Clarice window. grep finds rain at 10:00 and 12:00 in the Readings file.">
+</p>
+
+**When did it rain?** Open the Weather folder in Finder or run
+`cd /mnt/Archive/Weather` in Clarice. The `Readings` document in Finder
+is the same file that `grep -i rain Readings` searches. It shows rain
+at 10:00 and 12:00.
+
+These three screenshots show a development build of Clarice running
+under System 6.0.8 in Snow. The weather observations are fictional.
+
 ## What carries over from Unix?
 
 ```sh
-grep -i error < server.log | sort | uniq -c > errors
+tail -n +2 Readings | awk '{print $4}' | sort | uniq -c
 ```
 
-As in `sh`, `grep` reads `server.log`, stderr stays on the terminal and
-`$?` normally reports the status of `uniq`. Two differences matter here.
+Skip the heading, pick out the weather condition and count how often
+each one occurs. As in `sh`, stderr stays on the terminal and `$?` normally
+reports the status of `uniq`. Two differences matter here.
 
 - **Each stage finishes before the next starts.** Clarice stores
   intermediate output in temporary files on HFS.
@@ -87,6 +100,24 @@ redirections including eight here-documents. Use `help NAME` for examples.
 `/home`, `/bin`, `/etc` and `/tmp` are directories in **Clarice Data**.
 `/mnt` exposes the volumes mounted in Finder, including the startup disk.
 Scripts can reach files outside Clarice Data through `/mnt`.
+
+<p align="center">
+  <img src="images/clarice-hfs.png" width="512" alt="The light terminal shows separate listings for the Clarice application at the root of Macintosh HD and the contents of /mnt/Archive/Weather.">
+</p>
+
+Clarice normally installs at the root of the startup disk, **Macintosh HD**
+in this example. The weather files are on a second disk, **Archive**.
+You can list both locations in one command.
+
+```sh
+cd "/mnt/Macintosh HD"
+ls -la --legend Clarice /mnt/Archive/Weather
+```
+
+In this screenshot, the application (`APPL`) has 514,644 bytes in its
+resource fork and an empty data fork. The `Readings` document (`TEXT`)
+has 339 bytes in its data fork and an empty resource fork. Both carry
+the Finder creator code `CLRC`, which identifies Clarice.
 
 | Unix concept | Macintosh semantics |
 | --- | --- |
@@ -179,6 +210,16 @@ history, word editing, wrapped input, searchable scrollback, selection,
 transcript saving and Macintosh Clipboard text. Fonts, geometry, prompt,
 startup directory, colour and Control-key substitution are configurable.
 `pbpaste` supplies text with LF line endings. `pbcopy` expects MacRoman.
+
+<p align="center">
+  <img src="images/clarice-vi.png" width="512" alt="BusyBox vi editing the Daily shell script in Clarice. It counts weather conditions and finds the warmest reading.">
+</p>
+
+Back in `/mnt/Archive/Weather`, `vi Daily` opens the script that counts
+weather conditions and finds the warmest reading. Running
+`sh Daily Readings > Report` saves the result as a document you can
+drag onto the desktop. Switch between the light and dark terminals
+shown here with `prefs colours light` and `prefs colours dark`.
 
 A Telnet or serial login gets a separate working directory, prompt,
 environment and streams. It shares the local filesystem and the single
