@@ -41,6 +41,8 @@ shutil.copyfile(root / "THIRD_PARTY.md", out / "Third Party.txt")
 shutil.copytree(root / "licenses", out / "Licenses", dirs_exist_ok=True)
 for name, source in {
     "GPL-2.0.txt": "LICENSE",
+    "MacRoman-LICENSE.txt": "src/vendor/macroman-LICENSE.txt",
+    "strings-Notices.txt": "src/ports/busybox-strings/UPSTREAM.md",
     "sbase-LICENSE.txt": "src/vendor/sbase/LICENSE",
     "musl-COPYRIGHT.txt": "src/vendor/musl-regex/COPYRIGHT",
     "awk-LICENSE.txt": "src/vendor/awk/LICENSE",
@@ -48,6 +50,8 @@ for name, source in {
     "ekermit-COPYING.txt": "src/ports/ekermit/upstream/COPYING",
     "libtelnet-COPYING.txt": "src/commands/vendor/libtelnet/COPYING",
     "libtelnet-AUTHORS.txt": "src/commands/vendor/libtelnet/AUTHORS",
+    "fastpbkdf2-LICENSE.txt": "src/commands/remote/vendor/fastpbkdf2/LICENSE",
+    "MacArchive-Notices.txt": "work/macarchive/package/NOTICES.txt",
     "pico-LICENSE.txt": "src/commands/vendor/picohttpparser/LICENSE",
     "mactcp-LICENSE.txt": "src/commands/vendor/mactcp/LICENSE",
 }.items():

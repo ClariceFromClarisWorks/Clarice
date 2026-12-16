@@ -68,6 +68,12 @@ struct mrsh_parser *mrsh_parser_with_fd(int fd) {
 	return parser;
 }
 
+struct mrsh_parser *mrsh_parser_with_reader(int fd, long (*reader)(int, char *, size_t)) {
+	struct mrsh_parser *parser = mrsh_parser_with_fd(fd);
+	if (parser) parser->reader = reader;
+	return parser;
+}
+
 struct mrsh_parser *mrsh_parser_with_data(const char *buf, size_t len) {
 	struct mrsh_parser *parser = parser_create();
 	if (!parser) return NULL;
@@ -96,16 +102,18 @@ void mrsh_parser_destroy(struct mrsh_parser *parser) {
 }
 
 static ssize_t parser_peek_fd(struct mrsh_parser *parser, size_t size) {
-	assert(parser->fd >= 0);
+	assert(parser->reader || parser->fd >= 0);
+	size_t block = parser->reader ? 128 : READ_SIZE;
 
 	size_t n_read = 0;
 	while (n_read < size) {
-		char *dst = mrsh_buffer_reserve(&parser->buf, READ_SIZE);
+		char *dst = mrsh_buffer_reserve(&parser->buf, block);
 		if (!dst) {parser_oom(parser); return -1;}
 
 		errno = 0;
-		ssize_t n = read(parser->fd, dst, READ_SIZE);
-		if (n < 0 && errno == EINTR) {
+		ssize_t n = parser->reader ? parser->reader(parser->fd, dst, block)
+		                           : read(parser->fd, dst, block);
+		if (n < 0 && !parser->reader && errno == EINTR) {
 			continue;
 		} else if (n < 0) {
 			return -1;
@@ -156,7 +164,9 @@ size_t parser_peek(struct mrsh_parser *parser, char *buf, size_t size) {
 		size_t n_more = size - parser->buf.len;
 
 		ssize_t n_read;
-		if (parser->fd >= 0) {
+		if (parser->eof) {
+			n_read = 0;
+		} else if (parser->reader || parser->fd >= 0) {
 			n_read = parser_peek_fd(parser, n_more);
 		} else if (parser->in_buf != NULL) {
 			n_read = parser_peek_buffer(parser, n_more);
@@ -392,6 +402,7 @@ bool mrsh_parser_eof(struct mrsh_parser *parser) {
 
 void mrsh_parser_set_alias_func(struct mrsh_parser *parser,
 		mrsh_parser_alias_func alias, void *user_data) {
+	parser->alias_tail = 0;
 	parser->alias = alias;
 	parser->alias_user_data = user_data;
 }
@@ -403,6 +414,7 @@ bool mrsh_parser_continuation_line(struct mrsh_parser *parser) {
 void mrsh_parser_reset(struct mrsh_parser *parser) {
 	parser->buf.len = 0;
 	parser->read_pos = 0;
+	parser->alias_tail = 0;
 	parser->oom = false;
 	parser_set_error(parser,NULL);
 	parser->has_sym = false;

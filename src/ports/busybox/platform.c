@@ -4,6 +4,7 @@
  * Formatting/documentation only, 2026-12-01; runtime behaviour is unchanged.
  */
 #include "../../help-output.h"
+#include "../../session.h"
 #include <Files.h>
 #include <Errors.h>
 #include "libbb.h"
@@ -12,7 +13,6 @@ extern int cli_pause_ticks(unsigned long), app_screen_open(void), app_screen_row
     app_columns(void), app_screen_pending(void);
 extern void app_screen_close(void);
 extern unsigned long cli_ticks(void);
-extern long cli_remote_wire(int, void *, unsigned long);
 extern int resolve_ex(const char *, char *, char *, int), info(const char *, CInfoPBRec *);
 extern int bb_runtime_main(int, char **), vi_main(int, char **);
 struct globals *ptr_to_globals;
@@ -191,8 +191,17 @@ ssize_t bb_read(int fd, void *p, size_t n) {
 
 int get_terminal_width_height(int fd, unsigned *cols, unsigned *rows) {
     (void)fd;
-    *cols = remote ? 80 : app_columns();
-    *rows = remote ? 24 : app_screen_rows();
+    if (!remote) {
+        *cols = app_columns();
+        *rows = app_screen_rows();
+    } else {
+        /* Bound peer-supplied dimensions to the Clarice terminal. Older
+         * services have no geometry and keep the original 80 by 24. */
+        long w = cli_remote_wire(CLARICE_SESSION_WIRE_COLUMNS, NULL, 0);
+        long h = cli_remote_wire(CLARICE_SESSION_WIRE_ROWS, NULL, 0);
+        *cols = w <= 0 ? 80 : w < 20 ? 20 : w > 132 ? 132 : w;
+        *rows = h <= 0 ? 24 : h < 3 ? 3 : h > 40 ? 40 : h;
+    }
     return 0;
 }
 
@@ -249,19 +258,30 @@ int bb_access(const char *s, int mode) {
 #include "recover.inc"
 
 static int vi_help(void) {
-    return help_output(
-        1,
-        "Usage:\n"
-        "  vi [-R] [-c command] [file ...]\n"
-        "Edit byte-oriented text with BusyBox 1.37.0 vi. Safe HFS saves preserve metadata.\n"
-        "Options:\n"
-        "  -R\tRead-only mode.\n"
-        "  -c COMMAND\tRun a startup command. EXINIT is also supported.\n"
-        "Keys: i insert, Escape normal, :w save, :q quit, :q! discard.\n"
-        "Supports literal search and substitution, undo, repeat, marks and named buffers.\n"
-        "Remote editing uses 80x24 Telnet BINARY. No regex, full ex, shell/filter, job control or automatic .exrc.\n"
-        "After failure or disconnect, check /etc/clarice/vi-*.recover for unsaved text. Recovery needs free disk space; .part files may be incomplete.\n"
-        "Status: 0 quit/help, 1 failure, 2 usage, 130 cancelled.\n");
+    return help_output(1, "Usage: vi [-R] [-c COMMAND] [FILE...]\n"
+                          "\n"
+                          "Edit text. Saving preserves HFS metadata.\n"
+                          "\n"
+                          "Options:\n"
+                          "  -R\tOpen read-only.\n"
+                          "  -c COMMAND\tRun a startup command. EXINIT is supported.\n"
+                          "\n"
+                          "Keys:\n"
+                          "  i, Escape\tInsert text, then return to command mode.\n"
+                          "  /text, n\tFind literal text, then repeat the search.\n"
+                          "  u\tUndo a change.\n"
+                          "  :w, :q\tSave or quit. Use :wq for both.\n"
+                          "  :q!\tDiscard unsaved edits and quit.\n"
+                          "\n"
+                          "Literal substitution only. No regex, shell filters or .exrc.\n"
+                          "Remote Telnet editing needs BINARY. Set window size before connecting.\n"
+                          "After a failed save or disconnect, check "
+                          "/etc/clarice/vi-*.recover. A .part may be incomplete.\n"
+                          "\n"
+                          "Example:\n"
+                          "  vi notes\n"
+                          "\n"
+                          "Exit status: 0 quit, 1 failure, 2 usage, 130 cancelled.\n");
 }
 
 void bb_show_usage(void) {
@@ -313,7 +333,7 @@ int upstream_main(int argc, char **argv) {
     }
     remote = cli_remote_wire(0, 0, 0) > 0;
     if (remote) {
-        if (cli_remote_wire(1, 0, 0)) {
+        if (cli_remote_wire(1, 0, CLARICE_SESSION_EDITOR)) {
             fputs("vi: Telnet BINARY required\n", stderr);
             return 1;
         }

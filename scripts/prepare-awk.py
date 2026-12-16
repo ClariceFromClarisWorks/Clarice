@@ -41,7 +41,7 @@ static inline int port_awk_types(Cell *cell)
             "awk [-F SEP] [-v NAME=VALUE] [-f FILE] [program] [file ...]\n"
             "Process records with One True Awk. Without -f, the first operand is the program. "
             "Input defaults to stdin; - also means stdin.\n"
-            "Options:\n"
+            "\nOptions:\n"
             "  -F SEP\tSet the field separator FS.\n"
             "  -v NAME=VALUE\tAssign before BEGIN.\n"
             "  -f FILE\tRead a program file. Repeat to combine files.\n"
@@ -55,7 +55,7 @@ static inline int port_awk_types(Cell *cell)
             "forks.\n"
             "No system(), command pipelines, child processes or GNU option parity.\n"
             "Example: awk -F: '{print $1}' file\n"
-            "Status: exit expression (default 0), nonzero error, 130 interrupted.\n"
+            "\nExit status: exit expression (default 0), nonzero error, 130 interrupted.\n"
         )
         import json
 
@@ -68,7 +68,7 @@ static inline int port_awk_types(Cell *cell)
             'if (strcmp(argv[1], "-safe") == 0)\n\t\t\t\tsafe = true;\n\t\t\telse FATAL("unknown option %s; use --help", argv[1]);',
         )
         usage, body = help.split("\n", 1)
-        help = "Usage:\n  " + usage + "\n" + body.replace("Example: ", "Example:\n  ")
+        help = "Usage: " + usage + "\n\n" + body.replace("Example: ", "\nExample:\n  ")
         s = '#include "../../../src/help-output.h"\n' + s
         s = s.replace(
             "int main(int argc, char *argv[])\n{",

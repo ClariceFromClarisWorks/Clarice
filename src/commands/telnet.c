@@ -22,6 +22,7 @@ extern unsigned long cli_ticks(void);
 #include "terminal/vt100.h"
 #include "network/telnet-engine.h"
 #include "../help-output.h"
+#include "../remote-settings.h"
 extern void *cli_alloc(unsigned long);
 extern void cli_free(void *);
 extern long cli_read(int, void *, unsigned long);
@@ -79,6 +80,9 @@ static int paint_text(const char *s) {
 }
 
 static int flush_display(void) {
+    /* Keep processing the wire while local controls cover the remote screen. */
+    if (vt && escaped)
+        return raw_flush();
     if (vt) {
         CliScreen *s = &vt->s;
         int changed = lastrow != s->row || lastcol != s->col || lastcursor != s->cursor;
@@ -184,13 +188,12 @@ static void protocol_event(telnet_t *t, telnet_event_t *e, void *context) {
             for (size_t i = 0; i < e->data.size; i++) {
                 unsigned char c = e->data.buffer[i];
                 /* Keep CR LF for the native screen; only remove NVT CR padding. */
-                if (cr) {
+                if (cr && !clarice_telnet_enabled(t, TELNET_TELOPT_BINARY, 0)) {
                     cr = 0;
                     if (!c)
                         continue;
                 }
-                if (c == '\r')
-                    cr = 1;
+                cr = c == '\r';
                 if (!show(c)) {
                     protocol_failed = 1;
                     break;
@@ -230,12 +233,14 @@ static void protocol_event(telnet_t *t, telnet_event_t *e, void *context) {
 }
 
 static int protocol_open(void) {
-    static const telnet_telopt_t options[] = {{ECHO, TELNET_WONT, TELNET_DO},
+    static const telnet_telopt_t options[] = {{TELNET_TELOPT_BINARY, TELNET_WILL, TELNET_DO},
+                                              {ECHO, TELNET_WONT, TELNET_DO},
                                               {SGA, TELNET_WILL, TELNET_DO},
                                               {TTYPE, TELNET_WILL, TELNET_DONT},
                                               {NAWS, TELNET_WILL, TELNET_DONT},
                                               {-1, 0, 0}};
-    engine = telnet_init(options, protocol_event, 0, 0);
+    /* Only the VT100 path owns a screen and can drive a raw editor. */
+    engine = telnet_init(dumb ? options + 1 : options, protocol_event, 0, 0);
     if (!engine) {
         reason = "insufficient memory for Telnet protocol";
         return 0;
@@ -250,7 +255,7 @@ static int receive(unsigned char c) {
         protocol_tick = cli_ticks();
     return !protocol_failed;
 }
-/* ETX maps to Telnet IP, without TCP urgent/SYNCH. Return is NVT CR LF. */
+/* ETX maps to Telnet IP, without TCP urgent/SYNCH. Send just CR on an eight-bit connection. */
 static int send_key(unsigned c) {
     if (c == 3) {
         telnet_iac(engine, TELNET_IP);
@@ -261,7 +266,7 @@ static int send_key(unsigned c) {
     {
         char ch = c;
         telnet_send(engine, &ch, 1);
-        if (c == '\r')
+        if (c == '\r' && !clarice_telnet_enabled(engine, TELNET_TELOPT_BINARY, 1))
             telnet_send(engine, "\n", 1);
         if (protocol_failed)
             return 0;
@@ -356,14 +361,54 @@ static void message(const char *s) {
     cli_write(2, s, strlen(s));
 }
 
-static const char usage[] = "usage: telnet [--dumb|--line] HOST [PORT]\n";
+/* Draw directly on the local terminal. The peer's VT buffer, including any
+ * vi cursor or unsaved edits, survives until the user resumes. */
+static int controls(unsigned long ip, unsigned long port) {
+    char status[240];
+    snprintf(status, sizeof status,
+             "Telnet to %lu.%lu.%lu.%lu port %lu (plaintext)\r\n"
+             "%s %dx%d, %s echo, BINARY in %s / out %s\r\n\r\n"
+             "q close   i interrupt   b break   a are you there\r\n"
+             "s status  Return resume   Repeat escape to send it\r\n",
+             ip >> 24, (ip >> 16) & 255, (ip >> 8) & 255, ip & 255, port, dumb ? "Text" : "VT100",
+             vt ? vt->s.cols : app_columns(), vt ? vt->s.rows : app_screen_rows(),
+             clarice_telnet_enabled(engine, ECHO, 0) ? "peer" : "local",
+             clarice_telnet_enabled(engine, TELNET_TELOPT_BINARY, 0) ? "on" : "off",
+             clarice_telnet_enabled(engine, TELNET_TELOPT_BINARY, 1) ? "on" : "off");
+    return paint_text(vt ? "\033[0m\033[2J\033[H\033[?25h" : "\r\n") && paint_text(status) &&
+           raw_flush();
+}
+static void resume_terminal(void) {
+    escaped = 0;
+    if (vt)
+        memset(vt->s.dirty, 1, sizeof vt->s.dirty);
+}
+
+static int escape_code(const char *s) {
+    if (*s && !s[1])
+        return (unsigned char)*s;
+    if (*s == '^' && s[1] && !s[2]) {
+        if (s[1] == '?')
+            return 127;
+        if (s[1] >= '@' && s[1] <= '_')
+            return s[1] - '@';
+        if (s[1] >= 'a' && s[1] <= 'z')
+            return s[1] - 'a' + 1;
+    }
+    return -1;
+}
+
+#define TELNET_FORMS "telnet [-8] [-e KEY|-E] HOST [PORT]\n" \
+                     "       telnet --dumb [-e KEY|-E] HOST [PORT]\n" \
+                     "       telnet --line [-e KEY|-E] HOST [PORT]\n"
+static const char usage[] = "usage: " TELNET_FORMS;
 int clarice_main(int argc, char **argv) {
     unsigned long ip = 0, port = 23;
     int result = 1, tty = 0;
     memset(&conn, 0, sizeof conn);
     engine = 0;
     protocol_failed = 0;
-    int line_mode = 0;
+    int line_mode = 0, escape_key = 29, offer_binary = 0;
     local_line = NULL;
     local_used = 0;
     local_overflow = 0;
@@ -377,33 +422,56 @@ int clarice_main(int argc, char **argv) {
     reason = "connection failed";
     if (argc == 2 && !strcmp(argv[1], "--help"))
         return help_output(
-            1,
-            "Usage:\n"
-            "  telnet [--dumb|--line] HOST [PORT]\n"
-            "Use a monochrome VT100/ANSI terminal over unencrypted TCP. Default port: 23. Both streams must be terminals.\n"
-            "Options:\n"
-            "  --dumb\tUse the plain terminal and send keys immediately.\n"
-            "  --line\tUse the plain terminal and edit locally while the peer leaves echo local.\n"
-            "In --line, Return sends the line, Backspace removes one byte, and Ctrl-U clears the line.\n"
-            "Lines exceeding 512 bytes are discarded. If the peer takes over echo, keys go through immediately.\n"
-            "Ctrl+] then q exits; Ctrl+] twice sends Ctrl+]. Command-period cancels locally. Ctrl+C sends Telnet IP.\n"
-            "Return sends CR LF; Backspace sends DEL. Application arrows are supported.\n"
-            "Uses libtelnet and TERM=vt100 with NAWS. Resize before connecting; size is fixed for the session.\n"
-            "Supports inverse, cursor movement, erase, scroll regions, insert/delete and ASCII line graphics.\n"
-            "No colour, UTF-8, double-size rows, alternate-screen history, bold, underline, blink or VT52.\n"
-            "No TLS, autologin, transfers or urgent SYNCH. DNS/TCP may delay cancellation.\n"
-            "No idle timeout. Incomplete controls time out after 30 seconds. Overflow ends the session.\n"
-            "Status: 0 peer close/local escape, 1 error, 2 usage, 130 cancelled.\n");
-    if (argc > 1 && !strcmp(argv[1], "--dumb")) {
-        dumb = 1;
-        argc--;
-        argv++;
-    } else if (argc > 1 && !strcmp(argv[1], "--line")) {
-        dumb = 1;
-        line_mode = 1;
+            1, "Usage: " TELNET_FORMS "\n"
+               "Open a monochrome VT100 terminal (default port 23). Use a trusted host. "
+               "No encryption. Set the window size before connecting.\n"
+               "Press Ctrl+] then q to disconnect. Command-period cancels locally. DNS "
+               "or TCP can delay cancellation.\n"
+               "\n"
+               "Options:\n"
+               "  -8\tRequest BINARY both ways. Cannot combine with --dumb or --line.\n"
+               "  -e KEY\tChoose a local escape, e.g. '^T'.\n"
+               "  -E\tDisable the local escape. Command-period still cancels.\n"
+               "  --dumb\tPlain text. Send keys immediately.\n"
+               "  --line\tEdit locally until the peer takes over echo.\n"
+               "\n"
+               "Keys:\n"
+               "  Ctrl+]\tShow connection status and local controls.\n"
+               "  q, Return\tDisconnect or resume from the controls.\n"
+               "  i, b, a\tSend interrupt, break or are-you-there.\n"
+               "  Ctrl+] twice\tSend the escape character to the peer.\n"
+               "  Ctrl+C\tSend a Telnet interrupt to the peer.\n"
+               "  Return\tSend CR LF, or CR in BINARY mode. Backspace sends DEL.\n"
+               "\n"
+               "VT100 accepts BINARY for remote vi. Tab goes to the peer.\n"
+               "In line mode Ctrl+U clears input. Lines over 512 bytes are discarded.\n"
+               "Both streams need terminals. No colour, UTF-8, transfers or autologin.\n"
+               "Incomplete controls time out after 30 seconds. Overflow ends the session.\n"
+               "\n"
+               "Example for a Clarice server:\n"
+               "  telnet server 2323\n"
+               "\n"
+               "Exit status: 0 closed, 1 error, 2 usage, 130 cancelled.\n");
+    while (argc > 1 && argv[1][0] == '-') {
+        if (!strcmp(argv[1], "-E"))
+            escape_key = -1;
+        else if (!strcmp(argv[1], "-e")) {
+            if (argc < 3 || (escape_key = escape_code(argv[2])) < 0)
+                goto usage;
+            argc--;
+            argv++;
+        } else if (!strcmp(argv[1], "-8"))
+            offer_binary = 1;
+        else if (!dumb && (!strcmp(argv[1], "--dumb") || !strcmp(argv[1], "--line"))) {
+            dumb = 1;
+            line_mode = !strcmp(argv[1], "--line");
+        } else
+            goto usage;
         argc--;
         argv++;
     }
+    if (offer_binary && dumb)
+        goto usage;
     if (argc < 2 || argc > 3 || argv[1][0] == '-')
         goto usage;
     if (argc == 3) {
@@ -458,7 +526,15 @@ int clarice_main(int argc, char **argv) {
         tty = 2;
         vt_reset(vt, app_screen_rows(), app_columns());
     }
-    message("Telnet connected. Ctrl+] then q exits; Cmd-period cancels.\n");
+    app_remote_indicator(CLARICE_TELNET_CLIENT, 1);
+    if (offer_binary) {
+        telnet_negotiate(engine, TELNET_WILL, TELNET_TELOPT_BINARY);
+        telnet_negotiate(engine, TELNET_DO, TELNET_TELOPT_BINARY);
+        if (protocol_failed || !flush_tx())
+            goto end;
+    }
+    message(escape_key == 29 ? "Telnet connected. Ctrl+] for controls. Cmd-period cancels.\n"
+                             : "Telnet connected. Cmd-period cancels.\n");
     for (;;) {
         if (app_yield()) {
             result = 130;
@@ -519,15 +595,29 @@ int clarice_main(int argc, char **argv) {
             }
             active = 1;
             if (escaped) {
-                escaped = 0;
-                if (c == 'q') {
-                    if (flush_pending_key() && flush_tx())
+                if (c == escape_key) {
+                    resume_terminal();
+                    char literal = c;
+                    telnet_send(engine, &literal, 1);
+                } else if (c == 'q' || c == 'c') {
+                    if (flush_tx())
                         result = 0;
                     goto end;
-                }
-                if (c != 29 && !terminal_key(29))
+                } else if (c == 's' || c == '?') {
+                    if (!controls(ip, port))
+                        goto end;
+                } else if (c == 'a' || c == 'b' || c == 'i') {
+                    resume_terminal();
+                    telnet_iac(engine, c == 'a' ? TELNET_AYT : c == 'b' ? TELNET_BREAK : TELNET_IP);
+                } else if (c == '\r' || c == '\n' || c == 27)
+                    resume_terminal();
+                if (protocol_failed)
                     goto end;
-            } else if (c == 29) {
+                continue;
+            }
+            if (c == escape_key) {
+                if (!flush_pending_key() || !flush_tx() || !controls(ip, port))
+                    goto end;
                 escaped = 1;
                 continue;
             }
@@ -552,6 +642,7 @@ int clarice_main(int argc, char **argv) {
     }
 end:
     if (tty) {
+        app_remote_indicator(CLARICE_TELNET_CLIENT, 0);
         if (!flush_display() && !result)
             result = 1;
         if (tty == 2)

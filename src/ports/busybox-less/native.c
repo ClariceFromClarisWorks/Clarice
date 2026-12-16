@@ -17,8 +17,11 @@ int study_less_begin(void) {
 #ifdef CLARICE_LESS_TEST
     keys = getenv("STUDY_PAGER_KEYS");
 #endif
-    if (app_screen_open())
+    if (app_screen_open()) {
+        /* A remote shell must never borrow the local keyboard or display. */
+        fputs("less: no local screen available. Try head FILE or redirect output.\n", stderr);
         return 1;
+    }
     opened = 1;
     return 0;
 }
@@ -141,20 +144,36 @@ int upstream_main(int argc, char **argv) {
     if (argc == 2 && !strcmp(argv[1], "--help"))
         return help_output(
             1,
-            "Usage:\n  less [-EMmN~ISFR] [FILE ...]\n"
+            "Usage: less [-EMmN~ISFR] [FILE ...]\n"
+            "\n"
             "View text data forks; without FILE read stdin or a completed shell pipeline.\n"
             "With redirected output, copy input without terminal control sequences.\n"
-            "Keys:\n  Space/f, b\tPage forward/back.\n  j/Down, k/Up\tMove one line.\n"
-            "  g/Home, G/End\tBeginning/end.\n  /pattern, ?pattern\tForward/backward search.\n"
-            "  n, N\tRepeat search forward/backward.\n  q\tQuit and restore prompt.\n"
-            "Options:\n  -N\tLine numbers.\n  -S\tTruncate long lines instead of wrapping.\n"
-            "  -I\tCase-insensitive search.\n  -E\tExit after reaching EOF.\n"
-            "  -F\tExit if one screen is enough.\n  -M, -m\tVerbose/percentage prompt.\n"
-            "  -~\tOmit end-of-file tildes.\n  -R\tPass selected ANSI colour sequences.\n"
+            "\n"
+            "Keys:\n"
+            "  Space/f, b\tPage forward/back.\n"
+            "  j/Down, k/Up\tMove one line.\n"
+            "  g/Home, G/End\tBeginning/end.\n"
+            "  /pattern, ?pattern\tForward/backward search.\n"
+            "  n, N\tRepeat search forward/backward.\n"
+            "  q\tQuit and restore prompt.\n"
+            "\n"
+            "Options:\n"
+            "  -N\tLine numbers.\n"
+            "  -S\tTruncate long lines instead of wrapping.\n"
+            "  -I\tCase-insensitive search.\n"
+            "  -E\tExit after reaching EOF.\n"
+            "  -F\tExit if one screen is enough.\n"
+            "  -M, -m\tVerbose/percentage prompt.\n"
+            "  -~\tOmit end-of-file tildes.\n"
+            "  -R\tPass selected ANSI colour sequences.\n"
             "Keyboard stays on Clarice's local terminal when stdin is redirected.\n"
-            "Terminal size is fixed on entry; live resizing and remote interactive display are unsupported.\n"
+            "Resize before starting less. For remote sessions use head FILE or redirect output.\n"
             "Lines are retained for backward navigation and can exhaust available memory.\n"
-            "Status: 0 normal quit, nonzero error, 130 cancellation.\n");
+            "\n"
+            "Example:\n"
+            "  less notes\n"
+            "\n"
+            "Exit status: 0 normal quit, nonzero error, 130 cancellation.\n");
     char **v = xmalloc((argc + 1) * sizeof *v);
     for (int i = 0; i < argc; i++)
         v[i] = xstrdup(argv[i]);

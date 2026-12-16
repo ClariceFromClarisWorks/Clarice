@@ -41,6 +41,10 @@ long NetRecv(NetConn *c, void *buf, unsigned short maxlen, unsigned char timeout
 /* Send len bytes (pushed immediately). Yields until acked, cancelled or timeout. */
 OSErr NetSend(NetConn *c, const void *buf, unsigned short len);
 
+/* End output once. Keep the stream and receive ring until NetClose, even
+ * when this call fails. No further data transfers are allowed. */
+OSErr NetFinishSend(NetConn *c);
+
 /* Graceful close + release the stream + free the receive buffer.
    Confirmed terminated connections skip graceful close, but still release.
    Safe to repeat or call on a half-open / never-opened NetConn. Failed native

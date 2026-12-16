@@ -8,6 +8,8 @@ docker run --rm --pull never --platform linux/amd64 --network none -v "$ROOT:/sr
 for s in network/native vendor/mactcp/nettcp ipconfig ping wget vendor/picohttpparser/picohttpparser; do
     extra=""
     if [ "$s" = vendor/picohttpparser/picohttpparser ]; then extra=-DNDEBUG; fi
+    # Redirects are for the standalone downloader only. Keep its local calls relative.
+    if [ "$s" = wget ]; then extra="-DCLARICE_WGET_REDIRECTS -fno-function-sections"; fi
     m68k-apple-macos-gcc $extra -m68000 -Os -ffunction-sections -fdata-sections -Wall -Wextra \
         -Werror=implicit-function-declaration -Wno-multichar -Wno-misleading-indentation -c \
         /src/src/commands/$s.c -o /src/work/network/$(basename "$s").o

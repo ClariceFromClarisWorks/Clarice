@@ -7,6 +7,9 @@
 struct mrsh_parser;
 struct mrsh_buffer;
 
+/* Clarice: optional cancellation between complete command lists. */
+void mrsh_parser_set_cancel(struct mrsh_parser *parser, int (*cancel)(void));
+
 /**
  * An alias callback. The alias named is given as a parameter and the alias
  * value should be returned. NULL should be returned if the alias doesn't exist.
@@ -18,6 +21,8 @@ typedef const char *(*mrsh_parser_alias_func)(const char *name,
  * Create a parser from a file descriptor.
  */
 struct mrsh_parser *mrsh_parser_with_fd(int fd);
+/* Clarice: request one line at a time from the script's input stream. */
+struct mrsh_parser *mrsh_parser_with_reader(int fd, long (*reader)(int, char *, size_t));
 /**
  * Create a parser from a static buffer.
  */

@@ -19,11 +19,11 @@ static int repo_recovery_paths(const char *root, RecoveryRotation *r) {
     return 0;
 }
 /* Include catalogued managed tools no longer listed by the source. */
-static int repo_catalog_members(RepoItem **items) {
+static int repo_catalog_members(RepoItem **items, int inspection) {
     RepoReader r;
     memset(&r, 0, sizeof r);
     int e = open_path(REPO_CATALOG, fsRdPerm, &r.ref);
-    if (e == fnfErr)
+    if (e == fnfErr && !inspection)
         return 0;
     if (e)
         return e;
@@ -32,6 +32,10 @@ static int repo_catalog_members(RepoItem **items) {
     if (n != 1 || strcmp(line, "CLARICE-INSTALLED 1"))
         e = paramErr;
     while (!e && (n = repo_next(&r, line, sizeof line)) == 1) {
+        if (inspection && app_yield()) {
+            e = userCanceledErr;
+            break;
+        }
         RepoRecord rec;
         e = repo_record(line, &rec, 1);
         if (e)
@@ -55,8 +59,10 @@ static int repo_catalog_members(RepoItem **items) {
         item->known = 1;
         item->installed = rec;
     }
-    if (!e && n < 0)
-        e = n;
+    /* Updates can resume a torn last append. An explicit inspection
+     * must report that incomplete row and leave it intact. */
+    if (!e && (n < 0 || (inspection && n != 0)))
+        e = n < 0 ? n : paramErr;
     int x = FSClose(r.ref);
     return e ? e : x;
 }

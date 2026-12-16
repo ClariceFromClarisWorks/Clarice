@@ -42,9 +42,11 @@ extern const size_t keywords_len;
 
 struct mrsh_parser {
 	int fd; // can be -1
+	long (*reader)(int, char *, size_t);
 	struct mrsh_buffer *in_buf; // can be NULL
 	bool eof;
 	bool oom;
+	int (*cancel)(void);
 
 	struct mrsh_buffer buf; // internal read buffer
 	size_t read_pos; // consumed prefix; compact only for refill or alias replacement
@@ -63,6 +65,7 @@ struct mrsh_parser {
 
 	mrsh_parser_alias_func alias;
 	void *alias_user_data;
+	size_t alias_tail; // Clarice: unread original suffix after a replacement
 
 	int arith_nested_parens;
 };

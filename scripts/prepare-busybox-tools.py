@@ -62,6 +62,139 @@ for name in ["cmp", "sed"]:
     shutil.copy2(u / f"editors/{name}.c", w / f"{name}.c")
 shutil.copy2(u / "findutils/grep.c", w / "grep.c")
 shutil.copy2(u / "include/xregex.h", w / "xregex.h")
+# wc counts bytes for both -c and -m here. Drain already buffered spans
+# when no line, word or display-width calculation is requested.
+p = w / "wc.c"
+s = p.read_text()
+i = s.index("\t\twhile (1) {", s.index("in_word = 0;"))
+s = s[:i] + """#if defined(__NEWLIB__) || defined(__APPLE__)
+        if (!ENABLE_UNICODE_SUPPORT && !(print_type & ((1 << WC_LINES) | (1 << WC_WORDS) | (1 << WC_LENGTH)))) {
+            while (getc(fp) != EOF) {
+                counts[WC_BYTES] += fp->_r + 1;
+                fp->_p += fp->_r;
+                fp->_r = 0;
+            }
+            counts[WC_UNICHARS] = counts[WC_BYTES];
+            if (ferror(fp)) {
+                bb_simple_perror_msg(arg);
+                status = EXIT_FAILURE;
+            }
+        } else
+#endif
+""" + s[i:]
+p.write_text(s)
+
+# Use BusyBox's own byte parser, class table, escape and mapping rules.
+p = w / "tr.c"
+s = p.read_text()
+i = s.index("static unsigned expand(")
+s = s[:i] + (r / "src/ports/busybox-tools/tr-repeat.inc").read_text() + "\n" + s[i:]
+s = s.replace("expand(char *arg, char **buffer_p)", "expand(char *arg, char **buffer_p, int target)")
+s = s.replace("expand(*argv++, &str1)", "expand(*argv++, &str1, -1)")
+s = s.replace("expand(*argv, &str2)", "expand(*argv, &str2, str1_length)")
+s = s.replace('"xdigit"CLO;', '"xdigit"CLO "graph"CLO "print"CLO;')
+s = s.replace("//CLASS_graph", "CLASS_graph").replace("//CLASS_print", "CLASS_print")
+i = s.index("if (j == CLASS_xdigit)")
+s = s[:i] + """if (j == CLASS_graph || j == CLASS_print) {
+                    for (i = (j == CLASS_print ? 32 : 33); i <= 126; i++)
+                        buffer[pos++] = i;
+                }
+                """ + s[i:]
+s = s.replace("unsigned pos = 0;", "unsigned pos = 0, fill = UINT_MAX;")
+i = s.index("if (*arg == '\\\\')", s.index("static unsigned expand("))
+s = s[:i] + """if (*arg == '[') {
+            unsigned count;
+            const char *end = repeat_end(arg + 1, &count, &ac);
+            if (end) {
+                if (target < 0)
+                    bb_simple_error_msg_and_die("repeat only in STRING2");
+                if (!count) {
+                    if (fill != UINT_MAX)
+                        bb_simple_error_msg_and_die("multiple fill repeats");
+                    fill = pos;
+                    count = 1;
+                }
+                unsigned limit = pos < (unsigned)target ? target - pos + 1 : 1;
+                if (count > limit)
+                    count = limit;
+                if (count > size - pos) {
+                    size = pos + count;
+                    *buffer_p = buffer = xrealloc(buffer, size);
+                }
+                memset(buffer + pos, ac, count);
+                pos += count;
+                arg = (char *)end;
+                continue;
+            }
+        }
+        """ + s[i:]
+i = s.index("return pos;", i)
+s = s[:i] + """if (fill != UINT_MAX) {
+        /* Delay filling until the size of the following sets is known. */
+        unsigned count = pos <= (unsigned)target ? target - pos + 1 : 0;
+        unsigned char byte = buffer[fill];
+        if (target > (int)size)
+            *buffer_p = buffer = xrealloc(buffer, target);
+        memmove(buffer + fill + count, buffer + fill + 1, pos - fill - 1);
+        memset(buffer + fill, byte, count);
+        pos = pos - 1 + count;
+    }
+    """ + s[i:]
+# The longest class token after "[:" is xdigit:]. Avoid an allocation
+# for each token. Pad short strings exactly as xstrndup did.
+s = s.replace("char *tmp;", "char tmp[9];")
+s = s.replace("tmp = xstrndup(arg, i);", "strncpy(tmp, arg, i);\n                tmp[i] = 0;")
+s = s.replace("free(tmp);", "")
+s = s.replace("for (i = 0; i < str1_length; i++)", """if (opts & (TR_OPT_delete | TR_OPT_squeeze_reps))
+        for (i = 0; i < str1_length; i++)""")
+s = s.replace("for (i = 0; i < str2_length; i++)", """if (opts & TR_OPT_squeeze_reps)
+        for (i = 0; i < str2_length; i++)""")
+start = s.index("char *vector = xzalloc")
+end = s.index("#define TR_OPT_complement", start)
+s = s[:start] + "char *vector, *invec, *outvec;\n\n" + s[end:]
+start = s.index("for (i = 0; i < ASCII; i++)", s.index("#define TR_OPT_squeeze_reps"))
+end = s.index("/* -C/-c", start)
+s = s[:start] + s[end:]
+i = s.index("str1_length = expand")
+s = s[:i] + """if (opts & TR_OPT_squeeze_reps) {
+        vector = xzalloc(ASCII * 3);
+        invec = vector + ASCII;
+        outvec = invec + ASCII;
+    } else {
+        vector = xzalloc(ASCII);
+        invec = vector;
+        outvec = NULL;
+    }
+    if (!(opts & TR_OPT_delete) || (opts & TR_OPT_squeeze_reps)) {
+        for (i = 0; i < ASCII; i++)
+            vector[i] = i;
+    }
+    """ + s[i:]
+s = s.replace("map(vector, str1,", """if (!(opts & TR_OPT_delete) || (opts & TR_OPT_squeeze_reps))
+            map(vector, str1,""")
+# Select the straightforward translation or deletion loop once per block.
+# Leave mixed squeeze/delete and translation/squeeze to BusyBox.
+s = s.replace("in_index = 0;\n\t\t}", """in_index = 0;
+            if (!(opts & TR_OPT_squeeze_reps)) {
+                if (opts & TR_OPT_delete) {
+                    while (in_index < (size_t)read_chars) {
+                        c = str1[in_index++];
+                        if (!invec[c])
+                            str2[out_index++] = c;
+                    }
+                } else {
+                    while (in_index < (size_t)read_chars) {
+                        str2[in_index] = vector[(unsigned char)str1[in_index]];
+                        in_index++;
+                    }
+                    out_index = in_index;
+                }
+                continue;
+            }
+        }""")
+assert all(hook in s for hook in ("repeat_end(arg + 1", "CLASS_print = 12", "while (in_index <"))
+p.write_text(s)
+
 # Keep kernel-dependent optional paths out of these experiment packages. Reject
 # them explicitly before processing input; never emulate successful operations.
 p = w / "sort.c"
@@ -164,15 +297,14 @@ helps = json.loads((r / "src/ports/busybox-tools/help.json").read_text())
         + k
         + " "
         + json.dumps(
-            "Usage:\n  "
+            "Usage: "
             + k
             + " "
             + v
             + (
                 "\n"
                 "Data forks only; stdin may be selected with - where supported.\n"
-                "Status: 0 success, nonzero failure (see above), 130 cancellation.\n"
-                "BusyBox 1.37.0 / Clarice.\n"
+                "\nExit status: 0 success, nonzero failure, 130 cancelled.\n"
             )
         )
         for k, v in helps.items()

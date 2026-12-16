@@ -11,6 +11,7 @@ static const ClariceSessionIO *session_io;
 static int session_exit_requested;
 #include <Files.h>
 #include <Serial.h>
+#include <Multiverse.h>
 #include <Devices.h>
 #include <Errors.h>
 #include <MacMemory.h>
@@ -40,11 +41,8 @@ static char root_path[PATH_CAP], unix_cwd[PATH_CAP] = "/";
 #include "shell-env.inc"
 static unsigned long history_count;
 static int builtin_help(const char *);
-static const char *commands[] = {
-    "clarice",    "remote",      "env",    "time", "command", "help",    "open",
-    "appinstall", "scrollbench", "prefs",  "sh",   "test",    "printf",  "true",
-    "false",      "pwd",         "cd",     "echo", "export",  "history", "clear",
-    "status",     "selftest",    "checks", "exit", 0};
+static int volume_command(int, char **);
+#include "shell-builtins.h"
 static void pstr(unsigned char *p, const char *s) {
     size_t n = strlen(s);
     if (n > 255)
@@ -57,33 +55,63 @@ static void say(const char *s) {
     emit(s, (long)asm_length(s));
 }
 
+/* Read actual geometry independently of editor limits and variable overrides. */
+static unsigned terminal_dimension(int rows) {
+    long size;
+    if (session_io) {
+        int op = rows ? CLARICE_SESSION_WIRE_ROWS : CLARICE_SESSION_WIRE_COLUMNS;
+        size = cli_remote_wire(op, NULL, 0);
+    } else
+        size = rows ? app_screen_rows() : app_columns();
+    if (size <= 0 || size > 65535)
+        return rows ? 24 : 80;
+    return (unsigned)size;
+}
+
 static const char *env_get(const char *key) {
     struct sh_env *e = env_find(sh_env, key);
     if (e)
         return e->value;
+    if (!strcmp(key, "OPTIND") && sh_optoff != OPTIND_UNSET)
+        return "1";
     if (!strcmp(key, "HOME"))
         return "/home";
     if (!strcmp(key, "PWD"))
         return unix_cwd;
-    return "";
+    if (!env_terminal_default(key))
+        return "";
+    /* Inbound transports report no terminal type. Geometry alone cannot
+     * establish VT100 support. Shell lookups consume the digits immediately. */
+    if (*key == 'T')
+        return session_io ? "dumb" : "clarice";
+    static char dimensions[2][6];
+    int rows = *key == 'L';
+    snprintf(dimensions[rows], sizeof dimensions[rows], "%u", terminal_dimension(rows));
+    return dimensions[rows];
 }
 
 static int shell_relocate_cwd(const char *, const char *, int);
 #include "update/locations-native.h"
 #include "namespace.inc"
-/* GetCatInfo resolves a full pathname but ioVRefNum is an input, not a
-   resolved-volume output. Bind it before callers reuse the directory ID. */
-static int info(const char *path, CInfoPBRec *pb) {
+/* PBGetCatInfo takes the volume as input. Pass a parent only for a leaf
+ * under the directory resolved in this same synchronous lookup. */
+static int catalog_info(const char *path, CInfoPBRec *pb, short vol, long parent) {
     unsigned char n[256];
-    short vol;
     memset(pb, 0, sizeof *pb);
-    int e = cli_native_volume(path, &vol);
-    if (e)
-        return e;
     pstr(n, path);
     pb->hFileInfo.ioNamePtr = n;
     pb->hFileInfo.ioVRefNum = vol;
+    pb->hFileInfo.ioDirID = parent;
     return PBGetCatInfoSync(pb);
+}
+static int info(const char *path, CInfoPBRec *pb) {
+    short vol;
+    int e = cli_native_volume(path, &vol);
+    if (e) {
+        memset(pb, 0, sizeof *pb);
+        return e;
+    }
+    return catalog_info(path, pb, vol, 0);
 }
 
 static int directory(const char *s, short *vol, long *id) {
@@ -225,6 +253,50 @@ static int path_entry(const char **cursor, char *out) {
     return 0;
 }
 
+/* Report repeated PATH components once without building a command cache. */
+static int repeated_directory(const char *path, const char *last) {
+    char dir[PATH_CAP], prior[PATH_CAP];
+    const char *at = last;
+    if (!path_entry(&at, dir))
+        return 0;
+    while (path && path != last && path_entry(&path, prior))
+        if (same_name(prior, dir))
+            return 1;
+    return 0;
+}
+
+/* Share the execution search with queries that need to continue past one hit. */
+static int next_program(const char **cursor, const char *name, char *out, int *kind, char *native,
+                        int *rejected, const char *start) {
+    CInfoPBRec pb;
+    while (*cursor) {
+        const char *last = *cursor;
+        if (!path_entry(cursor, out))
+            break;
+        if (start && repeated_directory(start, last))
+            continue;
+        if (builtin_directory(out))
+            continue;
+        size_t n = strlen(out);
+        if (n + strlen(name) + 2 >= PATH_CAP)
+            continue;
+        strcat(out, "/");
+        strcat(out, name);
+        if (cli_resolve_info(out, native, 0, &pb))
+            continue;
+        if (!(pb.hFileInfo.ioFlAttrib & 16)) {
+            int k = dispatch_legacy ? program_kind(out) : program_kind_native(out, native);
+            if (k) {
+                if (kind)
+                    *kind = k;
+                return 1;
+            }
+        }
+        *rejected = 1;
+    }
+    return 0;
+}
+
 static int command_path_native(const char *name, char *out, int *kind, char *native) {
     CInfoPBRec pb;
     int rejected = 0;
@@ -246,24 +318,8 @@ static int command_path_native(const char *name, char *out, int *kind, char *nat
         return -1;
     }
     const char *p = env_get("PATH");
-    while (path_entry(&p, out)) {
-        size_t n = strlen(out);
-        if (n + strlen(name) + 2 >= PATH_CAP)
-            continue;
-        strcat(out, "/");
-        strcat(out, name);
-        if (cli_resolve_info(out, native, 0, &pb))
-            continue;
-        if (!(pb.hFileInfo.ioFlAttrib & 16)) {
-            int k = dispatch_legacy ? program_kind(out) : program_kind_native(out, native);
-            if (k) {
-                if (kind)
-                    *kind = k;
-                return 1;
-            }
-        }
-        rejected = 1;
-    }
+    if (next_program(&p, name, out, kind, native, &rejected, NULL))
+        return 1;
     if (rejected)
         errsay("PATH command found, but it is not an executable command\n");
     return rejected ? -1 : 0;
@@ -274,42 +330,56 @@ static int command_path(const char *name, char *out, int *kind) {
     return command_path_native(name, out, kind, native);
 }
 
-static int stream_input_open(const char *path, short *ref) {
-    char native[PATH_CAP], canonical[PATH_CAP];
+static int stream_input_open(const char *path, short *ref, int *borrowed) {
+    char native[PATH_CAP];
     unsigned char name[256];
-    int e = stream_resolve(path, native, canonical);
+    int e = stream_resolve(path, native, NULL);
     if (e)
         return e;
-    int port = serial_device_port(native);
-    if (port >= 0)
-        return serial_stream_open(port, 0, ref);
-    int kind = vstream_kind(canonical);
-    if (kind) {
-        *ref = -(kind * 4 + 1);
+    int slot = device_slot(native);
+    if (slot >= SLOT_TTY) {
+        *borrowed = 1;
+        return stream_alias(slot, 0, ref);
+    }
+    if (slot >= SLOT_NULL) {
+        *ref = -((slot - SLOT_NULL + 1) * 4 + 1);
         return 0;
     }
+    if (slot >= 0)
+        return serial_stream_open(slot, 0, ref);
     pstr(name, native);
     return HOpen(0, 0, name, fsRdPerm, ref);
 }
 
-static int redirect(const char *s, int append) {
-    char p[PATH_CAP], canonical[PATH_CAP];
+static int redirect(const char *s, int append, int exclusive, int *borrowed) {
+    char p[PATH_CAP];
     unsigned char n[256];
-    int e = stream_resolve(s, p, canonical);
+    int e = stream_resolve(s, p, NULL);
     if (e)
         return e;
-    int port = serial_device_port(p);
-    if (port >= 0)
-        return serial_stream_open(port, 1, &output_ref);
-    int kind = vstream_kind(canonical);
-    if (kind) {
-        output_ref = -(kind * 4 + 2);
+    int slot = device_slot(p);
+    if (slot >= SLOT_TTY) {
+        *borrowed = 1;
+        return stream_alias(slot, 1, &output_ref);
+    }
+    if (slot >= SLOT_NULL) {
+        output_ref = -((slot - SLOT_NULL + 1) * 4 + 2);
         return 0;
     }
+    if (slot >= 0)
+        return serial_stream_open(slot, 1, &output_ref);
     pstr(n, p);
+    /* HCreate decides exclusivity in one catalog operation. Never open an
+       existing file for writing after a failed noclobber create. */
+    if (exclusive) {
+        e = HCreate(0, 0, n, 'CLRC', 'TEXT');
+        if (!e)
+            e = HOpen(0, 0, n, fsWrPerm, &output_ref);
+        return e;
+    }
     e = HOpen(0, 0, n, fsWrPerm, &output_ref);
     if (e == fnfErr) {
-        e = HCreate(0, 0, n, 'S6UX', 'TEXT');
+        e = HCreate(0, 0, n, 'CLRC', 'TEXT');
         if (!e)
             e = HOpen(0, 0, n, fsWrPerm, &output_ref);
     }
@@ -734,8 +804,8 @@ static int selftest(void) {
     for (n = 0; n < 10000; n++) {
         if (!asm_contains("0123456789abcdefghijk", "efgh"))
             fail++;
-        if ((n & 255) == 0)
-            app_yield();
+        if ((n & 255) == 0 && app_yield())
+            return 130;
     }
     {
         char text[128];
@@ -747,37 +817,430 @@ static int selftest(void) {
 }
 #include "port-files.inc"
 #include "safe-save.inc"
+
+int shell_save_transcript(short wdref, const unsigned char *name, const char *bytes, long size) {
+    WDPBRec wd = {0};
+    wd.ioVRefNum = wdref;
+    char path[PATH_CAP] = "native:", stage[PATH_CAP];
+    if (PBGetWDInfoSync(&wd) || locations_directory(wd.ioWDVRefNum, wd.ioWDDirID, path + 7))
+        return 1;
+    size_t prefix = strlen(path);
+    if (!name[0] || prefix + name[0] > 262 || memchr(name + 1, ':', name[0]))
+        return 1;
+    memcpy(path + prefix, name + 1, name[0]);
+    path[prefix + name[0]] = 0;
+    CInfoPBRec existing;
+    int e = info(path + 7, &existing);
+    if (e != fnfErr && (e || existing.hFileInfo.ioFlFndrInfo.fdType != 'TEXT'))
+        return 1;
+    SafeSave *save = cli_replace_begin(path, stage, sizeof stage);
+    if (!save)
+        return 1;
+    short ref;
+    e = cli_native_open(save->stage, 0, 1, &ref);
+    if (!e) {
+        while (size && !e) {
+            long count = size > 4096 ? 4096 : size;
+            if (app_yield()) {
+                e = userCanceledErr;
+                break;
+            }
+            e = FSWrite(ref, &count, bytes);
+            if (!e && !count)
+                e = ioErr;
+            size -= count;
+            bytes += count;
+        }
+        int closed = FSClose(ref);
+        if (!e)
+            e = closed;
+    }
+    if (e) {
+        cli_replace_abort(save);
+        return 1;
+    }
+    return cli_replace_commit(save);
+}
 #include "service.inc"
 #include "module.inc"
 #include "self-update.inc"
+static int shell_topic(const char *name);
 #include "help.inc"
+#include "clipboard.inc"
+/* Finder's records are hints. Recheck the actual application and refuse a
+   second live match rather than choosing by volume order or modification time. */
+static int finder_candidate(short volume, long parent, const unsigned char *leaf, long creator,
+                            char *path) {
+    if (parent < 2 || !leaf[0] || leaf[0] > 31 || memchr(leaf + 1, ':', leaf[0]) ||
+        memchr(leaf + 1, 0, leaf[0]))
+        return bdNamErr;
+    char native[256];
+    int e = locations_directory(volume, parent, native);
+    if (e == fnfErr || e == dirNFErr)
+        return 0;
+    if (e)
+        return e;
+    size_t size = strlen(native);
+    if (size + leaf[0] > 255)
+        return bdNamErr;
+    if (!strncasecmp(strchr(native, ':'), ":Trash:", 7))
+        return 0;
+    memcpy(native + size, leaf + 1, leaf[0]);
+    native[size + leaf[0]] = 0;
+    CInfoPBRec file;
+    e = info(native, &file);
+    if (e == fnfErr || e == dirNFErr)
+        return 0;
+    if (e)
+        return e;
+    if (file.hFileInfo.ioVRefNum != volume || file.hFileInfo.ioFlParID != parent ||
+        (file.hFileInfo.ioFlAttrib & 16) || file.hFileInfo.ioFlFndrInfo.fdType != 'APPL' ||
+        file.hFileInfo.ioFlFndrInfo.fdCreator != creator || !file.hFileInfo.ioFlRLgLen)
+        return 0;
+    if (*path && strcmp(path, native))
+        return dupFNErr;
+    strcpy(path, native);
+    return 0;
+}
+
+/* System 6 HFS Desktop resource APPL 0 holds even-padded records.
+   Read the creator and parent without assuming longword alignment. */
+static int finder_records(short volume, long creator, char *path, const unsigned char *record,
+                          long remaining) {
+    while (remaining > 0) {
+        if (remaining < 9 || !record[8] || record[8] > 31)
+            return ioErr;
+        long size = (10 + record[8]) & ~1;
+        if (size > remaining)
+            return ioErr;
+        if (!memcmp(record, &creator, 4)) {
+            long parent;
+            memcpy(&parent, record + 4, 4);
+            int e = finder_candidate(volume, parent, record + 8, creator, path);
+            if (e)
+                return e;
+        }
+        record += size;
+        remaining -= size;
+    }
+    return 0;
+}
+
+static int finder_desktop(short volume, long creator, char *path) {
+    /* As in rsrc, suppress automatic preload of unrelated icons and restore
+       the caller's resource context before servicing events. */
+    short previous = CurResFile();
+    Boolean load;
+    const Boolean *address = &LMGetResLoad();
+    __asm__ volatile("move.b (%1),%0" : "=d"(load) : "a"(address));
+    SetResLoad(0);
+    short ref = OpenRFPerm((const unsigned char *)"\pDesktop", volume, fsRdPerm);
+    int e = ResError();
+    if (ref >= 0) {
+        SetResLoad(1);
+        Handle h = Get1Resource('APPL', 0);
+        e = ResError();
+        if (h && *h) {
+            HLock(h);
+            e = finder_records(volume, creator, path, (unsigned char *)*h, GetHandleSize(h));
+            HUnlock(h);
+        } else if (e == resNotFound)
+            e = 0;
+        else if (!e)
+            e = memFullErr;
+        CloseResFile(ref);
+        if (!e)
+            e = ResError();
+    } else if (e == fnfErr || e == resFNotFound)
+        e = 0;
+    UseResFile(previous);
+    SetResLoad(load);
+    return e;
+}
+
+/* Desktop Manager owns the shared database. Never close or update it here. */
+static int finder_database(short volume, long creator, char *path) {
+    DTPBRec db = {0};
+    db.ioVRefNum = volume;
+    int e = PBDTGetPath(&db);
+    if (e)
+        return e;
+    for (int i = 1; i <= 32767; ++i) {
+        if (app_yield())
+            return userCanceledErr;
+        unsigned char name[256];
+        DTPBRec entry = {0};
+        entry.ioDTRefNum = db.ioDTRefNum;
+        entry.ioIndex = i;
+        entry.ioFileCreator = creator;
+        entry.ioNamePtr = name;
+        e = PBDTGetAPPLSync(&entry);
+        if (e == -5012) /* afpItemNotFound */
+            return 0;
+        if (e)
+            return e;
+        e = finder_candidate(volume, entry.ioAPPLParID, name, creator, path);
+        if (e)
+            return e;
+    }
+    return paramErr;
+}
+
+static int creator_application(long creator, char *path) {
+    if (!creator || creator == '????' || creator == '    ' || creator == 'CLRC')
+        return fnfErr;
+    *path = 0;
+    for (int index = 1; index <= 32767; ++index) {
+        if (app_yield())
+            return userCanceledErr;
+        HParamBlockRec pb = {0};
+        pb.volumeParam.ioVolIndex = index;
+        unsigned char name[256];
+        pb.volumeParam.ioNamePtr = name;
+        int e = PBHGetVInfoSync(&pb);
+        if (e == nsvErr)
+            return *path ? 0 : fnfErr;
+        if (e)
+            return e;
+        short volume = pb.volumeParam.ioVRefNum;
+        GetVolParmsInfoBuffer caps = {0};
+        HParamBlockRec query = {0};
+        query.ioParam.ioVRefNum = volume;
+        query.ioParam.ioBuffer = (Ptr)&caps;
+        query.ioParam.ioReqCount = sizeof caps;
+        e = PBHGetVolParmsSync(&query);
+        if (!e && (caps.vMAttrib & (1L << bHasDesktopMgr)))
+            e = finder_database(volume, creator, path);
+        else if (!pb.volumeParam.ioVFSID && pb.volumeParam.ioVSigWord == 0x4244)
+            e = finder_desktop(volume, creator, path);
+        else
+            continue;
+        if (e)
+            return e;
+    }
+    return paramErr;
+}
+
+/* Never execute a command from the caller's PATH or run a script in their
+   working directory. Exercise the parser and read the standard tool headers. */
+static int installation_checks(void) {
+    static const char *tools[] = {"/bin/ls", "/bin/cat", "/bin/grep"};
+    int status = selftest();
+    if (status == 130)
+        return status;
+    for (unsigned i = 0; i < sizeof tools / sizeof tools[0]; i++) {
+        if (app_yield())
+            return 130;
+        int readable = program_kind(tools[i]) == 2;
+        say(tools[i]);
+        say(readable ? " header OK\n" : " missing or invalid header\n");
+        if (!readable)
+            status = 1;
+    }
+    say(status ? "checks: FAIL\n" : "checks: PASS\n");
+    return status;
+}
+
+static int diagnostic_command(int argc, char **av) {
+    int mode = 0;
+    if (argc == 2 && !strcmp(av[1], "--help"))
+        return builtin_help(av[0]);
+
+    if (argc != 1) {
+        if (argc == 2 && !strcmp(av[0], "scrollbench")) {
+            if (!strcmp(av[1], "quick"))
+                mode = 1;
+            else if (!strcmp(av[1], "native"))
+                mode = 2;
+            else if (!strcmp(av[1], "cached"))
+                mode = 3;
+        }
+        if (!mode) {
+            errsay("Invalid arguments. See help ");
+            errsay(av[0]);
+            errsay("\n");
+            return 2;
+        }
+    }
+    if (session_io) {
+        errsay("command requires the local graphical terminal\n");
+        return 2;
+    }
+    if (!strcmp(av[0], "scrollbench"))
+        return app_scroll_bench(mode);
+    if (!strcmp(av[0], "selftest"))
+        return selftest();
+    return installation_checks();
+}
+
+static int sh_integer(const char *, int *);
+static unsigned terminal_mode;
+
+/* Input modes belong to one top-level command, including nested scripts.
+ * The prompt and a subsequent local or remote command always start cooked. */
+static int terminal_set(unsigned mode) {
+    if (session_io) {
+        if (cli_remote_wire(CLARICE_SESSION_WIRE_INPUT_MODE, NULL, mode) < 0)
+            return 1;
+    } else
+        app_terminal_mode(mode);
+    terminal_mode = mode;
+    return 0;
+}
+
+static void terminal_restore(void) {
+    if (terminal_mode) {
+        terminal_set(0);
+        terminal_mode = 0;
+    }
+}
+
+static int terminal_stty(int argc, char **av) {
+    unsigned mode = terminal_mode;
+    for (int i = 1; i < argc; i++) {
+        if (!strcmp(av[i], "sane"))
+            mode = 0;
+        else if (!strcmp(av[i], "-echo"))
+            mode |= CLARICE_NO_ECHO;
+        else if (!strcmp(av[i], "echo"))
+            mode &= ~CLARICE_NO_ECHO;
+        else if (!strcmp(av[i], "raw"))
+            mode |= CLARICE_BYTE_INPUT;
+        else if (!strcmp(av[i], "cooked") || !strcmp(av[i], "-raw"))
+            mode &= ~CLARICE_BYTE_INPUT;
+        else {
+            errsay("Usage: stty size | sane | [-]echo | raw | cooked\n");
+            return 2;
+        }
+    }
+    if (terminal_set(mode)) {
+        errsay("stty: mode unavailable or input pending\n");
+        return 1;
+    }
+    return 0;
+}
+
+static void terminal_size(int *rows, int *cols) {
+    *rows = terminal_dimension(1);
+    *cols = terminal_dimension(0);
+}
+
+static int terminal_output(int argc, char **av) {
+    int rows, cols, row, col;
+    char text[32];
+    terminal_size(&rows, &cols);
+    if (argc == 2 && (!strcmp(av[1], "cols") || !strcmp(av[1], "lines"))) {
+        snprintf(text, sizeof text, "%d\n", av[1][0] == 'c' ? cols : rows);
+        say(text);
+        return 0;
+    }
+    int clear = argc == 2 && !strcmp(av[1], "clear");
+    if (!clear && (argc != 4 || strcmp(av[1], "cup") || !sh_integer(av[2], &row) ||
+                   !sh_integer(av[3], &col) || row < 0 || col < 0 || row >= rows || col >= cols)) {
+        errsay("Usage: tput cols | lines | clear | cup ROW COL\n");
+        return 2;
+    }
+    if (!cli_isatty(1))
+        return 1;
+    if (clear) {
+        if (session_io)
+            say("\033[2J\033[H");
+        else
+            app_clear();
+    } else if (session_io) {
+        snprintf(text, sizeof text, "\033[%d;%dH", row + 1, col + 1);
+        say(text);
+    } else if (app_terminal_position(row, col)) {
+        errsay("tput: cannot move into earlier output\n");
+        return 1;
+    }
+    return 0;
+}
+
+/* Query the effective input after redirection. Opening /dev/tty explicitly
+ * selects the controlling terminal, even if the original input was a file. */
+static int terminal_query(int argc, char **av) {
+    int size = av[0][0] == 's';
+    if (argc == 2 && !strcmp(av[1], "--help"))
+        return builtin_help(av[0]);
+    int silent = !size && argc == 2 && !strcmp(av[1], "-s");
+    if (!strcmp(av[0], "tput"))
+        return terminal_output(argc, av);
+    if (!strcmp(av[0], "reset")) {
+        if (argc != 1)
+            return 2;
+        return !cli_isatty(0) || terminal_set(0);
+    }
+    if (size ? argc < 2 : argc != 1 && !silent) {
+        errsay(size ? "Usage: stty size\n" : "Usage: tty [-s]\n");
+        return 2;
+    }
+    int terminal = cli_isatty(0);
+    if (silent)
+        return !terminal;
+    if (!terminal) {
+        if (input_ref == -2)
+            errsay(size ? "stty: stdin closed\n" : "tty: stdin closed\n");
+        else if (size)
+            errsay("stty: stdin is not a terminal\n");
+        else
+            say("not a tty\n");
+        return 1;
+    }
+    if (size) {
+        if (argc != 2 || strcmp(av[1], "size"))
+            return terminal_stty(argc, av);
+        int rows, cols;
+        char text[26];
+        terminal_size(&rows, &cols);
+        snprintf(text, sizeof text, "%d %d\n", rows, cols);
+        say(text);
+    } else if (!session_io)
+        say("local\n");
+    else if (cli_remote_wire(CLARICE_SESSION_WIRE_TELNET, NULL, 0) > 0)
+        say("telnet\n");
+    /* Only one remote shell can run. A serial listener alone is insufficient. */
+    else if (service_status[1] && service_status[1]() == 1)
+        say("serial\n");
+    else
+        say("remote\n");
+    return 0;
+}
+
 static int run_args(int argc, char **av) {
     int i, status = 0;
     if (!argc)
         return 0;
     shell_commands++;
-    if (session_io &&
-        (!strcmp(av[0], "prefs") || !strcmp(av[0], "scrollbench") || !strcmp(av[0], "checks") ||
-         !strcmp(av[0], "selftest") || (!strcmp(av[0], "status") && argc < 2))) {
+    if (argc == 2 && !strcmp(av[1], "--help") &&
+        (!strcmp(av[0], "history") || !strcmp(av[0], "remote")))
+        status = builtin_help(av[0]);
+    else if (!strcmp(av[0], "scrollbench") || !strcmp(av[0], "checks") ||
+             !strcmp(av[0], "selftest"))
+        status = diagnostic_command(argc, av);
+    else if (session_io && (!strcmp(av[0], "prefs") || (!strcmp(av[0], "status") && argc < 2))) {
         errsay("command requires the local graphical terminal\n");
         return 2;
-    }
-    if (!strcmp(av[0], "remote")) {
+    } else if (!strcmp(av[0], "pbcopy") || !strcmp(av[0], "pbpaste"))
+        status = clipboard_command(argc, av);
+    else if (!strcmp(av[0], "remote")) {
         if (argc == 2 && !strcmp(av[1], "off"))
             status = shell_service_stop() ? 1 : 0;
         else if (argc == 2 && !strcmp(av[1], "status")) {
             shell_service_status(0);
             shell_service_status(1);
+            shell_service_status(FTP_SLOT);
         } else {
-            say("remote status | off; start with telnetd --no-password --peer IPv4 [--port N]\n");
+            say("Usage: remote status | remote off\nSee help remote before stopping services.\n");
             status = argc == 1 ? 0 : 2;
         }
     } else if (!strcmp(av[0], "open")) {
         if (argc == 2 && !strcmp(av[1], "--help"))
             return builtin_help("open");
-        int first = argc > 1 && !strcmp(av[1], "--") ? 2 : 1;
+        int explicit_app = argc > 1 && !strcmp(av[1], "-a");
+        int first = explicit_app ? 3 : argc > 1 && !strcmp(av[1], "--") ? 2 : 1;
         if (argc != first + 1 || (first == 1 && av[first][0] == '-')) {
-            errsay("usage: open [--] application\n");
+            errsay("usage: open [--] file | open -a application document\n");
             return 2;
         }
         if (session_io) {
@@ -787,17 +1250,54 @@ static int run_args(int argc, char **av) {
         char path[PATH_CAP];
         CInfoPBRec file;
         int e = cli_resolve_info(av[first], path, 0, &file);
-        if (!e &&
-            ((file.hFileInfo.ioFlAttrib & 16) || file.hFileInfo.ioFlFndrInfo.fdType != 'APPL')) {
-            errsay("open: expected a Macintosh application (APPL)\n");
+        char doc[PATH_CAP];
+        short volume = 0;
+        long parent = 0;
+        unsigned long type = 0;
+        const char *leaf = NULL;
+        if (!e && (file.hFileInfo.ioFlAttrib & 16)) {
+            errsay("open: choose an application or document, not a directory\n");
             return 1;
+        }
+        if (!e && (explicit_app || file.hFileInfo.ioFlFndrInfo.fdType != 'APPL')) {
+            strcpy(doc, path);
+            leaf = strrchr(doc, ':');
+            if (!leaf || !leaf[1])
+                return 1;
+            leaf++;
+            parent = file.hFileInfo.ioFlParID;
+            type = file.hFileInfo.ioFlFndrInfo.fdType;
+            e = cli_native_volume(doc, &volume);
+            long creator = file.hFileInfo.ioFlFndrInfo.fdCreator;
+            if (!e && explicit_app)
+                e = cli_resolve_info(av[2], path, 0, &file);
+            else if (!e) {
+                e = creator_application(creator, path);
+                if (e == userCanceledErr)
+                    return 130;
+                if (e == fnfErr || e == dupFNErr || e == dirNFErr) {
+                    errsay(e == dupFNErr ? "open: multiple matching applications. "
+                                         : "open: no matching Finder application. ");
+                    errsay("Use open -a application document.\n");
+                    return 1;
+                }
+                if (!e)
+                    e = info(path, &file);
+                if (!e && file.hFileInfo.ioFlFndrInfo.fdCreator != creator)
+                    e = fnfErr;
+            }
+            if (!e && ((file.hFileInfo.ioFlAttrib & 16) ||
+                       file.hFileInfo.ioFlFndrInfo.fdType != 'APPL')) {
+                errsay("open: expected a Macintosh application (APPL)\n");
+                return 1;
+            }
         }
         if (!e && !file.hFileInfo.ioFlRLgLen) {
             errsay("open: Macintosh application has no resource fork\n");
             return 1;
         }
         if (!e) {
-            e = app_open_application(path);
+            e = app_open_application(path, volume, parent, type, leaf);
             if (e) {
                 errsay("open: could not launch ");
                 errsay(av[first]);
@@ -811,10 +1311,15 @@ static int run_args(int argc, char **av) {
             error("open", e);
             status = 1;
         }
-    } else if (!strcmp(av[0], "help"))
+    } else if (!strcmp(av[0], "umount") || !strcmp(av[0], "eject"))
+        status = volume_command(argc, av);
+    else if (!strcmp(av[0], "tty") || !strcmp(av[0], "stty") || !strcmp(av[0], "tput") ||
+             !strcmp(av[0], "reset"))
+        status = terminal_query(argc, av);
+    else if (!strcmp(av[0], "help"))
         status = help_command(argc, av);
     else if (!strcmp(av[0], "clarice"))
-        status = self_update_command(argc, av);
+        status = clarice_command(argc, av);
     else if (!strcmp(av[0], "appinstall"))
         status = argc == 2 && !strcmp(av[1], "--help") ? builtin_help("appinstall")
                                                        : appinstall_command(argc, av);
@@ -858,7 +1363,11 @@ static int run_args(int argc, char **av) {
                 status = 2;
             }
     } else if (!strcmp(av[0], "history")) {
-        if (argc > 1 && !strcmp(av[1], "off"))
+        if (argc > 2 ||
+            (argc == 2 && strcmp(av[1], "off") && strcmp(av[1], "on") && strcmp(av[1], "clear"))) {
+            errsay("Usage: history [on|off|clear]\n");
+            status = 2;
+        } else if (argc == 2 && !strcmp(av[1], "off"))
             history_enabled = 0;
         else if (argc > 1 && !strcmp(av[1], "on"))
             history_enabled = 1;
@@ -910,17 +1419,8 @@ static int run_args(int argc, char **av) {
             status = 2;
         } else
             app_metrics(argc == 2);
-    } else if (!strcmp(av[0], "scrollbench"))
-        status = app_scroll_bench(argc > 1 && !strcmp(av[1], "cached") ? 3
-                                  : argc > 1 && !strcmp(av[1], "native")
-                                      ? 2
-                                      : argc > 1 && !strcmp(av[1], "quick"));
-    else if (!strcmp(av[0], "prefs"))
+    } else if (!strcmp(av[0], "prefs"))
         status = app_preferences(argc, av);
-    else if (!strcmp(av[0], "checks"))
-        app_run_checks();
-    else if (!strcmp(av[0], "selftest"))
-        status = selftest();
     else if (!strcmp(av[0], "exit"))
         app_quit();
     else {
@@ -950,15 +1450,16 @@ static int classic_catalog_order(short volume) {
 
 #include "sh.inc"
 #include "session.inc"
+#include "volume-operations.inc"
 
 static void complete_functions(Completion *c) {
     int n = 0;
     for (struct sh_function *f = sh_functions; f && !c->stop; f = f->next) {
-        if (!(n++ & 7) && app_completion_poll()) {
+        if (!(n++ & 7) && completion_poll(c)) {
             c->stop = 2;
             break;
         }
-        if (!builtin_name(f->name))
+        if (!builtin_rank(f->name))
             completion_item(c, f->name);
     }
 }

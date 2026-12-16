@@ -22,5 +22,6 @@ resource 'DITL' (152) {{
     {98, 16, 138, 328}, StaticText {disabled, ""};
     {142, 16, 160, 432}, CheckBox {enabled, "Repair missing or changed standard tools"};
     {256, 16, 278, 114}, Button {enabled, "Uninstall..."};
-    {142, 16, 160, 432}, CheckBox {enabled, "Also delete ALL Clarice Data, including /home"}
+    {142, 16, 160, 432}, CheckBox {enabled, "Also delete ALL Clarice Data, including /home"};
+    {162, 16, 180, 432}, CheckBox {enabled, "Back up all Clarice files before installing"}
 }};

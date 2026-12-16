@@ -24,7 +24,8 @@ m68k-apple-macos-ld -r --gc-sections -u clarice_main work/build/ports/grep.o wor
     work/build/ports/strcasestr.o work/build/ports/regcomp.o work/build/ports/regexec.o \
     work/build/ports/tre-mem.o work/build/ports/regerror.o work/build/ports/runtime.o -o \
     work/build/grep.o
-m68k-apple-macos-gcc $flags -Dmain=upstream_main -Dregexec=port_regexec -c work/build/ports/sed.c -o \
+# Keep local sed calls in one text section to avoid absolute CLX relocations.
+m68k-apple-macos-gcc $flags -fno-function-sections -Dmain=upstream_main -Dregexec=port_regexec -c work/build/ports/sed.c -o \
     work/build/ports/sed.o
 m68k-apple-macos-gcc $flags -c src/ports/regex-wrapper.c -o work/build/ports/regex-wrapper.o
 m68k-apple-macos-ld -r --gc-sections -u clarice_main work/build/ports/sed.o \

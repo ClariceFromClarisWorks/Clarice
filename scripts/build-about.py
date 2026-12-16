@@ -14,7 +14,6 @@ import release
 ROOT = Path(__file__).resolve().parents[1]
 GROUPS = {
     "In the installer kit": "Included software and runtimes",
-    "Optional components": "Optional components",
     "Build-only tools": "Build-only tools",
 }
 LINE_WIDTH = 44
@@ -53,14 +52,14 @@ def credits(root):
         groups_seen.add(group)
         records.append(dict(component=component, group=group, display=display))
     if groups_seen != set(GROUPS):
-        raise ValueError("missing included/optional/build-only attribution group")
+        raise ValueError("missing included/build-only attribution group")
     return records
 
 
 def products(root):
     identity = release.build_identity(root)
     records = credits(root)
-    lines = ["Clarice", "Original Macintosh development", ""]
+    lines = ["Clarice", "Original Macintosh development", "ClariceFromClarisWorks", ""]
     current_group = None
     for record in records:
         if record["group"] != current_group:

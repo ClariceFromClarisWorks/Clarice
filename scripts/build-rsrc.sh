@@ -1,5 +1,5 @@
 #!/bin/sh
-# Optional read-only resource inspector; not part of the standard inventory.
+# Build the native resource inspector.
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 mkdir -p "$root/work/rsrc"
@@ -12,6 +12,3 @@ m68k-apple-macos-ld -r --gc-sections -u clarice_main work/rsrc/rsrc.o \
     "$(m68k-apple-macos-gcc -print-libgcc-file-name)" -o work/rsrc/linked.o
 '
 python3 "$root/scripts/pack-command.py" "$root/work/rsrc/linked.o" "$root/work/rsrc/rsrc.clx" --runtime 1.2
-mkdir -p "$root/work/rsrc/package"
-cp "$root/work/rsrc/rsrc.clx" "$root/work/rsrc/package/"
-cp "$root/LICENSE" "$root/work/rsrc/package/COPYING"

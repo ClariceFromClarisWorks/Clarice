@@ -8,6 +8,7 @@
 #include "offline-recovery.inc"
 #include "update/recovery-restore.h"
 #include "offline-maintenance.inc"
+#include "offline-backup.inc"
 #include "offline-core-stamp.h"
 /* All transaction callbacks refer to this one plan. Probe/verify/rename/flush
  * are separate so an interruption can be distinguished from a completed rename.
@@ -202,7 +203,9 @@ static int offline_resume(const char *target, int *finished) {
         *finished = 1;
     return result.error;
 }
-int shell_install_offline(char target[256], int repair, const char *core, const char *data) {
+static int offline_install_directory(char target[256], int repair, const char *core,
+                                     const char *data, int full_backup,
+                                     const char *payload_folder) {
     unsigned steps = sizeof standard_commands / sizeof *standard_commands - 1 + 4;
     app_install_progress("Checking installation and recovery", 1, steps);
     char own[256], source[PATH_CAP], kit[PATH_CAP];
@@ -214,6 +217,12 @@ int shell_install_offline(char target[256], int repair, const char *core, const 
     if (!leaf)
         return bdNamErr;
     *++leaf = 0;
+    if (payload_folder && *payload_folder) {
+        if (strlen(payload_folder) + 2 > sizeof own)
+            return bdNamErr;
+        strcpy(own, payload_folder);
+        strcat(own, ":");
+    }
     if (strlen(own) + 10 >= sizeof source)
         return bdNamErr;
     strcpy(source, own);
@@ -265,6 +274,14 @@ int shell_install_offline(char target[256], int repair, const char *core, const 
         if (e != userCanceledErr)
             errsay("Core does not match the sealed installer kit. No managed files changed.\n");
         return e;
+    }
+    if (full_backup) {
+        app_install_progress("Saving full Clarice backup", 1, steps);
+        e = offline_full_backup(core, data);
+        if (e) {
+            errsay("Full backup failed. Existing installation kept. Check space and retry.\n");
+            return e;
+        }
     }
     e = shell_install_init(core, data);
     if (e)
@@ -344,6 +361,7 @@ int shell_install_offline(char target[256], int repair, const char *core, const 
     if (e)
         return e;
     int changes;
+    app_install_progress("Checking standard tools", 1, steps);
     e = offline_tools_plan(kit, manifest, tools, repair, &changes);
     if (e)
         return e;
@@ -374,6 +392,7 @@ int shell_install_offline(char target[256], int repair, const char *core, const 
         if (n && media[n - 1] == ':')
             media[n - 1] = 0;
         if (!repair) {
+            app_install_progress("Saving rollback files", 1, steps);
             e = offline_recovery(origin, media, installed);
             if (e)
                 return e;
@@ -473,4 +492,21 @@ int shell_install_offline(char target[256], int repair, const char *core, const 
     }
     say("Installation complete. Launching installed Clarice...\n");
     return 0;
+}
+
+#include "installer-payload.inc"
+
+int shell_install_offline(char target[256], int repair, const char *core, const char *data,
+                          int full_backup) {
+    InstallerPayload payload;
+    int e = installer_payload_open(&payload);
+    if (!e)
+        e = offline_install_directory(target, repair, core, data, full_backup, payload.folder);
+    int cleanup = installer_payload_close(&payload);
+    if (cleanup) {
+        errsay("Installer scratch files retained; remove after recovery: native:");
+        errsay(payload.folder);
+        errsay("\n");
+    }
+    return e ? e : cleanup;
 }

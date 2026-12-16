@@ -3,8 +3,9 @@
 #define TERM_ROWS 128
 #define TERM_COLS 132
 typedef struct {
-    char lines[TERM_ROWS][TERM_COLS];
-    unsigned char wraps[TERM_ROWS];
+    char (*lines)[TERM_COLS];
+    unsigned char *wraps;
+    unsigned mask;
     long end, oldest, anchor;
     int column;
 } TerminalReflow;

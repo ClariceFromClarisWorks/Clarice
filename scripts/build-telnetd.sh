@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build the separately installed native remote-service modules.
+# Build the native remote-service modules for the standard kit.
 set -eu
 cd "$(dirname "$0")/.."
 mkdir -p work/remote-sessions
@@ -18,5 +18,5 @@ m68k-apple-macos-ld -r --gc-sections -u clarice_main /src/work/remote-sessions/t
 m68k-apple-macos-ld -r --gc-sections -u clarice_main /src/work/remote-sessions/seriald.o \
     $(m68k-apple-macos-gcc -print-libgcc-file-name) -o /src/work/remote-sessions/seriald-linked.o
 '
-python3 scripts/pack-command.py work/remote-sessions/telnetd-linked.o work/remote-sessions/telnetd.clx --runtime 1.9
+python3 scripts/pack-command.py work/remote-sessions/telnetd-linked.o work/remote-sessions/telnetd.clx --runtime 1.15
 python3 scripts/pack-command.py work/remote-sessions/seriald-linked.o work/remote-sessions/seriald.clx --runtime 1.9

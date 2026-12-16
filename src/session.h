@@ -13,12 +13,22 @@ typedef struct {
    Existing session ABI stays unchanged; optional callback is registered separately. */
 typedef long (*ClariceSessionWire)(int, void *, unsigned long);
 /* Optional synchronous geometry query. Older transports report unsupported. */
-enum { CLARICE_SESSION_WIRE_COLUMNS = 5 };
+enum {
+    CLARICE_SESSION_WIRE_COLUMNS = 5,
+    CLARICE_SESSION_WIRE_ROWS = 6,
+    CLARICE_SESSION_WIRE_TELNET = 7,
+    CLARICE_SESSION_WIRE_INPUT_MODE = 8
+};
+enum { CLARICE_NO_ECHO = 1, CLARICE_BYTE_INPUT = 2 };
+/* Nonzero size on begin selects editor input instead of a file transfer. */
+enum { CLARICE_SESSION_EDITOR = 1 };
 int cli_session_set_wire(void *, ClariceSessionWire);
 long cli_remote_wire(int, void *, unsigned long);
 void *cli_session_open(const ClariceSessionIO *);
 /* Result: low byte command status; bit 8 requests logout. 125 rejects reentry. */
 int cli_session_run(void *, const char *);
+/* Complete one editable line at an idle prompt. The caller owns the buffer. */
+int cli_session_complete(void *, char *, unsigned long, int *);
 int cli_session_close(void *);
 int shell_session_active(void);
 int shell_session_ui_begin(void);

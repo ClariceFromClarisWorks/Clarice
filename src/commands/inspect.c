@@ -3,30 +3,8 @@
 #include "../help-output.h"
 #include "file-content.h"
 #include <errno.h>
-static char **predicates;
-static int predicate_count;
-static int maxdepth = 2147483647, all, summarize, human, unit = 512, brief;
-static int match(const char *p, const char *s) {
-    extern int clarice_fnmatch(const char *, const char *, int);
-    return clarice_fnmatch(p, s, 0) == 0;
-}
-/* Borrow validated invocation arguments; every predicate is conjunctive.
-   No retained matching state or separately allocated expression tree. */
-static int selected(const char *path, const char *base, int directory, int link) {
-    for (int i = 0; i < predicate_count; i++) {
-        const char *op = predicates[i];
-        if (!strcmp(op, "-print"))
-            continue;
-        const char *value = predicates[++i];
-        if (!strcmp(op, "-name") && !match(value, base))
-            return 0;
-        if (!strcmp(op, "-path") && !match(value, path))
-            return 0;
-        if (!strcmp(op, "-type") && *value != (link ? 'l' : directory ? 'd' : 'f'))
-            return 0;
-    }
-    return 1;
-}
+static int maxdepth = 2147483647, print_depth = 2147483647, all, summarize, human, unit = 512,
+           brief;
 /* A native redirect (including a pipeline spool) otherwise writes every path
    and newline separately. Terminal and device streams keep immediate output. */
 extern short output_ref;
@@ -51,6 +29,24 @@ static void walk_say(const char *s) {
         walk_used += n;
     }
 }
+/* Append a pathname and newline in a single pass on native redirects. */
+static void walk_line(const char *s) {
+    if (!walk_buffer) {
+        say(s);
+        say("\n");
+        return;
+    }
+    size_t n = strlen(s);
+    if (n + 1 > WALK_BUFFER_SIZE - walk_used)
+        walk_drain();
+    if (!output_error) {
+        memcpy(walk_buffer + walk_used, s, n);
+        walk_used += n;
+        walk_buffer[walk_used++] = '\n';
+    }
+}
+#include "find-predicates.h"
+
 static void walk_error(const char *path, int err) {
     walk_drain();
     error(path, err);
@@ -81,7 +77,7 @@ static WalkFrame *walk_frame(const char *path, int depth, WalkFrame *parent, int
         *status = 1;
         return NULL;
     }
-    memset(f, 0, sizeof *f);
+    /* All frame fields are assigned below. Avoid clearing PATH_CAP bytes. */
     f->parent = parent;
     f->depth = depth;
     f->index = 1;
@@ -98,9 +94,10 @@ static WalkFrame *walk_frame(const char *path, int depth, WalkFrame *parent, int
     No link following; retain the encoded CLI path for output only. */
     if (known) {
         pb = *known;
-        strcpy(canonical, path);
+        if (!du)
+            strcpy(canonical, path);
     } else {
-        e = resolve_ex(path, native, canonical, 0);
+        e = resolve_ex(path, native, du ? NULL : canonical, 0);
         if (!e)
             e = info(native, &pb);
     }
@@ -117,15 +114,14 @@ static WalkFrame *walk_frame(const char *path, int depth, WalkFrame *parent, int
     }
     f->directory = isdir(&pb);
     f->dirid = f->directory ? pb.dirInfo.ioDrDirID : 0;
-    int link = is_link(&pb);
     f->size = f->directory ? 0
                            : (unsigned long)pb.hFileInfo.ioFlPyLen +
                                  (unsigned long long)(unsigned long)pb.hFileInfo.ioFlRPyLen;
-    const char *base = strrchr(canonical, '/');
-    base = base && base[1] ? base + 1 : canonical;
-    if (!du && selected(path, base, f->directory, link)) {
-        walk_say(path);
-        walk_say("\n");
+    if (!du) {
+        const char *base = strrchr(canonical, '/');
+        base = base && base[1] ? base + 1 : canonical;
+        if (selected(path, base, &pb))
+            walk_line(path);
     }
     return f;
 }
@@ -137,12 +133,12 @@ static void walk_size(const char *path, unsigned long long size) {
         snprintf(b, sizeof b, "%lu", (unsigned long)((size + unit - 1) / unit));
     walk_say(b);
     walk_say("\t");
-    walk_say(path);
-    walk_say("\n");
+    walk_line(path);
 }
 static int walk_entries(const char *path, int depth, int du, unsigned long long *total) {
     int status = 0;
-    *total = 0;
+    if (total)
+        *total = 0;
     WalkFrame *f = walk_frame(path, depth, NULL, du, &status, NULL);
     while (f) {
         if (app_yield()) {
@@ -162,9 +158,8 @@ static int walk_entries(const char *path, int depth, int du, unsigned long long 
             }
             CInfoPBRec pb;
             unsigned char name[256];
-            char leaf[32], enc[100], child[PATH_CAP];
-            /* Same native indexed enumeration as ls. Restore explicit parent/volume
-      every time: HFS overwrites fields in this result block. */
+            char enc[100], child[PATH_CAP];
+            /* Restore the parent and volume. HFS overwrites the result block. */
             memset(&pb, 0, sizeof pb);
             pb.hFileInfo.ioNamePtr = name;
             pb.hFileInfo.ioVRefNum = f->volume;
@@ -174,26 +169,27 @@ static int walk_entries(const char *path, int depth, int du, unsigned long long 
             if (!e) {
                 if (name[0] > 31)
                     e = bdNamErr;
-                else {
-                    memcpy(leaf, name + 1, name[0]);
-                    leaf[name[0]] = 0;
-                }
+                else
+                    name[name[0] + 1] = 0;
             }
             if (!e) {
                 f->index++;
-                e = encode_name(leaf, enc, sizeof enc);
-                if (!e)
-                    e = join_path(f->path, enc, child);
+                /* A totals-only leaf already has both fork sizes. Keep path
+                   validation near the limit, even when the row is hidden. */
+                int show_file = du && all && f->depth < print_depth;
+                if (!du || show_file || isdir(&pb) ||
+                    strlen(f->path) + 3 * name[0] + 2 >= PATH_CAP) {
+                    e = encode_name((char *)name + 1, enc, sizeof enc);
+                    if (!e)
+                        e = join_path(f->path, enc, child);
+                }
                 if (e) {
                     walk_error(f->path, e);
                     status = 1;
                 } else if (!isdir(&pb)) {
-                    /* A leaf has no traversal state to retain. Keep the old child yield
-        before accounting/output, including cancellation and output errors. */
-                    if (!du && selected(child, enc, 0, is_link(&pb))) {
-                        walk_say(child);
-                        walk_say("\n");
-                    }
+                    /* No traversal frame for a leaf. Keep the child cancellation point. */
+                    if (!du && selected(child, enc, &pb))
+                        walk_line(child);
                     if (app_yield()) {
                         status = 130;
                         break;
@@ -202,11 +198,14 @@ static int walk_entries(const char *path, int depth, int du, unsigned long long 
                         status = 1;
                         break;
                     }
+                    /* Plain find never requests an allocation total. */
+                    if (!total)
+                        continue;
                     unsigned long long size =
                         (unsigned long)pb.hFileInfo.ioFlPyLen +
                         (unsigned long long)(unsigned long)pb.hFileInfo.ioFlRPyLen;
                     f->size += size;
-                    if (du && all)
+                    if (show_file)
                         walk_size(child, size);
                 } else {
                     WalkFrame *next = walk_frame(child, f->depth + 1, f, du, &status, &pb);
@@ -224,13 +223,15 @@ static int walk_entries(const char *path, int depth, int du, unsigned long long 
                 continue;
         }
     finish:
-        if (du && ((f->directory && (!summarize || !f->depth)) || all || !f->depth))
+        if (du && (!f->depth || (!summarize && f->depth <= print_depth)))
             walk_size(f->path, f->size);
         WalkFrame *parent = f->parent;
-        if (parent)
-            parent->size += f->size;
-        else
-            *total = f->size;
+        if (total) {
+            if (parent)
+                parent->size += f->size;
+            else
+                *total = f->size;
+        }
         cli_free(f);
         f = parent;
     }
@@ -242,7 +243,7 @@ static int walk_entries(const char *path, int depth, int du, unsigned long long 
     return output_error ? 1 : status;
 }
 static int walk(const char *path, int depth, int du, unsigned long long *total) {
-    if (output_ref >= 0 && (!du || !summarize))
+    if (output_ref >= 0 && (!du || (!summarize && print_depth)))
         walk_buffer = cli_alloc(WALK_BUFFER_SIZE);
     int status = walk_entries(path, depth, du, total);
     walk_drain();
@@ -353,112 +354,127 @@ static int describe(const char *path) {
             (unsigned long)catalog.hFileInfo.ioFlRLgLen);
         say(text);
         say(content.description);
-        say(content.suggest_text ? "; suggested type 'TEXT', creator unknown\n"
-                                 : "; suggested codes unknown\n");
+        if (content.suggest_type) {
+            say("; suggested type '");
+            say(content.suggest_type);
+            say("', creator unknown\n");
+        } else
+            say("; suggested codes unknown\n");
     }
     return output_error ? 1 : 0;
 }
 static int usage(const char *name, int fd) {
+#ifdef CLARICE_TOOL
+    name = CLARICE_TOOL;
+#endif
     const char *text;
     if (!strcmp(name, "find"))
         text =
-            "Usage:\n"
-            "  find [path ...] [-name PATTERN] [-path PATTERN] [-type f|d|l] [-maxdepth N] [-print]\n"
-            "Walk HFS directories. Starts at the current directory by default and skips symbolic-link targets.\n"
-            "Predicates (all must match):\n"
+            "Usage: find [path ...] [expression]\n"
+            "\n"
+            "Walk HFS directories. Starts at the current directory by default and skips "
+            "symbolic-link targets.\n"
+            "\n"
+            "Tests (strongest first: !, implicit or explicit -a, -o). Quote parentheses.\n"
             "  -name PATTERN\tMatch an encoded basename.\n"
+            "  -iname PATTERN\tIgnore ASCII case in basename.\n"
+            "  -size [+|-]N[bck]\tLogical bytes in both forks, rounded up in 512-byte blocks (b, "
+            "default), bytes (c) or KiB (k). Folders count as zero.\n"
+            "  -mtime [+|-]N\tComplete days since modification. + more, - fewer, otherwise exact.\n"
+            "  -empty\tFolder with no entries or regular file with two empty forks.\n"
             "  -path PATTERN\tMatch the printed pathname.\n"
-            "  -type f|d|l\tMatch a nondirectory, directory or link.\n"
+            "  -type f|d|l\tf regular file, d directory, l Clarice link.\n"
             "  -maxdepth N\tLimit descent. Traversal uses available memory.\n"
-            "  -print\tPrint matches (default).\n"
-            "Quote patterns. Supports *, ?, brackets/ranges, ! negation, ASCII classes and backslash escapes. Native names are bytes.\n"
-            "No -o, -exec or other expressions.\n"
+            "  -print\tPrint matches (default). In boolean expressions only reached -print "
+            "actions print.\n"
+            "Quote patterns. Supports *, ?, brackets/ranges, ! negation, ASCII classes and "
+            "backslash escapes. Native names are bytes.\n"
+            "Use a shell loop for commands. No -exec.\n"
+            "\n"
             "Example:\n"
-            "  find . -name '*.txt'\n";
+            "  find . '(' -name '*.c' -o -name '*.h' ')'\n";
     else if (!strcmp(name, "du"))
-        text =
-            "Usage:\n"
-            "  du [-ashk] [--] [path ...]\n"
-            "Report allocated space in both forks. Links are not followed.\n"
-            "Options:\n"
-            "  -a\tInclude files.\n"
-            "  -s\tShow only argument totals; cannot combine with -a.\n"
-            "  -h\tUse readable units.\n"
-            "  -k\tUse 1024-byte units. Default: 512-byte units.\n"
-            "HFS catalog and directory overhead are excluded. Traversal is limited by available memory and native path capacity.\n";
+        text = "Usage: du [-ashk] [-d depth] [--] [path ...]\n"
+               "\n"
+               "Report allocated space in both forks. Links are not followed.\n"
+               "\n"
+               "Options:\n"
+               "  -d N\tPrint to depth N, counting all descendants. Arguments are depth 0.\n"
+               "  -a\tInclude files.\n"
+               "  -s\tShow only argument totals. Incompatible with -a or any -d except -d 0.\n"
+               "  -h\tUse readable units.\n"
+               "  -k\tUse 1024-byte units. Default: 512-byte units.\n"
+               "HFS catalog and directory overhead are excluded. Traversal is limited by available "
+               "memory and native path capacity.\n"
+               "\n"
+               "Example:\n"
+               "  du -sh /home\n";
     else
-        text =
-            "Usage:\n"
-            "  file [-b] [--] file ...\n"
-            "Show HFS kind, symbolic target, stored type/creator and both fork sizes. Links are not followed.\n"
-            "Inspect at most 512 data-fork bytes for ASCII text, PNG/GIF/PDF headers or MacBinary II/III framing.\n"
-            "Headers are observations, not complete file validation. Other content is unknown or ambiguous.\n"
-            "Suggest TEXT only for complete short ASCII data-only files; creator is unknown. Suggestions never change metadata.\n"
-            "Resource content is not inspected. No filename-suffix guesses.\n"
-            "Options:\n"
-            "  -b\tOmit filenames.\n";
+        text = "Usage: file [-b] [--] FILE...\n"
+               "\n"
+               "Show HFS type, creator, fork sizes and likely contents.\n"
+               "Print link targets without following them. Never change Finder codes.\n"
+               "\n"
+               "Options:\n"
+               "  -b\tOmit filenames.\n"
+               "\n"
+               "Read up to 512 data bytes. Recognise text, JPEG, GIF, PNG, PDF,\n"
+               "StuffIt, Compact Pro, BinHex and MacBinary headers where possible.\n"
+               "A header does not verify the contents. Suggestions apply to data-only files. "
+               "Resource data and filename extensions are ignored.\n"
+               "\n"
+               "Example:\n"
+               "  file archive.bin\n";
     int rc = help_output(fd, text);
     if (rc)
         return rc;
-    return help_output(fd, "Status: 0 success, 1 file error, 2 usage, 130 interrupted.\n");
+    return help_output(fd, "\nExit status: 0 success, 1 file error, 2 usage, 130 interrupted.\n");
 }
 int clarice_main(int argc, char **av) {
+#ifdef CLARICE_TOOL
+    const char *name = CLARICE_TOOL;
+#else
     const char *name = strrchr(av[0], '/');
     name = name ? name + 1 : av[0];
+#endif
     if (argc == 2 && !strcmp(av[1], "--help"))
         return usage(name, 1);
     int i = 1, status = 0;
     if (!strcmp(name, "find")) {
         int first = 1;
-        while (i < argc && av[i][0] != '-')
+        while (i < argc && av[i][0] != '-' && strcmp(av[i], "!") && strcmp(av[i], "(") &&
+               strcmp(av[i], ")"))
             i++;
         int roots = i - first;
-        predicates = av + i;
-        predicate_count = argc - i;
-        /* Validate the complete expression before producing output. */
-        for (; i < argc; i++) {
-            if (!strcmp(av[i], "-print"))
-                continue;
-            if (i + 1 >= argc) {
-                usage(name, 2);
-                return 2;
+        if (i < argc) {
+            tests = cli_alloc((argc - i) * sizeof *tests);
+            if (!tests) {
+                error("find", memFullErr);
+                return 1;
             }
-            if (!strcmp(av[i], "-name") || !strcmp(av[i], "-path")) {
-                ++i;
-            } else if (!strcmp(av[i], "-type")) {
-                const char *value = av[++i];
-                if (strlen(value) != 1 || !strchr("fdl", *value)) {
-                    usage(name, 2);
-                    return 2;
-                }
-            } else if (!strcmp(av[i], "-maxdepth")) {
-                char *end;
-                errno = 0;
-                long n = strtol(av[++i], &end, 10);
-                if (errno || *end || !*av[i] || n < 0 || n > 2147483647L) {
-                    usage(name, 2);
-                    return 2;
-                }
-                maxdepth = n;
-            } else {
+            if (!parse_tests(argc - i, av + i)) {
+                cli_free(tests);
                 usage(name, 2);
                 return 2;
             }
         }
         for (i = 0; i < (roots ? roots : 1); i++) {
-            unsigned long long n;
-            int rc = walk(roots ? av[first + i] : ".", 0, 0, &n);
-            if (rc == 130)
-                return rc;
+            int rc = walk(roots ? av[first + i] : ".", 0, 0, NULL);
+            if (rc == 130) {
+                status = rc;
+                break;
+            }
             if (rc)
                 status = rc;
             if (output_error)
                 break;
         }
+        if (tests)
+            cli_free(tests);
         return status;
     }
 
-    int du = !strcmp(name, "du");
+    int du = !strcmp(name, "du"), limited = 0;
     for (; i < argc && av[i][0] == '-' && av[i][1]; i++) {
         if (!strcmp(av[i], "--")) {
             i++;
@@ -468,7 +484,21 @@ int clarice_main(int argc, char **av) {
             char c = av[i][j];
             if (du && c == 'a')
                 all = 1;
-            else if (du && c == 's')
+            else if (du && c == 'd') {
+                const char *arg = av[i] + j + 1;
+                if (!*arg)
+                    arg = ++i < argc ? av[i] : "";
+                char *end;
+                errno = 0;
+                long n = strtol(arg, &end, 10);
+                if (*arg < '0' || *arg > '9' || errno || *end || n < 0 || n > 2147483647L) {
+                    usage(name, 2);
+                    return 2;
+                }
+                print_depth = n;
+                limited = 1;
+                break;
+            } else if (du && c == 's')
                 summarize = 1;
             else if (du && c == 'h')
                 human = 1;
@@ -482,7 +512,7 @@ int clarice_main(int argc, char **av) {
             }
         }
     }
-    if (du && all && summarize) {
+    if (du && summarize && (all || (limited && print_depth))) {
         usage(name, 2);
         return 2;
     }

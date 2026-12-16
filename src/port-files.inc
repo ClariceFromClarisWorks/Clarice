@@ -15,6 +15,9 @@ static void cli_port_stats(unsigned long peak, unsigned long remaining) {
 /* Keep error reporting, cancellation and file cleanup viable under pressure.
    No reserved block or permanent arena; the stack has its own launch reserve. */
 #include "heap-admission.h"
+#ifdef __NEWLIB__
+static int module_release_decimal(void);
+#endif
 static void *cli_alloc(unsigned long n) {
     int room = native_heap_room(n, 32768L, 1);
     if (!room) {
@@ -22,6 +25,11 @@ static void *cli_alloc(unsigned long n) {
         return NULL;
     }
     void *p = NewPtr(n);
+#ifdef __NEWLIB__
+    /* The reserve fits, but fixed decimal scratch can split the free heap. */
+    if (!p && MemError() == memFullErr && module_release_decimal())
+        p = NewPtr(n);
+#endif
     if (!p)
         errno = ENOMEM;
     return p;
@@ -67,9 +75,19 @@ static int port_errno(int e) {
 /* Opaque file tokens already distinguish virtual streams. Keep append intent
    above the native signed-short reference; no retained per-open allocation. */
 #define PORT_APPEND_REF 131072
+/* Portable handles already carry flags above the native 16-bit refnum.
+   Aliases borrow the mark; closing one must never close the owner's stream. */
+enum { ALIAS_READ = 0x10000, ALIAS_WRITE = 0x20000, ALIAS_REF = 0x40000, ALIAS_REMOTE = 0x80000 };
+static int alias_access(int ref, int mode) {
+    if ((ref & mode) && !!(ref & ALIAS_REMOTE) == !!session_io)
+        return 1;
+    errno = EBADF;
+    return 0;
+}
+
 static int cli_file_open(const char *path, const char *mode) {
     short ref;
-    char p[PATH_CAP], canonical[PATH_CAP];
+    char p[PATH_CAP];
     unsigned char name[256];
     int e;
     if (!mode || !mode[0] || !strchr("rwaxc", mode[0])) {
@@ -87,29 +105,32 @@ static int cli_file_open(const char *path, const char *mode) {
             return -1;
         }
     }
-    e = stream_resolve(path, p, canonical);
+    e = stream_resolve(path, p, NULL);
     if (e)
         return port_errno(e);
-    int port = serial_device_port(p);
-    if (port >= 0) {
+    int slot = device_slot(p);
+    if (slot >= 0) {
         if (mode[0] == 'x') {
             errno = EEXIST;
             return -1;
+        }
+        int writing = mode[0] != 'r';
+        if (slot == SLOT_NULL || slot == SLOT_ZERO)
+            return VSTREAM_TAG + (slot - SLOT_NULL + 1) * 4 + (update ? 3 : writing ? 2 : 1);
+        if (slot >= SLOT_TTY) {
+            if ((update && slot != SLOT_TTY) || stream_alias(slot, writing, &ref)) {
+                errno = slot == SLOT_TTY ? ENXIO : EBADF;
+                return -1;
+            }
+            int mode_bits = update ? ALIAS_READ | ALIAS_WRITE : writing ? ALIAS_WRITE : ALIAS_READ;
+            return ALIAS_REF | (session_io ? ALIAS_REMOTE : 0) | mode_bits | (unsigned short)ref;
         }
         if (update) {
             errno = EINVAL;
             return -1;
         }
-        e = serial_stream_open(port, mode[0] != 'r', &ref);
+        e = serial_stream_open(slot, writing, &ref);
         return e ? port_errno(e) : VSTREAM_TAG - ref;
-    }
-    int kind = vstream_kind(canonical);
-    if (kind) {
-        if (mode[0] == 'x') {
-            errno = EEXIST;
-            return -1;
-        }
-        return VSTREAM_TAG + kind * 4 + (update ? 3 : mode[0] == 'r' ? 1 : 2);
     }
     pstr(name, p);
     short permission = strchr(mode, '+') ? fsRdWrPerm : mode[0] == 'r' ? fsRdPerm : fsWrPerm;
@@ -150,6 +171,14 @@ static int cli_file_open(const char *path, const char *mode) {
 }
 
 static long cli_file_read(int ref, void *buf, unsigned long count) {
+    if (ref & ALIAS_REF) {
+        if (!alias_access(ref, ALIAS_READ))
+            return -1;
+        long result = stream_read((short)ref, buf, count);
+        if (result < 0)
+            errno = EIO;
+        return result;
+    }
     int code = vstream_code(ref);
     if (code >= SERIAL_STREAM_FIRST)
         return serial_stream_read(code, buf, count);
@@ -161,6 +190,14 @@ static long cli_file_read(int ref, void *buf, unsigned long count) {
 }
 
 static long cli_file_write(int ref, const void *buf, unsigned long count) {
+    if (ref & ALIAS_REF) {
+        if (!alias_access(ref, ALIAS_WRITE))
+            return -1;
+        long result = stream_write((short)ref, buf, count);
+        if (result < 0)
+            errno = EIO;
+        return result;
+    }
     int code = vstream_code(ref);
     if (code >= SERIAL_STREAM_FIRST)
         return serial_stream_write(code, buf, count);
@@ -185,6 +222,8 @@ static long cli_file_write(int ref, const void *buf, unsigned long count) {
 }
 
 static int cli_file_close(int ref) {
+    if (ref & ALIAS_REF)
+        return 0;
     int code = vstream_code(ref);
     int e = code >= SERIAL_STREAM_FIRST ? serial_stream_close(code) : code ? 0 : FSClose(ref);
     return e ? port_errno(e) : 0;
@@ -222,17 +261,20 @@ static int cli_environment(int index, char *out, unsigned long capacity) {
     int at = 0;
     if (index < 0)
         return 0;
-    for (int i = 0; i < 2; i++)
+    for (int i = 0; i < DEFAULT_COUNT; i++)
         if (sh_env_defaults & (1 << i)) {
-            const char *key = i ? "PWD" : "HOME";
+            const char *key = default_names[i];
             struct sh_env *e = env_find(sh_env, key);
+            if (i >= DEFAULT_TERM && e)
+                continue;
             if (at++ == index) {
                 name = key;
                 value =
                     e && (e->flags & (SH_ENV_SET | SH_ENV_EXPORT)) == (SH_ENV_SET | SH_ENV_EXPORT)
                         ? e->value
-                    : i ? unix_cwd
-                        : "/home";
+                    : i >= DEFAULT_TERM ? env_get(key)
+                    : i                 ? unix_cwd
+                                        : "/home";
                 break;
             }
         }
@@ -274,7 +316,7 @@ static unsigned long cli_unix_time(void) {
 }
 
 static long cli_file_size(int ref) {
-    if (vstream_code(ref)) {
+    if ((ref & ALIAS_REF) || vstream_code(ref)) {
         errno = ESPIPE;
         return -1;
     }
@@ -293,7 +335,7 @@ static long cli_stream_size(int fd) {
 }
 
 static long cli_file_seek(int ref, long offset, int whence) {
-    if (vstream_code(ref)) {
+    if ((ref & ALIAS_REF) || vstream_code(ref)) {
         errno = ESPIPE;
         return -1;
     }
@@ -542,7 +584,7 @@ int cli_memory(ClariceMemory *out, unsigned long capacity) {
    than exposing newly allocated disk contents. The caller owns partial output
    on failure/cancellation; this is not the editor safe-replacement interface. */
 static int cli_file_resize(int ref, long size) {
-    if (vstream_code(ref) || size < 0) {
+    if ((ref & ALIAS_REF) || vstream_code(ref) || size < 0) {
         errno = EINVAL;
         return -1;
     }

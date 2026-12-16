@@ -13,18 +13,24 @@ int clarice_main(int argc, char **argv) {
     const char *unit = "KiB";
     if (argc == 2 && !strcmp(argv[1], "--help"))
         return help_output(
-            1,
-            "Usage:\n"
-            "  free [-b|-k|-m|-h] [--]\n"
-            "Report installed RAM and Clarice's application heap.\n"
-            "Options:\n"
-            "  -b\tBytes.\n"
-            "  -k\tKiB (default).\n"
-            "  -m\tMiB.\n"
-            "  -h\tReadable units.\n"
-            "The last option wins. Heap values include this command's image. After-purge values include reclaimable handles without requesting a purge.\n"
-            "Heap extent excludes stack/code outside the heap. No partition-wide capacity, machine-wide free RAM, swap or process statistics.\n"
-            "Status: 0 success, 1 query/output error, 2 invalid option. See status.\n");
+            1, "Usage: free [-b|-k|-m|-h] [--]\n"
+               "\n"
+               "Report installed RAM and Clarice's application heap.\n"
+               "\n"
+               "Options:\n"
+               "  -b\tBytes.\n"
+               "  -k\tKiB (default).\n"
+               "  -m\tMiB.\n"
+               "  -h\tReadable units.\n"
+               "The last option wins. Heap values include this command's image. After-purge values "
+               "include reclaimable handles without requesting a purge.\n"
+               "Heap extent excludes stack/code outside the heap. No partition-wide capacity, "
+               "machine-wide free RAM, swap or process statistics.\n"
+               "\n"
+               "Example:\n"
+               "  free -h\n"
+               "\n"
+               "Exit status: 0 success, 1 query/output error, 2 invalid option. See status.\n");
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--")) {
             if (i + 1 != argc)

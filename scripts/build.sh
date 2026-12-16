@@ -8,14 +8,30 @@ python3 "$ROOT/scripts/release.py" begin
 # A full build cannot inherit a caller's partial utility selection.
 unset CLARICE_BUILD_COMMANDS
 docker run --rm --pull never --platform linux/amd64 --network none -v "$ROOT:/src" "$IMAGE" sh -ec '
-for name in files inspect misc free; do
-    m68k-apple-macos-gcc -m68000 -Os -ffunction-sections -fdata-sections -Wall -Wextra -Wno-multichar \
-        -Wno-misleading-indentation -c /src/src/commands/$name.c -o /src/work/build/$name-main.o
+# Compile the shared traversal once per installed name. Constant dispatch
+# keeps file recognition out of find and expression parsing out of du.
+for name in files cp mv touch rmdir mkdir rm ln readlink hfsattrib inspect find du file misc free lsadb lsdrivers lsscsi; do
+    source=$name
+    flags=-ffunction-sections
+    case "$name" in
+        cp|mv|touch|rmdir|mkdir|rm|ln|readlink|hfsattrib)
+            source=files
+            flags="-DCLARICE_TOOL=\"$name\""
+            ;;
+        find|du|file)
+            source=inspect
+            flags="-DCLARICE_TOOL=\"$name\""
+            ;;
+    esac
+    m68k-apple-macos-gcc -m68000 -Os $flags -fdata-sections -Wall -Wextra -Wno-multichar \
+        -Wno-misleading-indentation -c /src/src/commands/$source.c -o /src/work/build/$name-main.o
     extra=""
     if [ "$name" = inspect ]; then
         m68k-apple-macos-gcc -m68000 -Os -ffunction-sections -fdata-sections \
             -I/src/src/vendor/musl-fnmatch -I/src/src/ports/fnmatch-include -c \
             /src/src/ports/fnmatch-byte.c -o /src/work/build/fnmatch-byte.o
+    fi
+    if [ "$name" = inspect ] || [ "$name" = find ]; then
         extra=/src/work/build/fnmatch-byte.o
     fi
     libgcc=$(m68k-apple-macos-gcc -print-libgcc-file-name)
@@ -24,20 +40,35 @@ for name in files inspect misc free; do
 done
 m68k-apple-macos-gcc -m68000 -Os -Wall -Wextra -Werror -Wno-multichar -Wno-misleading-indentation -c \
     /src/src/commands/serial.c -o /src/work/build/serial.o
-m68k-apple-macos-gcc -m68000 -Os -ffreestanding -fno-common -Wall -Wextra -Werror -Wno-multichar \
-    -Wno-misleading-indentation -c /src/src/commands/core.c -o /src/work/build/core-main.o
-m68k-apple-macos-gcc -m68000 -Os -ffreestanding -fno-common -Wall -Wextra -Werror -c \
-    /src/src/commands/created.c -o /src/work/build/created.o
-m68k-apple-macos-gcc -m68000 -Os -ffreestanding -fno-common -Wall -Wextra -Werror -c \
-    /src/src/commands/decimal.c -o /src/work/build/decimal.o
-m68k-apple-macos-ld -r /src/work/build/core-main.o /src/work/build/created.o /src/work/build/decimal.o \
-    -o /src/work/build/core.o
+for name in created decimal; do
+    m68k-apple-macos-gcc -m68000 -Os -ffreestanding -fno-common -Wall -Wextra -Werror \
+        -ffunction-sections -fdata-sections -c /src/src/commands/$name.c -o /src/work/build/$name.o
+done
+# Retain core.clx for developer probes. The fixed tool dispatch drops unused
+# functions at compile time. Keep local calls together to avoid CLX relocations.
+for name in core ls df cat lsblk mount; do
+    tool=""
+    if [ "$name" != core ]; then
+        tool="-DCLARICE_TOOL=\"$name\""
+    fi
+    m68k-apple-macos-gcc -m68000 -Os -ffreestanding -fno-common -Wall -Wextra -Werror \
+        -Wno-multichar -Wno-misleading-indentation -fdata-sections $tool \
+        -c /src/src/commands/core.c -o /src/work/build/$name-main.o
+    m68k-apple-macos-ld -r --gc-sections -u clarice_main /src/work/build/$name-main.o \
+        /src/work/build/created.o /src/work/build/decimal.o -o /src/work/build/$name.o
+done
 '
-python3 "$ROOT/scripts/pack-command.py" "$ROOT/work/build/core.o" "$ROOT/work/build/core.clx" --runtime 1.10
+for name in core ls df cat lsblk mount; do
+    python3 "$ROOT/scripts/pack-command.py" "$ROOT/work/build/$name.o" \
+        "$ROOT/work/build/$name.clx" --runtime 1.10
+done
 python3 "$ROOT/scripts/pack-command.py" "$ROOT/work/build/serial.o" "$ROOT/work/build/serial.clx" --runtime 1.0
-python3 "$ROOT/scripts/pack-command.py" "$ROOT/work/build/files.o" "$ROOT/work/build/files.clx" --runtime 1.10
-for name in inspect misc; do python3 "$ROOT/scripts/pack-command.py" "$ROOT/work/build/$name.o" \
-    "$ROOT/work/build/$name.clx"; done
+for name in files cp mv touch rmdir mkdir rm ln readlink hfsattrib lsadb lsdrivers lsscsi; do
+    python3 "$ROOT/scripts/pack-command.py" "$ROOT/work/build/$name.o" "$ROOT/work/build/$name.clx" --runtime 1.10
+done
+for name in inspect find du file misc; do
+    python3 "$ROOT/scripts/pack-command.py" "$ROOT/work/build/$name.o" "$ROOT/work/build/$name.clx"
+done
 python3 "$ROOT/scripts/pack-command.py" "$ROOT/work/build/free.o" "$ROOT/work/build/free.clx" --runtime 1.4
 "$ROOT/scripts/build-ports.sh"
 "$ROOT/scripts/build-awk.sh"
@@ -51,9 +82,17 @@ cp "$ROOT/work/busybox/vi.clx" "$ROOT/work/build/vi.clx"
 "$ROOT/scripts/build-kermit.sh"
 sh "$ROOT/scripts/build-network.sh"
 sh "$ROOT/scripts/build-ftp.sh"
+sh "$ROOT/scripts/build-ftp.sh" --server
 sh "$ROOT/scripts/build-telnet.sh"
+sh "$ROOT/scripts/build-telnetd.sh"
+sh "$ROOT/scripts/build-macarchive.sh"
+sh "$ROOT/scripts/build-rsrc.sh"
+sh "$ROOT/scripts/build-busybox-strings.sh"
+cp "$ROOT/work/rsrc/rsrc.clx" "$ROOT/work/busybox-strings/strings.clx" "$ROOT/work/build/"
 for name in ipconfig ping wget; do cp "$ROOT/work/network/$name.clx" "$ROOT/work/build/$name.clx"; done
-cp "$ROOT/work/ftp/ftp.clx" "$ROOT/work/telnet/telnet.clx" "$ROOT/work/build/"
+cp "$ROOT/work/ftp/ftp.clx" "$ROOT/work/ftp/ftpd.clx" "$ROOT/work/telnet/telnet.clx" \
+    "$ROOT/work/remote-sessions/telnetd.clx" "$ROOT/work/remote-sessions/seriald.clx" \
+    "$ROOT/work/macarchive/macarchive.clx" "$ROOT/work/build/"
 sh "$ROOT/scripts/build-update.sh"
 
 docker run --rm --pull never --platform linux/amd64 --network none -v "$ROOT:/src" "$IMAGE" sh -ec '

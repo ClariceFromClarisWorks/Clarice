@@ -18,7 +18,9 @@ extern unsigned long asm_fnv1a(unsigned long, const unsigned char *, unsigned lo
 static unsigned long clx_u32(const unsigned char *p) {
 #ifdef __m68k__
     unsigned long v;
-    __asm__("move.l (%1),%0" : "=d"(v) : "a"(p) : "cc", "memory");
+    /* Allow d16(An) for adjacent fields. This saves two address calculations
+       per relocation when the metadata handle increases register pressure. */
+    __asm__("move.l %1,%0" : "=d"(v) : "m"(*(const unsigned char (*)[4])p) : "cc", "memory");
     return v;
 #else
     return ((unsigned long)p[0] << 24) | ((unsigned long)p[1] << 16) | ((unsigned long)p[2] << 8) |
@@ -40,6 +42,56 @@ extern long __mulsi3(long, long);
 extern long long __muldi3(long long, long long);
 extern unsigned long __udivsi3(unsigned long, unsigned long);
 extern unsigned long __umodsi3(unsigned long, unsigned long);
+#include <stdarg.h>
+
+/* A funopen writer can call back into a command while vfprintf still
+   references a decimal result. String formatting has no stream callback. */
+static unsigned char module_formatting;
+
+static int module_vfprintf(FILE *stream, const char *format, va_list args) {
+    unsigned char saved = module_formatting;
+    module_formatting = 1;
+    int result = vfprintf(stream, format, args);
+    module_formatting = saved;
+    return result;
+}
+
+static int module_fprintf(FILE *stream, const char *format, ...) {
+    va_list args;
+    va_start(args, format);
+    int result = module_vfprintf(stream, format, args);
+    va_end(args);
+    return result;
+}
+
+#ifdef __NEWLIB__
+#include <sys/reent.h>
+
+/* Only the foreground CLX entry can retry. Native string conversions
+   finish synchronously and CLX never receives a raw dtoa result. */
+static int module_release_decimal(void) {
+    if (!service_loading || service_polling || module_formatting)
+        return 0;
+    struct _reent *active = _REENT;
+    if (!_REENT_MP_FREELIST(active))
+        return 0;
+
+    /* Detach only numeric scratch. Newlib owns its lists and must never
+       reclaim the live reentrancy record, FILE pool or command streams. */
+    struct _reent idle = {0};
+    _REENT_MP_RESULT(&idle) = _REENT_MP_RESULT(active);
+    _REENT_MP_RESULT_K(&idle) = _REENT_MP_RESULT_K(active);
+    _REENT_MP_P5S(&idle) = _REENT_MP_P5S(active);
+    _REENT_MP_FREELIST(&idle) = _REENT_MP_FREELIST(active);
+    _REENT_MP_RESULT(active) = NULL;
+    _REENT_MP_RESULT_K(active) = 0;
+    _REENT_MP_P5S(active) = NULL;
+    _REENT_MP_FREELIST(active) = NULL;
+    _reclaim_reent(&idle);
+    return 1;
+}
+#endif
+
 /* A fixed sorted export table replaces a linear chain of string comparisons.
    No heap allocation or invocation cache; names and ABI bindings are unchanged. */
 static int cli_appcheck(const char *);
@@ -69,7 +121,7 @@ static void *clx_import(const char *name) {
 /* Runtime 1.0: native 68000 CLX calling convention and explicit import table.
    This capability does not claim POSIX semantics or a public libc ABI. */
 #define CLX_RUNTIME_MAJOR 1
-#define CLX_RUNTIME_MINOR 12
+#define CLX_RUNTIME_MINOR 15
 #define CLX_STRING_INNER(x) #x
 #define CLX_STRING(x) CLX_STRING_INNER(x)
 #define CLX_CAPABILITIES 1UL
@@ -200,6 +252,7 @@ static int module_load_selected_source(const char *path, int argc, char **argv, 
     unsigned char header[48] __attribute__((aligned(2))) = {0};
     long length = 32, total = 0;
     unsigned char *file = 0, *meta = 0;
+    Handle metadata = NULL;
     int status = 126, executed = 0;
     char **command_argv = 0;
     unsigned long reading = 0, validation = 0, imports_time = 0, relocations = 0, preparation = 0;
@@ -315,8 +368,8 @@ static int module_load_selected_source(const char *path, int argc, char **argv, 
     }
     if (execute)
         module_bytes = size;
-    /* Reserve the same recovery space as command allocations. NewPtr still
-    decides whether each block fits contiguously; no executable-size ceiling. */
+    /* Reserve the same recovery space as command allocations. The Memory
+       Manager determines whether the individual blocks fit. */
     unsigned long extra = nr * 12 + ni * 64;
     if (!embedded && !native_heap_room(size + (extra ? extra : 1), 32768L, 1)) {
         e = memFullErr;
@@ -329,7 +382,19 @@ static int module_load_selected_source(const char *path, int argc, char **argv, 
         reason = "insufficient application memory";
         goto close;
     }
-    meta = embedded ? file + size : (unsigned char *)NewPtr(extra ? extra : 1);
+    /* NewPtr can spend many ticks making room low in a fragmented zone.
+       Let the Memory Manager choose a hole for temporary relocation data.
+       Lock it across reads and yields. The executable remains fixed. */
+    if (embedded)
+        meta = file + size;
+    else {
+        metadata = NewHandle(extra ? extra : 1);
+        if (metadata) {
+            HLock(metadata);
+            if (MemError() == noErr)
+                meta = (unsigned char *)*metadata;
+        }
+    }
     if (!meta) {
         e = memFullErr;
         reason = "insufficient relocation memory";
@@ -462,9 +527,9 @@ verified:
         }
     }
     if (!embedded) {
-        if (meta)
-            DisposePtr((Ptr)meta);
-        meta = 0;
+        if (metadata)
+            DisposeHandle(metadata);
+        metadata = NULL;
         e = FSClose(ref);
         ref = -1;
         if (e) {
@@ -472,7 +537,6 @@ verified:
             goto close;
         }
     }
-    meta = 0;
     preparation += TickCount() - phase;
     phase = TickCount();
 
@@ -524,10 +588,16 @@ verified:
 
     service_loading = !shell_session_active();
     service_registered = 0;
+    /* Cancellation can longjmp out of a stream callback. Keep recovery
+       inhibited until that command returns to its caller. */
+    unsigned char saved_formatting = module_formatting;
     status = ((int (*)(int, char **))(file + entry))(argc, command_argv) & 255;
+    module_formatting = saved_formatting;
     service_loading = 0;
     if (service_registered) { /* Registration succeeds only after native setup completes. */
-        if (service_registered == 2)
+        if (service_registered == FTP_SLOT + 1)
+            ftp_service_image = (Ptr)file;
+        else if (service_registered == 2)
             serial_service_image = (Ptr)file;
         else
             service_image = (Ptr)file;
@@ -548,8 +618,8 @@ close:
         if (!e)
             e = closed;
     }
-    if (meta && !embedded)
-        DisposePtr((Ptr)meta);
+    if (metadata)
+        DisposeHandle(metadata);
     if (file && !embedded)
         DisposePtr((Ptr)file);
     if (status == 126 && e != memFullErr && !executed && !embedded && !resolve(path, native)) {

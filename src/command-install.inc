@@ -9,7 +9,7 @@ static void command_install_hint(const char *name) {
     for (int i = 0; standard_commands[i]; i++)
         if (!strcmp(name, standard_commands[i])) {
             errsay(
-                "Install missing standard tools with appinstall setup DIRECTORY.\nSee help appinstall.\n");
+                "Use Install Clarice or clarice setup DIRECTORY to add missing tools.\nSee help clarice.\n");
             break;
         }
 }
@@ -72,6 +72,26 @@ static int command_restore(const char *backup, const char *dest) {
     return e;
 }
 /* Streaming file source; no bundled resource is held during validation. */
+static void command_advisory(const char *name) {
+    for (int i = 0; builtins[i].name[0]; i++) {
+        const char *other = builtins[i].name;
+        if (!same_name(name, other))
+            continue;
+        errsay("Note: ");
+        errsay(name);
+        if (!strcmp(name, other))
+            errsay(" is also a shell builtin.");
+        else {
+            errsay(" differs only in case from builtin ");
+            errsay(other);
+            errsay(".");
+        }
+        errsay("\nUse /bin/");
+        errsay(name);
+        errsay(" to run the installed command.\n");
+        break;
+    }
+}
 static int command_replace_mode(const char *name, const char *source, int replace, int managed) {
     char dest[PATH_CAP], stage[PATH_CAP], backup[PATH_CAP];
     CInfoPBRec pb;
@@ -203,6 +223,8 @@ static int command_replace_mode(const char *name, const char *source, int replac
         command_recovery(backup);
     if (!e)
         e = command_verify_native(dest);
+    if (!e && !managed)
+        command_advisory(name);
 done:
     if (in >= 0)
         FSClose(in);

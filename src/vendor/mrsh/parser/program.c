@@ -67,7 +67,7 @@ static size_t peek_alias(struct mrsh_parser *parser) {
 		case '@':
 			break;
 		default:
-			if (!isalnum(c)) {
+			if (!isalnum((unsigned char)c)) {
 				return 0;
 			}
 		}
@@ -81,42 +81,34 @@ static void apply_aliases(struct mrsh_parser *parser) {
 		return;
 	}
 
-	const char *last_repl = NULL;
-	while (true) {
-		if (!symbol(parser, TOKEN)) {
-			return;
-		}
-
-		size_t alias_len = peek_alias(parser);
-		if (alias_len == 0) {
-			return;
-		}
-
-		char *name = strndup(parser_data(parser), alias_len);
-		if(!name){parser_oom(parser);return;}
-		const char *repl = parser->alias(name, parser->alias_user_data);
-		free(name);
-		if (repl == NULL || last_repl == repl) {
-			break;
-		}
-
-		parser_compact(parser);
-		size_t trailing_len = parser->buf.len - alias_len;
-		size_t repl_len = strlen(repl);
-		if (repl_len > alias_len) {
-			if(!mrsh_buffer_reserve(&parser->buf,repl_len-alias_len)){parser_oom(parser);return;}
-		}
-		memmove(&parser->buf.data[repl_len], &parser->buf.data[alias_len],
-			parser->buf.len - alias_len);
-		memcpy(parser->buf.data, repl, repl_len);
-		parser->buf.len = repl_len + trailing_len;
-
-		// TODO: fixup parser->pos
-		// TODO: if repl's last char is blank, replace next alias too
-
-		consume_symbol(parser);
-		last_repl = repl;
+	/* Clarice parses complete buffers. Only expand command words from the
+	 * original input, never those inserted by a replacement (even after a
+	 * separator). The NUL terminator counts as part of the unread suffix. */
+	if (!symbol(parser, TOKEN) || (parser->alias_tail &&
+			parser->buf.len - parser->read_pos > parser->alias_tail)) {
+		return;
 	}
+	size_t alias_len = peek_alias(parser);
+	if (!alias_len) return;
+	char *name = strndup(parser_data(parser), alias_len);
+	if (!name) { parser_oom(parser); return; }
+	const char *repl = parser->alias(name, parser->alias_user_data);
+	free(name);
+	if (!repl) return;
+
+	parser_compact(parser);
+	size_t trailing_len = parser->buf.len - alias_len;
+	size_t repl_len = strlen(repl);
+	if (repl_len > alias_len &&
+			!mrsh_buffer_reserve(&parser->buf, repl_len - alias_len)) {
+		parser_oom(parser);
+		return;
+	}
+	memmove(parser->buf.data + repl_len, parser->buf.data + alias_len, trailing_len);
+	memcpy(parser->buf.data, repl, repl_len);
+	parser->buf.len = repl_len + trailing_len;
+	parser->alias_tail = trailing_len;
+	consume_symbol(parser);
 }
 
 static bool io_here(struct mrsh_parser *parser, struct mrsh_io_redirect *redir) {
@@ -192,15 +184,26 @@ static int io_number(struct mrsh_parser *parser) {
 		return -1;
 	}
 
-	char buf[2];
-	parser_peek(parser, buf, sizeof(buf));
-	if (buf[1] != '<' && buf[1] != '>') {
-		return -1;
+	/* Clarice has ten descriptors. Reject a longer IO number before it
+	 * can be interpreted as an argument followed by a stdout redirect. */
+	size_t n = 1;
+	while (parser_peek(parser, NULL, n + 1) == n + 1) {
+		char next = parser_data(parser)[n];
+		if (next == '<' || next == '>') {
+			if (n != 1) {
+				parser_set_error(parser, "descriptor must be 0 to 9");
+				return -1;
+			}
+			parser_read_char(parser);
+			consume_symbol(parser);
+			return c - '0';
+		}
+		if (!isdigit((unsigned char)next)) {
+			break;
+		}
+		++n;
 	}
-
-	parser_read_char(parser);
-	consume_symbol(parser);
-	return strtol(buf, NULL, 10);
+	return -1;
 }
 
 static struct mrsh_io_redirect *io_redirect(struct mrsh_parser *parser) {
@@ -297,7 +300,6 @@ static bool cmd_prefix(struct mrsh_parser *parser,
 }
 
 static struct mrsh_word *cmd_name(struct mrsh_parser *parser) {
-	apply_aliases(parser);
 
 	size_t word_len = peek_word(parser, 0);
 	if (word_len == 0) {
@@ -346,6 +348,7 @@ static struct mrsh_simple_command *simple_command(struct mrsh_parser *parser) {
 		has_prefix = true;
 	}
 
+	if (has_prefix) apply_aliases(parser);
 	cmd.name = cmd_name(parser);
 	if (cmd.name == NULL && !has_prefix) {
 		redirect_array_finish(&cmd.io_redirects);assignment_array_finish(&cmd.assignments);return NULL;
@@ -417,6 +420,26 @@ static struct mrsh_command_list *term(struct mrsh_parser *parser) {
 	return cmd;
 }
 
+void mrsh_parser_set_cancel(struct mrsh_parser *parser, int (*cancel)(void)) {
+	parser->cancel = cancel;
+}
+
+/* Ownership passes to the list before polling. On cancellation the caller
+ * unwinds the same tree as a syntax error, including pending redirects. */
+static bool append_command(struct mrsh_parser *parser, struct mrsh_array *cmds,
+		struct mrsh_command_list *cmd) {
+	if (mrsh_array_add(cmds, cmd) < 0) {
+		mrsh_command_list_destroy(cmd);
+		parser_oom(parser);
+		return false;
+	}
+	if (!(cmds->len & 7) && parser->cancel && parser->cancel()) {
+		parser_set_error(parser, "interrupted");
+		return false;
+	}
+	return true;
+}
+
 static bool compound_list(struct mrsh_parser *parser, struct mrsh_array *cmds) {
 	linebreak(parser);
 
@@ -424,14 +447,18 @@ static bool compound_list(struct mrsh_parser *parser, struct mrsh_array *cmds) {
 	if (l == NULL) {
 		return false;
 	}
-	if(mrsh_array_add(cmds,l)<0){mrsh_command_list_destroy(l);parser_oom(parser);return false;}
+	if (!append_command(parser, cmds, l)) {
+		return false;
+	}
 
 	while (true) {
 		l = term(parser);
 		if (l == NULL) {
 			break;
 		}
-		if(mrsh_array_add(cmds,l)<0){mrsh_command_list_destroy(l);parser_oom(parser);return false;}
+		if (!append_command(parser, cmds, l)) {
+			return false;
+		}
 	}
 
 	return true;
@@ -1248,7 +1275,8 @@ static bool expect_here_document(struct mrsh_parser *parser,
 		}
 
 		if (strcmp(line, delim) == 0) {
-			if (parser_peek_char(parser) == '\n') {
+			/* Leave this newline for mrsh_parse_line when streaming. */
+			if (!parser->reader && parser_peek_char(parser) == '\n') {
 				parser_read_char(parser);
 			}
 			break;
@@ -1289,14 +1317,18 @@ static bool complete_command(struct mrsh_parser *parser,
 	if (l == NULL) {
 		return false;
 	}
-	if(mrsh_array_add(cmds,l)<0){mrsh_command_list_destroy(l);parser_oom(parser);return false;}
+	if (!append_command(parser, cmds, l)) {
+		return false;
+	}
 
 	while (true) {
 		l = list(parser);
 		if (l == NULL) {
 			break;
 		}
-		if(mrsh_array_add(cmds,l)<0){mrsh_command_list_destroy(l);parser_oom(parser);return false;}
+		if (!append_command(parser, cmds, l)) {
+			return false;
+		}
 	}
 
 	if (parser->here_documents.len > 0) {

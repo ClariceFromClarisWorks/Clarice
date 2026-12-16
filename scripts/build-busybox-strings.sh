@@ -1,5 +1,5 @@
 #!/bin/sh
-# Optional package: no change to the standard command inventory.
+# Build the BusyBox strings command.
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 python3 "$root/scripts/prepare-busybox-source.py"
@@ -27,11 +27,3 @@ m68k-apple-macos-gcc -m68000 -nostdlib -r -Wl,-d,--gc-sections,-u,clarice_main \
 '
 python3 "$root/scripts/pack-command.py" "$root/work/busybox-strings/linked.o.gdb" \
     "$root/work/busybox-strings/strings.clx" --runtime 1.9
-
-package="$root/work/busybox-strings/package"
-mkdir -p "$package"
-cp "$root/work/busybox-strings/strings.clx" "$package/strings.clx"
-cp "$root/LICENSE" "$package/COPYING"
-cp "$root/work/busybox/busybox-1.37.0/LICENSE" "$package/BUSYBOX-LICENSE"
-cp "$root/work/busybox/busybox-1.37.0/AUTHORS" "$package/BUSYBOX-AUTHORS"
-cp "$root/src/ports/busybox-strings/UPSTREAM.md" "$package/NOTICES.txt"

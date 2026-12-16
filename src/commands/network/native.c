@@ -136,7 +136,8 @@ typedef struct {
     unsigned long ticks, limit;
     unsigned char data[16];
 } Echo;
-/* MacTCP echo callback receives its OWN parameter block in A0, not our request.
+/* The driver supplies a separate reply block. Its contents are valid only
+   during this callback.
    No Toolbox, allocation or application globals are accessed at interrupt time. */
 void net_echo_result(NetICMPBlock *p) {
     Echo *e = (Echo *)p->icmpEchoInfo.userDataPtr;
@@ -161,9 +162,12 @@ void net_echo_result(NetICMPBlock *p) {
     }
     e->done = 1;
 }
-extern void net_echo_callback(void);
+/* ICMPEchoNotifyProcPtr uses the C stack convention. A0 can happen to
+ * hold the same pointer on MacTCP, but it is a scratch register. After
+ * saving six registers, the first argument is 24 + 4 bytes above SP. */
+extern void net_echo_callback(NetICMPBlock *reply);
 __asm__(".text\n.align 2\n.globl net_echo_callback\nnet_echo_callback:\n"
-        "movem.l %d0-%d2/%a0-%a2,-(%sp)\nmove.l %a0,-(%sp)\n"
+        "movem.l %d0-%d2/%a0-%a2,-(%sp)\nmove.l 28(%sp),-(%sp)\n"
         "jsr net_echo_result\naddq.l #4,%sp\nmovem.l (%sp)+,%d0-%d2/%a0-%a2\nrts\n");
 OSErr NetEcho(unsigned long address, unsigned short seconds, NetPoll poll, unsigned long *ticks) {
     NetIPBlock p;

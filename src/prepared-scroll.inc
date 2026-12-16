@@ -1,53 +1,71 @@
 /* Prepare the exposed row before a one-line history scroll moves pixels.
-   Reuses the existing 704-byte row buffer and clipped QuickDraw presentation.
+   Reuses the existing 704-byte row buffer and requires full visibility.
    Other shifts/geometry remain on their existing paths. */
 static int prepared_scroll_enabled = 1;
 static unsigned long prepared_scroll_frames, prepared_scroll_ticks;
-/* Pointers address the first word of each bottom scanline, at matching
-   horizontal phases. The two edge masks protect adjacent window pixels. */
+/* Pointers address the first word of each starting scanline, at matching
+   horizontal phases. Negative height copies forward. Both edges are masked. */
 extern void asm_scroll_scanlines(const void *src, void *dst, long interior_words, long left_mask,
                                  long right_mask, long height);
-static int prepared_scroll_draw(void) {
-    if (!prepared_scroll_enabled || force_draw || select_start >= 0 || !scrollback || paging ||
-        FrontWindow() != win || !direct_stage_supported() || !mono || font_id != 4 ||
+static int prepared_scroll_draw(const char (*view)[COLS], long first) {
+    if (!prepared_scroll_enabled || force_draw || select_start >= 0 || (!view && scrollback <= 0) ||
+        paging || FrontWindow() != win || !direct_stage_supported() || !mono || font_id != 4 ||
         font_size != 9 || cell_w != 6 || line_h != 11 || font_ascent != 9 || columns < 1 ||
         columns > 85)
         return 0;
-    long first = direct_stage_live_first() - scrollback;
+    if (!view)
+        first = direct_stage_live_first() - scrollback;
     if (first < oldest_line)
         first = oldest_line;
     int down = first == drawn_first + 1;
-    if ((!down && first != drawn_first - 1) || first + visible >= current_line)
+    if ((!down && first != drawn_first - 1) || (!view && first + visible >= current_line))
         return 0;
     Rect area;
     SetRect(&area, TEXT_LEFT, TEXT_TOP, TEXT_LEFT + columns * 6, TEXT_TOP + (visible + 1) * 11);
     if (!region_contains(win->visRgn, &area) || !region_contains(win->clipRgn, &area))
         return 0;
-    /* Every new row is completed history, so input layout/overlay cannot affect
-    it. Normalize one row at a time exactly as compose_input does, retaining
-    the complete pixel/model comparison before accepting any screen move. */
     char model[COLS] __attribute__((aligned(2)));
-    memset(model, 0, sizeof model);
-    /* Move the full history viewport, including its bottom row. Only pixels
-    whose corresponding model rows match, with no source caret, are reused. */
-    /* Rows are even-aligned and fully composed, including padding/end markers.
-    The existing fixed-row comparator avoids libc's byte comparison loop. */
-    const char (*old_rows)[COLS] = last_screen + (down ? 1 : 0);
-    for (int row = 0; row < visible; row++) {
-        long line = first + row + (down ? 0 : 1);
-        memcpy(model, text[line % ROWS], columns);
-        model[COLS - 2] = !wrapped[line % ROWS];
-        if (old_rows[row][COLS - 1] || asm_terminal_row_changed(model, old_rows[row])) {
-            return 0;
+    const char (*old_rows)[COLS] = last_screen + down;
+    if (view) {
+        /* Only move an exactly matching viewport. A caret toggled by a
+           transition to or from the live prompt is repaired by draw_native. */
+        for (int row = 0; row < visible; row++) {
+            const char *next = view[row + !down];
+            if (old_rows[row][COLS - 1] != next[COLS - 1]) {
+                memcpy(model, next, COLS);
+                model[COLS - 1] = old_rows[row][COLS - 1];
+                next = model;
+            }
+            if (asm_terminal_row_changed(next, old_rows[row]))
+                return 0;
         }
+        /* The new row must be completed history or empty space. */
+        if (down && first + visible <= current_line)
+            return 0;
+        if (!down && first >= current_line)
+            return 0;
+        memcpy(model, view[down ? visible : 0], COLS);
+        if (model[COLS - 1])
+            return 0;
+    } else {
+        /* Completed history has no input overlay. Compare the entire
+           normalized model including padding and line-ending markers. */
+        memset(model, 0, sizeof model);
+        for (int row = 0; row < visible; row++) {
+            long line = first + row + !down;
+            memcpy(model, text[line & history_mask], columns);
+            model[COLS - 2] = !wrapped[line & history_mask];
+            if (old_rows[row][COLS - 1] || asm_terminal_row_changed(model, old_rows[row]))
+                return 0;
+        }
+        long incoming = first + (down ? visible : 0);
+        memcpy(model, text[incoming & history_mask], columns);
+        model[COLS - 2] = !wrapped[incoming & history_mask];
     }
-    long incoming = first + (down ? visible : 0);
-    memcpy(model, text[incoming % ROWS], columns);
-    model[COLS - 2] = !wrapped[incoming % ROWS];
     char rendered[COLS];
     for (int x = 0; x < columns; x++) {
         unsigned char c = model[x];
-        if (c && (c < 32 || c > 126))
+        if (c && ((view && down) || c < 32 || c > 126))
             return 0;
         rendered[x] = c ? c : ' ';
     }
@@ -81,27 +99,44 @@ static int prepared_scroll_draw(void) {
         exposed.bottom = exposed.top + 11;
     }
     SetRect(&row_source, phase, 0, phase + columns * 6, 11);
-    int native_up = !down && visible > 0 && columns * 6 >= 32;
-    if (native_up) {
-        /* Start near the vertical blank. Move the model here, before either
-     pixel transfer, so the prepared row follows the history immediately. */
+    int native_move = visible > 0 && columns * 6 >= 32;
+    char (*dst_rows)[COLS] = last_screen + !down;
+    if (native_move) {
+        /* The filled, unaligned 480-pixel move takes almost a refresh.
+           Do three quarters of the model work before the tick to keep the
+           two transfers together. Both parts follow the overlap direction. */
         long when;
+        int before = columns == 80 && phase ? visible * 3 / 4 : 0;
+        int after = visible - before;
+        if (before) {
+            int start = down ? 0 : after;
+            BlockMove(old_rows + start, dst_rows + start, before * COLS);
+        }
         Delay(1, &when);
-        BlockMove(last_screen, last_screen + 1, visible * COLS);
+        int start = down ? before : 0;
+        BlockMove(old_rows + start, dst_rows + start, after * COLS);
     }
     ForeColor(blackColor);
     BackColor(whiteColor);
     HideCursor();
     unsigned long moved;
-    if (native_up) {
+    if (native_move) {
         int right = px + columns * 6 - 1;
         int interior_words = right / 16 - px / 16 - 1;
         unsigned long left_mask = 0xffffU >> phase;
         unsigned long right_mask = 0xffffU << (15 - (right & 15));
         unsigned char *top = (unsigned char *)win->portBits.baseAddr + py * 64 + (px / 16) * 2;
-        unsigned char *bottom = top + (visible * 11 - 1) * 64;
-        asm_scroll_scanlines(bottom, bottom + 11 * 64, interior_words, left_mask, right_mask,
-                             visible * 11);
+        int lines = visible * 11;
+        if (down) {
+            /* Advance towards newer history. Read from the top before each
+               overlapping line is overwritten. The exposed row is last. */
+            asm_scroll_scanlines(top + 11 * 64, top, interior_words, left_mask, right_mask, -lines);
+            top += lines * 64;
+        } else {
+            unsigned char *bottom = top + (lines - 1) * 64;
+            asm_scroll_scanlines(bottom, bottom + 11 * 64, interior_words, left_mask, right_mask,
+                                 lines);
+        }
         moved = TickCount();
         asm_scroll_scanlines(prompt_pixels + 10 * 64, top + 10 * 64, interior_words, left_mask,
                              right_mask, 11);
@@ -117,10 +152,8 @@ static int prepared_scroll_draw(void) {
     ShowCursor();
     ForeColor(inverse ? whiteColor : blackColor);
     BackColor(inverse ? blackColor : whiteColor);
-    if (down)
-        BlockMove(last_screen + 1, last_screen, visible * COLS);
-    else if (!native_up)
-        BlockMove(last_screen, last_screen + 1, visible * COLS);
+    if (!native_move)
+        BlockMove(old_rows, dst_rows, visible * COLS);
     memcpy(last_screen[down ? visible : 0], model, COLS);
     drawn_first = first;
     drawn_prompt = (int)(current_line - first);

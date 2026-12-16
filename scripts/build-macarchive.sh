@@ -1,5 +1,5 @@
 #!/bin/sh
-# Optional package. The standard installation manifest remains independent.
+# Build the native archive command and collect its redistribution notices.
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 mkdir -p "$root/work/macarchive"
@@ -24,6 +24,7 @@ cp "$root/work/macarchive/macarchive.clx" "$package/"
 cp "$root/LICENSE" "$package/COPYING"
 {
     cat "$root/src/ports/macarchive/UPSTREAM.md" "$root/src/vendor/bsd-stuffit/LICENSE"
+    cat "$root/src/ports/macarchive/peeler.LICENSE"
     for name in zopen.c zopen.h; do
         sed -n '1,/^ \*\//p' "$root/src/vendor/bsd-stuffit/$name"
     done

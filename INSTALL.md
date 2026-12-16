@@ -1,75 +1,115 @@
-# Installation, updates and recovery
+# Install Clarice 0.9.0
 
-## Requirements
+Build 2026112107 includes Clarice, 59 standard utilities and the
+recovery helper. The single installer contains everything you need.
 
-The validated configuration is a stock 8 MHz Macintosh SE with 4 MiB RAM and
-System 6.0.8 on writable HFS storage. Core retains its 768 KiB application
-partition. Other 68k/System 7 configurations require their own qualification.
-No Apple System software, ROMs or driver images are included.
+## What you need
 
-## Pager compatibility
+The target is a Macintosh SE with 4 MiB of RAM, System 6.0.8 and a
+writable HFS disk. Allow room for the download, decoded installer,
+temporary files and a backup. Under MultiFinder, Clarice requests a
+768 KiB application partition. Finder alone can give it more memory.
 
-The standard `less` pager requires Core runtime 1.12 (development build 2001). When moving from an earlier Core, install the complete matching offline kit with its own installer. Keep the previous installation and its recovery copy until the new Core and pager open successfully.
+## Install or upgrade
 
-## Offline installation
+1. From the [0.9.0 release](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.9.0),
+   download **Clarice-2107-Installer.bin** and **SHA256SUMS.txt**.
+   Compare the installer's SHA-256 with the entry for that filename.
+   Transfer the .bin file to the Macintosh in binary mode.
+2. In an empty folder on the Macintosh, decode the file with a
+   MacBinary II decoder. This gives you **Install Clarice**.
+   There is no StuffIt archive to expand.
+3. Quit Clarice. Open **Install Clarice** and check the locations.
+   Normally Clarice goes at the top of the startup disk and Clarice
+   Data goes in the System Folder. Both must be on the same HFS disk.
+4. Keep the full backup selected for an upgrade. Choose
+   **Install/Upgrade**, check the destinations and confirm. Leave the
+   Mac running until Clarice confirms completion. Allow several
+   minutes on an SE.
 
-Use the installer and checksums from the matching GitHub release. On the
-Macintosh, transfer the `.sit.bin` file in binary mode. Expand it with a
-compatible StuffIt extractor into a new, empty folder on writable HFS. The
-MacBinary wrapper contains a StuffIt archive. The extractor must restore the
-original names, data and resource forks, and Finder type and creator codes.
+If decoding reports a checksum error, conflict or unsupported format,
+stop and try a verified copy in a new folder. Do not reset the Mac
+during installation.
 
-If the extractor asks to replace files, cancel and choose a fresh folder. If
-it reports an unsupported format, a checksum error or an interrupted extraction,
-leave the existing installation alone and retry from the verified download in
-another empty folder. After successful extraction, keep the complete folder
-together, quit Clarice, and open **Install Clarice**.
-Choose **Install/Upgrade**, retaining existing Core/Data locations and preferences.
-Allow several minutes on an SE. Do not open the enclosed Core instead of installing.
+## Keep your files safe
 
-The maintainer ZIP contains MacBinary applications. Decode all three applications
-with a MacBinary-aware tool onto writable HFS, preserving both forks and Finder
-identities: **Clarice**, **Install Clarice**, **Recover Clarice**. Transfer encoded
-files in binary mode. Default destinations are Core at the startup volume root
-and Clarice Data in the System Folder. Alternative Core/Data locations must be
-on the same HFS volume. User files and preferences are preserved during upgrade.
+Keep existing locations when upgrading. Your preferences and files
+stay in place. The full backup appears at the top of the disk as
+**Clarice Backup** with a unique suffix. It includes the application,
+data and saved locations when present. A failed backup may leave a
+**Clarice Incomplete** folder. The installer stops before changing
+the existing installation.
 
-## Configured updater
+Clearing the backup checkbox requires confirmation. The installer
+still prepares its normal rollback files. Keep an independent copy
+of important files.
 
-The updater requires an explicitly configured, compatible source. GitHub releases
-and development updater activation are separate operations; installing a release
-does not change a repository's active development generation. With a configured
-source, `clarice update --check` checks availability and `clarice update -y`
-performs an update. Use `help clarice` for current options. Preserve recovery
-packages before updating. The separate update USTAR is machine-readable input,
-not an application or an updater index.
+The installer now includes `macroman`, `rsrc`, `split` and `strings`.
+Matching copies can stay in place. If a tool conflicts with an unmanaged
+copy, keep the changed copy under a separate name before retrying.
+Upgrades may retire verified stock copies of wc-sbase, tr-sbase,
+sort-sbase, benchls and benchscan, including identical manual copies
+with matching installation records.
+Changed or unrecorded copies are preserved.
 
-HTTP/FTP/Telnet are unencrypted. Use trusted networks and do not expose the
-optional Telnet server to an untrusted network. It requires separate installation,
-configuration and a password; Core can operate offline.
+## Check your installation
 
-Development build 1998 retires the stock comparison tools `wc-sbase`,
-`tr-sbase`, `sort-sbase`, `benchls` and `benchscan`. Upgrades verify the
-old installation receipt, both forks, Finder information and the recovery copy
-before removal. A manually supplied copy matching the stock tool and its receipt
-also qualifies. Changed and unreceipted copies stay in place. If an older
-updater stops because a tool differs from its catalog, use the matching new
-offline installer to preserve it and complete the upgrade.
+At the Clarice prompt, type these commands one at a time.
 
-## Repair and rollback
+```sh
+clarice --version
+clarice info
+clarice list
+clarice verify
+help commands
+```
 
-Keep a separate backup. Repair requires matching-version media. If installation
-is interrupted, retain the kit and retry. For rollback, use **Recover Clarice**
-with the matching files in `etc:clarice:Recovery Previous` inside the Data folder.
-Keep that snapshot's helper and payload together. Never combine recovery files
-from different generations. Uninstall defaults to app-only removal; deleting
-Data requires a separate confirmation and removes user content.
+Check for build **2026112107**. Finder can keep showing older icons
+after an upgrade. Use **About Clarice** or `clarice --version` to
+identify the application.
 
-## Editor and runtime limits
+`clarice list` shows recorded versions. `clarice verify` checks the size
+and CRC of each managed tool's data fork. The application record has a
+build number but no installed fork checksums. This incomplete check
+returns 1 even when all tools match. Read the individual results before
+deciding whether to repair.
 
-The standard kit includes BusyBox `vi` and `less`; it is not a complete Unix host. Pipelines
-are sequential file-backed spools, not concurrent processes. Full PTY/job control
-and Unix process isolation are unavailable. Large inputs depend on available heap
-and disk space; do not equate a host test with hardware acceptance. Serial/Kermit
-interoperability remains experimental. See [build instructions](README.md) and
-[upstream notices](THIRD_PARTY.md).
+Services stay off until started. HTTP, Telnet and FTP are unencrypted.
+Use them only on trusted networks. See the
+[networking and serial notes](README.md#networking-and-serial).
+
+## Add one command
+
+Use a compatible third-party CLX from a trusted source. For example,
+to install a command named `mytool` from `/tmp`, run
+
+```sh
+clarice check /tmp/mytool
+clarice install /tmp/mytool mytool
+mytool --help
+```
+
+Checking a CLX does not run it or authenticate its author. Installation
+keeps existing files. Use `clarice replace FILE NAME` or
+`clarice repair NAME DIRECTORY` for an intentional replacement.
+Use `clarice recover NAME` to restore its saved copy. The older
+`appinstall` command remains available.
+
+## Update from a configured repository
+
+For a normal upgrade use Install Clarice. If you have a compatible
+repository configured, preview it with `clarice update --check`.
+Use `clarice update` to review and accept an upgrade. Keep the previous
+recovery package. The update tar file is for a configured repository.
+Use the MacBinary installer for a standalone installation.
+
+## If an upgrade stops
+
+Keep the matching kit and retry. A reset may leave a Clarice Kit
+folder beside the installer. Use the same version's installer for
+a repair. For rollback, use **Recover Clarice** with the matching
+files in **etc:clarice:Recovery Previous** inside Clarice Data.
+Keep the helper with its own files. Never mix recovery generations.
+
+**Uninstall** removes the application by default. Removing Clarice
+Data needs a separate confirmation and deletes user files.

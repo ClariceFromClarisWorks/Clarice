@@ -30,13 +30,27 @@ static pascal OSErr module_kill_io(short);
  * The native comparison covers case, percent decoding and mounted-volume paths. */
 static int same_name(const char *, const char *);
 #include "serial-names.h"
+#include "adb-devices.h"
 
-static int serial_device_port(const char *native) {
+/* A virtual directory has no stream. Reserve its HFS identity even
+ * through a volume alias, escaped spelling or case-insensitive lookup. */
+enum { SLOT_BUILTIN = -2 };
+static int device_slot(const char *native) {
     size_t root = strlen(root_path);
     if (strncasecmp(native, root_path, root))
         return -1;
     native += root;
-    return strncasecmp(native, "dev:", 4) ? -1 : serial_node_index(native + 4);
+    if ((*native == 'b' || *native == 'B') && same_name(native, "builtin"))
+        return SLOT_BUILTIN;
+    if (strncasecmp(native, "dev:", 4))
+        return -1;
+    const char *name = native + 4;
+    int address = adb_address(name);
+    if (slot_present(name) || storage_present(name) ||
+        (address && (adb_devices(NULL) & (1U << address))) ||
+        (same_name(name, "sound") && sound_device()))
+        return SLOT_INFO;
+    return device_index(name);
 }
 
 static int serial_driver_open(short ref) {

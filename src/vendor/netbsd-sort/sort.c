@@ -105,8 +105,6 @@ int posix_sort = 1; /* Clarice/POSIX tie-breaking; -s requests stable keys. */
 
 unsigned int debug_flags = 0;
 
-static char toutpath[MAXPATHLEN];
-
 const char *tmpdir;	/* where temporary files should be put */
 
 
@@ -118,7 +116,7 @@ main(int argc, char *argv[])
 {
 	int ch, i, stdinflag = 0;
 	char mode = 0;
-	char *outfile, *outpath = 0;
+	char *outpath = 0;
 	struct field *fldtab;
 	size_t fldtab_sz, fld_cnt;
 	struct filelist filelist;
@@ -171,7 +169,8 @@ main(int argc, char *argv[])
 			fld_cnt++;
 			break;
 		case 'o':
-			errx(2, "-o replacement not qualified; use shell redirection");
+			if (outpath)
+				errx(2, "multiple output files");
 			outpath = optarg;
 			break;
 		case 'r':
@@ -267,8 +266,10 @@ main(int argc, char *argv[])
 
 	if ((mode == 'c' || mode == 'C') && argc > optind+1)
 		errx(2, "too many input files for -c option");
-	if (argc - 2 > optind && !strcmp(argv[argc-2], "-o")) {
-		errx(2, "-o replacement not qualified; use shell redirection");
+	if (argc - 2 > optind && strcmp(argv[optind-1], "--") &&
+	    !strcmp(argv[argc-2], "-o")) {
+		if (outpath)
+			errx(2, "multiple output files");
 		outpath = argv[argc-1];
 		argc -= 2;
 	}
@@ -309,7 +310,9 @@ main(int argc, char *argv[])
 		fldreset(fldtab);
 	}
 
-	settables();
+	/* Whole records bypass enterkey and never consult field weights. */
+	if (!SINGL_FLD)
+		settables();
 
 	if (optind == argc) {
 		static const char * const names[] = { _PATH_STDIN, NULL };
@@ -321,15 +324,20 @@ main(int argc, char *argv[])
 	}
 
 	if (mode == 'c' || mode == 'C') {
+		if (outpath)
+			errx(2, "cannot use -o when checking order");
 		order(&filelist, fldtab, mode == 'C');
 		/* NOT REACHED */
 	}
 
-	outfp = stdout;
+	void *save = NULL;
+	outfp = outpath ? sort_stage(outpath, &save) : stdout;
 	if (mode == 'm')
 		fmerge(&filelist, num_input_files, outfp, fldtab);
 	else
 		fsort(&filelist, num_input_files, outfp, fldtab);
+	if (save)
+		sort_finish(outfp, save, outpath);
 
 	return 0;
 }
@@ -341,9 +349,9 @@ usage(const char *msg)
 
 	if (msg != NULL)
 		(void)fprintf(stderr, "%s: %s\n", getprogname(), msg);
-	(void)fprintf(stderr, "usage: %s [-bdfignhrsuSz] [-k KEY] [-t CHAR] [FILE ...]\n"
+	(void)fprintf(stderr, "usage: %s [-bdfignhrsuSz] [-o FILE] [-k KEY] [-t CHAR] [FILE ...]\n"
             "       %s -c|-C|-m [options] [FILE ...]\n"
-            "See sort --help; -o replacement and alternate temporary directories are unsupported.\n", pn, pn);
+            "See sort --help; alternate temporary directories are unsupported.\n", pn, pn);
 	exit(2);
 }
 

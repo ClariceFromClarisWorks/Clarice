@@ -1,4 +1,4 @@
-/* Foreground FTP over native MacTCP. Command behavior follows RFC 959/2428.
+/* FTP over native MacTCP. Command behavior follows RFC 959/2428.
  * Reuses the qualified libtelnet NVT parser and the native HFS APIs. */
 #include "ftpd-hfs.h"
 #include "network/native.h"
@@ -6,6 +6,9 @@
 #include "vendor/mactcp/nettcp-passive.h"
 #include "../help-output.h"
 #include "../session.h"
+#include "../service.h"
+#include "../remote-settings.h"
+#include "../peer-rule.h"
 #include "../update/vendor/sha256.h"
 
 extern int cli_isatty(int);
@@ -17,12 +20,13 @@ typedef struct {
     FtpRoot root;
     NetPassive control, data;
     telnet_t *telnet;
-    unsigned long peer, address, control_tick, passive_tick;
+    unsigned long allowed, peer, address, control_tick, passive_tick;
+    unsigned short prefix;
     unsigned long allocation;
     unsigned short port, passive_port;
     int write_enabled, replace_enabled, binary, epsv_only;
     int authenticated, user_seen, user_allowed, attempts, quit, cancelled;
-    int control_error, control_eof, transferring, aborted;
+    int control_error, control_eof, transferring, aborted, download_closed;
     int line_ready, bad_line, after_cr, allocation_set;
     unsigned line_used, wire_at, wire_count;
     unsigned char secret[SHA256_DIGEST_LENGTH];
@@ -34,6 +38,31 @@ typedef struct {
 } FtpServer;
 
 static FtpServer server;
+
+/* The service retains one CLX image, including the server, only while enabled.
+ * Active and foreground instances have separate images. Transfer state must
+ * outlive a single poll, including the native send and any staged HFS file. */
+enum FilePhase { DATA_OPEN, DATA_IO, DATA_FINISH, DATA_CLOSED, COPY_FORK };
+typedef struct {
+    FtpUpload upload;
+    short file, source, destination;
+    int storing, listing, names_only, known;
+    unsigned long expected, total, last;
+    long index;
+    enum FilePhase phase;
+} FileTask;
+typedef struct {
+    NetOutput control, data;
+    FileTask task;
+    char replies[1024];
+    unsigned queued;
+    int draining, last_error, stopping;
+    unsigned long next;
+} FtpService;
+
+static FtpService *background;
+extern void *cli_alloc(unsigned long);
+extern void cli_free(void *);
 
 static void ftp_wipe(void *bytes, size_t length) {
     volatile unsigned char *p = bytes;
@@ -96,7 +125,15 @@ static void ftp_event(telnet_t *telnet, telnet_event_t *event, void *context) {
     (void)context;
     switch (event->type) {
         case TELNET_EV_SEND:
-            if (!server.control_error)
+            if (background) {
+                if (event->data.size > sizeof background->replies - background->queued)
+                    server.control_error = memFullErr;
+                else {
+                    memcpy(background->replies + background->queued, event->data.buffer,
+                           event->data.size);
+                    background->queued += event->data.size;
+                }
+            } else if (!server.control_error)
                 server.control_error =
                     NetSend(&server.control.conn, event->data.buffer, event->data.size);
             break;
@@ -167,7 +204,8 @@ static int ftp_read_line(void) {
             return 0;
         if (n > (long)sizeof server.wire)
             n = sizeof server.wire;
-        n = NetRecv(&server.control.conn, server.wire, n, 1);
+        n = background ? NetReceiveReady(&server.control, server.wire, n)
+                       : NetRecv(&server.control.conn, server.wire, n, 1);
         if (n <= 0) {
             server.control_error = n ? n : ioErr;
             return 0;
@@ -192,7 +230,7 @@ static int ftp_wait(void) {
 }
 
 static int ftp_poll_transfer(void) {
-    if (app_yield()) {
+    if (!background && app_yield()) {
         server.cancelled = 1;
         return 0;
     }
@@ -211,6 +249,11 @@ static int ftp_poll_transfer(void) {
 }
 
 static void ftp_reset_data(int abort_connection) {
+    if (background) {
+        if (NetPassiveDetach(&server.data, &background->data, abort_connection))
+            server.control_error = ioErr;
+        return;
+    }
     OSErr e = NetPassiveClose(&server.data, abort_connection);
     if (e == userCanceledErr)
         server.cancelled = 1;
@@ -222,7 +265,9 @@ static void ftp_passive(int extended) {
         return;
     }
     ftp_reset_data(1);
-    if (NetPassiveBegin(&server.data, server.passive_port, FTP_DATA_RING)) {
+    if (server.control_error || NetPassiveBegin(&server.data, server.passive_port, FTP_DATA_RING)) {
+        if (background && server.data.conn.stream)
+            ftp_reset_data(1);
         ftp_reply(425, "Cannot open passive port.");
         return;
     }
@@ -291,8 +336,9 @@ static int ftp_list_line(const CInfoPBRec *catalog, const FtpLeaf leaf, int name
     else
         mode = server.write_enabled && !(catalog->hFileInfo.ioFlAttrib & 1) ? "-rw-------"
                                                                             : "-r--------";
-    return snprintf(line, capacity, "%s 1 clarice clarice %ld %s %2d %4d %.*s\r\n", mode, size,
-                    month, date.day, date.year, (int)leaf[0], leaf + 1);
+    /* Keep LIST field positions without suggesting HFS has Unix accounts. */
+    return snprintf(line, capacity, "%s 1 - - %ld %s %2d %4d %.*s\r\n", mode, size, month, date.day,
+                    date.year, (int)leaf[0], leaf + 1);
 }
 
 static int ftp_list(const FtpPath *target, int names_only) {
@@ -404,6 +450,222 @@ static int ftp_receive_file(short file, int known, unsigned long expected, int *
     return 0;
 }
 
+/* Finish local I/O before either publication or removal of a stage. Never
+ * discard a live transport buffer on an abort or a failed release. */
+static int ftp_close_ref(short *file) {
+    if (!*file)
+        return 0;
+    int e = FSClose(*file);
+    *file = 0;
+    return e;
+}
+
+static void ftp_end_task(int error) {
+    FileTask *t = &background->task;
+    int a = ftp_close_ref(&t->file), b = ftp_close_ref(&t->source),
+        c = ftp_close_ref(&t->destination);
+    if (!error && (a || b || c))
+        error = ioErr;
+    if (!error && t->storing)
+        error = ftp_upload_commit(&server.root, &t->upload);
+    ftp_upload_abort(&server.root, &t->upload);
+    if (error) {
+        ftp_reset_data(1);
+        server.download_closed = 0;
+    }
+    if (!background->draining) {
+        if (error == dskFulErr || error == dirFulErr)
+            ftp_reply(452, "Insufficient HFS space.");
+        else if (error)
+            ftp_reply(426, "Transfer failed or interrupted.");
+        else
+            ftp_reply(226, "Transfer complete.");
+        if (server.aborted && !server.quit)
+            ftp_reply(226, "Abort complete.");
+    }
+    ftp_wipe(t, sizeof *t);
+    server.transferring = server.aborted = 0;
+}
+
+static void ftp_begin_task(FtpUpload *upload, int storing, int listing, int names_only, int known,
+                           unsigned long expected) {
+    if (!server.data.submitted) {
+        ftp_reply(425, "Use PASV or EPSV first.");
+        return;
+    }
+    FileTask *t = &background->task;
+    t->upload = *upload;
+    t->upload.target.catalog.hFileInfo.ioNamePtr = t->upload.target.name;
+    t->storing = storing;
+    t->listing = listing;
+    t->names_only = names_only;
+    t->known = known;
+    t->expected = expected;
+    t->index = 1;
+    t->last = cli_ticks();
+    server.transferring = 1;
+    ftp_reply(150, "Opening data connection.");
+}
+
+/* Cap both emitted bytes and skipped catalog entries per pass. */
+static int ftp_listing_step(FileTask *t, long *size) {
+    FtpPath *target = &t->upload.target;
+    if (!isdir(&target->catalog)) {
+        *size = ftp_list_line(&target->catalog, target->name, t->names_only, server.buffer,
+                              sizeof server.buffer);
+        t->phase = DATA_FINISH;
+        return *size <= 0 || (unsigned long)*size >= sizeof server.buffer ? ioErr : 0;
+    }
+    long directory = target->catalog.dirInfo.ioDrDirID;
+    int e = ftp_inside(&server.root, directory);
+    if (e)
+        return e;
+    for (int i = 0; i < 8; i++) {
+        if (t->index > 32767)
+            return paramErr;
+        FtpLeaf name;
+        CInfoPBRec cat;
+        e = ftp_catalog(&server.root, directory, name, t->index++, &cat);
+        if (e == fnfErr) {
+            t->phase = DATA_FINISH;
+            break;
+        }
+        if (e)
+            return e;
+        if (!ftp_leaf_ok((const char *)name + 1, name[0]) || ftp_link(&cat) ||
+            (name[0] == 1 && name[1] == '.') || (name[0] == 2 && name[1] == '.' && name[2] == '.'))
+            continue;
+        int n = ftp_list_line(&cat, name, t->names_only, server.buffer + *size, 128);
+        if (n <= 0 || n >= 128)
+            return ioErr;
+        *size += n;
+    }
+    return 0;
+}
+
+static int ftp_receive_step(FileTask *t) {
+    long n = NetAvailable(&server.data.conn);
+    if (n == connectionClosing) {
+        if (t->known && t->total != t->expected)
+            return ioErr;
+        int e = ftp_close_ref(&t->file);
+        if (!e)
+            t->phase = DATA_FINISH;
+        return e;
+    }
+    if (n <= 0)
+        return n;
+    if (n > (long)sizeof server.buffer)
+        n = sizeof server.buffer;
+    n = NetReceiveReady(&server.data, server.buffer, n);
+    if (n <= 0 || (unsigned long)n > 2147483647UL - t->total ||
+        (t->known && (unsigned long)n > t->expected - t->total))
+        return ioErr;
+    long wrote = n;
+    int e = FSWrite(t->file, &wrote, server.buffer);
+    if (e || n != wrote)
+        return e ? e : ioErr;
+    t->total += n;
+    t->last = cli_ticks();
+    return 0;
+}
+
+static int ftp_step_file(FileTask *t) {
+    FtpPath *target = &t->upload.target;
+    int e = NetOutputPoll(&server.data, &background->data);
+    if (e)
+        return e == 1 ? 0 : e;
+    if (cli_ticks() - t->last >= FTP_IDLE)
+        return commandTimeout;
+    if (t->phase == DATA_OPEN) {
+        unsigned long peer;
+        e = NetPassivePoll(&server.data, &peer);
+        if (e == 1)
+            return 0;
+        if (e || peer != server.peer)
+            return permErr;
+        t->phase = DATA_IO;
+        if (t->storing)
+            return ftp_upload_open(&server.root, &t->upload, &t->file);
+        if (!ftp_refresh_read_target(target))
+            return permErr;
+        if (!t->listing)
+            return HOpen(server.root.volume, target->parent, target->name, fsRdPerm, &t->file);
+        return 0;
+    }
+    if (t->phase == DATA_IO) {
+        if (t->storing)
+            return ftp_receive_step(t);
+        long n = 0;
+        if (t->listing)
+            e = ftp_listing_step(t, &n);
+        else {
+            n = sizeof server.buffer;
+            e = FSRead(t->file, &n, server.buffer);
+            if (e == eofErr || (!e && !n)) {
+                e = ftp_close_ref(&t->file);
+                t->phase = DATA_FINISH;
+            }
+        }
+        if (e || !n)
+            return e;
+        t->last = cli_ticks();
+        return NetOutputBegin(&server.data, &background->data, server.buffer, n);
+    }
+    if (t->phase == DATA_FINISH) {
+        t->phase = DATA_CLOSED;
+        return NetOutputBegin(&server.data, &background->data, NULL, 0);
+    }
+    if (t->phase == DATA_CLOSED) {
+        if (!t->storing) {
+            /* Match foreground handoff. Wait for the next command or the
+             * existing idle deadline before releasing a finished download. */
+            server.download_closed = 1;
+            server.passive_tick = cli_ticks();
+            ftp_end_task(0);
+            return 0;
+        }
+        e = NetPassiveDetach(&server.data, &background->data, 0);
+        if (e)
+            return e;
+        if (!t->upload.replacing) {
+            ftp_end_task(0);
+            return 0;
+        }
+        e = ftp_target_unchanged(&server.root, &t->upload);
+        CInfoPBRec stage;
+        if (!e)
+            e = ftp_stage_owned(&server.root, &t->upload, &stage);
+        if (!e)
+            e = HOpenRF(server.root.volume, target->parent, target->name, fsRdPerm, &t->source);
+        if (!e)
+            e = HOpenRF(server.root.volume, target->parent, t->upload.stage, fsWrPerm,
+                        &t->destination);
+        t->phase = COPY_FORK;
+        return e;
+    }
+    long n = sizeof server.buffer;
+    e = FSRead(t->source, &n, server.buffer);
+    int end = e == eofErr || !n;
+    if (e && e != eofErr)
+        return e;
+    if (n) {
+        long wrote = n;
+        e = FSWrite(t->destination, &wrote, server.buffer);
+        if (e || n != wrote)
+            return e ? e : ioErr;
+        t->last = cli_ticks();
+    }
+    if (end) {
+        if (ftp_close_ref(&t->source) || ftp_close_ref(&t->destination))
+            return ioErr;
+        e = ftp_apply_metadata(&server.root, &t->upload);
+        if (!e)
+            ftp_end_task(0);
+    }
+    return e;
+}
+
 static void ftp_transfer(const char *verb, const char *input) {
     int storing = !strcmp(verb, "STOR");
     int names_only = !strcmp(verb, "NLST");
@@ -439,6 +701,10 @@ static void ftp_transfer(const char *verb, const char *input) {
     }
 
     upload.replacing = storing && exists;
+    if (background) {
+        ftp_begin_task(&upload, storing, listing, names_only, known, expected);
+        return;
+    }
     server.transferring = 1;
     server.aborted = 0;
     if (!ftp_data_connect())
@@ -463,7 +729,20 @@ static void ftp_transfer(const char *verb, const char *input) {
         success = ftp_list(&upload.target, names_only);
     else
         success = ftp_download(&upload.target);
-    OSErr close_error = NetPassiveClose(&server.data, !success);
+    OSErr close_error;
+    if (success && !storing) {
+        /* Close before replying 226. Open Transport can drop TCPStatus
+         * immediately after FIN, while the client still drains the file.
+         * Keep this ring until the next command or a bounded idle wait. */
+        close_error = NetPassiveFinishSend(&server.data);
+        if (close_error)
+            ftp_reset_data(1);
+        else {
+            server.download_closed = 1;
+            server.passive_tick = cli_ticks();
+        }
+    } else
+        close_error = NetPassiveClose(&server.data, !success);
     if (close_error) {
         if (close_error == userCanceledErr)
             server.cancelled = 1;
@@ -471,6 +750,10 @@ static void ftp_transfer(const char *verb, const char *input) {
     }
     if (success)
         success = ftp_poll_transfer();
+    if (!success && server.download_closed) {
+        ftp_reset_data(1);
+        server.download_closed = 0;
+    }
     if (success && upload.replacing) {
         e = ftp_copy_metadata(&server.root, &upload, server.buffer, sizeof server.buffer,
                               ftp_poll_transfer);
@@ -731,6 +1014,15 @@ static void ftp_dispatch(char *command) {
         ftp_reply(502, "Command is unsupported.");
 }
 
+/* A network admits a control connection, never a second computer on
+   its passive data port. Pin the data peer until the session drains. */
+static int ftp_accept_peer(unsigned long address) {
+    if (!peer_matches(server.allowed, server.prefix, address))
+        return 0;
+    server.peer = address;
+    return 1;
+}
+
 static int ftp_accept_control(void) {
     unsigned long start = cli_ticks();
     while (cli_ticks() - start < FTP_IDLE) {
@@ -739,7 +1031,7 @@ static int ftp_accept_control(void) {
             return 0;
         unsigned long peer;
         OSErr e = NetPassivePoll(&server.control, &peer);
-        if (!e && peer == server.peer)
+        if (!e && ftp_accept_peer(peer))
             return 1;
         if (e != 1)
             NetPassiveClose(&server.control, 1);
@@ -749,26 +1041,275 @@ static int ftp_accept_control(void) {
     return 0;
 }
 
+static int ftp_greet(void) {
+    static const telnet_telopt_t options[] = {{-1, 0, 0}};
+    server.telnet = telnet_init(options, ftp_event, 0, NULL);
+    if (!server.telnet)
+        return 0;
+    ftp_reply(220, "Clarice FTP ready. Plaintext connection.");
+    server.control_tick = cli_ticks();
+    return 1;
+}
+
+static void ftp_process_line(void) {
+    if (server.bad_line) {
+        ftp_reset_line();
+        ftp_reply(500, "Invalid or oversized command line.");
+    } else {
+        /* Dispatch may read the control stream to handle ABOR. */
+        char command[sizeof server.line];
+        size_t length = server.line_used + 1;
+        memcpy(command, server.line, length);
+        ftp_reset_line();
+        ftp_dispatch(command);
+        ftp_wipe(command, length);
+    }
+}
+
+/* Each opportunity advances one control line, a bounded catalog batch or one
+ * fork block. Native operations retain their buffers across event-loop turns. */
+static int ftp_status(void) {
+    if (background->last_error < 0)
+        return background->last_error;
+    if (background->draining || !server.control.submitted)
+        return 2;
+    if (server.transferring)
+        return 3;
+    return server.telnet ? 1 : 0;
+}
+
+static void ftp_service_reset(void) {
+    background->draining = 1;
+    if (server.transferring)
+        ftp_end_task(userCanceledErr);
+    int d = NetPassiveDetach(&server.data, &background->data, !server.download_closed);
+    int c = NetPassiveDetach(&server.control, &background->control,
+                             server.control.conn.isOpen || !server.telnet);
+    if (d || c) {
+        background->last_error = d < 0 ? d : c < 0 ? c : 0;
+        return;
+    }
+    if (server.telnet)
+        telnet_free(server.telnet);
+    server.telnet = NULL;
+    /* Keep only the export, endpoint policy and password digest. */
+    server.peer = 0;
+    server.binary = server.epsv_only = server.authenticated = server.user_seen =
+        server.user_allowed = 0;
+    server.attempts = server.quit = server.cancelled = server.aborted = server.download_closed = 0;
+    server.control_error = server.control_eof = server.allocation_set = 0;
+    server.wire_at = server.wire_count = 0;
+    server.rename_from[0] = 0;
+    strcpy(server.cwd, "/");
+    ftp_reset_line();
+    ftp_wipe(server.wire, sizeof server.wire);
+    background->queued = background->draining = 0;
+}
+
+static int ftp_stop(void) {
+    if (!background)
+        return 0;
+    background->stopping = 1;
+    ftp_service_reset();
+    if (background->draining)
+        return -1;
+    ftp_wipe(&server, sizeof server);
+    ftp_wipe(background, sizeof *background);
+    cli_free(background);
+    background = NULL;
+    return 0;
+}
+
+static void ftp_service_poll(int execute) {
+    (void)execute;
+    FtpService *bg = background;
+    unsigned long now = cli_ticks();
+    if ((long)(now - bg->next) < 0)
+        return;
+    bg->next = now + 1;
+    if (bg->draining || bg->stopping) {
+        ftp_service_reset();
+        return;
+    }
+    if (!server.telnet) {
+        if (!server.control.submitted) {
+            int e = NetPassiveBegin(&server.control, server.port, FTP_CONTROL_RING);
+            bg->last_error = e;
+            if (e) {
+                bg->next = now + 60;
+                ftp_service_reset();
+                return;
+            }
+        }
+        unsigned long peer;
+        int e = NetPassivePoll(&server.control, &peer);
+        if (e == 1)
+            return;
+        if (e || !ftp_accept_peer(peer)) {
+            bg->last_error = e;
+            ftp_service_reset();
+            if (e)
+                bg->next = now + 60;
+            return;
+        }
+        if (!ftp_greet()) {
+            bg->last_error = memFullErr;
+            ftp_service_reset();
+            bg->next = now + 60;
+        }
+        return;
+    }
+
+    int e = NetOutputPoll(&server.control, &bg->control);
+    if (e == 1)
+        return;
+    if (e || server.control_error || server.control_eof) {
+        bg->last_error = e ? e : server.control_error;
+        ftp_service_reset();
+        return;
+    }
+    if (bg->queued) {
+        server.control_error =
+            NetOutputBegin(&server.control, &bg->control, bg->replies, bg->queued);
+        bg->queued = 0;
+        return;
+    }
+    if (server.quit) {
+        if (server.control.conn.isOpen) {
+            server.control_error = NetOutputBegin(&server.control, &bg->control, NULL, 0);
+            server.control_tick = now;
+        } else if (NetPassivePeerClosed(&server.control) || now - server.control_tick >= 300)
+            ftp_service_reset();
+        return;
+    }
+    if (server.transferring) {
+        e = ftp_poll_transfer() ? ftp_step_file(&bg->task) : userCanceledErr;
+        if (e)
+            ftp_end_task(e);
+        return;
+    }
+    if (server.data.submitted && now - server.passive_tick >= FTP_IDLE)
+        ftp_reset_data(1);
+    int ready = ftp_read_line();
+    if (server.download_closed && (ready || now - server.passive_tick >= 300)) {
+        server.download_closed = 0;
+        ftp_reset_data(0);
+    }
+    if (server.control_error || server.control_eof)
+        return;
+    if (ready)
+        ftp_process_line();
+    /* A partial line can refresh control_tick after this turn began. */
+    else if (cli_ticks() - server.control_tick >= FTP_IDLE) {
+        ftp_reply(421, "Control connection timed out.");
+        server.quit = 1;
+    }
+}
+
+static int ftp_ports_available(void) {
+    if (!cli_service_ports(FTP_SLOT, server.port, server.passive_port))
+        return 1;
+    errsay("ftpd: FTP is active or a requested port is in use by Telnet.\n");
+    return 0;
+}
+
+static int ftp_preferences(void) {
+    ClariceFTPSettings s = {0};
+    if (cli_remote_wire(0, NULL, 0) > 0)
+        return 1;
+    int result = app_ftp_settings_network(&s, &server.prefix);
+    if (result <= 0) {
+        ftp_wipe(&s, sizeof s);
+        return result < 0;
+    }
+    if (!s.login.enabled) {
+        ftp_wipe(&s, sizeof s);
+        return cli_service_stop_slot(FTP_SLOT) ? 1 : 0;
+    }
+    if (!s.login.password[0] || !server.prefix || server.prefix > 32) {
+        ftp_wipe(&s, sizeof s);
+        errsay("ftpd: a password and a valid address or network are required.\n");
+        return 1;
+    }
+    ftp_digest(s.login.password, strlen(s.login.password), server.secret);
+    ftp_wipe(s.login.password, sizeof s.login.password);
+    server.allowed = NetParseIP(s.login.peer);
+    server.port = s.login.port;
+    server.passive_port = s.data_port;
+    server.write_enabled = s.write_enabled;
+    server.replace_enabled = s.replace_enabled;
+    unsigned long mask;
+    if (!server.allowed || server.allowed >= 0xe0000000UL || !server.port || !server.passive_port ||
+        server.port == server.passive_port || (server.replace_enabled && !server.write_enabled) ||
+        ftp_root_init(&server.root, s.folder) || NetAddress(&server.address, &mask) ||
+        !server.address) {
+        errsay("ftpd: check the peer, shared folder and MacTCP configuration.\n");
+        goto fail;
+    }
+    if (!ftp_ports_available())
+        goto fail;
+    background = cli_alloc(sizeof *background);
+    if (!background)
+        goto fail;
+    memset(background, 0, sizeof *background);
+    /* Register before opening any stream so failed cleanup always has an
+     * owner. A failed passive open is retryable from the service poll. */
+    ClariceService callbacks = {ftp_service_poll, ftp_stop};
+    if (cli_service_register_status_slot(FTP_SLOT, &callbacks, ftp_status)) {
+        ftp_stop();
+        return 1;
+    }
+    server.control.background = server.data.background = 1;
+    background->next = cli_ticks();
+    return 0;
+fail:
+    ftp_wipe(server.secret, sizeof server.secret);
+    return 1;
+}
+
 static const char ftp_help[] =
-    "Usage:\n"
-    "  ftpd --peer IPv4 --password-stdin [--port N] [--data-port N] [--write [--replace]] FOLDER\n"
-    "Foreground FTP for one client and one passive transfer at a time. Disabled until started.\n"
-    "Login user is clarice. Read one password line from redirected input. Keep passwords out of history.\n"
-    "FTP sends credentials and data in plaintext. Use only a trusted network and allowed peer.\n"
-    "Control defaults to 2121, data to 2122. PASV/EPSV use the MacTCP interface. No TLS or active mode.\n"
-    "Default access is read-only. --write enables new files, mkdir, same-directory rename and deletion.\n"
-    "--replace permits STOR of existing unlocked files only after the client sends ALLO with the byte count.\n"
-    "Only data forks travel on the wire. Use explicit MacBinary containers for complete Macintosh files.\n"
-    "Finder aliases and Clarice links are excluded. Local Command-period cancels. Idle timeout 30 seconds.\n"
-    "Status: 0 ended normally, 1 startup or session failure, 2 usage, 130 cancelled.\n";
+    "Usage: ftpd --peer IPv4 --password-stdin [OPTIONS] FOLDER\n"
+    "       ftpd --preferences\n"
+    "\n"
+    "Share one folder with one FTP client. Read-only by default. Log in as clarice.\n"
+    "Use a trusted network. Passwords and files travel in clear text.\n"
+    "\n"
+    "Background:\n"
+    "  Use ftpd --preferences or Preferences > FTP to start or stop FTP alone. "
+    "Long local commands can pause transfers.\n"
+    "  Allow one address or a network such as 192.168.1.0/24. A password is required. "
+    "Data connections must come from the same computer as the control connection.\n"
+    "  Check with remote status. The remote off command stops FTP, Telnet and Serial. An "
+    "active session can prevent shutdown.\n"
+    "\n"
+    "Foreground:\n"
+    "  Use the local terminal. Command-period stops this server.\n"
+    "  --peer IPv4\tAllow one client address.\n"
+    "  --password-stdin\tRedirect one line of 1 to 127 printable ASCII bytes from a private file.\n"
+    "  --port N\tControl port (default 2121).\n"
+    "  --data-port N\tPassive data port (default 2122).\n"
+    "  --write\tAllow new files, mkdir, same-folder rename and deletion.\n"
+    "  --replace\tWith --write, accept an unlocked replacement only after ALLO with its "
+    "byte count.\n"
+    "\n"
+    "Passive mode only. No aliases or links. Use MacBinary for both forks.\n"
+    "Idle timeout 30 seconds.\n"
+    "\n"
+    "Example:\n"
+    "  ftpd --peer 192.0.2.1 --password-stdin pub <pw\n"
+    "\n"
+    "Exit status: 0 normal end, 1 failure, 2 usage, 130 cancelled.\n";
 
 int clarice_main(int argc, char **argv) {
     if (argc == 2 && !strcmp(argv[1], "--help"))
         return help_output(1, ftp_help);
     memset(&server, 0, sizeof server);
     strcpy(server.cwd, "/");
+    server.prefix = 32;
     server.port = 2121;
     server.passive_port = 2122;
+    if (argc == 2 && !strcmp(argv[1], "--preferences"))
+        return ftp_preferences();
     int password_input = 0, i = 1;
     for (; i < argc && argv[i][0] == '-'; ++i) {
         const char *arg = argv[i];
@@ -783,7 +1324,7 @@ int clarice_main(int argc, char **argv) {
         else if (!strcmp(arg, "--password-stdin"))
             password_input = 1;
         else if (!strcmp(arg, "--peer") && i + 1 < argc)
-            server.peer = NetParseIP(argv[++i]);
+            server.allowed = NetParseIP(argv[++i]);
         else if ((!strcmp(arg, "--port") || !strcmp(arg, "--data-port")) && i + 1 < argc) {
             unsigned long port;
             if (!ftp_decimal(argv[++i], 65535, &port) || !port)
@@ -795,7 +1336,7 @@ int clarice_main(int argc, char **argv) {
         } else
             return 2;
     }
-    if (i + 1 != argc || !server.peer || !password_input || cli_isatty(0) ||
+    if (i + 1 != argc || !server.allowed || !password_input || cli_isatty(0) ||
         server.port == server.passive_port || (server.replace_enabled && !server.write_enabled)) {
         errsay("ftpd: use --help for peer, redirected password and folder requirements.\n");
         return 2;
@@ -805,6 +1346,8 @@ int clarice_main(int argc, char **argv) {
         return 2;
     }
 
+    if (!ftp_ports_available())
+        return 1;
     int e = ftp_root_init(&server.root, argv[i]);
     if (e) {
         errsay("ftpd: export folder is unavailable.\n");
@@ -828,30 +1371,24 @@ int clarice_main(int argc, char **argv) {
             errsay("ftpd: unable to accept the configured peer before timeout.\n");
         goto cleanup;
     }
-    static const telnet_telopt_t options[] = {{-1, 0, 0}};
-    server.telnet = telnet_init(options, ftp_event, 0, NULL);
-    if (!server.telnet) {
+    if (!ftp_greet()) {
         errsay("ftpd: insufficient memory for the FTP control parser.\n");
         goto cleanup;
     }
-    ftp_reply(220, "Clarice FTP ready. Plaintext connection.");
-    server.control_tick = cli_ticks();
     while (!server.quit && !server.control_error && !server.control_eof && !server.cancelled) {
         if (server.data.submitted && cli_ticks() - server.passive_tick >= FTP_IDLE)
             ftp_reset_data(1);
-        if (ftp_read_line()) {
-            if (server.bad_line) {
-                ftp_reset_line();
-                ftp_reply(500, "Invalid or oversized command line.");
-            } else {
-                /* Dispatch may read the control stream to handle ABOR. */
-                char command[sizeof server.line];
-                size_t length = server.line_used + 1;
-                memcpy(command, server.line, length);
-                ftp_reset_line();
-                ftp_dispatch(command);
-                ftp_wipe(command, length);
+        int ready = ftp_read_line();
+        if (server.download_closed && (ready || cli_ticks() - server.passive_tick >= 300)) {
+            server.download_closed = 0;
+            e = NetPassiveClose(&server.data, 0);
+            if (e) {
+                server.control_error = e;
+                break;
             }
+        }
+        if (ready) {
+            ftp_process_line();
         } else if (cli_ticks() - server.control_tick >= FTP_IDLE) {
             ftp_reply(421, "Control connection timed out.");
             server.control_error = commandTimeout;
@@ -861,7 +1398,12 @@ int clarice_main(int argc, char **argv) {
     result = server.control_error != 0;
 
 cleanup:
-    ftp_reset_data(1);
+    if (server.download_closed) {
+        e = NetPassiveClose(&server.data, 0);
+        if (e && !server.control_error)
+            server.control_error = e;
+    } else
+        ftp_reset_data(1);
     if (server.telnet)
         telnet_free(server.telnet);
     e = NetPassiveClose(&server.control, server.control_error || server.cancelled);

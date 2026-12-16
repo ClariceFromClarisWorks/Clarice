@@ -37,19 +37,23 @@ int clarice_main(int argc, char **argv) {
     const char *host = 0;
     if (argc == 2 && !strcmp(argv[1], "--help"))
         return help_output(
-            1,
-            "Usage:\n"
-            "  ping [-c COUNT] [-W SECONDS] HOST\n"
-            "Send native Macintosh ICMP echoes to an IPv4 address or system DNS hostname, one probe per second.\n"
-            "Options:\n"
-            "  -c COUNT\tSend 1 to 65535 probes. Default: run until Ctrl+C.\n"
-            "  -W SECONDS\tWait 1 to 60 seconds for each reply. Default: 2 seconds.\n"
-            "RTT is rounded to milliseconds from native ticks. <17 ms means less than one measured tick.\n"
-            "Ctrl+C waits for pending callbacks; DNS may take longer.\n"
-            "No raw sockets, TTL display or network reconfiguration.\n"
-            "Example:\n"
-            "  ping -c 4 192.168.1.1\n"
-            "Status: 0 all replies, 1 loss/error, 2 usage, 130 cancelled.\n");
+            1, "Usage: ping [-c COUNT] [-W SECONDS] HOST\n"
+               "\n"
+               "Send native Macintosh ICMP echoes to an IPv4 address or system DNS hostname, one "
+               "probe per second.\n"
+               "\n"
+               "Options:\n"
+               "  -c COUNT\tSend 1 to 65535 probes. Default: run until Ctrl+C.\n"
+               "  -W SECONDS\tWait 1 to 60 seconds for each reply. Default: 2 seconds.\n"
+               "RTT is rounded to milliseconds from native ticks. <17 ms means less than one "
+               "measured tick.\n"
+               "Ctrl+C waits for pending callbacks; DNS may take longer.\n"
+               "No raw sockets, TTL display or network reconfiguration.\n"
+               "\n"
+               "Example:\n"
+               "  ping -c 4 192.168.1.1\n"
+               "\n"
+               "Exit status: 0 all replies, 1 loss/error, 2 usage, 130 cancelled.\n");
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "-c") && i + 1 < argc) {
             if (!positive(argv[++i], 65535, &count))

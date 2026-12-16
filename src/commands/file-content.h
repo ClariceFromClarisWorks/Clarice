@@ -24,7 +24,7 @@ static uint16_t file_crc16(const unsigned char *p, unsigned n) {
 
 typedef struct FileContent {
     const char *description;
-    int suggest_text;
+    const char *suggest_type;
 } FileContent;
 
 static unsigned file_word(const unsigned char *bytes) {
@@ -84,6 +84,42 @@ static FileContent file_content(const unsigned char *bytes, unsigned count, uint
                                  ? "MacBinary II header/framing; payloads not checked"
                                  : "MacBinary III header/framing; payloads not checked",
                              0};
+    /* Match the framing used by macarchive. Compact Pro has its index
+     * at the end, so a prefix alone can only suggest a candidate. */
+    if (count >= 4 && !memcmp(bytes, "SIT!", 4)) {
+        if (count < 22 || memcmp(bytes + 10, "rLau", 4) || file_be32(bytes + 6) != total)
+            return unknown;
+        if (bytes[14] == 1 || (bytes[14] == 2 && file_be32(bytes + 16) == 22))
+            return (FileContent){bytes[14] == 1 ? "StuffIt v1 header" : "StuffIt v2 header",
+                                 resource_size ? NULL : "SIT!"};
+        return unknown;
+    }
+    if (count >= 100 && !memcmp(bytes, "StuffIt (c)1997-", 16) &&
+        !memcmp(bytes + 69, "/StuffIt/\r\n\032", 12) && !bytes[81] && bytes[82] == 5 &&
+        !(bytes[83] & ~0x10) && file_be32(bytes + 84) == total) {
+        uint32_t first = file_be32(bytes + 88);
+        if (first >= 100 && first <= total && first == file_be32(bytes + 94))
+            return (FileContent){"StuffIt 5 header", resource_size ? NULL : "SIT!"};
+    }
+    if (count >= 8 && bytes[0] == 1 && bytes[1] == 1 && total >= 15) {
+        uint32_t index = file_be32(bytes + 4);
+        if (index >= 8 && index <= total - 7)
+            return (FileContent){"Possible Compact Pro archive; index not checked", NULL};
+    }
+    static const char banner[] = "(This file must be converted with BinHex 4.0)";
+    if (count >= sizeof banner && !memcmp(bytes, banner, sizeof banner - 1)) {
+        unsigned i = sizeof banner - 1;
+        while (i < count && (bytes[i] == '\r' || bytes[i] == '\n'))
+            ++i;
+        if (i + 1 < count && bytes[i] == ':')
+            return (FileContent){"BinHex 4 banner", NULL};
+        return unknown;
+    }
+    if (count >= 12 && bytes[0] == 0xff && bytes[1] == 0xd8 && bytes[2] == 0xff &&
+        file_word(bytes + 4) <= total - 4 &&
+        ((bytes[3] == 0xe0 && file_word(bytes + 4) >= 16 && !memcmp(bytes + 6, "JFIF\0", 5)) ||
+         (bytes[3] == 0xe1 && file_word(bytes + 4) >= 8 && !memcmp(bytes + 6, "Exif\0\0", 6))))
+        return (FileContent){"JPEG header", resource_size ? NULL : "JPEG"};
     if (file_png(bytes, count))
         return (FileContent){"PNG header; file not fully validated", 0};
     if (count >= 3 && !memcmp(bytes, "GIF", 3)) {
@@ -93,7 +129,7 @@ static FileContent file_content(const unsigned char *bytes, unsigned count, uint
         unsigned table_size = bytes[10] & 128 ? 3U << ((bytes[10] & 7) + 1) : 0;
         if (total < 13U + table_size)
             return unknown;
-        return (FileContent){"GIF header; file not fully validated", 0};
+        return (FileContent){"GIF header; file not fully validated", resource_size ? NULL : "GIFf"};
     }
     if (count >= 4 && !memcmp(bytes, "%PDF", 4)) {
         if (count >= 9 && bytes[4] == '-' && bytes[6] == '.' &&
@@ -112,6 +148,6 @@ static FileContent file_content(const unsigned char *bytes, unsigned count, uint
     }
     if (count < total)
         return (FileContent){"ASCII text-like prefix only; remaining content unknown", 0};
-    return (FileContent){"ASCII text candidate", resource_size == 0};
+    return (FileContent){"ASCII text candidate", resource_size ? NULL : "TEXT"};
 }
 #endif

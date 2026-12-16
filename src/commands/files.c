@@ -2,7 +2,10 @@
 #include "mac-files.h"
 #include "../help-output.h"
 #include "file-progress.h"
+#include "resource-map.h"
 static int recursive, preserve, force, parents, nocreate;
+static int overwrite, update_only;
+extern long cli_read(int, void *, unsigned long);
 static unsigned long sequence;
 static int fail(const char *what, int e) {
     if (progress_shown) {
@@ -168,30 +171,30 @@ static int mkdir_one(const char *path) {
     return 0;
 }
 /* Explicit DFS frames keep stack use constant; only active directories allocate. */
-/* Bind each active directory once, as find/du already do. HFS overwrites the
-   result ID, so restore the parent's ID and explicit volume on every call. */
-static int directory_nth(short volume, long dirid, int index, char *leaf, CInfoPBRec *pb) {
-    unsigned char name[256];
-    memset(pb, 0, sizeof *pb);
-    pb->hFileInfo.ioNamePtr = name;
-    pb->hFileInfo.ioVRefNum = volume;
-    pb->hFileInfo.ioDirID = dirid;
-    pb->hFileInfo.ioFDirIndex = index;
-    int e = PBGetCatInfoSync(pb);
-    if (!e) {
-        if (name[0] > 31)
-            return bdNamErr;
-        memcpy(leaf, name + 1, name[0]);
-        leaf[name[0]] = 0;
-    }
-    return e;
-}
 typedef struct RemoveFrame {
     struct RemoveFrame *parent;
     char native[PATH_CAP], path[PATH_CAP];
     short volume;
+    unsigned short kept;
     long dirid;
 } RemoveFrame;
+
+enum { FILE_SKIPPED = 1 };
+static int confirm_file(const char *, const char *);
+
+/* The Finder can replace an entry while we wait for the answer.
+   A confirmation belongs only to the original volume and catalog ID. */
+static int confirm_remove(const char *action, const char *path, short volume, long id) {
+    int e = confirm_file(action, path);
+    if (e)
+        return e;
+    CInfoPBRec current;
+    e = info(path, &current);
+    if (e)
+        return e;
+    return current.hFileInfo.ioVRefNum == volume && current.hFileInfo.ioDirID == id ? 0 : paramErr;
+}
+
 static int remove_one(const char *path, int depth, int onlydir) {
     (void)depth;
     RemoveFrame *top = NULL;
@@ -242,7 +245,20 @@ static int remove_one(const char *path, int depth, int onlydir) {
         if ((e == fnfErr || e == dirNFErr) && force)
             e = 0;
         else if (!e) {
-            if (isdir(&pb) && recursive && !onlydir) {
+            int descend = isdir(&pb) && recursive && !onlydir;
+            if (!onlydir && overwrite == 'i' && (descend || !isdir(&pb))) {
+                e = confirm_remove(descend ? "descend into" : "remove", native,
+                                   pb.hFileInfo.ioVRefNum, pb.hFileInfo.ioDirID);
+                if (e == FILE_SKIPPED) {
+                    if (top)
+                        top->kept++;
+                    e = 0;
+                    goto next_entry;
+                }
+                if (e)
+                    break;
+            }
+            if (descend) {
                 if (!pb.hFileInfo.ioVRefNum) {
                     e = nsvErr;
                     break;
@@ -253,6 +269,7 @@ static int remove_one(const char *path, int depth, int onlydir) {
                     break;
                 }
                 f->parent = top;
+                f->kept = 0;
                 f->volume = pb.hFileInfo.ioVRefNum;
                 f->dirid = pb.dirInfo.ioDrDirID;
                 strcpy(f->native, native);
@@ -270,8 +287,13 @@ static int remove_one(const char *path, int depth, int onlydir) {
         }
         if (e)
             break;
+    next_entry:
         while (top) {
-            e = directory_nth(top->volume, top->dirid, 1, leaf, &pb);
+            /* A deletion shifts the next child into the same HFS index.
+               Only a refusal advances the index and preserves its parents. */
+            e = top->kept == 32767
+                    ? fnfErr
+                    : directory_nth(top->volume, top->dirid, top->kept + 1, leaf, &pb);
             if (!e) {
                 e = encode_name(leaf, encoded, sizeof encoded);
                 if (!e)
@@ -281,10 +303,20 @@ static int remove_one(const char *path, int depth, int onlydir) {
             if (e != fnfErr)
                 break;
             file_progress_current(top->path);
-            e = cli_native_delete(top->native);
-            if (e)
-                break;
-            file_progress_complete();
+            e = top->kept ? FILE_SKIPPED : 0;
+            if (!e && !onlydir && overwrite == 'i')
+                e = confirm_remove("remove folder", top->native, top->volume, top->dirid);
+            if (e == FILE_SKIPPED) {
+                if (top->parent)
+                    top->parent->kept++;
+                e = 0;
+            } else {
+                if (!e)
+                    e = cli_native_delete(top->native);
+                if (e)
+                    break;
+                file_progress_complete();
+            }
             RemoveFrame *f = top;
             top = f->parent;
             cli_free(f);
@@ -303,6 +335,41 @@ static int remove_one(const char *path, int depth, int onlydir) {
     }
     return e;
 }
+/* Never treat an absent terminal, redirected script data or a failed read
+   as permission. Consume the complete line, including an overlong answer. */
+static int confirm_file(const char *action, const char *path) {
+    if (!cli_isatty(0) || !cli_isatty(2)) {
+        errsay("confirmation requires a terminal\n");
+        return ioErr;
+    }
+    errsay(file_progress_command);
+    errsay(": ");
+    errsay(action);
+    errsay(" ");
+    errsay(path);
+    errsay("? [y/N] ");
+    if (output_error)
+        return ioErr;
+    char answer[4];
+    unsigned n = 0;
+    for (;;) {
+        char ch;
+        long count = cli_read(0, &ch, 1);
+        if (app_yield())
+            return 130;
+        if (count != 1)
+            return ioErr;
+        if (ch == '\n')
+            break;
+        if (n < sizeof answer)
+            answer[n++] = ch;
+    }
+    if ((n == 1 && (answer[0] == 'y' || answer[0] == 'Y')) ||
+        (n == 3 && !strncasecmp(answer, "yes", 3)))
+        return 0;
+    return FILE_SKIPPED;
+}
+
 static int temporary_sibling(const char *destination, char *out) {
     strcpy(out, destination);
     char *leaf = strrchr(out, ':');
@@ -362,7 +429,9 @@ static int copy_fork(const char *src, const char *dst, int resource) {
     }
     return e;
 }
-static int copy_file(const char *src, const char *dst, CInfoPBRec *source) {
+/* A fresh missing-entry result is reusable until the next yield. The
+   final native rename still fails if a new file appears during copying. */
+static int copy_file(const char *src, const char *dst, CInfoPBRec *source, int absent) {
     file_progress_current(src);
     if (progress_enabled) {
         file_progress_known = 1;
@@ -372,7 +441,7 @@ static int copy_file(const char *src, const char *dst, CInfoPBRec *source) {
     }
     CInfoPBRec target, meta;
     char temp[PATH_CAP], backup[PATH_CAP];
-    int exists = 0, e = info(dst, &target);
+    int exists = 0, e = absent ? fnfErr : info(dst, &target);
     if (!e) {
         exists = 1;
         if (isdir(&target))
@@ -381,18 +450,44 @@ static int copy_file(const char *src, const char *dst, CInfoPBRec *source) {
             !strncasecmp(src, dst, strchr(src, ':') - src) &&
             target.hFileInfo.ioDirID == source->hFileInfo.ioDirID)
             return paramErr;
+        if (overwrite == 'n' || (update_only && (unsigned long)source->hFileInfo.ioFlMdDat <=
+                                                    (unsigned long)target.hFileInfo.ioFlMdDat))
+            return FILE_SKIPPED;
         if (target.hFileInfo.ioFlAttrib & 1)
             return fLckdErr;
+        if (overwrite == 'i') {
+            e = confirm_file("replace", dst);
+            if (e)
+                return e;
+        }
     } else if (e != fnfErr)
         return e;
+    if (progress_enabled && !progress_shown)
+        file_progress_show(0);
     e = temporary_sibling(dst, temp);
     if (e)
         return e;
+    /* Catalog work can cross the progress threshold before the first write. */
+    if (progress_enabled && !progress_shown)
+        file_progress_show(0);
     e = copy_fork(src, temp, 0);
     if (!e)
         e = copy_fork(src, temp, 1);
     if (!e)
         e = info(temp, &meta);
+    /* Interactive waits and fork copies yield. A move must never remove
+       a different source that appeared while it was staging the file. */
+    if (!e && file_progress_moving) {
+        CInfoPBRec current;
+        e = info(src, &current);
+        if (!e && (isdir(&current) || current.hFileInfo.ioVRefNum != source->hFileInfo.ioVRefNum ||
+                   current.hFileInfo.ioDirID != source->hFileInfo.ioDirID ||
+                   current.hFileInfo.ioFlMdDat != source->hFileInfo.ioFlMdDat ||
+                   current.hFileInfo.ioFlLgLen != meta.hFileInfo.ioFlLgLen ||
+                   current.hFileInfo.ioFlRLgLen != meta.hFileInfo.ioFlRLgLen ||
+                   (exists && target.hFileInfo.ioVRefNum != meta.hFileInfo.ioVRefNum)))
+            e = ioErr;
+    }
     if (!e) {
         meta.hFileInfo.ioFlFndrInfo = source->hFileInfo.ioFlFndrInfo;
         meta.hFileInfo.ioFlFndrInfo.fdFlags &= ~0x0100; /* Finder must initialise the new entry. */
@@ -419,7 +514,16 @@ static int copy_file(const char *src, const char *dst, CInfoPBRec *source) {
         return e;
     }
     if (exists) {
-        e = temporary_sibling(dst, backup);
+        /* A confirmation or a date comparison applies to this entry only.
+           A changed destination during staging must be left untouched. */
+        if (overwrite == 'i' || update_only || file_progress_moving) {
+            e = info(dst, &meta);
+            if (!e && (isdir(&meta) || meta.hFileInfo.ioDirID != target.hFileInfo.ioDirID ||
+                       meta.hFileInfo.ioFlMdDat != target.hFileInfo.ioFlMdDat))
+                e = paramErr;
+        }
+        if (!e)
+            e = temporary_sibling(dst, backup);
         if (!e)
             e = cli_native_delete(backup);
         if (!e)
@@ -450,6 +554,172 @@ static int copy_file(const char *src, const char *dst, CInfoPBRec *source) {
         file_progress_complete();
     return e;
 }
+/* For a cross-volume folder move retain only the native suffix and the two
+   catalog identities per entry. Children precede their parents on this list.
+   Never remove a name found during a second enumeration. */
+typedef struct MoveEntry {
+    struct MoveEntry *next;
+    long from, to;
+    unsigned long modified;
+    int folder;
+    char suffix[];
+} MoveEntry;
+
+typedef struct {
+    const char *src, *dst;
+    short from, to;
+    MoveEntry *entries;
+} FolderMove;
+
+static long catalog_id(const CInfoPBRec *pb) {
+    return isdir(pb) ? pb->dirInfo.ioDrDirID : pb->hFileInfo.ioDirID;
+}
+
+/* A native suffix starts at a colon. Embedded slashes, percent escapes and
+   literal dot names must never be interpreted as Unix navigation here. */
+static int remember_entry(FolderMove *m, const char *src, const char *dst, CInfoPBRec *pb) {
+    size_t n = strlen(m->src), k = strlen(m->dst);
+    if (strncmp(src, m->src, n) || (src[n] && src[n] != ':') || strncmp(dst, m->dst, k) ||
+        strcmp(src + n, dst + k) || pb->hFileInfo.ioVRefNum != m->from || !catalog_id(pb))
+        return paramErr;
+    if (pb->hFileInfo.ioFlAttrib & 1)
+        return fLckdErr;
+    CInfoPBRec target;
+    int e = info(dst, &target);
+    if (!e)
+        return dupFNErr;
+    if (e != fnfErr)
+        return e;
+    MoveEntry *f = cli_alloc(sizeof *f + strlen(src + n) + 1);
+    if (!f)
+        return memFullErr;
+    f->next = m->entries;
+    f->from = catalog_id(pb);
+    f->folder = isdir(pb);
+    f->modified = pb->hFileInfo.ioFlMdDat;
+    strcpy(f->suffix, src + n);
+    m->entries = f;
+    return 0;
+}
+
+/* System 6 stamps a resource file with the temporary sibling's Pascal
+   name (48..70), timestamp and two fork lengths (114..125). Require the
+   staging prefix and both lengths. Compare even the other reserved bytes. */
+static int staged_recovery(const unsigned char *src, const unsigned char *dst, long data,
+                           long resource, long count) {
+    return be32(dst) == 256 && dst[48] == 21 && !memcmp(dst + 49, "Clv tmp ", 8) &&
+           be32(dst + 118) == (uint32_t)data && be32(dst + 122) == (uint32_t)resource &&
+           !memcmp(src, dst, 48) && !memcmp(src + 71, dst + 71, 43) &&
+           !memcmp(src + 126, dst + 126, count - 126);
+}
+
+static int verify_fork(const char *src, const char *dst, int resource, long length,
+                       long data_length) {
+    if (!length)
+        return 0;
+    short a = -1, b = -1;
+    unsigned char x[2048], y[2048];
+    int check_map = 0;
+    int e = cli_native_open(src, resource, 0, &a);
+    if (!e)
+        e = cli_native_open(dst, resource, 0, &b);
+    for (long offset = 0; !e && offset < length;) {
+        long n = length - offset;
+        if (n > (long)sizeof x)
+            n = sizeof x;
+        long p = n, q = n;
+        e = cli_native_read(a, x, &p);
+        if (!e)
+            e = cli_native_read(b, y, &q);
+        if (!e && (p != n || q != n))
+            e = ioErr;
+        if (!e && memcmp(x, y, n)) {
+            if (resource && !offset && n >= 256 && staged_recovery(x, y, data_length, length, n))
+                check_map = 1;
+            else
+                e = ioErr;
+        }
+        if (!e && app_yield())
+            e = 130;
+        offset += n;
+    }
+    /* Only a structurally valid resource file owns a recovery record.
+       The maps and payloads already matched byte-for-byte. Validate once,
+       after the sequential reads, so a seek cannot skip any content. */
+    if (!e && check_map) {
+        ResourceMap map;
+        e = validate_map(a, length, 0, 0, 0, &map);
+        if (e == userCanceledErr)
+            e = 130;
+        else if (e == RSRC_MALFORMED || e == RSRC_UNSUPPORTED)
+            e = ioErr;
+    }
+    if (a >= 0) {
+        int c = cli_native_close(a);
+        if (!e)
+            e = c;
+    }
+    if (b >= 0) {
+        int c = cli_native_close(b);
+        if (!e)
+            e = c;
+    }
+    return e;
+}
+
+/* First pass verifies the whole new tree. On the second pass recheck both
+   identities immediately before deleting each source entry, with no yield
+   between the checks and HDelete. Changed or unexpected entries stay put. */
+static int finish_move(FolderMove *m, int removing) {
+    char src[PATH_CAP], dst[PATH_CAP];
+    CInfoPBRec a, b;
+    for (MoveEntry *f = m->entries; f; f = f->next) {
+        if (app_yield())
+            return 130;
+        strcpy(src, m->src);
+        strcat(src, f->suffix);
+        strcpy(dst, m->dst);
+        strcat(dst, f->suffix);
+        int e = info(src, &a);
+        if (!e)
+            e = info(dst, &b);
+        if (e)
+            return e;
+        if (a.hFileInfo.ioVRefNum != m->from || b.hFileInfo.ioVRefNum != m->to ||
+            catalog_id(&a) != f->from || catalog_id(&b) != f->to || f->folder != isdir(&a) ||
+            f->folder != isdir(&b))
+            return paramErr;
+        if (!f->folder) {
+            if (a.hFileInfo.ioFlMdDat != f->modified || b.hFileInfo.ioFlMdDat != f->modified ||
+                a.hFileInfo.ioFlLgLen != b.hFileInfo.ioFlLgLen ||
+                a.hFileInfo.ioFlRLgLen != b.hFileInfo.ioFlRLgLen ||
+                a.hFileInfo.ioFlCrDat != b.hFileInfo.ioFlCrDat ||
+                a.hFileInfo.ioFlBkDat != b.hFileInfo.ioFlBkDat ||
+                ((a.hFileInfo.ioFlFndrInfo.fdFlags ^ b.hFileInfo.ioFlFndrInfo.fdFlags) & ~0x0101) ||
+                a.hFileInfo.ioFlFndrInfo.fdType != b.hFileInfo.ioFlFndrInfo.fdType ||
+                a.hFileInfo.ioFlFndrInfo.fdCreator != b.hFileInfo.ioFlFndrInfo.fdCreator)
+                return ioErr;
+            if (!removing) {
+                e = verify_fork(src, dst, 0, a.hFileInfo.ioFlLgLen, 0);
+                if (!e)
+                    e = verify_fork(src, dst, 1, a.hFileInfo.ioFlRLgLen, a.hFileInfo.ioFlLgLen);
+            }
+        } else if (!removing) {
+            /* Keep dates and portable flags, never the old desktop IDs. */
+            b.dirInfo.ioDrCrDat = a.dirInfo.ioDrCrDat;
+            b.dirInfo.ioDrMdDat = a.dirInfo.ioDrMdDat;
+            b.dirInfo.ioDrBkDat = a.dirInfo.ioDrBkDat;
+            b.dirInfo.ioDrUsrWds.frFlags = a.dirInfo.ioDrUsrWds.frFlags & ~0x0101;
+            e = cli_native_set(dst, &b);
+        }
+        if (removing)
+            e = cli_native_delete(src);
+        if (e)
+            return e;
+    }
+    return 0;
+}
+
 typedef struct CopyFrame {
     struct CopyFrame *parent;
     char source[PATH_CAP], destination[PATH_CAP];
@@ -457,8 +727,7 @@ typedef struct CopyFrame {
     short volume;
     long dirid;
 } CopyFrame;
-static int copy_one(const char *source, const char *destination, int depth) {
-    (void)depth;
+static int copy_one(const char *source, const char *destination, FolderMove *move) {
     CopyFrame *top = NULL;
     char pending_src[PATH_CAP], pending_dst[PATH_CAP], src[PATH_CAP], dst[PATH_CAP], sc[PATH_CAP],
         dc[PATH_CAP], leaf[32], enc[100];
@@ -486,11 +755,16 @@ static int copy_one(const char *source, const char *destination, int depth) {
             e = paramErr;
             break;
         }
-        if (!isdir(&pb))
-            e = copy_file(src, dst, &pb);
-        else {
+        if (move && (e = remember_entry(move, src, dst, &pb)))
+            break;
+        if (!isdir(&pb)) {
+            e = copy_file(src, dst, &pb, move != NULL);
+            if (e == FILE_SKIPPED)
+                e = move ? dupFNErr : 0;
+        } else {
             size_t n = strlen(src);
-            if (!recursive || (!strncasecmp(src, dst, n) && (dst[n] == ':' || !dst[n]))) {
+            if ((!recursive && !move) ||
+                (!strncasecmp(src, dst, n) && (dst[n] == ':' || !dst[n]))) {
                 e = paramErr;
                 break;
             }
@@ -513,11 +787,19 @@ static int copy_one(const char *source, const char *destination, int depth) {
             e = info(dst, &target);
             if (e == fnfErr)
                 e = cli_native_mkdir(dst);
-            else if (!e && !isdir(&target))
+            else if (!e && (move || !isdir(&target)))
                 e = paramErr;
         }
         if (e)
             break;
+        if (move) {
+            e = info(dst, &target);
+            if (!e && (target.hFileInfo.ioVRefNum != move->to || !catalog_id(&target)))
+                e = nsvErr;
+            if (e)
+                break;
+            move->entries->to = catalog_id(&target);
+        }
         while (top) {
             if (top->index > 32767) {
                 e = paramErr;
@@ -555,6 +837,54 @@ static int copy_one(const char *source, const char *destination, int depth) {
     }
     return e;
 }
+static int move_folder(const char *src, const char *dst, const char *sc, const char *dc,
+                       short vol) {
+    char path[PATH_CAP];
+    CInfoPBRec parent;
+    int e = resolve(".", path);
+    size_t n = strlen(src);
+    if (e)
+        return e;
+    if (!strncasecmp(path, src, n) && (!path[n] || path[n] == ':'))
+        return fBsyErr;
+    strcpy(path, dst);
+    char *p = strrchr(path, ':');
+    if (!p)
+        return bdNamErr;
+    if (p == strchr(path, ':'))
+        p++;
+    *p = 0;
+    e = info(path, &parent);
+    if (e)
+        return e;
+    FolderMove m = {src, dst, vol, parent.hFileInfo.ioVRefNum, NULL};
+    if (!m.from || !m.to || m.from == m.to)
+        return nsvErr;
+    int saved = overwrite;
+    overwrite = 'n';
+    e = copy_one(sc, dc, &m);
+    overwrite = saved;
+    if (!e)
+        e = finish_move(&m, 0);
+    if (!e)
+        e = FlushVol(NULL, m.to);
+    if (e) {
+        if (m.entries)
+            errsay("mv: source kept. Inspect the partial destination before retrying.\n");
+    } else {
+        e = finish_move(&m, 1);
+        if (e)
+            errsay("mv: destination complete. Some source entries remain.\n");
+    }
+    while (m.entries) {
+        MoveEntry *item = m.entries;
+        m.entries = item->next;
+        cli_free(item);
+    }
+    return e;
+}
+
+extern int cli_resolve_info(const char *, char *, char *, CInfoPBRec *);
 static int transfer(int argc, char **av, int start, int moving) {
     if (argc - start < 2)
         return 2;
@@ -564,28 +894,71 @@ static int transfer(int argc, char **av, int start, int moving) {
     int status = 0;
     char target[PATH_CAP], native[PATH_CAP], dc[PATH_CAP];
     CInfoPBRec pb;
-    int targetdir = !resolve(av[argc - 1], native) && !info(native, &pb) && isdir(&pb);
+    /* A single file operand needs no second resolution. Only follow a final
+        link to decide whether the destination denotes a directory. */
+    char parent[PATH_CAP];
+    int resolved = resolve_ex(av[argc - 1], native, dc, 0);
+    int targetdir = 0;
+    if (!resolved) {
+        int existing = info(native, &pb);
+        if (!existing) {
+            targetdir = isdir(&pb);
+            if (is_link(&pb)) {
+                char followed[PATH_CAP];
+                targetdir = !cli_resolve_info(av[argc - 1], followed, parent, &pb) && isdir(&pb);
+                if (targetdir) {
+                    strcpy(native, followed);
+                    strcpy(dc, parent);
+                }
+            }
+        } else if (existing != fnfErr)
+            resolved = existing;
+    }
+    if (targetdir)
+        strcpy(parent, dc);
     if (argc - start > 2 && !targetdir)
         return 2;
     for (int i = start; i < argc - 1; i++) {
         file_progress_current(av[i]);
         file_progress_show(0);
-        char src[PATH_CAP], sc[PATH_CAP], leaf[PATH_CAP];
+        char src[PATH_CAP], sc[PATH_CAP];
         int e = checked(av[i], src, sc, 0);
         if (e) {
             status = fail(av[0], e);
             continue;
         }
-        strcpy(target, av[argc - 1]);
         if (targetdir) {
+            /* Join encoded components only in the Unix namespace. A slash
+               appended to a native destination becomes part of its name. */
             const char *base = strrchr(sc, '/');
-            strcpy(leaf, base ? base + 1 : sc);
-            e = join_path(av[argc - 1], leaf, target);
+            e = join_path(parent, base ? base + 1 : sc, target);
+            if (!e && (argc - start != 2 || protected_path(parent))) {
+                e = checked(target, native, dc, 0);
+            } else if (!e) {
+                /* One operand, no yield since resolving this folder. Both
+                   native pieces already passed the resolver. Never reuse a
+                   parent across prompts, operands or protected namespaces. */
+                const char *leaf = strrchr(src, ':');
+                size_t length = strlen(native);
+                if (!leaf || !leaf[1] || !length || length + strlen(leaf) > 255)
+                    e = bdNamErr;
+                else {
+                    if (native[length - 1] == ':')
+                        leaf++;
+                    strcat(native, leaf);
+                    strcpy(dc, target);
+                }
+            }
+        } else {
+            strcpy(target, av[argc - 1]);
+            e = resolved;
         }
-        if (!e)
-            e = checked(target, native, dc, 0);
+        if (!e && protected_path(dc))
+            e = paramErr;
         if (!e && same_name(sc, dc))
             e = paramErr;
+        if (!e && app_yield())
+            return 130;
         if (!e && moving) {
             CInfoPBRec dest;
             int target_error = info(native, &dest);
@@ -608,13 +981,24 @@ static int transfer(int argc, char **av, int start, int moving) {
                 /* Only an unsupported native move needs copy/delete. Preserve genuine
        permission, lock, I/O and catalog errors without touching the target. */
                 if (e == paramErr) {
-                    if (isdir(&pb)) {
+                    if (isdir(&pb) && cross_volume) {
+                        if (!target_error)
+                            e = overwrite == 'n' ? FILE_SKIPPED : dupFNErr;
+                        else {
+                            int saved = preserve;
+                            preserve = 1;
+                            e = move_folder(src, native, sc, dc, pb.hFileInfo.ioVRefNum);
+                            preserve = saved;
+                        }
+                    } else if (isdir(&pb)) {
                         errsay(
                             "mv: directory moves require the same parent or unchanged leaf name\n");
                     } else {
                         int saved = preserve;
                         preserve = 1;
-                        e = copy_one(av[i], target, 0);
+                        /* Reuse both checked names and the source catalog record.
+                           A declined copy must never reach source deletion. */
+                        e = copy_file(src, native, &pb, target_error == fnfErr);
                         preserve = saved;
                         if (!e) {
                             e = cli_native_delete(src);
@@ -624,9 +1008,17 @@ static int transfer(int argc, char **av, int start, int moving) {
                     }
                 }
             }
-        } else if (!e)
+        } else if (!e && recursive)
             e = copy_one(av[i], target, 0);
-        if (!e && moving)
+        else if (!e) {
+            /* No traversal stack or second resolution for an ordinary file. */
+            e = info(src, &pb);
+            if (!e)
+                e = isdir(&pb) ? paramErr : copy_file(src, native, &pb, 0);
+        }
+        if (e == FILE_SKIPPED)
+            e = 0;
+        else if (!e && moving)
             file_progress_complete();
         if (e == 130)
             return 130;
@@ -669,90 +1061,193 @@ static int symlink_command(int argc, char **av) {
     return e ? fail("ln", e) : 0;
 }
 static int usage(const char *name, int fd) {
+#ifdef CLARICE_TOOL
+    name = CLARICE_TOOL;
+#endif
     const char *text;
     if (!strcmp(name, "hfsattrib"))
-        text =
-            "Usage:\n"
-            "  hfsattrib [options] [--] file ...\n"
-            "  hfsattrib file TYPE:CREA\n"
-            "Inspect or change HFS metadata. With no options, display it.\n"
-            "Options:\n"
-            "  --type CODE\tSet the four-byte file type.\n"
-            "  --creator CODE\tSet the four-byte creator.\n"
-            "  --locked on|off\tSet the Finder lock.\n"
-            "  --invisible on|off\tSet Finder visibility.\n"
-            "Codes are case-sensitive. A display of .... denotes unset bytes. Directories support visibility only.\n"
-            "Use -- before operands when a literal colon in the last filename could be read as shorthand.\n"
-            "Example:\n"
-            "  hfsattrib thing.sit SIT!:SITx\n";
+        text = "Usage: hfsattrib [options] [--] file ...\n"
+               "       hfsattrib file TYPE:CREA\n"
+               "\n"
+               "Inspect or change HFS metadata. With no options, display it.\n"
+               "\n"
+               "Options:\n"
+               "  --type CODE\tSet the four-byte file type.\n"
+               "  --creator CODE\tSet the four-byte creator.\n"
+               "  --locked on|off\tSet the Finder lock.\n"
+               "  --invisible on|off\tSet Finder visibility.\n"
+               "Codes are case-sensitive. A dot can mean a literal dot or any byte outside "
+               "printable ASCII. Use file NAME to see escaped codes before editing.\n"
+               "Directories support visibility only.\n"
+               "Use -- before operands when a literal colon in the last filename could be read as "
+               "shorthand.\n"
+               "\n"
+               "Example:\n"
+               "  hfsattrib thing.sit SIT!:SITx\n";
     else if (!strcmp(name, "cp"))
-        text =
-            "Usage:\n"
-            "  cp [-Rp] [--no-progress] [--] source ... destination\n"
-            "Copy both forks and Finder type/creator. Copy symbolic links as links.\n"
-            "Options:\n"
-            "  -R, -r\tCopy folders recursively using available memory.\n"
-            "  -p\tPreserve file creation and modification dates and locked state.\n"
-            "  --no-progress\tSuppress progress.\n"
-            "Directory metadata preservation is unavailable. Existing files are replaced after both forks copy successfully.\n";
+        text = "Usage: cp [-Rrpufin] [--no-progress] [--] source ... destination\n"
+               "\n"
+               "Copy both forks and Finder type/creator. Copy symbolic links as links.\n"
+               "\n"
+               "Options:\n"
+               "  -R, -r\tCopy folders recursively using available memory.\n"
+               "  -u\tSkip files with an equal or newer HFS modification time.\n"
+               "  -p\tPreserve file creation and modification dates and locked state.\n"
+               "  -i\tAsk on the terminal before replacing a file. Only y or yes accepts.\n"
+               "  -n\tSkip existing files.\n"
+               "  -f\tRestore normal replacement. Last -i, -n or -f wins. Locks still apply.\n"
+               "  --no-progress\tSuppress progress.\n"
+               "Directory metadata preservation is unavailable. Existing files are replaced after "
+               "both forks copy successfully.\n"
+               "\n"
+               "Example:\n"
+               "  cp -i report /home/copy\n";
     else if (!strcmp(name, "mv"))
         text =
-            "Usage:\n"
-            "  mv [--no-progress] [--] source ... destination\n"
+            "Usage: mv [-fin] [--no-progress] [--] source ... destination\n"
+            "\n"
             "Rename or move HFS items. Regular files can cross volumes with both forks preserved.\n"
-            "Directory moves require the same parent or an unchanged leaf name.\n"
+            "On one volume, move a folder first and rename it separately.\n"
+            "Across volumes, give a folder a new destination. No merging. Both forks of "
+            "each file are compared before removing the source tree.\n"
+            "Across volumes, individual file moves check identity, modification time and "
+            "fork lengths.\n"
+            "After an error or interruption, inspect both locations. Retry to a new name "
+            "only if the source is complete.\n"
+            "\n"
             "Options:\n"
-            "  --no-progress\tSuppress progress.\n";
+            "  -i\tAsk on the terminal before replacing a file. Only y or yes accepts.\n"
+            "  -n\tSkip existing files.\n"
+            "  -f\tRestore normal replacement. Last -i, -n or -f wins. Locks still apply.\n"
+            "  --no-progress\tSuppress progress.\n"
+            "\n"
+            "Example:\n"
+            "  mv -i draft final\n";
     else if (!strcmp(name, "touch"))
-        text = "Usage:\n"
-               "  touch [-c] [--] file ...\n"
+        text = "Usage: touch [-c] [-r file | -t time] [--] file ...\n"
+               "\n"
                "Update modification time or create an empty file with unset type/creator.\n"
+               "\n"
                "Options:\n"
                "  -c\tSkip absent files.\n"
-               "HFS has no access-time field. -a and -t are unsupported.\n";
+               "  -r file\tCopy the modification time from file.\n"
+               "  -t time\tLocal [[CC]YY]MMDDhhmm[.ss] within the HFS date range.\n"
+               "HFS has no access-time field. -a is unsupported.\n"
+               "\n"
+               "Example:\n"
+               "  touch -r original copy\n";
     else if (!strcmp(name, "mkdir"))
-        text = "Usage:\n"
-               "  mkdir [-p] [--] directory ...\n"
+        text = "Usage: mkdir [-p] [--] directory ...\n"
+               "\n"
                "Create directories.\n"
+               "\n"
                "Options:\n"
-               "  -p\tCreate missing parents and accept existing directories.\n";
+               "  -p\tCreate missing parents and accept existing directories.\n"
+               "\n"
+               "Example:\n"
+               "  mkdir -p 'Work/May'\n";
     else if (!strcmp(name, "rm"))
-        text =
-            "Usage:\n"
-            "  rm [-frR] [--no-progress] [--] file ...\n"
-            "Delete directly, bypassing Trash. Links themselves are removed. Cancellation cannot undo deletions.\n"
-            "Options:\n"
-            "  -r, -R\tRemove folders recursively using available memory.\n"
-            "  -f\tIgnore absent files. Finder locks still apply.\n"
-            "  --no-progress\tSuppress progress.\n";
+        text = "Usage: rm [-fi] [-rR] [--no-progress] [--] file ...\n"
+               "\n"
+               "Delete directly, bypassing Trash. Links themselves are removed. Cancellation "
+               "cannot undo deletions.\n"
+               "\n"
+               "Options:\n"
+               "  -r, -R\tRemove folders recursively using available memory.\n"
+               "  -i\tAsk before descent and deletion. Terminal only, y or yes confirms.\n"
+               "  -f\tIgnore absent files. Last -i or -f wins. Finder locks still apply.\n"
+               "  --no-progress\tSuppress progress.\n"
+               "\n"
+               "Example:\n"
+               "  rm -i draft\n";
     else if (!strcmp(name, "rmdir"))
-        text = "Usage:\n"
-               "  rmdir [--] directory ...\n"
-               "Remove empty directories.\n";
+        text = "Usage: rmdir [--] directory ...\n"
+               "\n"
+               "Remove empty directories.\n"
+               "\n"
+               "Example:\n"
+               "  rmdir 'Work/May'\n";
     else if (!strcmp(name, "ln"))
-        text = "Usage:\n"
-               "  ln -s target link\n"
-               "Create a bounded Clarice symbolic link. Hard links and -f are unsupported.\n";
+        text = "Usage: ln -s target link\n"
+               "\n"
+               "Create a bounded Clarice symbolic link. Hard links and -f are unsupported.\n"
+               "\n"
+               "Example:\n"
+               "  ln -s /home/notes shortcut\n";
     else
-        text = "Usage:\n"
-               "  readlink [--] link ...\n"
-               "Print stored symbolic-link targets without resolving them.\n";
+        text = "Usage: readlink [-f | -e] [--] path ...\n"
+               "\n"
+               "Print the stored target of a symbolic link.\n"
+               "\n"
+               "Options:\n"
+               "  -f\tResolve links and print an absolute path. Only the last name may be absent.\n"
+               "  -e\tResolve links and require the complete path to exist.\n"
+               "\n"
+               "Example:\n"
+               "  readlink -e shortcut\n";
     int rc = help_output(fd, text);
     if (rc)
         return rc;
     if (!strcmp(name, "cp") || !strcmp(name, "mv") || !strcmp(name, "rm")) {
-        rc = help_output(
-            fd,
-            "Progress is shown after a short delay in interactive use. Scripts and stdout redirection suppress it.\n"
-            "Copy bars track both forks of the current file. Counts include completed files and folders. Unknown totals use an activity bar without a prescan.\n");
+        rc = help_output(fd, "\nProgress appears during longer interactive operations.\n");
         if (rc)
             return rc;
     }
-    return help_output(fd, "Status: 0 success, 1 file error, 2 usage, 130 interrupted.\n");
+    return help_output(fd, "\nExit status: 0 success, 1 file error, 2 usage, 130 interrupted.\n");
 }
+/* Parse [[CC]YY]MMDDhhmm[.ss] in local Macintosh time. The Toolbox
+   normalizes invalid dates and wraps at the HFS epoch limit, so check
+   the round trip before making any changes. */
+static int touch_stamp(const char *text, unsigned long *stamp) {
+    unsigned n = 0;
+    short fields[7] = {0};
+    const char *p = text;
+    while (*p && *p != '.') {
+        if (n == 6 || p[0] < '0' || p[0] > '9' || p[1] < '0' || p[1] > '9')
+            return 0;
+        fields[n++] = (p[0] - '0') * 10 + p[1] - '0';
+        p += 2;
+    }
+    if (n < 4)
+        return 0;
+    if (*p) {
+        if (p[1] < '0' || p[1] > '5' || p[2] < '0' || p[2] > '9' || p[3])
+            return 0;
+        fields[n] = (p[1] - '0') * 10 + p[2] - '0';
+    }
+    DateTimeRec when, check;
+    if (n == 4)
+        SecondsToDate(cli_mac_time(), &when);
+    else if (n == 5)
+        when.year = fields[0] + (fields[0] < 69 ? 2000 : 1900);
+    else
+        when.year = fields[0] * 100 + fields[1];
+    when.month = fields[n - 4];
+    when.day = fields[n - 3];
+    when.hour = fields[n - 2];
+    when.minute = fields[n - 1];
+    when.second = fields[n];
+    when.dayOfWeek = 0;
+    if (when.year < 1904 || when.year > 2040 || !when.month || when.month > 12 || !when.day ||
+        when.day > 31 || when.hour > 23 || when.minute > 59)
+        return 0;
+    ULONGINT value;
+    DateToSeconds(&when, &value);
+    SecondsToDate(value, &check);
+    if (when.year != check.year || when.month != check.month || when.day != check.day ||
+        when.hour != check.hour || when.minute != check.minute || when.second != check.second)
+        return 0;
+    *stamp = value;
+    return 1;
+}
+
 static int files_main(int argc, char **av) {
+#ifdef CLARICE_TOOL
+    const char *name = CLARICE_TOOL;
+#else
     const char *name = strrchr(av[0], '/');
     name = name ? name + 1 : av[0];
+#endif
     if (argc == 2 && !strcmp(av[1], "--help"))
         return usage(name, 1);
     if (!strcmp(name, "hfsattrib")) {
@@ -767,6 +1262,9 @@ static int files_main(int argc, char **av) {
             usage(name, 2);
         return rc;
     }
+    const char *reference = NULL;
+    int explicit_time = 0, canonical_mode = 0;
+    unsigned long stamp = 0;
     int i = 1;
     for (; i < argc && av[i][0] == '-' && av[i][1]; i++) {
         if (!strcmp(av[i], "--")) {
@@ -782,15 +1280,35 @@ static int files_main(int argc, char **av) {
             char c = av[i][j];
             if ((!strcmp(name, "cp") || !strcmp(name, "rm")) && (c == 'R' || c == 'r'))
                 recursive = 1;
+            else if ((!strcmp(name, "cp") || !strcmp(name, "mv")) &&
+                     (c == 'n' || c == 'i' || c == 'f'))
+                overwrite = c;
+            else if (!strcmp(name, "readlink") && (c == 'f' || c == 'e'))
+                canonical_mode = c;
+            else if (!strcmp(name, "cp") && c == 'u')
+                update_only = 1;
             else if (!strcmp(name, "cp") && c == 'p')
                 preserve = 1;
-            else if (!strcmp(name, "rm") && c == 'f')
-                force = 1;
-            else if (!strcmp(name, "mkdir") && c == 'p')
+            else if (!strcmp(name, "rm") && (c == 'i' || c == 'f')) {
+                overwrite = c;
+                force = c == 'f';
+            } else if (!strcmp(name, "mkdir") && c == 'p')
                 parents = 1;
             else if (!strcmp(name, "touch") && c == 'c')
                 nocreate = 1;
-            else {
+            else if (!strcmp(name, "touch") && (c == 'r' || c == 't')) {
+                const char *arg = av[i] + j + 1;
+                if (!*arg)
+                    arg = ++i < argc ? av[i] : NULL;
+                if (explicit_time || !arg || (c == 't' && !touch_stamp(arg, &stamp))) {
+                    usage(name, 2);
+                    return 2;
+                }
+                if (c == 'r')
+                    reference = arg;
+                explicit_time = 1;
+                break;
+            } else {
                 usage(name, 2);
                 return 2;
             }
@@ -802,11 +1320,22 @@ static int files_main(int argc, char **av) {
             usage(name, 2);
         return rc;
     }
+    if (overwrite == 'i')
+        progress_enabled = 0;
     if (i == argc) {
         if (!strcmp(name, "rm") && force)
             return 0;
         usage(name, 2);
         return 2;
+    }
+    if (reference) {
+        char path[PATH_CAP];
+        CInfoPBRec ref;
+        extern int cli_resolve_info(const char *, char *, char *, CInfoPBRec *);
+        int e = cli_resolve_info(reference, path, NULL, &ref);
+        if (e)
+            return fail(reference, e);
+        stamp = isdir(&ref) ? ref.dirInfo.ioDrMdDat : ref.hFileInfo.ioFlMdDat;
     }
     int status = 0;
     for (; i < argc; i++) {
@@ -818,27 +1347,43 @@ static int files_main(int argc, char **av) {
         else if (!strcmp(name, "rm") || !strcmp(name, "rmdir"))
             e = remove_one(av[i], 0, !strcmp(name, "rmdir"));
         else if (!strcmp(name, "readlink")) {
-            e = resolve_ex(av[i], native, canonical, 0);
-            if (!e)
-                e = link_target(native, target);
+            if (canonical_mode == 'e') {
+                extern int cli_resolve_info(const char *, char *, char *, CInfoPBRec *);
+                e = cli_resolve_info(av[i], native, target, &pb);
+            } else if (canonical_mode)
+                e = resolve_ex(av[i], native, target, 1);
+            else {
+                e = resolve_ex(av[i], native, NULL, 0);
+                if (!e)
+                    e = link_target(native, target);
+            }
             if (!e) {
-                say(target);
-                say("\n");
+                /* Both helpers leave a terminator. Reuse it to emit one
+                   complete line, including on a redirected HFS stream. */
+                size_t length = strlen(target);
+                target[length] = '\n';
+                emit(target, length + 1);
             }
         } else if (!strcmp(name, "touch")) {
             e = checked(av[i], native, canonical, 1);
             if (!e) {
                 e = info(native, &pb);
+                int set_time = !e;
                 if (e == fnfErr) {
-                    if (nocreate)
-                        e = 0;
-                    else
-                        e = cli_native_create(native, 0, 0);
-                } else if (!e) {
+                    e = nocreate ? 0 : cli_native_create(native, 0, 0);
+                    /* A new document already has the current time. Only
+                       an explicit stamp needs the new catalog fields. */
+                    if (!e && !nocreate && explicit_time) {
+                        e = info(native, &pb);
+                        set_time = !e;
+                    }
+                }
+                if (set_time) {
+                    unsigned long value = explicit_time ? stamp : cli_mac_time();
                     if (isdir(&pb))
-                        pb.dirInfo.ioDrMdDat = cli_mac_time();
+                        pb.dirInfo.ioDrMdDat = value;
                     else
-                        pb.hFileInfo.ioFlMdDat = cli_mac_time();
+                        pb.hFileInfo.ioFlMdDat = value;
                     e = cli_native_set(native, &pb);
                 }
             }
@@ -855,8 +1400,16 @@ static int files_main(int argc, char **av) {
 }
 
 int clarice_main(int argc, char **av) {
+#ifdef CLARICE_TOOL
+    const char *name = CLARICE_TOOL;
+#else
     const char *name = strrchr(av[0], '/');
     name = name ? name + 1 : av[0];
+#endif
+    /* readlink has no transfer phase. Do not load progress formatting
+       or inspect the terminal when resolving a stored pathname. */
+    if (!strcmp(name, "readlink"))
+        return files_main(argc, av);
     file_progress_command = name;
     file_progress_moving = !strcmp(name, "mv");
     file_progress_count = file_progress_bytes = file_progress_total = 0;

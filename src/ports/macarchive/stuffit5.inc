@@ -2,6 +2,7 @@
  * The first directory offset covers the optional archive header bytes too. */
 typedef struct Sit5Stream {
     FILE *file;
+    Input *input;
     uint32_t total, offset;
 } Sit5Stream;
 
@@ -118,26 +119,6 @@ static int sit5_name(char name[32], const unsigned char *raw, unsigned length) {
     return representable ? file_name(name, converted, used) : bdNamErr;
 }
 
-static int sit5_list_name(const char *path, int folder) {
-    unsigned used = 0;
-    for (const unsigned char *p = (const unsigned char *)path + 1; *p; ++p) {
-        if (*p == ':')
-            buffer[used++] = '/';
-        else if (*p < 32 || *p == 127 || *p == '/' || *p == '\\') {
-            static const char hex[] = "0123456789abcdef";
-            buffer[used++] = '\\';
-            buffer[used++] = 'x';
-            buffer[used++] = hex[*p >> 4];
-            buffer[used++] = hex[*p & 15];
-        } else
-            buffer[used++] = *p;
-    }
-    if (folder)
-        buffer[used++] = '/';
-    buffer[used++] = '\n';
-    return cli_write(1, buffer, used) == (long)used ? 0 : ioErr;
-}
-
 static int sit5_fork(Sit5Stream *stream, const Sit5Fork *fork, const char *path, int resource,
                      int listing) {
     if (!fork->length)
@@ -159,8 +140,12 @@ static int sit5_fork(Sit5Stream *stream, const Sit5Fork *fork, const char *path,
     }
     short out;
     int error = cli_native_open(path, resource, 1, &out);
-    if (!error)
-        error = close_ref(out, arsenic_fork(stream->file, fork->packed, fork->length, out));
+    if (!error) {
+        ReplayInput replay = {
+            .source = stream->input, .offset = stream->offset, .length = fork->packed};
+        error =
+            close_ref(out, arsenic_fork(stream->file, &replay, fork->packed, fork->length, out));
+    }
     if (!error)
         stream->offset += fork->packed;
     return error;
@@ -203,12 +188,12 @@ static int sit5_folder_meta(const char *path, const Sit5Folder *folder) {
     return cli_native_set(path, &catalog);
 }
 
-static int extract_sit5(FILE *file, uint32_t total, const unsigned char prefix[4],
+static int extract_sit5(FILE *file, Input *input, uint32_t total, const unsigned char prefix[4],
                         const char *directory, int listing) {
     enum { MAIN_HEADER = 100, ENTRY_HEADER = 48 };
     unsigned char header[MAIN_HEADER];
     memcpy(header, prefix, 4);
-    Sit5Stream stream = {file, total, 4};
+    Sit5Stream stream = {file, input, total, 4};
     int error = sit5_read(&stream, header + 4, MAIN_HEADER - 4);
     if (error)
         return error;
@@ -305,7 +290,7 @@ static int extract_sit5(FILE *file, uint32_t total, const unsigned char prefix[4
             unsigned path_length = strlen(path);
             error = child(path, entry.name);
             if (!error && listing)
-                error = sit5_list_name(path, folder);
+                error = list_name(path, folder);
             if (error)
                 break;
 

@@ -472,10 +472,17 @@ static struct mrsh_word *expect_dollar_inner(struct mrsh_parser *parser) {
 			if (ok) {
 				name_len = 1;
 			} else {
-				// 2.6. If an unquoted '$' is followed by a character that is
-				// not one of the following […] the result is unspecified.
-				parser_set_error(parser, "invalid parameter name");
-				return NULL;
+				/* Clarice: a bare dollar, as in grep "end$", is literal.
+				 * Leave the following character for the enclosing word. */
+				consume_symbol(parser);
+				struct mrsh_word_string *literal =
+					parser_string(parser, strdup("$"), false);
+				if (literal == NULL) {
+					return NULL;
+				}
+				literal->range.begin = dollar_pos;
+				literal->range.end = parser->pos;
+				return &literal->word;
 			}
 		}
 

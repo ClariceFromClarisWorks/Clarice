@@ -8,7 +8,7 @@ thin adapter to Clarice's existing public-domain libutil SHA256. SHA1/SHA512 and
 OpenSSL dependencies are omitted. Byte stores avoid unaligned 68000 accesses.
 The iteration loop yields every 16 rounds for native UI/cancellation.
 
-The optional `telnetd` and `seriald` modules both use this code. Serial uses
+The standard `telnetd` and `seriald` services both use this code. Serial uses
 1,000 rounds. On a private LAN, Telnet uses 32 rounds for newly set passwords
 and continues to accept existing 1,000-round verifiers until the password is
 set again. These work factors are deliberate legacy CPU compromises with

@@ -15,7 +15,9 @@ static int sh_print_poll(void) {
 }
 static int sh_padding(size_t n, char c) {
     char b[64];
-    memset(b, c, sizeof b);
+    if (!n)
+        return output_error ? 1 : 0;
+    memset(b, c, n < sizeof b ? n : sizeof b);
     while (n) {
         size_t k = n < sizeof b ? n : sizeof b;
         int rc = sh_print_poll();
@@ -102,6 +104,14 @@ static int sh_format_count(const char **p, int *n) {
     }
     return 0;
 }
+/* Dynamic fields consume shell arguments, never C varargs. Missing values are zero. */
+static int sh_dynamic_field(int n, char **v, int *arg, int *field) {
+    *field = 0;
+    if (*arg < n && !sh_integer(v[(*arg)++], field))
+        return sh_fail("printf: expected a decimal field size");
+    return 0;
+}
+
 static int sh_printf(int n, char **v) {
     int arg = 1, rc = 0, bad = 0;
     if (arg < n && !strcmp(v[arg], "--"))
@@ -151,11 +161,25 @@ static int sh_printf(int n, char **v) {
                         break;
                 }
             }
-            if ((rc = sh_format_count(&p, &width)))
+            if (*p == '*') {
+                p++;
+                if ((rc = sh_dynamic_field(n, v, &arg, &width)))
+                    return rc;
+                if (width == INT_MIN)
+                    return sh_fail("printf: field width overflow");
+                if (width < 0) {
+                    left = 1;
+                    width = -width;
+                }
+            } else if ((rc = sh_format_count(&p, &width)))
                 return rc;
             if (*p == '.') {
                 p++;
-                if ((rc = sh_format_count(&p, &precision)))
+                if (*p == '*') {
+                    p++;
+                    if ((rc = sh_dynamic_field(n, v, &arg, &precision)))
+                        return rc;
+                } else if ((rc = sh_format_count(&p, &precision)))
                     return rc;
             }
             c = *p;

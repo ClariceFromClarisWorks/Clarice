@@ -258,23 +258,89 @@ OSErr NetSend(NetConn *c, const void *buf, unsigned short len)
 	return net_wait(c,&pb,300);
 }
 
-OSErr NetClose(NetConn *c)
-{
- OSErr e=0;
- if(c->stream){
-  if(c->isOpen){
-   TCPiopb pb;memset(&pb,0,sizeof pb);pb.ioCRefNum=gIPPRefNum;
-   pb.csCode=TCPClose;pb.tcpStream=c->stream;
-   pb.csParam.close.ulpTimeoutValue=5;pb.csParam.close.ulpTimeoutAction=1;
-   pb.csParam.close.validityFlags=0xC0;
-   e=net_wait(c,&pb,300);
-  }
-  OSErr release=net_release(c);if(!e)e=release;
- }
- if(c->rcvBuff){DisposePtr(c->rcvBuff);c->rcvBuff=nil;}
- c->rcvBuffLen=0;c->isOpen=0;return e;
+/* Keep the ordinary single-step close inline in every other client. */
+static inline OSErr finish_send(NetConn *c) {
+    TCPiopb pb;
+    memset(&pb, 0, sizeof pb);
+    pb.ioCRefNum = gIPPRefNum;
+    pb.csCode = TCPClose;
+    pb.tcpStream = c->stream;
+    pb.csParam.close.ulpTimeoutValue = 5;
+    pb.csParam.close.ulpTimeoutAction = 1;
+    pb.csParam.close.validityFlags = 0xC0;
+    return net_wait(c, &pb, 300);
 }
 
+#if defined(CLARICE_NETTCP_FINISH_SEND) || defined(CLARICE_NETTCP_PASSIVE)
+OSErr NetFinishSend(NetConn *c) {
+    if (!c->stream || !c->isOpen)
+        return connectionDoesntExist;
+    OSErr e = finish_send(c);
+    /* NetClose still owns release, but must never issue a second close. */
+    c->isOpen = 0;
+    return e;
+}
+#endif
+
+#ifdef CLARICE_NETTCP_PASSIVE
+/* TCPClose confirms our FIN, not the peer's. Releasing an FTP stream in
+ * FIN-WAIT can reset a receiver before it sees the last bytes and EOF.
+ * Only handle a missing stream as closed after TCPClose succeeded. */
+static OSErr wait_for_peer_close(NetConn *c) {
+    unsigned long start = TickCount();
+    for (;;) {
+        TCPiopb pb;
+        memset(&pb, 0, sizeof pb);
+        pb.ioCRefNum = gIPPRefNum;
+        pb.csCode = TCPStatus;
+        pb.tcpStream = c->stream;
+        OSErr err = PBControlSync((ParmBlkPtr)&pb);
+        if (err)
+            return err == connectionDoesntExist ? noErr : err;
+        switch (pb.csParam.status.connectionState) {
+            case 0:  /* CLOSED */
+            case 20: /* TIME-WAIT */
+                return noErr;
+            case 10: /* FIN-WAIT-1 */
+            case 12: /* FIN-WAIT-2 */
+                break;
+            default:
+                return connectionTerminated;
+        }
+        if (TickCount() - start >= 300)
+            return commandTimeout;
+        if (cli_pause_ticks(1))
+            return userCanceledErr;
+    }
+}
+#endif
+
+OSErr NetClose(NetConn *c) {
+    OSErr e = noErr;
+    if (c->stream) {
+        if (c->isOpen) {
+#ifdef CLARICE_NETTCP_FINISH_SEND
+            e = NetFinishSend(c);
+#else
+            e = finish_send(c);
+#ifdef CLARICE_NETTCP_PASSIVE
+            if (!e)
+                e = wait_for_peer_close(c);
+#endif
+#endif
+        }
+        OSErr release = net_release(c);
+        if (!e)
+            e = release;
+    }
+    if (c->rcvBuff) {
+        DisposePtr(c->rcvBuff);
+        c->rcvBuff = nil;
+    }
+    c->rcvBuffLen = 0;
+    c->isOpen = 0;
+    return e;
+}
 
 #ifdef CLARICE_NETTCP_PASSIVE
 OSErr NetPassiveBegin(NetPassive *listener, unsigned short port, unsigned short ring_size)
@@ -309,8 +375,9 @@ OSErr NetPassiveBegin(NetPassive *listener, unsigned short port, unsigned short 
  opening->csParam.open.localPort = port;
  e = PBControlAsync((ParmBlkPtr)opening);
  if (e < 0) {
-  NetClose(conn);
-  return e;
+     if (!listener->background)
+         NetClose(conn);
+     return e;
  }
  listener->submitted = 1;
  return noErr;
@@ -328,6 +395,15 @@ OSErr NetPassivePoll(NetPassive *listener, unsigned long *peer)
   *peer = listener->opening.csParam.open.remoteHost;
  }
  return e;
+}
+
+OSErr NetPassiveFinishSend(NetPassive *listener) {
+    if (!listener->submitted || !listener->conn.isOpen)
+        return connectionDoesntExist;
+    /* The accepted open has completed. Do not treat the half-closed
+     * connection as an unclaimed accept when the owner releases it. */
+    listener->submitted = 0;
+    return NetFinishSend(&listener->conn);
 }
 
 OSErr NetPassiveClose(NetPassive *listener, int abort_connection)
@@ -350,6 +426,88 @@ OSErr NetPassiveClose(NetPassive *listener, int abort_connection)
  return NetClose(conn);
 }
 
+/* A service runs between shell commands. Never call net_wait or pump
+ * Macintosh events with a service callback on the stack. */
+OSErr NetOutputBegin(NetPassive *s, NetOutput *out, char *bytes, unsigned size) {
+    if (out->pending || !s->conn.isOpen || size > 65535)
+        return paramErr;
+    TCPiopb *pb = &out->pb;
+    memset(pb, 0, sizeof *pb);
+    pb->ioCRefNum = gIPPRefNum;
+    pb->tcpStream = s->conn.stream;
+    if (size) {
+        out->wds.size = size;
+        out->wds.bytes = bytes;
+        out->wds.end = 0;
+        pb->csCode = TCPSend;
+        pb->csParam.send.ulpTimeoutValue = 5;
+        pb->csParam.send.ulpTimeoutAction = 1;
+        pb->csParam.send.validityFlags = 0xc0;
+        pb->csParam.send.pushFlag = 1;
+        pb->csParam.send.wdsPtr = (Ptr)&out->wds;
+    } else {
+        pb->csCode = TCPClose;
+        pb->csParam.close.ulpTimeoutValue = 5;
+        pb->csParam.close.ulpTimeoutAction = 1;
+        pb->csParam.close.validityFlags = 0xc0;
+    }
+    OSErr e = PBControlAsync((ParmBlkPtr)pb);
+    if (e < 0)
+        return e;
+    out->pending = 1;
+    out->start = TickCount();
+    return noErr;
+}
+
+OSErr NetOutputPoll(NetPassive *s, NetOutput *out) {
+    if (!out->pending)
+        return noErr;
+    int e = *(volatile short *)&out->pb.ioResult;
+    if (e > 0)
+        return TickCount() - out->start >= 300 ? commandTimeout : 1;
+    out->pending = 0;
+    if (!e && out->pb.csCode == TCPClose)
+        s->conn.isOpen = 0;
+    return e;
+}
+
+/* Only read bytes already reported by TCPStatus, as in the Telnet service. */
+long NetReceiveReady(NetPassive *s, char *bytes, unsigned size) {
+    TCPiopb pb;
+    memset(&pb, 0, sizeof pb);
+    pb.ioCRefNum = gIPPRefNum;
+    pb.csCode = TCPRcv;
+    pb.tcpStream = s->conn.stream;
+    pb.csParam.receive.commandTimeoutValue = 1;
+    pb.csParam.receive.rcvBuff = (Ptr)bytes;
+    pb.csParam.receive.rcvBuffLen = size;
+    OSErr e = PBControlSync((ParmBlkPtr)&pb);
+    return e ? (long)e : (long)pb.csParam.receive.rcvBuffLen;
+}
+
+/* The driver may still own the passive open or the submitted write after
+ * TCPAbort. Retain the entire image and ring until both have finished and
+ * TCPRelease has acknowledged detachment. One attempt per service tick. */
+OSErr NetPassiveDetach(NetPassive *s, NetOutput *out, int aborting) {
+    if (!s->conn.stream)
+        return noErr;
+    if (aborting)
+        (void)net_control(&s->conn, TCPAbort);
+    if ((s->submitted && *(volatile short *)&s->opening.ioResult > 0) ||
+        (out->pending && *(volatile short *)&out->pb.ioResult > 0))
+        return 1;
+    OSErr e = net_control(&s->conn, TCPRelease);
+    if (e)
+        return e;
+    if (s->conn.rcvBuff)
+        DisposePtr(s->conn.rcvBuff);
+    short owned = s->background;
+    memset(s, 0, sizeof *s);
+    s->background = owned;
+    out->pending = 0;
+    return noErr;
+}
+
 #endif
 
 const char *NetErrStr(OSErr e)
@@ -366,3 +524,17 @@ const char *NetErrStr(OSErr e)
 		default:					return "network error";
 	}
 }
+
+#ifdef CLARICE_NETTCP_PASSIVE
+int NetPassivePeerClosed(NetPassive *s) {
+    TCPiopb pb;
+    memset(&pb, 0, sizeof pb);
+    pb.ioCRefNum = gIPPRefNum;
+    pb.tcpStream = s->conn.stream;
+    pb.csCode = TCPStatus;
+    if (PBControlSync((ParmBlkPtr)&pb))
+        return 1;
+    short state = pb.csParam.status.connectionState;
+    return state == 0 || state == 20;
+}
+#endif

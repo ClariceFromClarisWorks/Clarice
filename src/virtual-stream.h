@@ -16,10 +16,6 @@ static int vstream_code(int ref) {
                : 0;
 }
 
-static int vstream_kind(const char *path) {
-    return !strcmp(path, "/dev/null") ? 1 : !strcmp(path, "/dev/zero") ? 2 : 0;
-}
-
 static long vstream_read(int ref, void *buf, unsigned long count) {
     int code = vstream_code(ref);
     if (!(code & 1)) {

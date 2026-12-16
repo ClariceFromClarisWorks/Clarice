@@ -11,3 +11,5 @@ cmake -S /src/src -B /src/work/install-ux/build \
     -DCLARICE_OFFLINE_INSTALLER=ON
 cmake --build /src/work/install-ux/build -j2
 '
+python3 "$ROOT/scripts/finish-application.py" --installer
+python3 "$ROOT/scripts/package-installer.py"

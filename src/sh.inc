@@ -6,6 +6,18 @@
 #include <limits.h>
 #define SH_DEPTH 16
 static int sh_source_depth, sh_depth, sh_flow, sh_flow_status, sh_loop, sh_functions_active;
+enum {
+    SH_NOGLOB = 1,
+    SH_NOUNSET = 2,
+    SH_NOCLOBBER = 4,
+    SH_ERREXIT = 8,
+    SH_XTRACE = 16,
+    /* Internal: a condition consumes this command's status. This bit follows
+     * functions and groups but is cleared by a fresh sh. */
+    SH_TESTED = 32
+};
+static unsigned char sh_options;
+static struct sh_env *sh_aliases;
 static int sh_argc = 1;
 static unsigned long sh_substitutions;
 static int sh_substatus;
@@ -71,8 +83,40 @@ static int sh_fail(const char *s) {
     return 2;
 }
 
+/* A fatal error ends the current script through the same cleanup as exit.
+ * Ordinary nonzero command statuses remain available to &&, || and tests. */
+static int sh_stop_script(int status) {
+    if (script_depth) {
+        sh_flow = 4;
+        sh_flow_status = status;
+    }
+    return status;
+}
+
+/* A condition which could not be built has no true/false result. Stop
+ * this source before a loop tail, else or || branch can run by mistake.
+ * The prompt also evaluates compound commands outside script_depth. */
+static int sh_no_memory(void) {
+    sh_flow = 4;
+    sh_flow_status = 2;
+    return sh_fail("out of memory preparing command");
+}
+
 static int sh_set(const char *name, const char *value) {
-    return env_assign(name, value) ? sh_fail("invalid variable name or out of memory") : 0;
+    int rc = env_assign(name, value);
+    if (rc == -2)
+        return sh_stop_script(sh_fail("readonly variable"));
+    return rc ? sh_stop_script(sh_fail("invalid variable name or out of memory")) : 0;
+}
+
+/* A child can exit 130 without a keyboard or session interrupt. Only a
+ * pending cancellation must also stop its caller, pipeline and &&/|| list. */
+static int sh_cancelled(int rc) {
+    if (rc != 130 || !app_yield())
+        return 0;
+    sh_flow = 4;
+    sh_flow_status = 130;
+    return 1;
 }
 
 static int sh_position_index(const char *name) {
@@ -118,6 +162,21 @@ static const char *sh_get(const char *name, char *num) {
         snprintf(num, 32, "%d", sh_argc - 1);
         return num;
     }
+    if (*name == '-') {
+        char *end = num;
+        if (sh_options & SH_ERREXIT)
+            *end++ = 'e';
+        if (sh_options & SH_NOGLOB)
+            *end++ = 'f';
+        if (sh_options & SH_NOUNSET)
+            *end++ = 'u';
+        if (sh_options & SH_XTRACE)
+            *end++ = 'x';
+        if (sh_options & SH_NOCLOBBER)
+            *end++ = 'C';
+        *end = 0;
+        return num;
+    }
     if (isdigit((unsigned char)name[0])) {
         int i = sh_position_index(name);
         return i >= 0 && i < sh_argc ? sh_argv[i] : "";
@@ -126,12 +185,15 @@ static const char *sh_get(const char *name, char *num) {
 }
 
 static int sh_isset(const char *name) {
-    if (!strcmp(name, "HOME") || !strcmp(name, "PWD") || !strcmp(name, "?") || !strcmp(name, "#"))
+    if (!strcmp(name, "HOME") || !strcmp(name, "PWD") || !strcmp(name, "?") || !strcmp(name, "#") ||
+        !strcmp(name, "-"))
         return 1;
     if (isdigit((unsigned char)*name))
         return sh_position_index(name) >= 0 && sh_position_index(name) < sh_argc;
     struct sh_env *e = env_find(sh_env, name);
-    return e && (e->flags & SH_ENV_SET);
+    return e ? (e->flags & SH_ENV_SET)
+             : env_terminal_default(name) != 0 ||
+                   (!strcmp(name, "OPTIND") && sh_optoff != OPTIND_UNSET);
 }
 /* A single owned block stores positional pointers and strings. */
 static char *sh_positions_copy(int n, char **v, char ***out) {
@@ -165,7 +227,7 @@ static int sh_positions(int n, char **v) {
     char **args;
     char *storage = sh_positions_copy(n, v, &args);
     if (!storage)
-        return sh_fail("out of memory storing positional parameters");
+        return sh_no_memory();
     free(sh_owned_args);
     sh_owned_args = storage;
     sh_argv = args;
@@ -238,13 +300,95 @@ static int sh_pattern(const char *p, const char *s) {
         p++;
     return !*p;
 }
+/* Aliases share the native file mark. Only the original open owns a close,
+ * including when a nested exec saves a reference beyond the opening command. */
+struct sh_open {
+    struct sh_open *next;
+    short ref;
+    unsigned char name[]; /* Pascal path only for a here-document. */
+};
+struct sh_fd_frame {
+    struct sh_fd_frame *outer;
+    unsigned mask;
+    short saved[10];
+};
+struct sh_fd_state {
+    struct sh_open *owned;
+    struct sh_fd_frame *frame;
+    short extra[7];
+};
+static struct sh_fd_state sh_files = {.extra = {-2, -2, -2, -2, -2, -2, -2}};
+
+static short *sh_fd(int n) {
+    return n == 0   ? &input_ref
+           : n == 1 ? &output_ref
+           : n == 2 ? &error_ref
+                    : &sh_files.extra[n - 3];
+}
+
+static void sh_fd_push(struct sh_fd_frame *f, unsigned mask) {
+    f->outer = sh_files.frame;
+    f->mask = mask;
+    for (int i = 0; i < 10; i++)
+        f->saved[i] = *sh_fd(i);
+    sh_files.frame = f;
+}
+
+/* Include suspended bindings, even if an inner command closed or reused
+ * every visible descriptor for this reference. */
+static int sh_fd_used(short ref) {
+    for (int i = 0; i < 10; i++)
+        if (*sh_fd(i) == ref)
+            return 1;
+    for (struct sh_fd_frame *f = sh_files.frame; f; f = f->outer)
+        for (int i = 0; i < 10; i++)
+            if ((f->mask & (1U << i)) && f->saved[i] == ref)
+                return 1;
+    return 0;
+}
+
+/* Restore only the slots redirected by this command. Rollback needs no
+ * allocation. A child shell, unlike a brace group, restores every slot. */
+static int sh_fd_pop(struct sh_fd_frame *f, int rc) {
+    for (int i = 0; i < 10; i++)
+        if (f->mask & (1U << i))
+            *sh_fd(i) = f->saved[i];
+    sh_files.frame = f->outer;
+    struct sh_open **link = &sh_files.owned;
+    while (*link) {
+        struct sh_open *p = *link;
+        if (sh_fd_used(p->ref)) {
+            link = &p->next;
+            continue;
+        }
+        *link = p->next;
+        int code = vstream_code(p->ref);
+        if (code >= SERIAL_STREAM_FIRST && app_yield())
+            rc = 130;
+        int e = code >= SERIAL_STREAM_FIRST ? serial_stream_close(code)
+                : code                      ? 0
+                                            : FSClose(p->ref);
+        if (p->name[0] && HDelete(0, 0, p->name))
+            e = 1;
+        free(p);
+        if (e && !rc)
+            rc = 1;
+    }
+    return rc;
+}
+
 struct sh_saved {
+    struct sh_fd_frame files;
     struct sh_saved *saved_next;
     int session_exit;
-    struct sh_env *env;
+    char *traps[2];
+    unsigned char prefix, remote;
+    struct sh_env *env, *aliases;
     char *args;
     char **argv;
     int argc, env_defaults;
+    size_t optoff;
+    unsigned char options;
     char cwd[PATH_CAP];
     char unixdir[PATH_CAP];
     struct sh_function *functions;
@@ -264,6 +408,8 @@ static struct sh_saved *sh_save(void) {
         return 0;
     }
     s->env_defaults = sh_env_defaults;
+    s->optoff = sh_optoff;
+    s->options = sh_options;
     s->argc = sh_argc;
     s->args = sh_positions_copy(sh_argc, sh_argv, &s->argv);
     if (!s->args) {
@@ -286,6 +432,17 @@ static struct sh_saved *sh_save(void) {
         free(s);
         return 0;
     }
+    if (env_clone(sh_aliases, &s->aliases)) {
+        sh_functions_free(s->functions);
+        env_free(s->env);
+        free(s->args);
+        free(s);
+        return 0;
+    }
+    s->traps[0] = s->traps[1] = NULL;
+    s->prefix = 0;
+    s->remote = session_io != NULL;
+    sh_fd_push(&s->files, ~0U);
     s->saved_next = sh_saved_frames;
     sh_saved_frames = s;
     return s;
@@ -294,10 +451,17 @@ static struct sh_saved *sh_save(void) {
 /* Saved scopes own cloned environment/argument/function state until restoration.
  * Restore on error and cancellation too: an invocation must not leak its local
  * variables or positional arguments into the caller's next command. */
-static void sh_restore(struct sh_saved *s) {
+static int sh_restore(struct sh_saved *s, int rc) {
+    rc = sh_fd_pop(&s->files, rc);
     sh_saved_frames = s->saved_next;
+    free(s->traps[0]);
+    free(s->traps[1]);
     session_exit_requested = s->session_exit;
     sh_env_defaults = s->env_defaults;
+    sh_optoff = s->optoff;
+    sh_options = s->options;
+    env_free(sh_aliases);
+    sh_aliases = s->aliases;
     env_free(sh_env);
     sh_env = s->env;
     free(sh_owned_args);
@@ -309,6 +473,36 @@ static void sh_restore(struct sh_saved *s) {
     sh_functions_free(sh_functions);
     sh_functions = s->functions;
     free(s);
+    return rc;
+}
+
+enum { SH_EXIT, SH_INT };
+
+/* Child shells start with no actions. Dot scripts and functions use their
+ * caller's actions. Detach each action before parsing so it may reset or
+ * replace itself without freeing the active source or running twice. */
+static int sh_finish_traps(int rc) {
+    struct sh_saved *s = sh_saved_frames;
+    if (!s->traps[SH_EXIT] && !s->traps[SH_INT])
+        return rc;
+    int interrupted = app_trap_interrupt(1);
+    if (interrupted)
+        rc = 130;
+    for (int i = interrupted ? SH_INT : SH_EXIT; i >= SH_EXIT; i--) {
+        char *action = s->traps[i];
+        if (!action)
+            continue;
+        s->traps[i] = NULL;
+        sh_flow = 0;
+        shell_status = rc;
+        sh_source(action);
+        free(action);
+        if (!interrupted && sh_flow == 4)
+            rc = sh_flow_status;
+    }
+    if (interrupted)
+        app_trap_interrupt(0);
+    return rc;
 }
 
 static unsigned long sh_temp_serial;
@@ -318,7 +512,7 @@ static int sh_temp(short *ref, unsigned char *name) {
     for (i = 0; i < 100; i++) {
         snprintf(path, sizeof path, "%.220stmp:clarice-pipe-%lu", home_path, ++sh_temp_serial);
         pstr(name, path);
-        e = HCreate(0, 0, name, 'S6UX', 'TEXT');
+        e = HCreate(0, 0, name, 'CLRC', 'TEXT');
         if (!e) {
             e = HOpen(0, 0, name, fsRdWrPerm, ref);
             if (e)
@@ -337,6 +531,15 @@ static void sh_temp_close(short ref, unsigned char *name) {
     HDelete(0, 0, name);
 }
 
+/* Stop this source through normal flow cleanup, without logging out. */
+static int sh_unset_error(const char *name) {
+    sh_flow = 4;
+    sh_flow_status = 2;
+    errsay("sh: ");
+    errsay(name);
+    errsay(": parameter not set\n");
+    return 2;
+}
 static int sh_arith(struct mrsh_arithm_expr *e, long *v) {
     long a, b;
     char num[32];
@@ -346,9 +549,15 @@ static int sh_arith(struct mrsh_arithm_expr *e, long *v) {
         case MRSH_ARITHM_LITERAL:
             *v = ((struct mrsh_arithm_literal *)e)->value;
             return 1;
-        case MRSH_ARITHM_VARIABLE:
-            *v = strtol(env_get(((struct mrsh_arithm_variable *)e)->name), 0, 0);
+        case MRSH_ARITHM_VARIABLE: {
+            const char *name = ((struct mrsh_arithm_variable *)e)->name;
+            if ((sh_options & SH_NOUNSET) && !sh_isset(name)) {
+                sh_unset_error(name);
+                return 0;
+            }
+            *v = strtol(env_get(name), 0, 0);
             return 1;
+        }
         case MRSH_ARITHM_UNOP: {
             struct mrsh_arithm_unop *u = (void *)e;
             if (!sh_arith(u->body, &a))
@@ -502,7 +711,7 @@ static int sh_append(struct sh_word *w, const char *s, int mode) {
             return sh_fail("expanded word too large");
         char *p = malloc(cap * 2);
         if (!p)
-            return sh_fail("out of memory expanding word");
+            return sh_no_memory();
         memcpy(p, w->text, w->used);
         memcpy(p + cap, w->mode, w->used);
         if (w->text != w->small)
@@ -525,7 +734,7 @@ static int sh_append(struct sh_word *w, const char *s, int mode) {
 static int sh_quote_pattern(struct sh_word *w) {
     struct sh_word *p = sh_word_new();
     if (!p)
-        return sh_fail("out of memory");
+        return sh_no_memory();
     int rc = 0;
     for (int i = 0; !rc && i < w->used; i++) {
         char c[2] = {w->text[i], 0};
@@ -565,9 +774,7 @@ static int sh_word(struct mrsh_word *node, struct sh_word *w, int quoted) {
         }
         case MRSH_WORD_PARAMETER: {
             struct mrsh_word_parameter *p = (void *)node;
-            const char *value = sh_get(p->name, num);
             char *stable = 0;
-            int unset = !sh_isset(p->name) || (p->colon && !*value);
             struct sh_word *arg;
             if (!strcmp(p->name, "@") || !strcmp(p->name, "*")) {
                 if (p->op != MRSH_PARAM_NONE)
@@ -583,6 +790,13 @@ static int sh_word(struct mrsh_word *node, struct sh_word *w, int quoted) {
                 }
                 return 0;
             }
+            const char *value = sh_get(p->name, num);
+            if (p->op == MRSH_PARAM_NONE && !(sh_options & SH_NOUNSET))
+                return sh_append(w, value, quoted ? 1 : 2);
+            int unset = !sh_isset(p->name) || (p->colon && !*value);
+            if (unset && (sh_options & SH_NOUNSET) && p->op != MRSH_PARAM_MINUS &&
+                p->op != MRSH_PARAM_PLUS && p->op != MRSH_PARAM_EQUAL && p->op != MRSH_PARAM_QMARK)
+                return sh_unset_error(p->name);
             if (p->op == MRSH_PARAM_LEADING_HASH) {
                 snprintf(num, sizeof num, "%lu", (unsigned long)strlen(value));
                 value = num;
@@ -599,13 +813,13 @@ static int sh_word(struct mrsh_word *node, struct sh_word *w, int quoted) {
                 return 0;
             stable = malloc(strlen(value) + 1);
             if (!stable)
-                return sh_fail("out of memory");
+                return sh_no_memory();
             strcpy(stable, value);
             value = stable;
             arg = sh_word_new();
             if (!arg) {
                 free(stable);
-                return sh_fail("out of memory");
+                return sh_no_memory();
             }
             int trimming = p->op == MRSH_PARAM_HASH || p->op == MRSH_PARAM_DHASH ||
                            p->op == MRSH_PARAM_PERCENT || p->op == MRSH_PARAM_DPERCENT;
@@ -614,7 +828,7 @@ static int sh_word(struct mrsh_word *node, struct sh_word *w, int quoted) {
                 rc = sh_quote_pattern(arg);
             if (!rc) {
                 if (p->op == MRSH_PARAM_QMARK)
-                    rc = sh_fail(arg->used ? arg->text : "unset parameter");
+                    rc = sh_stop_script(sh_fail(arg->used ? arg->text : "unset parameter"));
                 else if (p->op == MRSH_PARAM_EQUAL) {
                     rc = sh_set(p->name, arg->text);
                     if (!rc)
@@ -660,15 +874,19 @@ static int sh_word(struct mrsh_word *node, struct sh_word *w, int quoted) {
             long value;
             int rc;
             if (!arg)
-                return sh_fail("out of memory");
+                return sh_no_memory();
             rc = sh_word(((struct mrsh_word_arithmetic *)node)->body, arg, 1);
             if (!rc) {
                 struct mrsh_parser *p = mrsh_parser_with_data(arg->text, arg->used);
                 struct mrsh_arithm_expr *e = mrsh_parse_arithm_expr(p);
-                if (!e || mrsh_parser_error(p, 0) || !sh_arith(e, &value))
-                    rc = sh_fail(mrsh_parser_error(p, 0) ? mrsh_parser_error(p, 0)
-                                                         : "unsupported or invalid arithmetic");
-                else {
+                const char *error = mrsh_parser_error(p, 0);
+                if (!e || error || !sh_arith(e, &value)) {
+                    if (sh_flow)
+                        rc = sh_flow_status;
+                    else
+                        rc = sh_stop_script(
+                            sh_fail(error ? error : "unsupported or invalid arithmetic"));
+                } else {
                     snprintf(num, sizeof num, "%ld", value);
                     rc = sh_append(w, num, quoted ? 1 : 2);
                 }
@@ -687,17 +905,20 @@ static int sh_word(struct mrsh_word *node, struct sh_word *w, int quoted) {
             long n = 0, size = 0;
             int rc, flow = sh_flow, prior_status = shell_status;
             if (!saved)
-                return sh_fail("out of memory");
+                return sh_no_memory();
             if (sh_temp(&ref, name)) {
-                sh_restore(saved);
+                sh_restore(saved, 0);
                 return sh_fail("cannot create substitution spool");
             }
             output_ref = ref;
+            /* A substitution runs its own list even inside a tested assignment. */
+            sh_options &= ~SH_TESTED;
             script_depth++;
             rc = c->program ? sh_array(&c->program->body) : 0;
+            rc = sh_finish_traps(rc);
             script_depth--;
             output_ref = old;
-            sh_restore(saved);
+            rc = sh_restore(saved, rc);
             sh_flow = flow;
             shell_status = prior_status;
             int e = GetEOF(ref, &size);
@@ -705,8 +926,10 @@ static int sh_word(struct mrsh_word *node, struct sh_word *w, int quoted) {
                 e = -1;
             if (!e) {
                 value = malloc((size_t)size + 1);
-                if (!value)
-                    e = -1;
+                if (!value) {
+                    sh_temp_close(ref, name);
+                    return sh_no_memory();
+                }
             }
             if (!e)
                 e = SetFPos(ref, fsFromStart, 0);
@@ -723,14 +946,14 @@ static int sh_word(struct mrsh_word *node, struct sh_word *w, int quoted) {
                 e = -1;
             if (e) {
                 free(value);
-                return sh_fail("cannot read command substitution (I/O, binary data or memory)");
+                return sh_fail("cannot read command substitution (I/O or binary data)");
             }
             while (n && (value[n - 1] == '\n' || value[n - 1] == '\r'))
                 n--;
             value[n] = 0;
             sh_substatus = rc;
             sh_substitutions++;
-            int result = rc == 130 ? 130 : sh_append(w, value, quoted ? 1 : 2);
+            int result = sh_cancelled(rc) ? 130 : sh_append(w, value, quoted ? 1 : 2);
             free(value);
             return result;
         }
@@ -766,7 +989,7 @@ static int sh_arg(struct sh_args *a, const char *s) {
             return sh_fail("argument storage overflow");
         char **v = realloc(a->v == a->initial ? NULL : a->v, cap * sizeof *v);
         if (!v)
-            return sh_fail("out of memory storing arguments");
+            return sh_no_memory();
         if (a->v && a->v == a->initial)
             memcpy(v, a->v, a->n * sizeof *v);
         a->v = v;
@@ -775,7 +998,7 @@ static int sh_arg(struct sh_args *a, const char *s) {
     size_t len = strlen(s) + 1;
     char *copy = malloc(len);
     if (!copy)
-        return sh_fail("out of memory storing argument");
+        return sh_no_memory();
     memcpy(copy, s, len);
     a->v[a->n++] = copy;
     a->v[a->n] = 0;
@@ -917,7 +1140,7 @@ static int sh_glob(struct sh_args *a, char *s, unsigned char *mode) {
         if (s[pos++] == '/')
             first = pos;
     }
-    if (!s[pos])
+    if (!s[pos] || (sh_options & SH_NOGLOB))
         return sh_arg(a, s);
     if (strlen(s) >= PATH_CAP)
         return sh_fail("glob pathname too long");
@@ -983,7 +1206,7 @@ static int sh_expand_home(struct sh_word *w) {
         size_t size = (home_len + tail_len + 1) * 2;
         char *joined = malloc(size);
         if (!joined)
-            return sh_fail("out of memory expanding home");
+            return sh_no_memory();
         unsigned char *modes = (unsigned char *)joined + size / 2;
         memcpy(joined, home, home_len);
         memcpy(joined + home_len, w->text + skip, tail_len + 1);
@@ -1121,6 +1344,8 @@ static int sh_expand(struct mrsh_word *node, struct sh_args *a) {
                     /* A sole quoted scalar is one field, including empty values.
                      * sh_arg copies it; argv never borrows variable/AST storage. */
                     char number[32];
+                    if ((sh_options & SH_NOUNSET) && !sh_isset(parameter->name))
+                        return sh_unset_error(parameter->name);
                     return sh_arg(a, sh_get(parameter->name, number));
                 }
             }
@@ -1128,13 +1353,39 @@ static int sh_expand(struct mrsh_word *node, struct sh_args *a) {
     }
     struct sh_word *w = sh_word_new();
     if (!w)
-        return sh_fail("out of memory");
+        return sh_no_memory();
     int rc = sh_argument_word(node, w, a, 0);
     if (!rc)
         rc = sh_fields(w, a);
     sh_word_free(w);
     return rc;
 }
+/* Compare the two native catalog results, not path spellings. A catalog
+ * ID is unique only on its own volume. Dates are unsigned Macintosh seconds. */
+static int sh_compare_files(const char *left, const char *op, const char *right) {
+    char path[PATH_CAP];
+    CInfoPBRec a, b;
+    int first = cli_resolve_info(left, path, NULL, &a);
+    int second = cli_resolve_info(right, path, NULL, &b);
+    if (first || second) {
+        if (op[1] == 'n' && !first)
+            return second == fnfErr || second == dirNFErr;
+        if (op[1] == 'o' && !second)
+            return first == fnfErr || first == dirNFErr;
+        return 0;
+    }
+    int dir_a = a.hFileInfo.ioFlAttrib & 16, dir_b = b.hFileInfo.ioFlAttrib & 16;
+    if (op[1] == 'e') {
+        long aid = dir_a ? a.dirInfo.ioDrDirID : a.hFileInfo.ioDirID;
+        long bid = dir_b ? b.dirInfo.ioDrDirID : b.hFileInfo.ioDirID;
+        return dir_a == dir_b && aid && aid == bid && a.hFileInfo.ioVRefNum &&
+               a.hFileInfo.ioVRefNum == b.hFileInfo.ioVRefNum;
+    }
+    unsigned long adate = dir_a ? a.dirInfo.ioDrMdDat : a.hFileInfo.ioFlMdDat;
+    unsigned long bdate = dir_b ? b.dirInfo.ioDrMdDat : b.hFileInfo.ioFlMdDat;
+    return op[1] == 'n' ? adate > bdate : adate < bdate;
+}
+
 /* Arity-sensitive POSIX test forms. Peel negation/grouping iteratively;
  * binary operators take precedence over treating an operand as syntax. */
 static int sh_test(int n, char **v) {
@@ -1152,6 +1403,15 @@ static int sh_test(int n, char **v) {
             result = !!strcmp(v[0], v[2]);
             if (v[1][0] == '!')
                 result = !result;
+            break;
+        }
+        if (n == 3 && (!strcmp(v[1], "<") || !strcmp(v[1], ">"))) {
+            int cmp = strcmp(v[0], v[2]);
+            result = v[1][0] == '<' ? cmp >= 0 : cmp <= 0;
+            break;
+        }
+        if (n == 3 && (!strcmp(v[1], "-ef") || !strcmp(v[1], "-nt") || !strcmp(v[1], "-ot"))) {
+            result = !sh_compare_files(v[0], v[1], v[2]);
             break;
         }
         if (n == 3 && (!strcmp(v[1], "-eq") || !strcmp(v[1], "-ne") || !strcmp(v[1], "-lt") ||
@@ -1200,30 +1460,51 @@ static int sh_test(int n, char **v) {
             result = !!*v[1];
             break;
         }
+        if (!strcmp(v[0], "-t")) {
+            int fd;
+            if (!sh_integer(v[1], &fd))
+                return sh_fail("test: integer descriptor expected");
+            short ref = fd >= 0 && fd < 10 ? *sh_fd(fd) : -2;
+            result = ref != -1 && ref != -3;
+            break;
+        }
         if (!strcmp(v[0], "-L") || !strcmp(v[0], "-h")) {
             char p[PATH_CAP];
             CInfoPBRec pb;
-            result = resolve_ex(v[1], p, 0, 0) || info(p, &pb) || !is_link(&pb);
+            result = resolve_full(v[1], p, NULL, 0, &pb, 0) || !is_link(&pb);
             break;
         }
         if (!strcmp(v[0], "-e") || !strcmp(v[0], "-f") || !strcmp(v[0], "-d") ||
-            !strcmp(v[0], "-s") || !strcmp(v[0], "-c")) {
+            !strcmp(v[0], "-s") || !strcmp(v[0], "-c") || !strcmp(v[0], "-r") ||
+            !strcmp(v[0], "-w")) {
             char p[PATH_CAP];
             CInfoPBRec pb;
-            int e = stream_resolve(v[1], p, 0);
-            if (!e && serial_device_port(p) >= 0) {
-                result = !(v[0][1] == 'e' || v[0][1] == 'c');
+            /* Only -e and -c can match virtual streams. Other tests reuse the
+             * final catalog lookup already performed while resolving the path. */
+            if (v[0][1] == 'e' || v[0][1] == 'c') {
+                result = stream_resolve(v[1], p, NULL);
+                if (!result && device_slot(p) < 0)
+                    result = v[0][1] == 'c' || info(p, &pb);
+                result = !!result;
                 break;
             }
-            if (e || v[0][1] == 'c' || info(p, &pb)) {
+            if (cli_resolve_info(v[1], p, NULL, &pb)) {
                 result = 1;
                 break;
             }
             int dir = !!(pb.hFileInfo.ioFlAttrib & 16);
-            result = v[0][1] == 'e'   ? 0
-                     : v[0][1] == 'd' ? !dir
-                     : v[0][1] == 'f' ? dir
-                                      : !pb.hFileInfo.ioFlLgLen;
+            /* Use native HFS metadata. Never open a file for writing or
+             * acquire a device merely to test access. */
+            if (v[0][1] == 'r' || v[0][1] == 'w') {
+                HParamBlockRec vol = {0};
+                vol.volumeParam.ioVRefNum = pb.hFileInfo.ioVRefNum;
+                result = PBHGetVInfoSync(&vol) || vol.volumeParam.ioVFSID ||
+                         vol.volumeParam.ioVSigWord != 0x4244 ||
+                         (v[0][1] == 'w' && ((vol.volumeParam.ioVAtrb & 0x8080) ||
+                                             (!dir && (pb.hFileInfo.ioFlAttrib & 1))));
+                break;
+            }
+            result = v[0][1] == 'd' ? !dir : v[0][1] == 'f' ? dir : !pb.hFileInfo.ioFlLgLen;
             break;
         }
         return sh_fail("unsupported test operator");
@@ -1232,18 +1513,31 @@ static int sh_test(int n, char **v) {
 }
 /* A new sh invocation inherits exported values, not the parent's local
  * variables or function table. Subshell groups use the existing full snapshot. */
-static void sh_child_scope(void) {
+static void sh_export_scope(void) {
+    sh_options = 0;
+    sh_optoff = 0;
+    env_free(sh_aliases);
+    sh_aliases = NULL;
     struct sh_env **slot = &sh_env;
     while (*slot) {
         struct sh_env *e = *slot;
         if ((e->flags & (SH_ENV_SET | SH_ENV_EXPORT)) != (SH_ENV_SET | SH_ENV_EXPORT)) {
             *slot = e->next;
             free(e);
-        } else
+        } else {
+            e->flags &= ~SH_ENV_READONLY;
             slot = &e->next;
+        }
     }
     sh_functions_free(sh_functions);
     sh_functions = 0;
+}
+
+/* An explicit export reaches env and CLX. New sh invocations always
+ * initialise their own option index, including when run through env. */
+static void sh_child_scope(void) {
+    sh_export_scope();
+    free(env_take(&sh_env, "OPTIND"));
 }
 
 static void sh_quote_value(const char *s) {
@@ -1257,7 +1551,81 @@ static void sh_quote_value(const char *s) {
     say("'");
 }
 
-static int sh_file(const char *path, int argc, char **argv, int dot) {
+static int sh_trap(int n, char **v) {
+    if (n == 2 && !strcmp(v[1], "--help"))
+        return builtin_help("trap");
+    struct sh_saved *s = sh_saved_frames;
+    while (s && s->prefix)
+        s = s->saved_next;
+    /* Suspended directories still share the save chain for HFS moves.
+     * Trap registrations must stay in the shell that owns this frame. */
+    if (s && s->remote != (session_io != NULL))
+        s = NULL;
+    int at = 1 + (n > 1 && !strcmp(v[1], "--"));
+    if (at == n) {
+        for (int i = SH_EXIT; s && i <= SH_INT; i++)
+            if (s->traps[i]) {
+                say("trap -- ");
+                sh_quote_value(s->traps[i]);
+                say(i == SH_INT ? " INT\n" : " EXIT\n");
+            }
+        return 0;
+    }
+    if (!s)
+        return sh_fail("trap: use inside a script or subshell");
+    const char *action = !strcmp(v[at], "0") || !strcmp(v[at], "2") ? "-" : v[at++];
+    if (at == n)
+        return sh_fail("trap: expected action and EXIT or INT");
+    int mask = 0;
+    for (; at < n; at++) {
+        if (!strcmp(v[at], "EXIT") || !strcmp(v[at], "0"))
+            mask |= 1 << SH_EXIT;
+        else if (!strcmp(v[at], "INT") || !strcmp(v[at], "2"))
+            mask |= 1 << SH_INT;
+        else
+            return sh_fail("trap: supported conditions are EXIT (0) and INT (2)");
+    }
+    if (!*action && (mask & (1 << SH_INT)))
+        return sh_fail("trap: keyboard cancellation cannot be ignored");
+
+    /* Allocate both replacements before changing either registration. */
+    char *next[2] = {0};
+    if (strcmp(action, "-"))
+        for (int i = SH_EXIT; i <= SH_INT; i++)
+            if (mask & (1 << i)) {
+                next[i] = malloc(strlen(action) + 1);
+                if (!next[i]) {
+                    free(next[0]);
+                    return sh_no_memory();
+                }
+                strcpy(next[i], action);
+            }
+    for (int i = SH_EXIT; i <= SH_INT; i++)
+        if (mask & (1 << i)) {
+            free(s->traps[i]);
+            s->traps[i] = next[i];
+        }
+    return 0;
+}
+
+static void sh_show_defaults(int first, int exported) {
+    for (int i = first; i < DEFAULT_COUNT; ++i) {
+        const char *name = default_names[i];
+        if ((sh_env_defaults & (1 << i)) && !env_find(sh_env, name)) {
+            if (exported)
+                say("export ");
+            say(name);
+            say("=");
+            if (exported)
+                sh_quote_value(env_get(name));
+            else
+                say(env_get(name));
+            say("\n");
+        }
+    }
+}
+
+static int sh_file(const char *path, int argc, char **argv, int dot, unsigned options) {
     short ref;
     long n, size;
     char *text;
@@ -1266,25 +1634,25 @@ static int sh_file(const char *path, int argc, char **argv, int dot) {
     char **oldargv = sh_argv;
     struct sh_saved *saved = dot ? 0 : sh_save();
     if (!dot && !saved)
-        return sh_fail("out of memory");
+        return sh_no_memory();
     if (open_path(path, fsRdPerm, &ref)) {
         if (saved)
-            sh_restore(saved);
+            sh_restore(saved, 0);
         return sh_fail("cannot open script");
     }
     rc = GetEOF(ref, &size);
     if (rc || size < 0 || (unsigned long)size >= (size_t)-1) {
         FSClose(ref);
         if (saved)
-            sh_restore(saved);
+            sh_restore(saved, 0);
         return sh_fail("cannot read script size");
     }
     text = malloc(size + 1);
     if (!text) {
         FSClose(ref);
         if (saved)
-            sh_restore(saved);
-        return sh_fail("out of memory");
+            sh_restore(saved, 0);
+        return sh_no_memory();
     }
     n = size;
     rc = FSRead(ref, &n, text);
@@ -1292,7 +1660,7 @@ static int sh_file(const char *path, int argc, char **argv, int dot) {
     if ((rc && rc != eofErr) || n != size || memchr(text, 0, (size_t)n)) {
         free(text);
         if (saved)
-            sh_restore(saved);
+            sh_restore(saved, 0);
         return sh_fail("script read failed or contains NUL");
     }
     text[n] = 0;
@@ -1302,8 +1670,10 @@ static int sh_file(const char *path, int argc, char **argv, int dot) {
     if (dot) {
         if (argc > 1)
             sh_owned_args = 0;
-    } else
+    } else {
         sh_child_scope();
+        sh_options = options;
+    }
     if (!dot || argc > 1)
         rc = sh_positions(argc, argv);
     else {
@@ -1314,12 +1684,16 @@ static int sh_file(const char *path, int argc, char **argv, int dot) {
         script_depth++;
         sh_flow = 0;
         rc = sh_source(text);
+        if (!dot)
+            rc = sh_finish_traps(rc);
         script_depth--;
     }
-    sh_flow = oldflow;
+    /* Dot shares its caller's shell. Only a separate sh owns its own exit. */
+    if (!dot || sh_flow != 4)
+        sh_flow = oldflow;
     free(text);
     if (saved)
-        sh_restore(saved);
+        rc = sh_restore(saved, rc);
     else if (argc > 1) {
         free(sh_owned_args);
         sh_owned_args = owned;
@@ -1331,48 +1705,209 @@ static int sh_file(const char *path, int argc, char **argv, int dot) {
 
 #include "shell-read.inc"
 #include "shell-printf.inc"
-/* Query the same native PATH resolver used for execution; no shell cache. */
-static int sh_command_v(int n, char **v) {
-    if (n < 2 || strcmp(v[1], "-v"))
+/* Keep grammar tokens out of the command list and PATH completion. */
+static int sh_reserved(const char *name) {
+    static const char words[][6] = {"if",   "then",  "else",  "elif", "fi",   "do",
+                                    "done", "while", "until", "for",  "case", "esac",
+                                    "in",   "!",     "{",     "}",    ""};
+    for (int i = 0; words[i][0]; i++)
+        if (!strcmp(name, words[i]))
+            return 1;
+    return 0;
+}
+
+/* Use the existing name/value nodes, on a private list that is never exported. */
+static const char *sh_alias_value(const char *name, void *unused) {
+    (void)unused;
+    struct sh_env *e = env_find(sh_aliases, name);
+    return e ? e->value : NULL;
+}
+
+static void sh_print_alias(const struct sh_env *e) {
+    say("alias ");
+    say(e->name);
+    say("=");
+    sh_quote_value(e->value);
+    say("\n");
+}
+
+static int sh_alias(int n, char **v) {
+    int remove = v[0][0] == 'u';
+    int at = n > 1 && !strcmp(v[1], "--") ? 2 : 1;
+    if (remove && n == 2 && !strcmp(v[1], "-a")) {
+        env_free(sh_aliases);
+        sh_aliases = NULL;
+        return 0;
+    }
+    if (at == n) {
+        if (remove)
+            return sh_fail("usage: unalias name ... | unalias -a");
+        for (struct sh_env *e = sh_aliases; e; e = e->next) {
+            if (app_yield())
+                return 130;
+            sh_print_alias(e);
+        }
+    }
+    int rc = 0;
+    for (; at < n; at++) {
+        char *name = v[at];
+        char *equal = remove ? NULL : strchr(name, '=');
+        if (equal) {
+            size_t len = equal - name;
+            if (!env_name(name, len))
+                return sh_fail("alias: expected identifier=value");
+            struct sh_env *e = env_new(name, len, equal + 1);
+            if (!e)
+                return sh_fail("alias: out of memory");
+            if (sh_reserved(e->name)) {
+                free(e);
+                return sh_fail("alias: reserved word");
+            }
+            env_put(&sh_aliases, e);
+            continue;
+        }
+        struct sh_env *e = remove ? env_take(&sh_aliases, name) : env_find(sh_aliases, name);
+        if (!e) {
+            errsay(name);
+            errsay(": no such alias\n");
+            rc = 1;
+        } else if (remove)
+            free(e);
+        else
+            sh_print_alias(e);
+    }
+    return output_error ? 1 : rc;
+}
+
+static int function_named(const char *name) {
+    for (struct sh_function *f = sh_functions; f; f = f->next)
+        if (!strcmp(name, f->name))
+            return 1;
+    return 0;
+}
+
+static const char *shell_kind(const char *name, int rank, int function) {
+    if (sh_reserved(name))
+        return "a reserved word";
+    if (function && rank < BUILTIN_EARLY)
+        return "a function";
+    return rank ? "a shell builtin" : NULL;
+}
+
+static void identify(const char *name, const char *kind) {
+    say(name);
+    say(" is ");
+    say(kind);
+    say("\n");
+}
+
+static int describe(const char *name, int all, int external, int brief) {
+    char path[PATH_CAP], native[256];
+    int found = 0;
+    if (!external) {
+        struct sh_env *alias = env_find(sh_aliases, name);
+        if (alias) {
+            sh_print_alias(alias);
+            if (!all)
+                return output_error ? 1 : 0;
+            found = 1;
+        }
+        int explicit_name = !strncmp(name, "/builtin/", 9);
+        int rank = builtin_rank(explicit_name ? name + 9 : name);
+        int function = !explicit_name && function_named(name);
+        const char *kind = shell_kind(name, rank, function);
+        if (kind) {
+            if (brief) {
+                say(name);
+                say("\n");
+                return output_error ? 1 : 0;
+            }
+            identify(name, kind);
+            if (!all || explicit_name)
+                return output_error ? 1 : 0;
+            if (rank && function)
+                identify(name, rank >= BUILTIN_EARLY ? "a function" : "a shell builtin");
+            found = 1;
+        }
+        if (explicit_name)
+            return 127;
+    }
+    if (!all || strchr(name, '/') || !strncmp(name, "native:", 7)) {
+        if (command_path(name, path, 0) > 0) {
+            if (external || brief) {
+                say(path);
+                say("\n");
+            } else
+                identify(name, path);
+            found = 1;
+        }
+    } else {
+        const char *start = env_get("PATH"), *p = start;
+        int rejected = 0;
+        while (next_program(&p, name, path, NULL, native, &rejected, start)) {
+            if (app_yield())
+                return 130;
+            identify(name, path);
+            found = 1;
+        }
+    }
+    return found ? (output_error ? 1 : 0) : 127;
+}
+
+static int sh_query(int n, char **v) {
+    int external = !strcmp(v[0], "which"), brief = !strcmp(v[0], "command");
+    int all = !brief && !external && n > 1 && !strcmp(v[1], "-a");
+    if (brief && (n < 2 || strcmp(v[1], "-v")))
         return sh_fail("usage: command -v [--] name");
-    int at = 2;
+    int at = 1 + brief + all;
     if (at < n && !strcmp(v[at], "--"))
         at++;
-    if (at == n)
+    if (brief && n == at)
         return 0;
-    if (n != at + 1)
-        return sh_fail("command -v: one name required");
-    const char *name = v[at];
-    const char *special[] = {":",     "[",    "break", "continue", "return", "set",   "shift",
-                             "unset", "read", ".",     "command",  "if",     "then",  "else",
-                             "elif",  "fi",   "do",    "done",     "while",  "until", "for",
-                             "case",  "esac", "in",    "!",        "{",      "}",     0};
-    for (int i = 0; special[i]; i++)
-        if (!strcmp(name, special[i])) {
-            say(name);
-            say("\n");
-            return output_error ? 1 : 0;
+    if (at == n || (brief && n != at + 1))
+        return sh_fail("expected command name");
+    int status = 0;
+    for (; at < n; at++) {
+        int rc = describe(v[at], all, external, brief);
+        if (rc == 130 || brief)
+            return rc;
+        if (rc) {
+            status = 1;
+            if (!external) {
+                errsay(v[at]);
+                errsay(": not found\n");
+            }
         }
-    for (struct sh_function *f = sh_functions; f; f = f->next)
-        if (!strcmp(name, f->name)) {
-            say(name);
-            say("\n");
-            return output_error ? 1 : 0;
-        }
-    for (int i = 0; commands[i]; i++)
-        if (!strcmp(name, commands[i])) {
-            say(name);
-            say("\n");
-            return output_error ? 1 : 0;
-        }
+    }
+    return status;
+}
+
+/* Only run --help from the known standard directory. A function or PATH
+ * shadow must never be executed merely to discover its identity. */
+static int shell_topic(const char *name) {
+    if (!strcmp(name, "builtins") || !strcmp(name, "commands"))
+        return show_commands(!strcmp(name, "commands"));
+    if (!strncmp(name, "/builtin/", 9))
+        return builtin_rank(name + 9) ? builtin_help(name + 9) : sh_fail("unknown builtin");
+    int rank = builtin_rank(name), function = function_named(name);
+    if (rank && (rank >= BUILTIN_EARLY || !function))
+        return builtin_help(name);
+    if (function || sh_reserved(name))
+        return describe(name, 0, 0, 0);
+    if (!strcmp(name, "paths") || !strcmp(name, "diagnostics"))
+        return builtin_help(name);
     char path[PATH_CAP];
-    int kind;
-    if (command_path(name, path, &kind) > 0) {
-        say(path);
-        say("\n");
+    if (command_path(name, path, 0) > 0) {
+        if (!strncmp(path, "/bin/", 5))
+            for (int i = 0; standard_commands[i]; i++)
+                if (same_name(path + 5, standard_commands[i])) {
+                    char *args[] = {path + 5, "--help", NULL};
+                    return module_load(path, 2, args, 1);
+                }
+        identify(name, path);
         return output_error ? 1 : 0;
     }
-    return 127;
+    return builtin_help(name);
 }
 
 static int sh_dispatch(struct sh_args *a);
@@ -1386,9 +1921,9 @@ static int sh_scoped_utility(struct sh_args *a, int timed) {
         return sh_fail("execution nesting limit");
     struct sh_saved *saved = sh_save();
     if (!saved)
-        return sh_fail("out of memory");
+        return sh_no_memory();
     if (!timed) {
-        sh_child_scope();
+        sh_export_scope();
         while (at < n && v[at][0] == '-') {
             if (!strcmp(v[at], "--")) {
                 at++;
@@ -1406,10 +1941,7 @@ static int sh_scoped_utility(struct sh_args *a, int timed) {
                     rc = sh_fail("env: -u needs a variable name");
                     goto done;
                 }
-                if (!strcmp(v[at], "HOME"))
-                    sh_env_defaults &= ~1;
-                if (!strcmp(v[at], "PWD"))
-                    sh_env_defaults &= ~2;
+                sh_env_defaults &= ~env_default_mask(v[at]);
                 free(env_take(&sh_env, v[at++]));
                 continue;
             }
@@ -1433,18 +1965,7 @@ static int sh_scoped_utility(struct sh_args *a, int timed) {
             rc = sh_fail("time: command required");
             goto done;
         }
-        if (sh_env_defaults) {
-            struct sh_env *e = env_find(sh_env, "HOME");
-            if (!e && (sh_env_defaults & 1)) {
-                say("HOME=/home\n");
-            }
-            e = env_find(sh_env, "PWD");
-            if (!e && (sh_env_defaults & 2)) {
-                say("PWD=");
-                say(env_get("PWD"));
-                say("\n");
-            }
-        }
+        sh_show_defaults(0, 0);
         for (struct sh_env *e = sh_env; e; e = e->next)
             if ((e->flags & (SH_ENV_SET | SH_ENV_EXPORT)) == (SH_ENV_SET | SH_ENV_EXPORT)) {
                 say(e->name);
@@ -1468,6 +1989,7 @@ static int sh_scoped_utility(struct sh_args *a, int timed) {
         script_depth++;
         sh_flow = 0;
         rc = sh_dispatch(&child);
+        rc = sh_finish_traps(rc);
         script_depth--;
         sh_depth--;
         if (timed) {
@@ -1478,26 +2000,180 @@ static int sh_scoped_utility(struct sh_args *a, int timed) {
         }
     }
 done:
-    sh_restore(saved);
+    rc = sh_restore(saved, rc);
     sh_flow = oldflow;
     sh_flow_status = oldstatus;
     return rc;
 }
 
-static int sh_dispatch(struct sh_args *a) {
+/* Validate before installing options or changing positional arguments. */
+static unsigned sh_option(char c) {
+    return c == 'u'   ? SH_NOUNSET
+           : c == 'f' ? SH_NOGLOB
+           : c == 'C' ? SH_NOCLOBBER
+           : c == 'e' ? SH_ERREXIT
+           : c == 'x' ? SH_XTRACE
+                      : 0;
+}
+
+static int sh_invoke(int n, char **v) {
+    int first = 1, command = 0, stream = 0;
+    unsigned options = 0;
+    while (first < n && (*v[first] == '-' || *v[first] == '+')) {
+        const char *word = v[first++];
+        if (!strcmp(word, "--") || !strcmp(word, "-"))
+            break;
+        for (const char *p = word + 1; *p; ++p) {
+            unsigned bit = sh_option(*p);
+            if (bit)
+                options = *word == '-' ? options | bit : options & ~bit;
+            else if (*word == '-' && *p == 'c')
+                command = 1;
+            else if (*word == '-' && *p == 's')
+                stream = 1;
+            else
+                return sh_fail("unsupported sh option");
+        }
+        if (command)
+            break;
+    }
+    if (command && (stream || first == n))
+        return sh_fail("usage: sh -c command [name [args ...]]");
+    if (!command && !stream && first < n)
+        return sh_file(v[first], n - first, v + first, 0, options);
+
+    const char *source = command ? v[first++] : NULL;
+    struct sh_saved *saved = sh_save();
+    int oldflow = sh_flow;
+    if (!saved)
+        return sh_no_memory();
+    sh_child_scope();
+    sh_options = options;
+    int rc;
+    if (command)
+        rc = sh_positions(first < n ? n - first : 1, first < n ? v + first : v);
+    else {
+        char *prior = v[first - 1];
+        v[first - 1] = v[0];
+        rc = sh_positions(n - first + 1, v + first - 1);
+        v[first - 1] = prior;
+    }
+    if (!rc) {
+        script_depth++;
+        sh_flow = 0;
+        rc = sh_source(source);
+        rc = sh_finish_traps(rc);
+        script_depth--;
+    }
+    rc = sh_restore(saved, rc);
+    sh_flow = oldflow;
+    return rc;
+}
+
+static int sh_eval(int n, char **v) {
+    if (n < 2)
+        return 0;
+    struct sh_word *text = sh_word_new();
+    if (!text)
+        return sh_no_memory();
+    int rc = 0;
+    for (int i = 1; !rc && i < n; i++) {
+        if (i > 1)
+            rc = sh_append(text, " ", 0);
+        if (!rc)
+            rc = sh_append(text, v[i], 0);
+    }
+    if (!rc)
+        rc = sh_source(text->text);
+    sh_word_free(text);
+    return rc;
+}
+
+/* OPTIND names the next word, even part-way through a cluster. Arguments
+ * may be rebuilt at every invocation, so validate the byte offset anew. */
+static int sh_getopts(int n, char **v) {
+    if (n < 3 || !env_name(v[2], strlen(v[2])) || !strcmp(v[2], "OPTARG") ||
+        !strcmp(v[2], "OPTIND"))
+        return sh_fail("getopts: expected optstring name [args]");
+    if (env_readonly("OPTIND") || env_readonly("OPTARG") || env_readonly(v[2]))
+        return sh_fail("getopts: readonly variable");
+    char **args = n == 3 ? sh_argv : v + 2;
+    int count = n == 3 ? sh_argc : n - 2;
+    int index = sh_position_index(env_get("OPTIND"));
+    size_t off = sh_optoff;
+    if (index < 1 || index > count) {
+        index = 1;
+        off = 0;
+    }
+    const char *word = index > 1 ? args[index - 1] : "";
+    if (!off || off >= strlen(word)) {
+        word = index < count ? args[index] : "";
+        off = 0;
+        if (word[0] == '-' && word[1]) {
+            index++;
+            if (strcmp(word, "--"))
+                off = 1;
+        }
+    }
+    const char *arg = NULL;
+    char key[2] = "?", bad[2] = {0}, num[16];
+    int done = !off;
+    if (off) {
+        key[0] = word[off++];
+        const char *spec = key[0] == ':' ? NULL : strchr(v[1], key[0]);
+        if (spec && spec[1] == ':') {
+            if (word[off])
+                arg = word + off;
+            else if (index < count)
+                arg = args[index++];
+            off = 0;
+        } else if (spec)
+            arg = "";
+        if (!arg) {
+            bad[0] = key[0];
+            key[0] = '?';
+            if (*v[1] == ':') {
+                arg = bad;
+                if (spec)
+                    key[0] = ':';
+            } else {
+                errsay(spec ? "getopts: argument required for -" : "getopts: unknown option -");
+                errsay(bad);
+                errsay("\n");
+            }
+        }
+    }
+    snprintf(num, sizeof num, "%d", index);
+    if (sh_set("OPTIND", num) || sh_set(v[2], key) || (arg && sh_set("OPTARG", arg)))
+        return 2;
+    if (!arg)
+        free(env_take(&sh_env, "OPTARG"));
+    sh_optoff = off;
+    return done;
+}
+
+static int sh_early(struct sh_args *a) {
     int i, n = a->n;
     char **v = a->v;
     if (!n)
         return 0;
 
+    if (!strcmp(v[0], ":") || !strcmp(v[0], "true"))
+        return 0;
+    if (n == 2 && !strcmp(v[1], "--help") &&
+        (!strcmp(v[0], "eval") || !strcmp(v[0], "exec") || !strcmp(v[0], "getopts") ||
+         !strcmp(v[0], "readonly") || !strcmp(v[0], "sh")))
+        return builtin_help(v[0]);
+    if (!strcmp(v[0], "trap"))
+        return sh_trap(n, v);
+    if (!strcmp(v[0], "exec"))
+        return n == 1 ? 0 : sh_stop_script(sh_fail("exec: redirections only"));
     if (!strcmp(v[0], "env"))
         return sh_scoped_utility(a, 0);
     if (!strcmp(v[0], "time"))
         return sh_scoped_utility(a, 1);
     if (!strcmp(v[0], "command"))
-        return sh_command_v(n, v);
-    if (!strcmp(v[0], ":") || !strcmp(v[0], "true"))
-        return 0;
+        return sh_query(n, v);
     if (!strcmp(v[0], "false"))
         return 1;
     if (!strcmp(v[0], "test") || !strcmp(v[0], "[")) {
@@ -1516,9 +2192,11 @@ static int sh_dispatch(struct sh_args *a) {
     }
     if (!strcmp(v[0], "return") || !strcmp(v[0], "exit")) {
         int rc = shell_status;
-        if (n > 2 || (n == 2 && !sh_integer(v[1], &rc)))
-            return sh_fail(
+        if (n > 2 || (n == 2 && !sh_integer(v[1], &rc))) {
+            rc = sh_fail(
                 "return/exit: expected at most one signed decimal status in native int range");
+            return v[0][0] == 'e' ? sh_stop_script(rc) : rc;
+        }
         if (session_io && v[0][0] == 'e') {
             session_exit_requested = 1;
             sh_flow = 4;
@@ -1535,11 +2213,17 @@ static int sh_dispatch(struct sh_args *a) {
         sh_flow_status = rc;
         return rc;
     }
-    if (!strcmp(v[0], "export")) {
+    if (!strcmp(v[0], "getopts"))
+        return sh_getopts(n, v);
+    if (!strcmp(v[0], "export") || !strcmp(v[0], "readonly")) {
+        int attr = *v[0] == 'r' ? SH_ENV_READONLY : SH_ENV_EXPORT;
         if (n == 1 || (n == 2 && !strcmp(v[1], "-p"))) {
+            if (attr == SH_ENV_EXPORT)
+                sh_show_defaults(DEFAULT_TERM, 1);
             for (struct sh_env *e = sh_env; e; e = e->next)
-                if (e->flags & SH_ENV_EXPORT) {
-                    say("export ");
+                if (e->flags & attr) {
+                    say(v[0]);
+                    say(" ");
                     say(e->name);
                     if (e->flags & SH_ENV_SET) {
                         say("=");
@@ -1549,9 +2233,12 @@ static int sh_dispatch(struct sh_args *a) {
                 }
             return output_error ? 1 : 0;
         }
-        for (i = 1; i < n; i++)
-            if (env_set(v[i]))
-                return sh_fail("export: invalid name or out of memory");
+        for (i = !strcmp(v[1], "--") ? 2 : 1; i < n; i++) {
+            int rc = env_declare(v[i], attr);
+            if (rc)
+                return sh_stop_script(sh_fail(rc == -2 ? "readonly variable"
+                                                       : "invalid variable name or out of memory"));
+        }
         return 0;
     }
     if (!strcmp(v[0], "unset")) {
@@ -1570,8 +2257,14 @@ static int sh_dispatch(struct sh_args *a) {
                     old->next = 0;
                     sh_functions_free(old);
                 }
-            } else
+            } else {
+                if (env_readonly(v[i]))
+                    return sh_stop_script(sh_fail("readonly variable"));
+                if (!strcmp(v[i], "OPTIND"))
+                    sh_optoff = OPTIND_UNSET;
+                sh_env_defaults &= ~env_terminal_default(v[i]);
                 free(env_take(&sh_env, v[i]));
+            }
         }
         return 0;
     }
@@ -1587,6 +2280,9 @@ static int sh_dispatch(struct sh_args *a) {
     }
     if (!strcmp(v[0], "set")) {
         if (n == 1) {
+            sh_show_defaults(DEFAULT_TERM, 0);
+            if (!env_find(sh_env, "OPTIND") && sh_optoff != OPTIND_UNSET)
+                say("OPTIND=1\n");
             for (struct sh_env *e = sh_env; e; e = e->next)
                 if (e->flags & SH_ENV_SET) {
                     say(e->name);
@@ -1596,54 +2292,74 @@ static int sh_dispatch(struct sh_args *a) {
                 }
             return 0;
         }
-        int first = 1;
-        if (!strcmp(v[1], "--") || !strcmp(v[1], "-"))
-            first = 2;
-        else if (v[1][0] == '-' || v[1][0] == '+')
-            return sh_fail("set: unsupported shell option");
-        if (first == 2 && n == 2 && v[1][1] == 0)
+        /* Validate the whole group before changing flags or positional arguments. */
+        int first = 1, replace = 0;
+        unsigned options = sh_options;
+        while (first < n && (v[first][0] == '-' || v[first][0] == '+')) {
+            const char *word = v[first++];
+            if (!strcmp(word, "--") || !strcmp(word, "-")) {
+                replace = word[1] != 0;
+                if (!replace)
+                    options &= ~SH_XTRACE;
+                break;
+            }
+            const char *p = word + 1;
+            do {
+                unsigned bit = sh_option(*p);
+                if (!bit) {
+                    errsay("sh: set: unsupported shell option: ");
+                    errsay(word);
+                    errsay("\n");
+                    return sh_stop_script(2);
+                }
+                options = *word == '-' ? options | bit : options & ~bit;
+            } while (*++p);
+        }
+        if (!replace && first == n) {
+            sh_options = options;
             return 0;
+        }
         char *prior = v[first - 1];
         v[first - 1] = sh_argv[0];
         int rc = sh_positions(n - first + 1, v + first - 1);
         v[first - 1] = prior;
-        return rc;
+        if (rc)
+            return sh_stop_script(rc);
+        sh_options = options;
+        return 0;
     }
 
     if (!strcmp(v[0], "printf"))
         return sh_printf(n, v);
     if (!strcmp(v[0], "read"))
         return sh_read(n, v);
-    if (!strcmp(v[0], "sh")) {
-        if (n < 2)
-            return sh_fail("usage: sh file [args] or sh -c command");
-        if (!strcmp(v[1], "-c")) {
-            if (n < 3)
-                return 2;
-            struct sh_saved *saved = sh_save();
-            int oldflow = sh_flow;
-            if (!saved)
-                return 2;
-            sh_child_scope();
-            int rc = sh_positions(n > 3 ? n - 3 : 1, n > 3 ? v + 3 : v);
-            if (!rc) {
-                script_depth++;
-                sh_flow = 0;
-                rc = sh_source(v[2]);
-                script_depth--;
-            }
-            sh_restore(saved);
-            sh_flow = oldflow;
-            return rc;
-        }
-        return sh_file(v[1], n - 1, v + 1, 0);
-    }
+    if (!strcmp(v[0], "sh"))
+        return sh_invoke(n, v);
+    if (!strcmp(v[0], "eval"))
+        return sh_eval(n, v);
     if (!strcmp(v[0], ".")) {
         if (n < 2)
             return 2;
-        return sh_file(v[1], n - 1, v + 1, 1);
+        return sh_file(v[1], n - 1, v + 1, 1, 0);
     }
-    for (struct sh_function *f = sh_functions; f; f = f->next)
+    return sh_fail("unknown builtin");
+}
+
+static int local_input_required(const char *name, int remote) {
+    if (same_name(name, "serial"))
+        return 1;
+    if (!remote)
+        return same_name(name, "kermit");
+    return same_name(name, "clarice") || same_name(name, "telnet") || same_name(name, "nano") ||
+           same_name(name, "nano-profile");
+}
+
+static int sh_selected(struct sh_args *a, int rank, int forced) {
+    char **v = a->v;
+    int n = a->n;
+    if (rank >= BUILTIN_EARLY)
+        return sh_early(a);
+    for (struct sh_function *f = forced ? NULL : sh_functions; f; f = f->next)
         if (!strcmp(f->name, v[0])) {
             char **saved = sh_argv;
             int count = sh_argc, rc;
@@ -1655,7 +2371,7 @@ static int sh_dispatch(struct sh_args *a) {
             v[0] = name;
             struct mrsh_command *body = rc ? 0 : mrsh_command_copy(f->body);
             sh_functions_active++;
-            rc = rc ? rc : body ? sh_command(body) : 2;
+            rc = rc ? rc : body ? sh_command(body) : sh_no_memory();
             sh_functions_active--;
             mrsh_command_destroy(body);
             free(sh_owned_args);
@@ -1667,9 +2383,13 @@ static int sh_dispatch(struct sh_args *a) {
             return rc;
         }
 
-    for (i = 0; commands[i]; i++)
-        if (!strcmp(commands[i], v[0]))
-            return run_args(n, v);
+    if (rank) {
+        if (!strcmp(v[0], "alias") || !strcmp(v[0], "unalias"))
+            return sh_alias(n, v);
+        if (!strcmp(v[0], "type") || !strcmp(v[0], "which"))
+            return sh_query(n, v);
+        return run_args(n, v);
+    }
     /* Native HFS paths are bounded to 255 bytes by resolve_full. */
     char candidate[PATH_CAP], selected_native[256];
     int kind = 0;
@@ -1679,26 +2399,25 @@ static int sh_dispatch(struct sh_args *a) {
     if (found < 0)
         return 126;
     if (found) {
-        const char *owner_base = strrchr(candidate, '/');
-        owner_base = owner_base ? owner_base + 1 : candidate;
-        if (!session_io && serial_service_image &&
-            (!strcmp(owner_base, "serial") || !strcmp(owner_base, "kermit"))) {
-            errsay(
-                "serial remote service owns the port; disable it before local serial/Kermit use\n");
-            return 2;
-        }
-        if (session_io && !(n == 2 && !strcmp(v[1], "--help"))) {
-            const char *base = strrchr(candidate, '/');
-            base = base ? base + 1 : candidate;
-            if (!strcmp(base, "clarice") || !strcmp(base, "serial") || !strcmp(base, "telnet") ||
-                !strcmp(base, "nano") || !strcmp(base, "nano-profile")) {
-                errsay("command currently requires local input ownership\n");
+        if (session_io || serial_service_image) {
+            /* Preserve restrictions on the requested name and on the actual
+             * catalog target selected through a link or alternate spelling. */
+            const char *requested = strrchr(candidate, '/');
+            const char *target = strrchr(selected_native, ':');
+            int remote = session_io != NULL;
+            if ((!remote || !(n == 2 && !strcmp(v[1], "--help"))) &&
+                (local_input_required(requested ? requested + 1 : candidate, remote) ||
+                 local_input_required(target ? target + 1 : selected_native, remote))) {
+                errsay(
+                    remote
+                        ? "command currently requires local input ownership\n"
+                        : "serial remote service owns the port; disable it before local serial/Kermit use\n");
                 return 2;
             }
         }
         shell_commands++;
         return kind == 2 ? module_load_selected(candidate, n, v, selected_native)
-                         : sh_file(candidate, n, v, 0);
+                         : sh_file(candidate, n, v, 0, 0);
     }
     if (!strcmp(v[0], "chmod")) {
         errsay("chmod: command not found; did you mean hfsattrib?\n");
@@ -1711,13 +2430,74 @@ static int sh_dispatch(struct sh_args *a) {
     return 127;
 }
 
-static int sh_special(const char *name) {
-    const char *names[] = {":",      ".",   "break", "continue", "exit", "export",
-                           "return", "set", "shift", "unset",    0};
-    for (int i = 0; names[i]; i++)
-        if (!strcmp(name, names[i]))
-            return 1;
-    return 0;
+/* Peel explicit selectors without recursion. sh_args still owns every
+ * original string and must see the exact same pointers on return. */
+static int sh_dispatch(struct sh_args *args) {
+    struct sh_args selected = *args;
+    int forced = 0, skip_functions = 0;
+    while (selected.n) {
+        char *saved = selected.v[0], *name = saved;
+        if (*name == '/' && !strncmp(name, "/builtin/", 9)) {
+            name += 9;
+            forced = 1;
+        }
+        /* The command selector permits PATH dispatch even after "builtin
+         * command". Keep -v and invalid flags on the ordinary query path. */
+        if (*name == 'c' && !strcmp(name, "command") && selected.n > 1 &&
+            (*selected.v[1] != '-' || !strcmp(selected.v[1], "--"))) {
+            int count = *selected.v[1] == '-' ? 2 : 1;
+            selected.v += count;
+            selected.n -= count;
+            forced = 0;
+            skip_functions = 1;
+            continue;
+        }
+        if (*name == 'b' && !strcmp(name, "builtin")) {
+            selected.v++;
+            selected.n--;
+            forced = 1;
+            continue;
+        }
+        int rank = builtin_rank(name);
+        if (forced && !rank) {
+            errsay("builtin: no such builtin: ");
+            errsay(name);
+            errsay("\n");
+            return 127;
+        }
+        selected.v[0] = name;
+        int rc = sh_selected(&selected, rank, forced || skip_functions);
+        selected.v[0] = saved;
+        return rc;
+    }
+    if (forced)
+        return sh_fail("usage: builtin NAME [args ...]");
+    return skip_functions ? sh_fail("usage: command [--] NAME [args ...]") : 0;
+}
+
+/* Prefix assignments apply to command itself, but a redirection error
+ * must also see the requested safeguard behind "command [--]". */
+static const char *sh_builtin_lookup(const struct sh_args *a, int follow_command, int *argc) {
+    for (int i = 0; i < a->n; i++) {
+        const char *name = a->v[i];
+        if (!strncmp(name, "/builtin/", 9))
+            name += 9;
+        if (follow_command && !strcmp(name, "command") && i + 1 < a->n) {
+            if (!strcmp(a->v[i + 1], "--"))
+                i++;
+            continue;
+        }
+        if (strcmp(name, "builtin")) {
+            if (argc)
+                *argc = a->n - i;
+            return name;
+        }
+    }
+    return "";
+}
+
+static const char *sh_builtin_name(const struct sh_args *a, int follow_command) {
+    return sh_builtin_lookup(a, follow_command, NULL);
 }
 
 static int sh_assignment_argument(struct mrsh_word *w) {
@@ -1731,16 +2511,110 @@ static int sh_assignment_argument(struct mrsh_word *w) {
     return eq && env_name(s, (size_t)(eq - s));
 }
 
+/* mrsh supplies these in source order. Save ownership before creating or
+ * truncating a file so an allocation failure cannot strand its reference. */
+static int sh_redirect(struct mrsh_io_redirect *r, struct sh_word *w, int *temps) {
+    int op = r->op;
+    int here = op == MRSH_IO_DLESS || op == MRSH_IO_DLESSDASH;
+    int to = r->io_number;
+    if (to < 0)
+        to = !(here || op == MRSH_IO_LESS || op == MRSH_IO_LESSAND);
+    if (to > 9)
+        return sh_fail("descriptor must be 0 to 9");
+    short ref = -2;
+    if (op == MRSH_IO_GREATAND || op == MRSH_IO_LESSAND) {
+        if (strcmp(w->text, "-")) {
+            if (*w->text < '0' || *w->text > '9' || w->text[1])
+                return sh_fail("invalid descriptor duplication");
+            ref = *sh_fd(*w->text - '0');
+            if (ref == -2) {
+                sh_fail("source descriptor is closed");
+                return 1;
+            }
+        }
+    } else {
+        struct sh_open *file = malloc(sizeof *file + (here ? 256 : 1));
+        if (!file)
+            return sh_no_memory();
+        int borrowed = 0, rc = 0;
+        file->name[0] = 0;
+        if (op == MRSH_IO_LESS) {
+            int e = stream_input_open(w->text, &ref, &borrowed);
+            if (e) {
+                error("input redirection", e);
+                rc = 2;
+            }
+        } else if (op == MRSH_IO_GREAT || op == MRSH_IO_DGREAT || op == MRSH_IO_CLOBBER) {
+            short prior = output_ref;
+            int exclusive = op == MRSH_IO_GREAT && (sh_options & SH_NOCLOBBER);
+            int e = redirect(w->text, op == MRSH_IO_DGREAT, exclusive, &borrowed);
+            ref = output_ref;
+            output_ref = prior;
+            if (e) {
+                if (exclusive && e == dupFNErr)
+                    errsay("output redirection: file exists (set -C)\n");
+                else
+                    error("output redirection", e);
+                rc = 2;
+            }
+        } else if (here) {
+            if (++*temps > 8)
+                rc = sh_fail("too many here-documents");
+            else if (sh_temp(&ref, file->name))
+                rc = sh_fail("cannot create here-document");
+            else {
+                short prior = output_ref;
+                output_ref = ref;
+                for (size_t j = 0; j < r->here_document.len && !rc; j++) {
+                    sh_word_reset(w);
+                    rc = sh_word(r->here_document.data[j], w, 1);
+                    if (!rc) {
+                        emit(w->text, w->used);
+                        say("\n");
+                        if (output_error)
+                            rc = 1;
+                    }
+                }
+                output_ref = prior;
+                if (!rc && SetFPos(ref, fsFromStart, 0))
+                    rc = sh_fail("cannot rewind here-document");
+                if (rc)
+                    sh_temp_close(ref, file->name);
+            }
+        } else
+            rc = sh_fail("this redirection is not supported yet");
+        /* Virtual null/zero tokens can be reopened with the same number.
+         * They own neither storage nor a closeable native reference. */
+        int code = vstream_code(ref);
+        if (rc || borrowed || (code && code < SERIAL_STREAM_FIRST))
+            free(file);
+        else {
+            file->ref = ref;
+            file->next = sh_files.owned;
+            sh_files.owned = file;
+        }
+        if (rc)
+            return rc;
+    }
+    sh_files.frame->mask |= 1U << to;
+    *sh_fd(to) = ref;
+    return 0;
+}
+
+static void sh_errexit(int rc) {
+    if (rc && !sh_flow && (sh_options & (SH_ERREXIT | SH_TESTED)) == SH_ERREXIT) {
+        sh_flow = 4;
+        sh_flow_status = rc;
+    }
+}
+
 static int sh_simple(struct mrsh_simple_command *c, struct mrsh_command *compound) {
     char *first[8];
     struct sh_args local = {.v = first, .initial = first, .cap = 8};
     struct sh_args *a = &local;
     size_t i;
-    short oldin = input_ref, oldout = output_ref, olderr = error_ref;
-    short opened[16];
-    unsigned char temp_names[8][256];
-    short temp_refs[8];
-    int temp_count = 0, opened_count = 0, rc = 0;
+    struct sh_fd_frame files;
+    int temp_count = 0, persist = 0, rc = 0;
     struct sh_saved *saved = 0;
     unsigned long substitutions_before = sh_substitutions;
     output_error = 0;
@@ -1748,10 +2622,12 @@ static int sh_simple(struct mrsh_simple_command *c, struct mrsh_command *compoun
         rc = sh_expand(c->name, a);
     for (i = 0; !rc && i < c->arguments.len; i++) {
         struct mrsh_word *arg = c->arguments.data[i];
-        if (a->n && !strcmp(a->v[0], "export") && sh_assignment_argument(arg)) {
+        if (a->n && sh_assignment_argument(arg) &&
+            (!strcmp(sh_builtin_name(a, 0), "export") ||
+             !strcmp(sh_builtin_name(a, 0), "readonly"))) {
             struct sh_word *w = sh_word_new();
             if (!w)
-                rc = sh_fail("out of memory");
+                rc = sh_no_memory();
             else {
                 rc = sh_word(arg, w, 1);
                 if (!rc)
@@ -1761,21 +2637,26 @@ static int sh_simple(struct mrsh_simple_command *c, struct mrsh_command *compoun
         } else
             rc = sh_expand(arg, a);
     }
-    if (!rc && a->n && c->assignments.len && !sh_special(a->v[0])) {
+    if (!rc && a->n && c->assignments.len &&
+        builtin_rank(sh_builtin_name(a, 0)) != BUILTIN_SPECIAL) {
         saved = sh_save();
         if (!saved)
-            rc = sh_fail("out of memory");
+            rc = sh_no_memory();
+        else {
+            saved->prefix = 1;
+            /* A prefix assignment saves variables only, even for a function. */
+            saved->files.mask = 0;
+        }
     }
     for (i = 0; !rc && i < c->assignments.len; i++) {
         struct mrsh_assignment *x = c->assignments.data[i];
-        /* A literal assignment already has its final bytes in the reusable AST.
-     env_assign copies them; expansion still owns all non-literal cases. */
+        /* A literal already has its final bytes. env_assign takes a copy. */
         if (x->value && x->value->type == MRSH_WORD_STRING)
             rc = sh_set(x->name, ((struct mrsh_word_string *)x->value)->str);
         else {
             struct sh_word *w = sh_word_new();
             if (!w) {
-                rc = 2;
+                rc = sh_no_memory();
                 break;
             }
             rc = sh_word(x->value, w, 1);
@@ -1786,104 +2667,49 @@ static int sh_simple(struct mrsh_simple_command *c, struct mrsh_command *compoun
         if (!rc && saved)
             env_find(sh_env, x->name)->flags |= SH_ENV_EXPORT;
     }
+    /* Like dash, trace the expanded command before applying its own redirects.
+     * Never let a closed diagnostic stream change the command's status. */
+    if (!rc && (sh_options & SH_XTRACE) && (a->n || c->assignments.len)) {
+        int prior = output_error;
+        errsay("+");
+        for (i = 0; i < c->assignments.len; i++) {
+            struct mrsh_assignment *x = c->assignments.data[i];
+            errsay(" ");
+            errsay(x->name);
+            errsay("=");
+            errsay(env_get(x->name));
+        }
+        for (int j = 0; j < a->n; ++j) {
+            errsay(" ");
+            errsay(a->v[j]);
+        }
+        errsay("\n");
+        output_error = prior;
+    }
+    if (c->io_redirects.len) {
+        sh_fd_push(&files, 0);
+        int n;
+        if (!rc && !strcmp(sh_builtin_lookup(a, 1, &n), "exec")) {
+            if (n != 1)
+                rc = sh_fail("exec: redirections only");
+            else
+                persist = 1;
+        }
+        if (!rc && c->io_redirects.len > 16)
+            rc = sh_fail("too many redirections");
+    }
     for (i = 0; !rc && i < c->io_redirects.len; i++) {
         struct mrsh_io_redirect *r = c->io_redirects.data[i];
         struct sh_word *w = sh_word_new();
         if (!w) {
-            rc = 2;
+            rc = sh_no_memory();
             break;
         }
         rc = sh_word(r->name, w, 0);
         if (!rc)
             rc = sh_expand_home(w);
-        if (!rc) {
-            if (opened_count >= 16)
-                rc = sh_fail("too many redirections");
-            else if (r->op == MRSH_IO_LESS && (r->io_number < 0 || r->io_number == 0)) {
-                short ref;
-                int e = stream_input_open(w->text, &ref);
-                if (e) {
-                    error("input redirection", e);
-                    rc = 2;
-                } else {
-                    input_ref = ref;
-                    opened[opened_count++] = ref;
-                }
-            } else if ((r->op == MRSH_IO_GREAT || r->op == MRSH_IO_DGREAT ||
-                        r->op == MRSH_IO_CLOBBER) &&
-                       (r->io_number < 0 || r->io_number == 1 || r->io_number == 2)) {
-                short prior = output_ref;
-                int e = redirect(w->text, r->op == MRSH_IO_DGREAT);
-                short ref = output_ref;
-                output_ref = prior;
-                if (e) {
-                    error("output redirection", e);
-                    rc = 2;
-                } else {
-                    opened[opened_count++] = ref;
-                    if (r->io_number == 2)
-                        error_ref = ref;
-                    else
-                        output_ref = ref;
-                }
-            } else if ((r->op == MRSH_IO_DLESS || r->op == MRSH_IO_DLESSDASH) &&
-                       (r->io_number < 0 || r->io_number == 0)) {
-                if (temp_count == 8)
-                    rc = sh_fail("too many here-documents");
-                else {
-                    short ref;
-                    if (sh_temp(&ref, temp_names[temp_count]))
-                        rc = sh_fail("cannot create here-document");
-                    else {
-                        size_t j;
-                        temp_refs[temp_count++] = ref;
-                        short prior = output_ref;
-                        output_ref = ref;
-                        for (j = 0; j < r->here_document.len && !rc; j++) {
-                            sh_word_reset(w);
-                            rc = sh_word(r->here_document.data[j], w, 1);
-                            if (!rc) {
-                                emit(w->text, w->used);
-                                say("\n");
-                                if (output_error)
-                                    rc = 1;
-                            }
-                        }
-                        output_ref = prior;
-                        if (!rc && SetFPos(ref, fsFromStart, 0))
-                            rc = sh_fail("cannot rewind here-document");
-                        if (!rc)
-                            input_ref = ref;
-                    }
-                }
-            } else if (r->op == MRSH_IO_GREATAND || r->op == MRSH_IO_LESSAND) {
-                int to = r->io_number < 0 ? (r->op == MRSH_IO_GREATAND ? 1 : 0) : r->io_number;
-                short ref = -2;
-                if (to < 0 || to > 2)
-                    rc = sh_fail("descriptor must be 0, 1 or 2");
-                else if (strcmp(w->text, "-")) {
-                    if (w->text[1] || w->text[0] < '0' || w->text[0] > '2')
-                        rc = sh_fail("invalid descriptor duplication");
-                    else {
-                        int from = w->text[0] - '0';
-                        ref = from == 0 ? input_ref : from == 1 ? output_ref : error_ref;
-                        if (ref == -2) {
-                            sh_fail("source descriptor is closed");
-                            rc = 1;
-                        }
-                    }
-                }
-                if (!rc) {
-                    if (to == 0)
-                        input_ref = ref;
-                    else if (to == 1)
-                        output_ref = ref;
-                    else
-                        error_ref = ref;
-                }
-            } else
-                rc = sh_fail("this redirection is not supported yet");
-        }
+        if (!rc)
+            rc = sh_redirect(r, w, &temp_count);
         sh_word_free(w);
     }
     if (!rc)
@@ -1891,29 +2717,31 @@ static int sh_simple(struct mrsh_simple_command *c, struct mrsh_command *compoun
              : a->n                                     ? sh_dispatch(a)
              : sh_substitutions != substitutions_before ? sh_substatus
                                                         : 0;
+    else if (compound)
+        /* The body never ran, so it could not check its own status. */
+        sh_errexit(rc);
+    else if (a->n && script_depth && !sh_flow) {
+        /* A failed redirection can prevent a requested safeguard from running. */
+        const char *name = sh_builtin_name(a, 1);
+        if (!strcmp(name, "set") || !strcmp(name, "exit") || !strcmp(name, "exec"))
+            sh_stop_script(rc);
+    }
     if (output_error && !rc)
         rc = 1;
-    while (opened_count) {
-        short ref = opened[--opened_count];
-        int code = vstream_code(ref);
-        if (code >= SERIAL_STREAM_FIRST && app_yield())
-            rc = 130;
-        int e = code >= SERIAL_STREAM_FIRST ? serial_stream_close(code) : code ? 0 : FSClose(ref);
-        if (e && !rc)
-            rc = 1;
+    if (c->io_redirects.len) {
+        if (persist && !rc)
+            files.mask = 0;
+        rc = sh_fd_pop(&files, rc);
     }
-    while (temp_count) {
-        temp_count--;
-        sh_temp_close(temp_refs[temp_count], temp_names[temp_count]);
-    }
-    input_ref = oldin;
-    output_ref = oldout;
-    error_ref = olderr;
     if (saved) {
-        /* Temporary prefix assignments must not undo unrelated builtin effects
-    (notably IFS= read -r value). Restore only the assigned names. */
+        /* Restore only the prefix names. For example, IFS= read -r value
+         * must keep the assignment made by read itself. */
         for (i = 0; i < c->assignments.len; i++) {
             struct mrsh_assignment *x = c->assignments.data[i];
+            /* A function may unset a prefixed terminal variable. Restore its
+             * default flag together with the assigned name only. */
+            int mask = env_default_mask(x->name);
+            sh_env_defaults = (sh_env_defaults & ~mask) | (saved->env_defaults & mask);
             free(env_take(&sh_env, x->name));
         }
         for (i = 0; i < c->assignments.len; i++) {
@@ -1921,8 +2749,12 @@ static int sh_simple(struct mrsh_simple_command *c, struct mrsh_command *compoun
             struct sh_env *e = env_take(&saved->env, x->name);
             if (e)
                 env_put(&sh_env, e);
+            if (!strcmp(x->name, "OPTIND"))
+                sh_optoff = saved->optoff;
         }
+        rc = sh_fd_pop(&saved->files, rc);
         sh_saved_frames = saved->saved_next;
+        env_free(saved->aliases);
         env_free(saved->env);
         free(saved->args);
         sh_functions_free(saved->functions);
@@ -1940,6 +2772,15 @@ static int sh_command(struct mrsh_command *cmd) {
         return sh_simple(&scope, cmd);
     }
     return sh_command_body(cmd);
+}
+
+/* A condition can change user flags. Restore only the caller's test context. */
+static int sh_condition(struct mrsh_array *body) {
+    unsigned prior = sh_options & SH_TESTED;
+    sh_options |= SH_TESTED;
+    int rc = sh_array(body);
+    sh_options = (sh_options & ~SH_TESTED) | prior;
+    return rc;
 }
 
 static int sh_command_body(struct mrsh_command *cmd) {
@@ -1966,19 +2807,20 @@ static int sh_command_body(struct mrsh_command *cmd) {
             struct sh_saved *s = sh_save();
             int flow = sh_flow;
             if (!s) {
-                rc = 2;
+                rc = sh_no_memory();
                 break;
             }
             script_depth++;
             rc = sh_array(&((struct mrsh_subshell *)cmd)->body);
+            rc = sh_finish_traps(rc);
             script_depth--;
-            sh_restore(s);
+            rc = sh_restore(s, rc);
             sh_flow = flow;
             break;
         }
         case MRSH_IF_CLAUSE: {
             struct mrsh_if_clause *c = (void *)cmd;
-            rc = sh_array(&c->condition);
+            rc = sh_condition(&c->condition);
             if (!sh_flow) {
                 if (!rc)
                     rc = sh_array(&c->body);
@@ -1991,7 +2833,7 @@ static int sh_command_body(struct mrsh_command *cmd) {
             struct mrsh_for_clause *c = (void *)cmd;
             struct sh_args *a = calloc(1, sizeof *a);
             if (!a) {
-                rc = 2;
+                rc = sh_no_memory();
                 break;
             }
             if (c->in) {
@@ -2024,7 +2866,7 @@ static int sh_command_body(struct mrsh_command *cmd) {
             struct mrsh_loop_clause *c = (void *)cmd;
             sh_loop++;
             while (!sh_flow) {
-                int cond = sh_array(&c->condition);
+                int cond = sh_condition(&c->condition);
                 if (sh_flow || ((cond == 0) != (c->type == MRSH_LOOP_WHILE)))
                     break;
                 rc = sh_array(&c->body);
@@ -2049,7 +2891,7 @@ static int sh_command_body(struct mrsh_command *cmd) {
             if (!word || !pat) {
                 sh_word_free(word);
                 sh_word_free(pat);
-                rc = 2;
+                rc = sh_no_memory();
                 break;
             }
             rc = sh_word(c->word, word, 1);
@@ -2080,7 +2922,7 @@ static int sh_command_body(struct mrsh_command *cmd) {
             }
             struct sh_function *replacement = sh_function_new(c->name, c->body);
             if (!replacement) {
-                rc = sh_fail("out of memory copying function");
+                rc = sh_no_memory();
                 break;
             }
             struct sh_function **slot = &sh_functions;
@@ -2105,7 +2947,10 @@ static int sh_command_body(struct mrsh_command *cmd) {
 static int sh_andor(struct mrsh_and_or_list *node) {
     if (node->type == MRSH_AND_OR_LIST_BINOP) {
         struct mrsh_binop *b = (void *)node;
+        unsigned prior = sh_options & SH_TESTED;
+        sh_options |= SH_TESTED;
         int rc = sh_andor(b->left);
+        sh_options = (sh_options & ~SH_TESTED) | prior;
         if (!sh_flow && ((b->type == MRSH_BINOP_AND && !rc) || (b->type == MRSH_BINOP_OR && rc)))
             rc = sh_andor(b->right);
         return rc;
@@ -2113,6 +2958,9 @@ static int sh_andor(struct mrsh_and_or_list *node) {
     struct mrsh_pipeline *p = (void *)node;
     size_t i;
     int rc = 0, spool_error = 0;
+    unsigned prior = sh_options & SH_TESTED;
+    if (p->bang)
+        sh_options |= SH_TESTED;
     short oldin = input_ref, oldout = output_ref, previous = -1;
     unsigned char previous_name[256];
     for (i = 0; i < p->commands.len && !sh_flow; i++) {
@@ -2120,13 +2968,13 @@ static int sh_andor(struct mrsh_and_or_list *node) {
         unsigned char name[256];
         struct sh_saved *saved = p->commands.len > 1 ? sh_save() : 0;
         if (p->commands.len > 1 && !saved) {
-            rc = 2;
+            rc = sh_no_memory();
             spool_error = 1;
             break;
         }
         if (i + 1 < p->commands.len && sh_temp(&next, name)) {
             if (saved)
-                sh_restore(saved);
+                sh_restore(saved, 0);
             rc = sh_fail("cannot create pipeline spool");
             spool_error = 1;
             break;
@@ -2137,33 +2985,38 @@ static int sh_andor(struct mrsh_and_or_list *node) {
         if (saved)
             script_depth++;
         rc = sh_command(p->commands.data[i]);
-        if (sh_flow == 4 && sh_flow_status == 130)
-            rc = 130;
+        if (sh_flow == 4)
+            rc = sh_flow_status;
         if (saved) {
+            rc = sh_finish_traps(rc);
             script_depth--;
-            sh_restore(saved);
+            rc = sh_restore(saved, rc);
             sh_flow = flow;
             sh_flow_status = flow_status;
         }
         if (previous >= 0)
             sh_temp_close(previous, previous_name);
         previous = next;
-        if (next >= 0) {
+        if (next >= 0)
             memcpy(previous_name, name, sizeof name);
-            if (rc != 130 && SetFPos(next, fsFromStart, 0)) {
-                rc = sh_fail("cannot rewind pipeline spool");
-                spool_error = 1;
-                break;
-            }
-        }
-        if (rc == 130)
+        if (sh_cancelled(rc))
             break;
+        if (next >= 0 && SetFPos(next, fsFromStart, 0)) {
+            rc = sh_fail("cannot rewind pipeline spool");
+            spool_error = 1;
+            break;
+        }
     }
     if (previous >= 0)
         sh_temp_close(previous, previous_name);
-    input_ref = oldin;
-    output_ref = oldout;
-    return rc == 130 || spool_error ? rc : p->bang ? !rc : rc;
+    sh_options = (sh_options & ~SH_TESTED) | prior;
+    /* Ordinary groups already checked their own body. A skipped final && or ||
+     * in a group must not become a second, unguarded failure. */
+    struct mrsh_command *first = p->commands.data[0];
+    if (!p->bang && (spool_error || p->commands.len > 1 || first->type == MRSH_SIMPLE_COMMAND ||
+                     first->type == MRSH_SUBSHELL))
+        sh_errexit(rc);
+    return sh_flow == 4 || spool_error ? rc : p->bang ? !rc : rc;
 }
 
 static int sh_run_lists(struct mrsh_array *a, int consume) {
@@ -2179,10 +3032,6 @@ static int sh_run_lists(struct mrsh_array *a, int consume) {
             mrsh_command_list_destroy(c);
         }
         shell_status = rc;
-        if (rc == 130) {
-            sh_flow = 4;
-            sh_flow_status = 130;
-        }
     }
     return rc;
 }
@@ -2191,37 +3040,77 @@ static int sh_array(struct mrsh_array *a) {
     return sh_run_lists(a, 0);
 }
 
+/* Let the parser free its partial tree before propagating the interrupt.
+   No command from a cancelled parse may run. */
+static int sh_parse_cancel(void) {
+    if (!app_yield())
+        return 0;
+    sh_flow = 4;
+    sh_flow_status = 130;
+    return 1;
+}
+
+/* Stop at each line so read and nested sh can consume the next record.
+ * Keep the original script reference even if exec redirects standard input. */
+static long sh_input(int ref, char *data, size_t size) {
+    if (sh_parse_cancel())
+        return -1;
+    size_t used = 0;
+    while (used < size) {
+        char c;
+        long count = stream_read(ref, &c, 1);
+        if (count <= 0 && sh_parse_cancel())
+            return -1;
+        if (!count)
+            break;
+        if (count < 0 || !c)
+            return -1;
+        data[used++] = c == '\r' ? '\n' : c;
+        if (data[used - 1] == '\n')
+            break;
+    }
+    return used;
+}
+
 static int sh_source(const char *source) {
     struct mrsh_parser *parser;
     struct mrsh_program *program;
     int rc;
-    size_t n = strlen(source);
+    size_t n = source ? strlen(source) : 0;
     if (sh_depth >= SH_DEPTH || sh_source_depth >= 8)
         return sh_fail("source nesting limit");
     if (!native_heap_room(0, 16384L, 1))
         return sh_fail("insufficient parser working memory");
     sh_source_depth++;
-    parser = mrsh_parser_with_data(source, n);
+    parser =
+        source ? mrsh_parser_with_data(source, n) : mrsh_parser_with_reader(input_ref, sh_input);
+    if (parser && (!source || n >= 256))
+        mrsh_parser_set_cancel(parser, sh_parse_cancel);
     rc = 0;
-    /* mrsh may finish a program at a consumed here-document terminator. Keep
-    parsing the remaining source, rather than silently dropping later commands. */
+    /* A here-document may end a buffered program. Continue parsing until EOF.
+     * On a stream, leave following records available to commands like read. */
     while (!sh_flow) {
-        program = mrsh_parse_program(parser);
+        if (parser)
+            mrsh_parser_set_alias_func(parser, sh_aliases ? sh_alias_value : NULL, NULL);
+        program = source ? mrsh_parse_program(parser) : mrsh_parse_line(parser);
         if (mrsh_parser_error(parser, 0)) {
-            rc = sh_fail(mrsh_parser_error(parser, 0));
+            rc = sh_flow == 4 ? sh_flow_status : sh_fail(mrsh_parser_error(parser, 0));
             mrsh_program_destroy(program);
             break;
         }
         if (!program) {
+            if (!source && mrsh_parser_eof(parser))
+                break;
             rc = sh_fail("parser allocation failed");
             break;
         }
         int empty = !program->body.len;
-        rc = sh_run_lists(&program->body, program->body.len >= 32);
+        if (!empty)
+            rc = sh_run_lists(&program->body, program->body.len >= 32);
         mrsh_program_destroy(program);
         if (mrsh_parser_eof(parser))
             break;
-        if (empty) {
+        if (empty && source) {
             rc = sh_fail("unconsumed source");
             break;
         }
@@ -2238,7 +3127,12 @@ int shell_run(const char *source) {
     history_add(source);
     sh_flow = 0;
     output_error = 0;
+    /* Persistent redirections end at the next interactive prompt. */
+    struct sh_fd_frame files;
+    sh_fd_push(&files, ~0U);
     rc = sh_source(source);
+    rc = sh_fd_pop(&files, rc);
+    terminal_restore();
     prompt_dirty = 1;
     if (sh_flow == 3 || sh_flow == 4)
         rc = sh_flow_status;
@@ -2255,9 +3149,13 @@ void shell_profile(void) {
         return;
     }
     char *args[] = {"/etc/profile"};
-    int rc = sh_file(args[0], 1, args, 1);
+    struct sh_fd_frame files;
+    sh_fd_push(&files, ~0U);
+    int rc = sh_file(args[0], 1, args, 1, 0);
+    rc = sh_fd_pop(&files, rc);
+    terminal_restore();
     prompt_dirty = 1;
-    if (rc == 130)
+    if (sh_cancelled(rc))
         term_puts("Profile interrupted; built-ins remain available.\n");
     else if (rc)
         term_puts("Profile returned an error; built-ins remain available.\n");

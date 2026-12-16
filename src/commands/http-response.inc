@@ -16,8 +16,9 @@ static int field_number(const char *s, size_t n, unsigned long *out) {
     *out = value;
     return 1;
 }
+/* Returns 0 on failure, 1 for a body or 2 for a single bounded Location. */
 static int response_headers(unsigned long *size, int *chunked, char *status_text, size_t status_cap,
-                            const char **why) {
+                            const char **why, char *filename, char *location) {
     char *text = NULL;
     struct phr_header *headers = NULL;
     size_t length = 0, capacity = 512, lines = 0;
@@ -28,11 +29,14 @@ static int response_headers(unsigned long *size, int *chunked, char *status_text
         goto done;
     }
     for (;;) {
-        int ready = poll_input();
-        if (ready < 0)
-            goto done;
-        if (!ready)
-            continue;
+        /* Skip the receive call between its existing cancellation checkpoints. */
+        if (used == available || !(used & 255)) {
+            int ready = poll_input();
+            if (ready < 0)
+                goto done;
+            if (!ready)
+                continue;
+        }
         unsigned char c = buffer[used++];
         /* Keep the previous strict CRLF policy even though upstream accepts LF. */
         if ((c == '\n' && previous != '\r') || (previous == '\r' && c != '\n'))
@@ -56,7 +60,8 @@ static int response_headers(unsigned long *size, int *chunked, char *status_text
         previous = c;
         if (c == '\n')
             lines++;
-        if (length >= 4 && !memcmp(text + length - 4, "\r\n\r\n", 4))
+        /* Both newlines have already passed the CRLF check. */
+        if (c == '\n' && length >= 4 && text[length - 3] == '\n')
             break;
     }
     /* Each actual line needs at most one header descriptor; no fixed field count. */
@@ -72,13 +77,36 @@ static int response_headers(unsigned long *size, int *chunked, char *status_text
         phr_parse_response(text, length, &minor, &status, &msg, &msg_length, headers, &count, 0);
     if (consumed != (int)length || minor > 1 || status < 100 || status > 599)
         goto done;
-    snprintf(status_text, status_cap, "HTTP %d %.*s", status,
-             (int)(msg_length > 100 ? 100 : msg_length), msg);
+    if (location &&
+        (status == 301 || status == 302 || status == 303 || status == 307 || status == 308)) {
+        *why = "invalid or missing redirect location";
+        int found = 0;
+        for (size_t i = 0; i < count; i++) {
+            struct phr_header *h = headers + i;
+            if (!h->name)
+                goto done;
+            if (!field_equal(h->name, h->name_len, "Location"))
+                continue;
+            if (found || !h->value_len || h->value_len >= 1024) {
+                goto done;
+            }
+            memcpy(location, h->value, h->value_len);
+            location[h->value_len] = 0;
+            found = 1;
+        }
+        if (found)
+            ok = 2;
+        goto done;
+    }
     if (status != 200) {
+        snprintf(status_text, status_cap, "HTTP %d %.*s", status,
+                 (int)(msg_length > 100 ? 100 : msg_length), msg);
         *why = status_text;
         goto done;
     }
-    int have_length = 0, have_transfer = 0, have_encoding = 0;
+    int have_length = 0, have_transfer = 0, have_encoding = 0, have_disposition = 0;
+    if (filename)
+        filename[0] = 0;
     for (size_t i = 0; i < count; i++) {
         struct phr_header *h = headers + i;
         if (!h->name) {
@@ -101,6 +129,11 @@ static int response_headers(unsigned long *size, int *chunked, char *status_text
                 goto done;
             }
             have_encoding = 1;
+        } else if (filename && field_equal(h->name, h->name_len, "Content-Disposition")) {
+            /* Copy only the safe leaf: header storage is freed below. Duplicate
+             * suggestions are ignored rather than selecting an arbitrary one. */
+            if (have_disposition++ || !download_disposition(h->value, h->value_len, filename))
+                filename[0] = 0;
         }
     }
     if (have_transfer && have_length) {

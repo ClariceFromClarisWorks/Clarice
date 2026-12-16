@@ -2,7 +2,6 @@
  * Core helper remain the owners of replacement/rollback of individual files. */
 #include "../update/repository.h"
 #include "../update/repository-marker.h"
-#include "../update/retired-commands.h"
 #define REPO_CATALOG "/etc/clarice/installed.catalog"
 #define REPO_MARKER "/etc/clarice/update.incomplete"
 extern int cli_appinstall(const char *, const char *, unsigned long);
@@ -297,7 +296,99 @@ static int repo_confirm(void) {
     }
 }
 
+/* Verify the latest durable rows, without the loader's receipt or recovery
+ * paths. A recorded Core version is not a checksum of its installed forks. */
+static const char *repo_local_file(const RepoRecord *r, const char *root, int *error_code) {
+    char path[256];
+    CInfoPBRec file;
+    uint32_t hash = 0;
+    int e;
+    if (r->core) {
+        uint32_t build = 0;
+        unsigned system = 0;
+        e = update_application_path(path);
+        if (!e)
+            e = update_stamp(path, &build, &system);
+        if (!e)
+            return build == r->version ? "unverifiable (build matches, no installed fork checksums)"
+                                       : "changed (Core build mismatch)";
+    } else {
+        if (strlen(root) + 4 + strlen(r->name) >= sizeof path)
+            e = bdNamErr;
+        else {
+            strcpy(path, root);
+            strcat(path, "bin:");
+            strcat(path, r->name);
+            e = info(path, &file);
+        }
+        if (!e) {
+            if ((file.hFileInfo.ioFlAttrib & 16) || is_link(&file))
+                return "changed (not a regular file)";
+            if (!r->size)
+                return "unverifiable (no reference size)";
+            if ((uint32_t)file.hFileInfo.ioFlLgLen != r->size)
+                return "changed (size)";
+            e = update_hash_fork(path, 0, &hash, r->size);
+            if (!e)
+                return hash == r->crc ? NULL : "changed (CRC)";
+        }
+    }
+    if (e == fnfErr || e == dirNFErr)
+        return "missing";
+    *error_code = e;
+    return "unreadable";
+}
+
+static int repo_inspect(int verify) {
+    RepoItem *items = NULL;
+    char root[PATH_CAP], line[96];
+    int core = 0, failed = 0, e = repo_catalog_members(&items, 1);
+    if (!e && verify)
+        e = resolve("/", root);
+    if (!e)
+        say(verify ? "Checking installed catalog (tool data forks only)\n"
+                   : "Recorded versions (contents not checked)\n");
+    for (RepoItem *i = items; !e && i && !output_error; i = i->next) {
+        const RepoRecord *r = &i->installed;
+        core |= r->core;
+        if (app_yield()) {
+            e = userCanceledErr;
+            break;
+        }
+        const char *reason = verify ? repo_local_file(r, root, &e) : NULL;
+        if (e == userCanceledErr)
+            break;
+        snprintf(line, sizeof line, "%s %lu", r->name, (unsigned long)r->version);
+        say(line);
+        if (verify) {
+            say("  ");
+            say(reason ? reason : "OK");
+            if (reason)
+                failed = 1;
+        }
+        say("\n");
+        if (e) {
+            error(r->name, e);
+            e = 0;
+        }
+    }
+    while (items) {
+        RepoItem *next = items->next;
+        cli_free(items);
+        items = next;
+    }
+    if (e == userCanceledErr)
+        return 130;
+    if (e)
+        error("installed catalog", e);
+    else if (!core && !output_error)
+        errsay("installed catalog: missing Core record\n");
+    return e || output_error || failed || !core ? 1 : 0;
+}
+
 int clarice_main(int argc, char **argv) {
+    if (argc == 2 && (!strcmp(argv[1], "list") || !strcmp(argv[1], "verify")))
+        return repo_inspect(!strcmp(argv[1], "verify"));
     int check = 0, yes = 0, e = 0, changes = 0;
     char source[768] = "", index[PATH_CAP] = "", payload[PATH_CAP] = "", text[1024], own[256];
     RepoItem *items = 0, *core = 0;
@@ -309,16 +400,22 @@ int clarice_main(int argc, char **argv) {
     }
     if (argc == 2 && !strcmp(argv[1], "--help"))
         return help_output(
-            1,
-            "Usage:\n"
-            "  clarice update [-y] [--check] [--source PATH_OR_HTTP_URL]\n"
-            "Update standard tools and Core, then relaunch. Keeps newer tools, unlisted files and preferences.\n"
-            "Options:\n"
-            "  -y\tAccept without prompting.\n"
-            "  --check\tCheck versions without installing.\n"
-            "  --source PATH_OR_HTTP_URL\tOverride /etc/clarice/update.conf with an HTTP URL or absolute mounted-file path.\n"
-            "Completed tools survive interruption. Rerun to resume. The installed catalog is /etc/clarice/installed.catalog.\n"
-            "Private HTTP uses CRC-32 for corruption detection; it provides no authentication.\n");
+            1, "Usage: clarice update [-y] [--check] [--source PATH_OR_HTTP_URL]\n"
+               "\n"
+               "Update standard tools and Core, then relaunch. Keeps newer tools, unlisted files "
+               "and preferences.\n"
+               "\n"
+               "Options:\n"
+               "  -y\tAccept without prompting.\n"
+               "  --check\tCheck versions without installing.\n"
+               "  --source PATH_OR_HTTP_URL\tOverride /etc/clarice/update.conf with an HTTP URL or "
+               "absolute mounted-file path.\n"
+               "Completed tools survive interruption. Rerun to resume. The installed catalog is "
+               "/etc/clarice/installed.catalog.\n"
+               "Private HTTP uses CRC-32 for corruption detection; it provides no authentication.\n"
+               "\n"
+               "Example:\n"
+               "  clarice update --check\n");
     if (argc < 2 || strcmp(argv[1], "update"))
         return 2;
     for (int i = 2; i < argc; i++) {
@@ -360,7 +457,7 @@ int clarice_main(int argc, char **argv) {
     if (!e)
         e = repo_catalog(items, 0);
     if (!e)
-        e = repo_catalog_members(&items);
+        e = repo_catalog_members(&items, 0);
     if (e)
         goto done;
     {

@@ -165,8 +165,9 @@ static int offline_tool_check(const char *path, uint32_t size, uint32_t expected
     e = update_hash_fork(path, 0, &crc, size);
     return e ? e : crc == expected ? 0 : paramErr;
 }
-/* Check every input before replacing any managed file. Unknown or modified
- * names are not ownership evidence; only explicit repair may replace them. */
+/* Check every payload needed for copying before replacing any managed file.
+ * An already verified installed image needs no second read from the kit.
+ * Unknown or modified names require explicit repair. */
 static int offline_tools_plan(const char *kit, const unsigned char *manifest, OfflineTool *tools,
                               int repair, int *changes) {
     uint32_t version = update_be32(manifest + 8);
@@ -176,15 +177,7 @@ static int offline_tools_plan(const char *kit, const unsigned char *manifest, Of
         const unsigned char *row = manifest + 56 + 32 * i;
         uint32_t size = update_be32(row + 24), crc = update_be32(row + 28);
         char source[256], dest[PATH_CAP], stage[PATH_CAP], backup[PATH_CAP];
-        int e = recovery_join(kit, name, source);
-        uint32_t hash;
-        if (!e)
-            e = update_hash_fork(source, 0, &hash, size);
-        if (!e && hash != crc)
-            e = paramErr;
-        if (e)
-            return e;
-        e = command_paths(name, dest, stage, backup);
+        int e = command_paths(name, dest, stage, backup);
         if (e)
             return e;
         e = offline_tool_check(dest, size, crc);
@@ -193,23 +186,18 @@ static int offline_tools_plan(const char *kit, const unsigned char *manifest, Of
             continue;
         if (e != fnfErr && e != paramErr)
             return e;
-        if (e == fnfErr) {
-            tools[i].needed = 1;
-            (*changes)++;
-            continue;
-        }
-        if (!repair) {
+        if (e != fnfErr && !repair) {
             if (!tools[i].known) {
                 errsay("Unmanaged standard tool kept: ");
                 errsay(name);
-                errsay(". Choose explicit Repair to replace it.\n");
+                errsay(". Save it under another name before retrying the upgrade.\n");
                 return paramErr;
             }
             e = offline_tool_check(dest, tools[i].size, tools[i].crc);
             if (e) {
                 errsay("Changed standard tool kept: ");
                 errsay(name);
-                errsay(". Choose explicit Repair to replace it.\n");
+                errsay(". Save it under another name before retrying the upgrade.\n");
                 return e;
             }
             if (tools[i].version > version) {
@@ -223,6 +211,12 @@ static int offline_tools_plan(const char *kit, const unsigned char *manifest, Of
                 return paramErr;
             }
         }
+        e = recovery_join(kit, name, source);
+        uint32_t hash;
+        if (!e)
+            e = update_hash_fork(source, 0, &hash, size);
+        if (e || hash != crc)
+            return e ? e : paramErr;
         tools[i].needed = 1;
         (*changes)++;
         if (app_yield())

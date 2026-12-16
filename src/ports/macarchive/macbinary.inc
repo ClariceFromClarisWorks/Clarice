@@ -96,6 +96,8 @@ static int extract_macbinary(FILE *fp, uint32_t total, const char *dir) {
     }
     if (remaining)
         return paramErr;
+    if (!dir)
+        return list_member("", f.name);
     e = output_file(dir, &f, path);
     for (unsigned i = 0; !e && i < 4; ++i) {
         short ref = -1;

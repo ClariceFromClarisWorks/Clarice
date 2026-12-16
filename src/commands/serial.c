@@ -42,17 +42,17 @@ int clarice_main(int argc, char **argv) {
     if (argc == 2 && !strcmp(argv[1], "--help"))
         return help_output(
             1,
-            "Usage:\n"
-            "  serial [-b BAUD] DEVICE [--test]\n"
+            "Usage: "
+            "serial [-b BAUD] DEVICE [--test]\n\n"
             "Connect to /dev/tty.modem or /dev/tty.printer using a text terminal with remote echo.\n"
-            "Options:\n"
+            "\nOptions:\n"
             "  -b BAUD\t" CLARICE_SERIAL_BAUD_LIST " (default). Also accepts positional baud.\n"
             "  --test\tSend CLARICE-PING and wait 15 seconds for CLARICE-PONG.\n"
             "Aliases: modem and printer. Uses 8N1 with no flow control. Free the printer port from AppleTalk first.\n"
             "Ctrl+] then q exits; Ctrl+] twice sends Ctrl+]. Ctrl+C interrupts the remote end; Command-period cancels locally.\n"
             "No carrier detection, screen emulation or file transfer. A disconnected three-wire cable may remain silent.\n"
-            "Example:\n"
-            "  serial /dev/tty.modem\n");
+            "\nExample:\n"
+            "  serial -b 9600 /dev/tty.modem\n");
     for (int i = 1; i < argc; i++) {
         const char *arg = argv[i];
         if (!strcmp(arg, "--test")) {

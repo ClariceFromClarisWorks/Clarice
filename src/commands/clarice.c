@@ -23,6 +23,7 @@ static void verification_failure(const char *phase, uint32_t want, uint32_t have
 #define RECOVERY_FREE(p) cli_free(p)
 #define RECOVERY_POLL() (app_yield()?userCanceledErr:0)
 #include "../update/recovery-native.h"
+#include "../update/retired-commands.h"
 #include "../update/locations-native.h"
 #include "../update/open-guard.h"
 extern int open_path(const char *, short, short *);
@@ -155,9 +156,9 @@ static int extract(Extract *s, const UpdatePackage *p) {
     e = update_extract(&o, p);
     return e ? e : ex_seek(s, s->length);
 }
-static int install_helper(const char *path) {
+static int install_helper_image(const char *path, const unsigned char *image) {
     UpdatePackage p;
-    int e = update_package_kind(update_helper_image, sizeof update_helper_image, &p, "CLUP");
+    int e = update_package_kind(image, update_helper_length, &p, "CLUP");
     if (e)
         return e;
     CInfoPBRec cat;
@@ -172,7 +173,7 @@ static int install_helper(const char *path) {
             uint32_t n = fork ? p.resource_size : p.data_size;
             update_crc32_init(&ctx);
             update_fork_crc_bytes(&ctx, fork, 0,
-                                  update_helper_image + (fork ? p.resource_offset : 128), n);
+                                  image + (fork ? p.resource_offset : 128), n);
             want = update_crc32_sum(&ctx);
             e = update_hash_fork(path, fork, &have, n);
             if (e || have != want)
@@ -185,7 +186,7 @@ static int install_helper(const char *path) {
     e = cli_native_create(path, 'APPL', 'CLUP');
     if (e)
         return e;
-    Extract s = {-1, -1, update_helper_image, sizeof update_helper_image, 0, path};
+    Extract s = {-1, -1, image, update_helper_length, 0, path};
     e = extract(&s, &p);
     if (!e)
         e = info(path, &cat);
@@ -215,6 +216,58 @@ static int install_helper(const char *path) {
     }
     return e;
 }
+
+/* List and verify need only the repository code. Load the helper from the
+ * running application only when staging a Core change, and pin its bytes
+ * across extraction and event processing. Never search another resource map. */
+static int install_helper(const char *path) {
+    unsigned char name[256], digest[32];
+    short application, previous = CurResFile();
+    Handle params;
+    GetAppParms(name, &application, &params);
+    UseResFile(application);
+    int e = ResError();
+    Handle helper = NULL;
+    if (!e) {
+        helper = Get1Resource('CLXH', 128);
+        e = ResError();
+    }
+    UseResFile(previous);
+    if (!helper)
+        return e ? e : resNotFound;
+
+    HLock(helper);
+    if (!*helper)
+        e = memFullErr;
+    else if (GetHandleSize(helper) != (long)update_helper_length)
+        e = paramErr;
+    else if (!e) {
+        struct sha256 hash;
+        sha256_init(&hash);
+        for (unsigned long pos = 0; pos < update_helper_length;) {
+            unsigned long count = update_helper_length - pos;
+            if (count > 2048)
+                count = 2048;
+            sha256_update(&hash, *helper + pos, count);
+            pos += count;
+            if (app_yield()) {
+                e = userCanceledErr;
+                break;
+            }
+        }
+        if (!e) {
+            sha256_sum(&hash, digest);
+            if (memcmp(digest, update_helper_sha256, sizeof digest))
+                e = paramErr;
+            else
+                e = install_helper_image(path, (const unsigned char *)*helper);
+        }
+    }
+    HUnlock(helper);
+    ReleaseResource(helper);
+    return e;
+}
+
 static char repository_target[256];
 static int repository_migrate;
 static UpdateManifest repository_core;

@@ -42,7 +42,7 @@ for f in work/build/ports/regcomp.c work/build/ports/regexec.c src/vendor/musl-r
     src/vendor/musl-regex/regerror.c src/ports/regex-wrapper.c src/vendor/sbase/libutil/strcasestr.c; do
     compile $f $w/objects/$(basename $f .c).o -Dhidden= -DCHARCLASS_NAME_MAX=14 -DRE_DUP_MAX=255 -I/src/src/vendor/musl-regex -include /src/src/ports/compat.h
 done
-compile src/ports/runtime.c $w/objects/runtime.o
+compile src/ports/runtime.c $w/objects/runtime.o -DCLARICE_NO_TEMP_FILES
 rm -f $w/objects/libc_a-getopt.o
 # Use the same qualified lone-dash operand handling as sort and less.
 python3 scripts/prepare-userland-getopt.py "$w/getopt.c"

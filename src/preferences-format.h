@@ -116,7 +116,8 @@ static int prefs_parse(struct ClaricePrefs *p, char *data, size_t len) {
                     p->startup_mode = PREFS_STARTUP_CUSTOM;
             } else if (!strcmp(key, "startup_path_hex"))
                 pref_startup_path(p->startup_path, v);
-            else if (!strcmp(key, "scrollback") && (n == 32 || n == 64 || n == 128))
+            else if (!strcmp(key, "scrollback") &&
+                     (n == 32 || n == 64 || n == 128 || n == 256 || n == 512))
                 p->retained = n;
             else if (!strcmp(key, "width") && n >= 180 && n <= 8192)
                 p->width = n;

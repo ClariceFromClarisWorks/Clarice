@@ -2,13 +2,12 @@
 
 This inventory applies to the current source and its standard command selection.
 The installed inventory is defined by `src/standard-commands.inc` and
-the release manifest. Retained research source and optional tools have
-separate terms.
+the release manifest.
 
 The `About credit` cells are the maintained, supplementary display annotations.
 `scripts/build-about.py` generates bounded native strings from these cells and
-rejects missing/duplicate component dispositions. Groups distinguish included,
-optional and build-only software. Full notices below and in the distribution
+rejects missing/duplicate component dispositions. Groups distinguish included
+and build-only software. Full notices below and in the distribution
 remain authoritative; the abbreviated display does not replace them or imply
 upstream endorsement. Add a row and display annotation when adding a component.
 
@@ -17,6 +16,7 @@ upstream endorsement. Add a row and display annotation when adding a component.
 | Component | Attribution and terms | About credit |
 | --- | --- | --- |
 | BusyBox 1.37.0 | [BusyBox](https://busybox.net/) contributors, including Rob Sullivan (less), Manuel Novoa III (wc), Sterling Huxley (vi), and Michiel Huisjes, Prentice Hall and Erik Andersen (MINIX-derived tr). Standard **wc, tr, vi and less** with their selected libbb code are distributed under GPL-2.0-only. Upstream archive SHA-256 `3311dff32e746499f4df0d5df04d7eb396382d7e108bb9250e7b519b837043a4`. See `Licenses/busybox/LICENSE`, `AUTHORS`, `src/ports/busybox-tools` and `scripts/prepare-busybox-tools.py`. | BusyBox contributors; Rob Sullivan; Manuel Novoa III; Sterling Huxley; Michiel Huisjes, Prentice Hall; Erik Andersen |
+| BusyBox strings, byte inspection | Tito Ragusa (2003), GPL-2.0-or-later; the selected BusyBox 1.37.0 applet and existing Clarice adapters are combined under GPL-2.0-only. The pinned archive is identified above; original source notices and separable adaptations are described in `src/ports/busybox-strings/UPSTREAM.md`. | strings - byte inspection; BusyBox - Tito Ragusa and contributors |
 | NetBSD sort | [NetBSD src](https://github.com/NetBSD/src/tree/2d14a5ac52347c15248c19373f50b36d52ef8cf4/usr.bin/sort). The NetBSD Foundation, the Regents of the University of California and contributors including Peter McIlroy, Dan Bernstein, Ben Harris, Jaromir Dolecek and the per-file authors retained in `src/vendor/netbsd-sort`. Standard sort uses the BSD-licensed radix/merge implementation at revision `2d14a5ac52347c15248c19373f50b36d52ef8cf4`. Original notices are in `Licenses/netbsd-sort.txt`; separable adapters are in `src/ports/netbsd-sort`. | NetBSD sort; NetBSD Foundation and UC Regents; Peter McIlroy, Dan Bernstein; Ben Harris, Jaromir Dolecek; and contributors |
 | sbase | [sbase](https://git.suckless.org/sbase/) contributors, MIT/X with additional ISC and BSD file terms. Its UTF routines credit Connor Lane Smith and Laslo Hunhold. The Berkeley queue macros retain the Regents’ three-clause notice. Provides grep, sed, head, tail, cut, uniq, tee, basename, dirname, cmp, cksum, sleep, printenv, mktemp and dd. The wc, tr and sort comparison ports remain available in development builds. Revision `c546c3a5724c81cee9a11d816a38ccdf17472129`. Preparation and Macintosh adapters are in `scripts/` and `src/ports/`. The bundled ISC strtonum notice credits Ted Unangst and Todd Miller; additional per-file notices are preserved in the kit. | sbase contributors; Connor Lane Smith, Laslo Hunhold; Ted Unangst, Todd Miller; UC Regents |
 | musl regex and fnmatch | [musl](https://git.musl-libc.org/cgit/musl/) (MIT), Rich Felker and contributors, with Ville Laurikari's BSD-2-Clause TRE-derived regex; retained notices for each snapshot. Regex supports the sbase ports; the byte-oriented fnmatch adaptation serves native file inspection/traversal. See the two musl copyright files and `src/vendor/USERLAND-SOURCES.json`. | musl and TRE; Rich Felker and contributors; Ville Laurikari |
@@ -31,6 +31,8 @@ upstream endorsement. Add a row and display annotation when adding a component.
 | Macintosh toolchain | Retro68 by Wolfgang Thaller and contributors, GPL-3.0-or-later with GCC Runtime Library Exception 3.1 where marked; Multiversal MIT; GCC runtime exception; individual newlib notices. The pinned image digest is in `scripts/build.sh`. The pinned Retro68/Multiversal source revisions are listed under Build-only tools below. Runtime sources and original notices are required for the corresponding binary source companion. | Macintosh runtime support; Retro68 - Wolfgang Thaller; and contributors; Multiversal, GCC and newlib |
 | GNU Bison parser skeleton | Free Software Foundation; GNU Bison 2.3 generated awk parser skeleton, with the parser-output exception detailed below. | GNU Bison parser skeleton; Free Software Foundation |
 | Unicode Character Database | Unicode 15.0.0 data used by the sbase rune tables, with reproduction inputs and terms detailed below. | Unicode Character Database; Unicode, Inc. |
+| fastpbkdf2, Telnet and serial services | Joseph Birr-Pixton; CC0-1.0 and source provenance below. | fastpbkdf2 - Telnet and serial services; Joseph Birr-Pixton |
+| macarchive, archive tool | Robert Leslie's hfsutils and the UC Regents' Berkeley compress decoder; source terms below. | macarchive - archive tool; hfsutils - Robert Leslie; Berkeley compress - UC Regents |
 
 The generated awk parser includes the Free Software Foundation's GNU Bison 2.3
 skeleton, GPL-2.0-or-later with its parser-output exception. The grammar,
@@ -51,20 +53,12 @@ Full TRE, UTF, queue, Bison and BusyBox excerpt notices accompany the kit in
 `Licenses/selected-source-notices.txt`. Unicode data terms are in
 `Licenses/Unicode-Data.txt`.
 
-## Optional components
-
-| Component | Attribution and terms | About credit |
-| --- | --- | --- |
-| fastpbkdf2, optional Telnet and serial services | Joseph Birr-Pixton; CC0-1.0 and source provenance below. | fastpbkdf2 - Telnet and serial services; Joseph Birr-Pixton |
-| macarchive, optional archive tool | Robert Leslie's hfsutils and the UC Regents' Berkeley compress decoder; source terms below. | macarchive - optional archive tool; hfsutils - Robert Leslie; Berkeley compress - UC Regents |
-| BusyBox strings, optional byte inspection | Tito Ragusa (2003), GPL-2.0-or-later; the selected BusyBox 1.37.0 applet and existing Clarice adapters are combined under GPL-2.0-only. The pinned archive is identified above; original source notices and separable adaptations are described in `src/ports/busybox-strings/UPSTREAM.md`. | strings - optional byte inspection; BusyBox - Tito Ragusa and contributors |
-
-The optional Telnet service and foreground FTP server link libtelnet. The
+The Telnet service and FTP server link libtelnet. The
 FTP server also uses the existing updater's public-domain SHA-256 code for its
-invocation-only credential comparison. The optional Telnet and serial
+in-memory credential comparison. The Telnet and serial
 services both use Joseph Birr-Pixton's
 [fastpbkdf2](https://github.com/ctz/fastpbkdf2) HMAC/PBKDF2 adaptation (CC0-1.0).
-The original C file and licence retained in Clarice import `7e3e036` match
+The bundled original C file and licence match
 [upstream commit `bb9c8af`](https://github.com/ctz/fastpbkdf2/tree/bb9c8af4fe8adbfa6a1a770d369c6653c65f9240)
 byte for byte. Five upstream commits contain the same pair, so the exact
 checkout used for the import remains unknown. The SHA-256 in
@@ -79,9 +73,6 @@ includes neither font data nor the operating system or drivers.
 | --- | --- | --- |
 | Host StuffIt packager | Ken McLeod and contributors; BSD terms, pinned source below. | Host StuffIt packager; Ken McLeod and contributors |
 
-The compiler portions of Retro68/GCC and the host archivers execute only during
-building; their Macintosh runtime portions are distinguished in the kit table.
-
 The compiler and host archivers run at build time. The binaries include selected
 Retro68 startup code, GCC libgcc, newlib libc/libm and Multiversal interface
 glue. Retro68 and Multiversal sources are pinned at
@@ -89,7 +80,8 @@ glue. Retro68 and Multiversal sources are pinned at
 `580f3309649ad4c788c048be3dff2416d7ba49f3` respectively. The companion
 carries their build machinery, newlib per-file terms and applicable runtime
 exceptions. The [host sit packager](https://github.com/thecloudexpanse/sit/tree/821ae5ea6d0c76ab83ac0942e12f398aa5944250)
-(Ken McLeod and contributors, BSD terms) produces the classic installer archive.
+(Ken McLeod and contributors, BSD terms) is for legacy StuffIt packaging.
+The standard 0.9.0 installer uses MacBinary II.
 
 Original Clarice contributions are GPL-2.0-only within the scope of
 [the owner's grant](licenses/Clarice-GPL-2.0-only.txt). For binary downloads,
@@ -98,7 +90,16 @@ For offline redistribution, include them on the same medium. The updater USTAR
 is an installation payload. Its separate distribution materials carry the notices.
 See [LICENSING-DECISIONS.md](LICENSING-DECISIONS.md) and [LICENSE](LICENSE).
 
-The optional macarchive command uses Robert Leslie's hfsutils BinHex decoder
+The macarchive command uses Robert Leslie's hfsutils BinHex decoder
 under GPL-2.0-or-later and the Berkeley compress decoder under BSD-3-Clause.
 The decoder sources retain their notices. The BSD notices must accompany binary
 redistributions. [Selected sources and adaptations](src/ports/macarchive/UPSTREAM.md).
+
+The macarchive command also uses adapted Peeler method 13 and
+Compact Pro code by pappadf, copyright 2026, under the
+[MIT licence](src/ports/macarchive/peeler.LICENSE). Retain its notice with the package.
+
+The macroman command uses the round-trip entries in ICU 75.1’s
+`macos-0_2-10.2.ucm` and the existing sbase rune routines. Clarice restores
+the pre-Mac OS 8.5 currency-sign mapping. The table’s source and licence are
+in `src/vendor/macroman-LICENSE.txt`.

@@ -18,5 +18,5 @@ done
 '
 for command in telnet; do
     python3 "$ROOT/scripts/pack-command.py" "$ROOT/work/telnet/$command-linked.o" \
-        "$ROOT/work/telnet/$command.clx" --runtime 1.1
+        "$ROOT/work/telnet/$command.clx" --runtime 1.13
 done

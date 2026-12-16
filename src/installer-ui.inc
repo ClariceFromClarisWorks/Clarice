@@ -7,11 +7,13 @@ static int installer_uninstall, installer_remove_data, installer_finished;
 extern int shell_uninstall_locations(char *, char *);
 extern int shell_uninstall(const char *, const char *, int);
 static int installer_fixed, installer_location_error, installer_repair, installer_same_volume;
+static int installer_has_backup_choice, installer_backup, installer_warned;
 static char installer_core[256], installer_data[256];
 extern int shell_install_locations(char *, char *, int *);
 extern int shell_install_choice(short, int, char *);
 extern int shell_install_folder(const char *, short *, long *);
-extern int shell_install_offline(char *, int, const char *, const char *);
+extern int shell_install_backup_available(const char *, const char *);
+extern int shell_install_offline(char *, int, const char *, const char *, int);
 static unsigned installer_step, installer_steps;
 static unsigned long installer_last_poll;
 static char installer_line[256];
@@ -30,6 +32,26 @@ static void installer_label(short item, const char *text) {
     memcpy(value + 1, text, n);
     GetDialogItem(installer_dialog, item, &type, &handle, &box);
     SetDialogItemText(handle, value);
+}
+static void installer_warn_no_backup(void) {
+    const short warning_item = 5;
+    installer_label(warning_item, "Without a full backup, you could lose files or settings.\r"
+                                  "Click Install/Upgrade again to continue.");
+    short type;
+    Handle handle;
+    Rect box;
+    GetDialogItem(installer_dialog, warning_item, &type, &handle, &box);
+    GrafPtr previous_port;
+    GetPort(&previous_port);
+    SetPort(installer_dialog);
+
+    /* One pulse draws attention to the warning; leave it readable afterward. */
+    long wake;
+    InvertRect(&box);
+    SysBeep(1);
+    Delay(18, &wake);
+    InvertRect(&box);
+    SetPort(previous_port);
 }
 static pascal void installer_bar(DialogPtr dialog, short item) {
     short type;
@@ -92,6 +114,21 @@ static void installer_locations(void) {
                             ? "Existing locations retained; user data will not move."
                             : "Defaults are recommended; choose Install to confirm your choices.");
 }
+static void installer_detect_backup(void) {
+    installer_has_backup_choice = !installer_location_error && installer_same_volume &&
+                                  shell_install_backup_available(installer_core, installer_data);
+    installer_backup = installer_has_backup_choice;
+    installer_warned = 0;
+    if (installer_has_backup_choice) {
+        short type;
+        Handle handle;
+        Rect box;
+        ShowDialogItem(installer_dialog, 14);
+        GetDialogItem(installer_dialog, 14, &type, &handle, &box);
+        SetControlValue((ControlHandle)handle, 1);
+    } else
+        HideDialogItem(installer_dialog, 14);
+}
 static __attribute__((noinline)) void installer_choose(int data) {
     if (installer_running || installer_fixed || installer_location_error)
         return;
@@ -124,6 +161,8 @@ static __attribute__((noinline)) void installer_choose(int data) {
         strcpy(data ? installer_data : installer_core, path);
     }
     installer_locations();
+    if (reply.good)
+        installer_detect_backup();
 }
 static int installer_ready(void) {
     return !installer_location_error && installer_same_volume;
@@ -137,8 +176,9 @@ static void installer_event(EventRecord *event) {
             installer_choice = 2;
             return;
         }
-        if (!installer_finished && !installer_running && !installer_uninstall &&
-            installer_ready() && (c == 13 || c == 3)) {
+        /* Holding Return must not supply both backup confirmations. */
+        if (event->what == keyDown && !installer_finished && !installer_running &&
+            !installer_uninstall && installer_ready() && (c == 13 || c == 3)) {
             installer_choice = 1;
             return;
         }
@@ -176,6 +216,7 @@ static void installer_event(EventRecord *event) {
                 5,
                 "Full Data removal permanently deletes /home, configuration, all files and recovery copies. It cannot be undone.");
             HideDialogItem(installer_dialog, 11);
+            HideDialogItem(installer_dialog, 14);
             ShowDialogItem(installer_dialog, 13);
             short t;
             Handle h;
@@ -209,6 +250,16 @@ static void installer_event(EventRecord *event) {
             installer_repair = !installer_repair;
             GetDialogItem(installer_dialog, 11, &type, &handle, &box);
             SetControlValue((ControlHandle)handle, installer_repair);
+        } else if (item == 14 && !installer_running && !installer_uninstall &&
+                   installer_has_backup_choice) {
+            short type;
+            Handle handle;
+            Rect box;
+            installer_backup = !installer_backup;
+            installer_warned = 0;
+            GetDialogItem(installer_dialog, 14, &type, &handle, &box);
+            SetControlValue((ControlHandle)handle, installer_backup);
+            installer_locations();
         }
     }
 }
@@ -236,12 +287,15 @@ static int installer_main(unsigned long launch) {
     Rect box;
     GetDialogItem(installer_dialog, 4, &type, &handle, &box);
     SetDialogItem(installer_dialog, 4, type, (Handle)NewUserItemUPP(installer_bar), &box);
+    /* This row belongs to the backup checkbox until installation starts. */
+    HideDialogItem(installer_dialog, 4);
     ShowWindow(installer_dialog);
     DrawDialog(installer_dialog);
     installer_location_error =
         shell_install_locations(installer_core, installer_data, &installer_fixed);
     installer_locations();
     HideDialogItem(installer_dialog, 13);
+    installer_detect_backup();
     GetDialogItem(installer_dialog, 12, &type, &handle, &box);
     HiliteControl((ControlHandle)handle, installer_fixed && !installer_location_error ? 0 : 255);
     for (int item = 7; item <= 8; item++) {
@@ -255,9 +309,17 @@ static int installer_main(unsigned long launch) {
             5,
             "Cannot read installation locations. Cancel and check Clarice Locations in the System Folder.");
     EventRecord event;
-    while (!installer_choice) {
-        if (WaitNextEvent(everyEvent, &event, 6, 0))
-            installer_event(&event);
+    for (;;) {
+        while (!installer_choice) {
+            if (WaitNextEvent(everyEvent, &event, 6, 0))
+                installer_event(&event);
+        }
+        if (installer_choice != 1 || installer_uninstall || !installer_has_backup_choice ||
+            installer_backup || installer_warned)
+            break;
+        installer_warned = 1;
+        installer_choice = 0;
+        installer_warn_no_backup();
     }
     if (installer_choice == 2) {
         DisposeDialog(installer_dialog);
@@ -306,6 +368,8 @@ static int installer_main(unsigned long launch) {
         return e ? 1 : 0;
     }
     installer_running = 1;
+    HideDialogItem(installer_dialog, 14);
+    ShowDialogItem(installer_dialog, 4);
     GetDialogItem(installer_dialog, 1, &type, &handle, &box);
     HiliteControl((ControlHandle)handle, 255);
     installer_label(
@@ -324,9 +388,9 @@ static int installer_main(unsigned long launch) {
     MoreMasters();
 
     char target[256];
-    int e = installer_poll()
-                ? userCanceledErr
-                : shell_install_offline(target, installer_repair, installer_core, installer_data);
+    int e = installer_poll() ? userCanceledErr
+                             : shell_install_offline(target, installer_repair, installer_core,
+                                                     installer_data, installer_backup);
     if (!e)
         app_install_progress("Installation complete. Opening Clarice...", installer_steps,
                              installer_steps);

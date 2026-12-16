@@ -19,7 +19,14 @@ flags="$flags -DDEFBUFSIZE=16384 -DMAXBUFSIZE=32768 -DDEFLLEN=1024 -DMAXNUM=2048
 objects=''
 for f in src/vendor/netbsd-sort/*.c src/ports/netbsd-sort/native.c; do
     o="$w/$(basename "$f" .c).o"
-    $cc $flags -Isrc/ports/netbsd-sort -Isrc/vendor/netbsd-sort -include src/ports/netbsd-sort/compat.h -c "$f" -o "$o"
+    # The driver calls only in-image code. Resolve these references at pack
+    # time. The CLX packer rejects external or out-of-range PC offsets.
+    relative=
+    case "$f" in
+        */fsort.c) relative=-mpcrel ;;
+    esac
+    $cc $flags $relative -fno-function-sections -Isrc/ports/netbsd-sort \
+        -Isrc/vendor/netbsd-sort -include src/ports/netbsd-sort/compat.h -c "$f" -o "$o"
     objects="$objects $o"
 done
 for f in src/vendor/sbase/libutil/ealloc.c src/vendor/sbase/libutil/reallocarray.c work/build/ports/eprintf.c; do
@@ -27,7 +34,7 @@ for f in src/vendor/sbase/libutil/ealloc.c src/vendor/sbase/libutil/reallocarray
     $cc $flags -Isrc/vendor/sbase -include src/ports/compat.h -c "$f" -o "$o"
     objects="$objects $o"
 done
-$cc $flags -c src/ports/runtime.c -o "$w/runtime.o"
+$cc $flags -DCLARICE_SORT_BATCH -c src/ports/runtime.c -o "$w/runtime.o"
 # Preserve the qualified adapter's lone '-' operand correction locally.
 python3 scripts/prepare-userland-getopt.py "$w/getopt.c"
 getopt_compat=src/ports/compat.h

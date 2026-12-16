@@ -1,5 +1,6 @@
 /* Bounded Unix namespace backed by ordinary HFS folders and mounted volumes. */
 static int info(const char *path, CInfoPBRec *pb);
+static int catalog_info(const char *, CInfoPBRec *, short, long);
 static int same_name(const char *a, const char *b) {
     while (*a && *b)
         if (tolower((unsigned char)*a++) != tolower((unsigned char)*b++))
@@ -183,6 +184,7 @@ static int unix_from_native(const char *native, char *out) {
     }
     return 0;
 }
+/* S6LK/S6UX is the persisted link format, not the creator default for text. */
 static int is_link(const CInfoPBRec *pb) {
     return !(pb->hFileInfo.ioFlAttrib & 16) && pb->hFileInfo.ioFlFndrInfo.fdType == 'S6LK' &&
            pb->hFileInfo.ioFlFndrInfo.fdCreator == 'S6UX';
@@ -221,7 +223,7 @@ static void parent_path(char *s) {
 /* Resolve one component at a time: a link/.. applies to the target's parent.
    No recursion, fixed buffers, at most 16 traversals per operation. */
 static int resolve_full(const char *s, char *native, char *canonical, int follow,
-                        CInfoPBRec *result, int allow_serial) {
+                        CInfoPBRec *result, int allow_stream) {
     char pending[PATH_CAP], done[PATH_CAP] = "/", part[100], target[PATH_CAP];
     int links = 0, have_info = 0;
     CInfoPBRec pb;
@@ -271,11 +273,15 @@ static int resolve_full(const char *s, char *native, char *canonical, int follow
         int e = native_path(done, native);
         if (e)
             return e;
-        have_info = 0;
-        if (serial_device_port(native) >= 0) {
+        int slot = device_slot(native);
+        if (slot == SLOT_BUILTIN)
+            return permErr;
+        if (slot >= 0) {
+            have_info = 0;
             /* Stop before catalog lookup, including for a preexisting HFS
              * file or link of the same name. Only stream opens may use it. */
-            if (*pending || !allow_serial) {
+            /* Informational nodes never provide a stream. */
+            if (*pending || !allow_stream || slot == SLOT_INFO) {
                 /* Read-only listing can recognize a reserved final name.
                  * A descendant or failed traversal never identifies a device. */
                 if (!*pending && canonical)
@@ -284,8 +290,17 @@ static int resolve_full(const char *s, char *native, char *canonical, int follow
             }
             break;
         }
-        e = info(native, &pb);
+        /* Streams have already handled virtual nodes. Never carry a parent across .., a link,
+         * /mnt, an event yield or an independent request. The decoded HFS
+         * leaf may contain slashes, so split only on the native colon. */
+        const char *leaf = have_info ? strrchr(native, ':') : NULL;
+        if (leaf && strncmp(done, "/mnt/", 5) && pb.dirInfo.ioDrDirID >= 2 &&
+            pb.dirInfo.ioVRefNum < 0)
+            e = catalog_info(leaf + 1, &pb, pb.dirInfo.ioVRefNum, pb.dirInfo.ioDrDirID);
+        else
+            e = info(native, &pb);
         if (e) {
+            have_info = 0;
             if (e == fnfErr && !*pending)
                 break;
             return e;
@@ -378,18 +393,22 @@ static void prompt_append(char *out, size_t cap, size_t *used, const char *text,
     }
     out[*used] = 0;
 }
-void shell_prompt(char *out, size_t cap) {
-    if (!cap)
-        return;
-    const char *host = env_get("HOSTNAME"), *home = env_get("HOME");
-    char safe[33];
-    size_t used = 0, hn = 0, base = strlen(home);
-    while (*host && hn < sizeof safe - 1) {
+static size_t prompt_hostname(char safe[33], const char *host) {
+    size_t hn = 0;
+    while (*host && hn < 32) {
         unsigned char c = *host++;
         if (isalnum(c) || c == '-' || c == '_' || c == '.')
             safe[hn++] = c;
     }
     safe[hn] = 0;
+    return hn;
+}
+void shell_prompt(char *out, size_t cap) {
+    if (!cap)
+        return;
+    const char *host = env_get("HOSTNAME"), *home = env_get("HOME");
+    char safe[33];
+    size_t used = 0, hn = prompt_hostname(safe, host), base = strlen(home);
     while (base > 1 && home[base - 1] == '/')
         --base;
     int inside = base && !strncmp(home, unix_cwd, base) &&
@@ -458,7 +477,7 @@ static int namespace_install(void) {
     }
     snprintf(part, sizeof part, "%.240setc:profile", root_path);
     pstr(name, part);
-    e = HCreate(0, 0, name, 'S6UX', 'TEXT');
+    e = HCreate(0, 0, name, 'CLRC', 'TEXT');
     if (e == dupFNErr)
         return 0;
     if (e)

@@ -59,6 +59,6 @@ python3 scripts/prepare-userland-getopt.py "$w/getopt.c"
 getopt_compat=src/ports/compat.h
 if [ "$1" = --inside ]; then getopt_compat=src/ports/terminal/ncurses-compat.h; fi
 $cc $flags -Isrc/vendor/newlib-getopt -include "$getopt_compat" -c "$w/getopt.c" -o "$w/getopt.o"
-$cc $flags -Dclarice_main=less_runtime_main -c src/ports/runtime.c -o "$w/runtime.o"
+$cc $flags -DCLARICE_NO_TEMP_FILES -Dclarice_main=less_runtime_main -c src/ports/runtime.c -o "$w/runtime.o"
 objects="$objects $w/xregcomp.o $w/getopt.o $w/runtime.o"
 $cc -m68000 -nostdlib -r -Wl,-d,--gc-sections,-u,clarice_main $objects -lgcc -o "$w/less.o"

@@ -8,31 +8,35 @@ resource 'SIZE' (-1) {
 };
 
 resource 'DLOG' (140) {
-    {36, 75, 306, 435}, dBoxProc, visible, noGoAway, 0x0, 140, "Preferences", 0
+    {36, 29, 308, 483}, dBoxProc, visible, noGoAway, 0x0, 140, "Preferences", 0
 };
 resource 'DITL' (140) {{
-    {238, 260, 260, 340}, Button { enabled, "OK" };
-    {238, 168, 260, 248}, Button { enabled, "Cancel" };
-    {10, 16, 28, 125}, StaticText { disabled, "Bitmap fonts" };
-    {38, 16, 56, 125}, StaticText { disabled, "Installed font:" };
-    {36, 132, 58, 338}, UserItem { enabled };
-    {70, 16, 88, 120}, StaticText { disabled, "Size (6-24):" };
-    {68, 132, 90, 236}, UserItem { enabled };
-    {98, 16, 116, 120}, StaticText { disabled, "Columns:" };
-    {98, 132, 116, 174}, EditText { enabled, "66" };
-    {70, 244, 88, 348}, CheckBox { enabled, "Dark" };
-    {128, 16, 146, 125}, StaticText { disabled, "Scrollback:" };
-    {126, 132, 148, 338}, UserItem { enabled };
-    {212, 16, 230, 172}, CheckBox { enabled, "Fill screen" };
-    {186, 16, 204, 125}, StaticText { disabled, "Control key:" };
-    {184, 132, 206, 338}, UserItem { enabled };
-    {154, 16, 176, 172}, Button { enabled, "Telnet server..." };
-    {154, 180, 176, 338}, Button { enabled, "Serial server..." };
-    {98, 190, 116, 275}, StaticText { disabled, "Rows:" };
-    {98, 290, 116, 338}, EditText { enabled, "24" };
-    {210, 180, 232, 338}, Button { enabled, "Startup folder..." };
-    {10, 132, 28, 338}, CheckBox { enabled, "Redraw while dragging" };
-    {238, 16, 260, 152}, Button { enabled, "Prompt..." }
+    {238, 356, 260, 438}, Button { enabled, "OK" };
+    {238, 262, 260, 344}, Button { enabled, "Cancel" };
+    {8, 16, 26, 172}, StaticText { disabled, "Terminal" };
+    {36, 16, 54, 74}, StaticText { disabled, "Font:" };
+    {34, 80, 56, 218}, UserItem { enabled };
+    {66, 16, 84, 74}, StaticText { disabled, "Size:" };
+    {64, 80, 86, 154}, UserItem { enabled };
+    {100, 16, 118, 92}, StaticText { disabled, "Columns:" };
+    {100, 94, 118, 130}, EditText { enabled, "66" };
+    {131, 16, 149, 218}, CheckBox { enabled, "Reverse colours" };
+    {66, 236, 84, 334}, StaticText { disabled, "Scrollback:" };
+    {64, 334, 86, 438}, UserItem { enabled };
+    {159, 16, 177, 218}, CheckBox { enabled, "Fill screen" };
+    {36, 236, 54, 334}, StaticText { disabled, "Control key:" };
+    {34, 334, 56, 438}, UserItem { enabled };
+    {202, 236, 224, 331}, Button { enabled, "Telnet..." };
+    {202, 16, 224, 218}, Button { enabled, "Serial server..." };
+    {100, 138, 118, 180}, StaticText { disabled, "Rows:" };
+    {100, 184, 118, 220}, EditText { enabled, "24" };
+    {157, 236, 179, 438}, Button { enabled, "Startup folder..." };
+    {100, 236, 118, 438}, CheckBox { enabled, "Redraw while dragging" };
+    {129, 236, 151, 438}, Button { enabled, "Prompt..." };
+    {8, 236, 26, 438}, StaticText { disabled, "Input and startup" };
+    {181, 16, 199, 218}, StaticText { disabled, "Serial" };
+    {181, 236, 199, 438}, StaticText { disabled, "Networking" };
+    {202, 342, 224, 438}, Button { enabled, "FTP..." }
 }};
 resource 'ALRT' (141) {
     {100, 65, 220, 445},
@@ -42,7 +46,7 @@ resource 'ALRT' (141) {
 };
 resource 'DITL' (141) {{
     {78, 278, 100, 358}, Button {enabled, "OK"};
-    {14, 70, 65, 360}, StaticText {disabled, "Use size 6-24 and positive columns/rows. Dimensions are clamped to the screen and selected font."}
+    {14, 70, 65, 360}, StaticText {disabled, "Select an installed size and positive columns and rows. Dimensions are clamped to the screen and selected font."}
 }};
 
 resource 'DLOG' (144) {
@@ -68,7 +72,7 @@ resource 'DITL' (145) {{
     {12, 247, 35, 355}, Button { enabled, "Minimal" };
     {54, 16, 73, 370}, EditText { enabled, "" };
     {90, 16, 146, 372}, StaticText { disabled, "%m computer name, %1~ folder, %~ home-relative path, %/ absolute path, %% percent. Edit the format to customise it." };
-    {130, 16, 150, 372}, StaticText { disabled, "" }
+    {162, 16, 182, 182}, StaticText { disabled, "" }
 }};
 resource 'ALRT' (151) {
     {80, 60, 210, 452},
@@ -112,14 +116,16 @@ resource 'DLOG' (142) {
 resource 'DITL' (142) {{
     {228, 290, 250, 372}, Button {enabled, "Apply"};
     {228, 196, 250, 278}, Button {enabled, "Cancel"};
-    {12, 16, 30, 170}, StaticText {disabled, "Allowed peer (IPv4):"};
-    {12, 180, 30, 370}, EditText {enabled, ""};
+    {12, 16, 30, 170}, StaticText {disabled, "Allowed IP or network"};
+    {12, 174, 30, 332}, EditText {enabled, ""};
     {42, 16, 60, 170}, StaticText {disabled, "Port:"};
     {42, 180, 60, 260}, EditText {enabled, "2323"};
     {96, 180, 114, 370}, EditText {enabled, ""};
     {130, 16, 148, 370}, CheckBox {enabled, "Enable now (off after Clarice restarts)"};
     {78, 16, 118, 172}, StaticText {disabled, "Password: blank keeps existing"};
-    {164, 16, 218, 370}, StaticText {disabled, "One remote shell. Password required. Telnet sends data without encryption; use only a trusted network. Apply disconnects any remote session."}
+    {164, 16, 198, 370}, StaticText {disabled, "One remote shell. Telnet sends passwords and data without encryption."};
+    {10, 344, 32, 374}, Button {enabled, "?"};
+    {199, 16, 218, 370}, StaticText {disabled, "Apply disconnects the current session."}
 }};
 
 resource 'DLOG' (143) {
@@ -144,3 +150,54 @@ resource 'DITL' (143) {{
     {78, 16, 118, 172}, StaticText {disabled, "Password: blank keeps existing"};
     {164, 16, 218, 370}, StaticText {disabled, "Modem or printer, 4800/9600/19200/38400/57600 baud, 8N1, no flow control. Password required. Plain text serial. Apply disconnects the serial session."}
 }};
+
+resource 'DLOG' (146) {
+    {76, 54, 174, 458}, dBoxProc, visible, noGoAway, 0x0, 146, "Find", 0
+};
+resource 'DITL' (146) {{
+    {64, 304, 86, 387}, Button { enabled, "Find" };
+    {64, 202, 86, 286}, Button { enabled, "Cancel" };
+    {8, 14, 26, 396}, StaticText { disabled, "Find in transcript (exact text, up to 63 characters):" };
+    {32, 16, 52, 386}, EditText { enabled, "" }
+}};
+
+resource 'DLOG' (147) {
+    {35, 28, 313, 484}, dBoxProc, visible, noGoAway, 0x0, 147, "FTP server", 0
+};
+resource 'DITL' (147) {{
+    {246, 353, 268, 439}, Button {enabled, "Start"};
+    {246, 252, 268, 337}, Button {enabled, "Cancel"};
+    {12, 15, 30, 170}, StaticText {disabled, "Allowed IP or network"};
+    {12, 175, 30, 396}, EditText {enabled, ""};
+    {42, 15, 60, 134}, StaticText {disabled, "Control port:"};
+    {42, 134, 60, 197}, EditText {enabled, "2121"};
+    {72, 175, 90, 436}, EditText {enabled, ""};
+    {72, 15, 90, 170}, StaticText {disabled, "Password:"};
+    {42, 218, 60, 368}, StaticText {disabled, "Passive port:"};
+    {42, 370, 60, 436}, EditText {enabled, "2122"};
+    {102, 15, 120, 159}, StaticText {disabled, "Shared folder:"};
+    {102, 160, 120, 436}, EditText {enabled, "/home/share"};
+    {133, 14, 151, 207}, CheckBox {enabled, "Allow writes and deletes"};
+    {133, 218, 151, 440}, CheckBox {enabled, "Allow file replacement"};
+    {163, 14, 203, 440}, StaticText {disabled, "Use a trusted network. FTP sends passwords and files as plain text. Login: clarice. Settings last until stopped."};
+    {209, 14, 242, 440}, StaticText {disabled, "Off. Share an existing folder. Read-only by default."};
+    {10, 407, 32, 439}, Button {enabled, "?"}
+}};
+
+resource 'DLOG' (148) {
+    {66, 46, 267, 466}, dBoxProc, visible, noGoAway, 0x0, 148, "Allowed IP or network", 0
+};
+resource 'DITL' (148) {{
+    {166, 320, 188, 399}, Button {enabled, "OK"};
+    {12, 16, 30, 404}, StaticText {disabled, "Who can connect?"};
+    {40, 16, 58, 404}, StaticText {disabled, "One computer: 192.0.2.42 (or add /32)"};
+    {64, 16, 82, 404}, StaticText {disabled, "One network: 192.0.2.0/24 (use /1 to /31)"};
+    {96, 16, 157, 404}, StaticText {disabled, "Anyone in range can try to sign in. Use a trusted network. Telnet and FTP send passwords and data without encryption."}
+}};
+
+/* Keep a literal backslash in printf examples through Rez expansion. */
+#define HELP_BACKSLASH $"5C"
+#define HELP_PAGE(name, id, content) data 'CLhp' (id, purgeable) { content $"00" };
+#include "shell-help.inc"
+#undef HELP_PAGE
+#undef HELP_BACKSLASH

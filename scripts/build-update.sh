@@ -30,12 +30,15 @@ resource = b[offset : offset + r]
     + hashlib.sha256(b).hexdigest()[:12]
     + '";\n'
 )
-p = root / "work/update-command/update-helper-image.h"
-p.write_text(
-    "static const unsigned char update_helper_image[]={\n"
-    + "".join(",".join(str(x) for x in b[i : i + 24]) + ",\n" for i in range(0, len(b), 24))
-    + '};\nstatic const char update_helper_leaf[]="Updater-'
-    + hashlib.sha256(b).hexdigest()[:12]
+# Keep the installer helper out of the updater's contiguous code allocation.
+# Bind its exact MacBinary contents to the independently checked CLX payload.
+digest = hashlib.sha256(b)
+(root / "work/update-command/update-helper-image.h").write_text(
+    f"static const unsigned long update_helper_length = {len(b)}UL;\n"
+    + "static const unsigned char update_helper_sha256[32] = {"
+    + ", ".join(str(byte) for byte in digest.digest())
+    + '};\nstatic const char update_helper_leaf[] = "Updater-'
+    + digest.hexdigest()[:12]
     + '";\n'
 )
 PY

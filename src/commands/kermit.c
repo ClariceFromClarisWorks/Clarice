@@ -157,17 +157,25 @@ static int read_packet(struct k_data *k, UCHAR *p, int cap) {
     return 0;
 }
 static const char help[] =
-    "Usage:\n"
-    "  kermit [options] send FILE\n"
-    "  kermit [options] receive NEWFILE\n"
-    "Transfer one binary data fork using E-Kermit 1.8, CRC-16 and short packets. Use MacBinary for complete Macintosh files.\n"
-    "Options:\n"
+    "Usage: kermit [OPTIONS] send FILE\n"
+    "       kermit [OPTIONS] receive NEWFILE\n"
+    "\n"
+    "Transfer one binary data fork. Use MacBinary for complete files.\n"
+    "Receive requires a new name. Wait for Kermit ready at the peer.\n"
+    "\n"
+    "Local options:\n"
     "  -d DEVICE\t/dev/tty.modem (default) or /dev/tty.printer.\n"
     "  -b 57600\t57600 baud, 8N1, no flow control.\n"
-    "Receive refuses existing files. Exit serial before a local transfer.\n"
-    "Remote transfers use the current session. Wait for Kermit ready. Telnet requires binary negotiation.\n"
-    "Ctrl+C or Command-period cancels. Reconnect serial for text afterward.\n"
-    "E-Kermit: Frank da Cruz / Columbia University, 3-clause BSD.\n";
+    "\n"
+    "Quit serial before a local transfer. Reconnect for text afterwards.\n"
+    "Remote transfers use the current session. Telnet needs binary mode in both "
+    "directions. Use CRC-16 and a single packet window.\n"
+    "Ctrl+C or Command-period cancels. Reconnect after a failed transfer.\n"
+    "\n"
+    "E-Kermit 1.8, Frank da Cruz / Columbia University, BSD 3-Clause.\n"
+    "\n"
+    "Example:\n"
+    "  kermit receive /tmp/notes.bin\n";
 int clarice_main(int argc, char **argv) {
     const char *device = "/dev/tty.modem", *path = 0;
     int i = 1, status = X_ERROR, result = 1, e, timeouts = 0;

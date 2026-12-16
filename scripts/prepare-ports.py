@@ -19,17 +19,66 @@ for name in ("regcomp.c", "regexec.c"):
     (root / "work/build/ports" / name).write_text(text)
 
 text = (root / "src/vendor/sbase/grep.c").read_text()
-old = "if (regexec(&pnode->preg, buf, 0, NULL, 0) == 0) {"
-new = (
-    "int rc = regexec(&pnode->preg, buf, 0, NULL, 0);\n"
-    "                if (rc != 0 && rc != REG_NOMATCH) {\n"
-    '                    weprintf("regex execution failed (code %d)\\n", rc);\n'
-    "                    return Error;\n"
-    "                }\n"
-    "                if (rc == 0) {"
+# Keep sbase option and pattern ownership. Add context and match range
+# handling in the adapted file loop rather than editing the upstream file.
+start = text.index("static int\ngrep(FILE *fp, const char *str)")
+end = text.index("static void\nusage(void)", start)
+text = text[:start] + text[end:]
+text = text.replace(
+    "static void\nusage(void)",
+    '#include "../../../src/ports/grep-walk.inc"\n'
+    '#include "../../../src/ports/grep-lines.inc"\n\nstatic void\nusage(void)',
 )
-assert old in text
-text = text.replace(old, new)
+text = text.replace(
+    "case 'E':",
+    """
+    case 'A':
+        after_count = grep_count(EARGF(usage()));
+        break;
+    case 'B':
+        before_count = grep_count(EARGF(usage()));
+        break;
+    case 'C':
+        before_count = after_count = grep_count(EARGF(usage()));
+        break;
+    case 'm':
+        match_limit = grep_count(EARGF(usage()));
+        break;
+    case 'o':
+        only_matches = 1;
+        break;
+    case 'r':
+        recursive = 1;
+        break;
+    case 'E':""",
+)
+text = text.replace(
+    "if (!Fflag)\n\t\t/* Compile",
+    "check_literal();\n    if (only_matches) flags &= ~REG_NOSUB;\n    if (!Fflag)\n\t\t/* Compile",
+)
+text = text.replace("int m, flags", "int flags")
+text = text.replace("[-EFHchilnqsvwx]", "[-EFHchilnoqrsvwx] [-A N] [-B N] [-C N] [-m N]")
+# Simple command-line patterns do not need a FILE or a getline buffer.
+for arg in ("arg", "argv[0]"):
+    start = text.index(f"if (!(fp = fmemopen({arg},")
+    end = text.index(f"efshut(fp, {arg});", start) + len(f"efshut(fp, {arg});")
+    text = text[:start] + f"add_argument({arg});" + text[end:]
+start = text.index("if (argc == 0) {", text.index("many = (argc > 1);"))
+end = text.index("if (fshut(stdin", start)
+text = text[:start] + """
+    if (!argc && recursive)
+        search_tree(".", &match);
+    else if (!argc)
+        match = grep(stdin, "<stdin>");
+    for (; *argv; argv++) {
+        if (!strcmp(*argv, "-"))
+            search_input(stdin, "<stdin>", &match);
+        else if (recursive)
+            search_tree(*argv, &match);
+        else
+            search_file(*argv, &match);
+    }
+    """ + text[end:]
 (root / "work/build/ports/grep.c").write_text(text)
 
 text = (root / "src/vendor/sbase/sed.c").read_text()
@@ -77,6 +126,41 @@ body = body.replace(
 assert "substitution_literal(&c->u.s, s)" in body and "literal_match(s, literal," in body
 assert "size_t generated = 0" in body and "substitution_append" in body
 text = text[:start] + (root / "src/ports/sed-append.inc").read_text() + "\n" + body + text[end:]
+# Limit the new write path to a named text input. Preserve the ordinary
+# stream path and direct all output commands (including = and l) together.
+i = text.index("static int      ret;")
+i = text.index("\n", i)
+text = text[:i] + '\n#include "../../../src/ports/sed-edit.inc"\n' + text[i:]
+text = text.replace("case 'n':\n\t\tgflags.n", """case 'i':
+        if (argv[0][1])
+            eprintf("-i requires a separate argument, no suffix\\n");
+        editing = 1;
+        break;
+    case 'n':
+        gflags.n""")
+text = text.replace("compile(arg,", "options_left = argv + 1;\n        compile(arg,")
+text = text.replace('if (!(w->file =', 'if (edit_pending())\n        leprintf("-i does not support w");\n    if (!(w->file =')
+text = text.replace("fshut(file, \"<file>\");", 'ret |= fshut(file, "<file>");')
+text = text.replace("if (s->str[--len]", r"""if (editing && f == file && (s->str[len-1] != '\n' || memchr(s->str, 0, len)))
+        eprintf("-i requires newline-terminated text without NUL bytes\n");
+    if (s->str[--len]""")
+# Refuse to build if an upstream change skipped a safety hook.
+assert text.count("options_left = argv + 1;") == 2
+for marker in ("if (edit_pending())", "editing && f == file", "ret |= fshut(file,", "editing = 1;"):
+    assert marker in text
+text = text.replace("stdout", "sed_output")
+text = re.sub(r'\bprintf\(', 'fprintf(sed_output, ', text)
+i = text.index("files = argv;")
+j = text.index("return ret;", i)
+text = text[:i] + """files = argv;
+    if (editing) {
+        edit_document(argv);
+    } else {
+        sed_output = stdout;
+        run();
+        ret |= fshut(stdin, "<stdin>") | fshut(stdout, "<stdout>");
+    }
+    """ + text[j:]
 text = "#include <stdint.h>\n" + text
 (root / "work/build/ports/sed.c").write_text(text)
 
@@ -96,36 +180,46 @@ import json
 
 helps = {
     "grep": (
-        "grep [-EFHchilnqsvwx] [-e PATTERN] [-f FILE] [pattern] [file ...]\n"
-        "Search data-fork text. With no files, or with -, read stdin.\n"
-        "Options:\n"
+        "grep [-EFHchilnoqrsvwx] [-m N] [-A N] [-B N] [-C N] [-e PATTERN] [-f FILE] [pattern] [file ...]\n"
+        "Search data-fork text. Supply a pattern unless using -e or -f. "
+        "Read stdin with - or without files (except -r).\n"
+        "\nOptions:\n"
         "  -E, -F\tExtended regular expressions or fixed text. Default: basic regular "
         "expressions.\n"
         "  -i, -v\tIgnore case or invert the match.\n"
-        "  -n, -c, -l, -q\tShow line numbers, count matches, list filenames or suppress "
-        "output. Last mode wins.\n"
+        "  -n, -c, -l, -q\tNumber lines, count selected lines per input, list filenames "
+        "or suppress output. Last mode wins.\n"
         "  -w, -x\tMatch whole words or whole lines.\n"
         "  -H, -h\tAlways or never show filename prefixes. Last wins.\n"
         "  -s\tSuppress file errors.\n"
         "  -e PATTERN, -f FILE\tAdd patterns; repeat as needed.\n"
-        "Use -- to end options. Recursive -r and GNU-only options are unsupported.\n"
+        "  -o\tPrint each nonempty match. Ignore context.\n"
+        "  -m N\tSelect at most N lines per input file.\n"
+        "  -A N, -B N, -C N\tShow N lines after, before or on both sides.\n"
+        "  -r\tSearch directories (default .). Skip links found inside them.\n"
+        "Use -- to end options. Explicit file and directory arguments follow links.\n"
         "Example: grep -n -e error -e warning logfile\n"
-        "Status: 0 match, 1 no match, 2 error, 130 interrupted.\n"
+        "\nExit status: 0 match, 1 no match, 2 error, 130 interrupted.\n"
     ),
     "sed": (
         "sed [-nE] [-e SCRIPT] [-f FILE] [script] [file ...]\n"
-        "Edit text from data forks or stdin. Without -e/-f, the first operand is the "
-        "script.\n"
-        "Options:\n"
+        "       sed -i [-nE] [-e SCRIPT] [-f FILE] [script] file\n"
+        "\n"
+        "Edit text from data forks or stdin. Without -e or -f, supply a script first. "
+        "Preview on stdout before replacing a file.\n"
+        "  sed 's/old/new/g' notes\n"
+        "\nOptions:\n"
+        "  -i\tReplace one existing regular file. Each line must end in LF. "
+        "No NUL bytes, links, w commands or backup suffixes.\n"
         "  -n\tSuppress automatic output.\n"
         "  -E, -r\tUse extended regular expressions.\n"
         "  -e SCRIPT, -f FILE\tAdd a script or script file. Repeat to combine scripts.\n"
         "Commands: a b c d D g G h H i l n N p P q r s t w x y = : { }.\n"
         "Addresses: line numbers, $, /BRE/ and ranges. Use ! to negate.\n"
         "Substitution flags: g, p, w file and occurrence counts. Quote scripts.\n"
-        "Use -- to end options. No GNU -i; see the sed manual for grammar.\n"
-        "Example: sed -n 1,10p file\n"
-        "Status: 0 success, nonzero error, 130 interrupted.\n"
+        "Use -- to end options. Keep -i separate.\n"
+        "Example: sed -i 's/old/new/g' notes\n"
+        "\nExit status: 0 success, nonzero error, 130 interrupted.\n"
     ),
 }
 for name, help in helps.items():
@@ -134,7 +228,7 @@ for name, help in helps.items():
     marker = "main(int argc, char *argv[])\n{"
     assert marker in s
     usage, body = help.split("\n", 1)
-    help = "Usage:\n  " + usage + "\n" + body.replace("Example: ", "Example:\n  ")
+    help = "Usage: " + usage + "\n\n" + body.replace("Example: ", "\nExample:\n  ")
     s = s.replace(
         marker,
         marker

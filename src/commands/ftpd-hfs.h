@@ -1,4 +1,4 @@
-/* HFS operations for the foreground FTP export. User pathnames never reach a
+/* HFS operations for the FTP export. User pathnames never reach a
  * Toolbox routine as paths. Each native lookup has a volume, parent CNID and
  * single Pascal leaf. A resumed upload rechecks its parent and destination. */
 #include "mac-files.h"
@@ -336,6 +336,26 @@ static int ftp_upload_open(const FtpRoot *root, FtpUpload *upload, short *file) 
 
 /* Use the same sibling-stage and rollback strategy as the Clarice safe-save
  * service, with CNID-bound operations instead of shell pathname resolution. */
+static int ftp_apply_metadata(const FtpRoot *root, FtpUpload *upload) {
+    long parent = upload->target.parent;
+    int e = ftp_target_unchanged(root, upload);
+    CInfoPBRec stage;
+    if (!e)
+        e = ftp_stage_owned(root, upload, &stage);
+    if (e)
+        return e;
+    HFileInfo *old = &upload->target.catalog.hFileInfo;
+    stage.hFileInfo.ioFlFndrInfo = old->ioFlFndrInfo;
+    stage.hFileInfo.ioFlXFndrInfo = old->ioFlXFndrInfo;
+    stage.hFileInfo.ioFlCrDat = old->ioFlCrDat;
+    stage.hFileInfo.ioNamePtr = upload->stage;
+    stage.hFileInfo.ioDirID = parent;
+    e = PBSetCatInfoSync(&stage);
+    if (!e)
+        upload->stage_created = old->ioFlCrDat;
+    return e;
+}
+
 static int ftp_copy_metadata(const FtpRoot *root, FtpUpload *upload, char *buffer, long size,
                              int (*poll)(void)) {
     short input, output;
@@ -374,21 +394,7 @@ static int ftp_copy_metadata(const FtpRoot *root, FtpUpload *upload, char *buffe
     int close_error = FSClose(input);
     if (!e)
         e = close_error;
-    CInfoPBRec stage;
-    if (!e)
-        e = ftp_stage_owned(root, upload, &stage);
-    if (e)
-        return e;
-    HFileInfo *old = &upload->target.catalog.hFileInfo;
-    stage.hFileInfo.ioFlFndrInfo = old->ioFlFndrInfo;
-    stage.hFileInfo.ioFlXFndrInfo = old->ioFlXFndrInfo;
-    stage.hFileInfo.ioFlCrDat = old->ioFlCrDat;
-    stage.hFileInfo.ioNamePtr = upload->stage;
-    stage.hFileInfo.ioDirID = parent;
-    e = PBSetCatInfoSync(&stage);
-    if (!e)
-        upload->stage_created = old->ioFlCrDat;
-    return e;
+    return e ? e : ftp_apply_metadata(root, upload);
 }
 
 static int ftp_upload_commit(const FtpRoot *root, FtpUpload *upload) {

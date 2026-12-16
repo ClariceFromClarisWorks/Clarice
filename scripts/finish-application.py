@@ -3,10 +3,14 @@
 
 from pathlib import Path
 import binascii
+import sys
 
-p = Path(__file__).resolve().parents[1] / "work/build/Clarice.bin"
+root = Path(__file__).resolve().parents[1]
+install = sys.argv[1:] == ["--installer"]
+assert install or len(sys.argv) == 1
+p = root / ("work/install-ux/build/Clarice.bin" if install else "work/build/Clarice.bin")
 b = bytearray(p.read_bytes())
-assert b[65:73] == b"APPLCLRC"
+assert b[65:73] == (b"APPLCLIN" if install else b"APPLCLRC")
 flags = ((b[73] << 8) | b[101] | 0x2000) & ~0x0100
 b[73] = flags >> 8
 b[101] = flags & 255

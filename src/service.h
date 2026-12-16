@@ -1,6 +1,11 @@
 #ifndef CLARICE_SERVICE_H
 #define CLARICE_SERVICE_H
-/* One optional CLX service; callbacks remain valid until stop succeeds. */
+enum { FTP_SLOT = 2 };
+int shell_ftp_status(void);
+/* Check the other listener before configuration. While starting a service,
+ * remember the requested ports only for the lifetime of its registered image. */
+int cli_service_ports(int, unsigned short, unsigned short);
+/* Optional CLX services; callbacks remain valid until stop succeeds. */
 typedef struct {
     void (*poll)(int);
     int (*stop)(void);

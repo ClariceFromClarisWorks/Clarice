@@ -20,9 +20,15 @@ typedef struct Owned {
 } Owned;
 typedef struct Input {
     short ref;
-    uint32_t left;
+    uint32_t start, size, left;
     int error;
+    int directory;
 } Input;
+typedef struct ReplayInput {
+    Input *source;
+    Input slice;
+    uint32_t offset, length;
+} ReplayInput;
 typedef struct ForkSource {
     FILE *archive;
     uint32_t left;
@@ -32,9 +38,42 @@ typedef struct ForkSource {
 static Owned *owned;
 static unsigned char buffer[4096];
 static int cancelled;
+static uint32_t archive_size, archive_read;
+extern int cli_isatty(int), script_depth;
+
+static int archive_progress_columns(void) {
+    return app_columns() - (app_columns() >= 40 ? 8 : 0);
+}
+
+static void archive_progress_row(const char *row, int finish) {
+    char line[140];
+    char *bar;
+    const char *prefix = app_columns() >= 40 ? "Extract " : "";
+    snprintf(line, sizeof line, "%s%s", prefix, row);
+    bar = strchr(line, '[');
+    if (!finish && bar) {
+        char *first = strchr(bar, ' ');
+        char *end = strchr(bar, ']');
+        /* The marker also moves during CPU work that consumes no new bytes. */
+        if (first && end && first < end)
+            first[(cli_ticks() / 60) % (end - first)] = '>';
+    }
+    app_progress(line, finish);
+}
+
+#define progress_clock cli_ticks
+#define progress_tty() (!script_depth && cli_isatty(0) && cli_isatty(1) && cli_isatty(2))
+#define progress_columns archive_progress_columns
+#define progress_row archive_progress_row
+#define PROGRESS_NO_RATE 1
+#define PROGRESS_PENDING_COMMIT 1
+#include "../../commands/progress.h"
+
 static int poll_input(void) {
     if (app_yield())
         cancelled = 1;
+    if (!cancelled && archive_size && progress_enabled)
+        progress_update(archive_read, archive_size, 1, 0);
     return cancelled ? userCanceledErr : 0;
 }
 
@@ -54,7 +93,40 @@ static int input_read(void *cookie, char *bytes, int count) {
         return -1;
     }
     in->left -= n;
+    if (in->directory)
+        return n;
+    uint32_t read = in->start + in->size - in->left;
+    if (read > archive_read)
+        archive_read = read;
     return n;
+}
+
+static int replay_open(ReplayInput *replay, uint32_t packed_left, FILE **file) {
+    if (packed_left > replay->length)
+        return paramErr;
+    uint32_t position = replay->offset + replay->length - packed_left;
+    replay->slice = (Input){
+        .ref = replay->source->ref, .start = position, .size = packed_left, .left = packed_left};
+    *file = funopen(&replay->slice, input_read, NULL, NULL, NULL);
+    if (!*file)
+        return memFullErr;
+    int error = SetFPos(replay->source->ref, fsFromStart, position);
+    if (error) {
+        fclose(*file);
+        *file = NULL;
+    }
+    return error;
+}
+
+static int replay_close(ReplayInput *replay, FILE *file, int error) {
+    Input *source = replay->source;
+    int closed = fclose(file);
+    /* The original stdio buffer still owns its unread bytes. Restore the
+     * native position after that buffer before any further primary reads. */
+    int restored = SetFPos(source->ref, fsFromStart, source->size - source->left);
+    if (!error)
+        error = replay->slice.error;
+    return error ? error : restored ? restored : closed ? ioErr : 0;
 }
 
 static int read_exact(FILE *fp, void *p, unsigned n) {
@@ -177,6 +249,9 @@ static int metadata(const char *path, const Entry *f) {
         return e;
     memcpy(&c.hFileInfo.ioFlFndrInfo.fdType, f->finder, 8);
     c.hFileInfo.ioFlFndrInfo.fdFlags = f->flags;
+    /* Finder must register a new application on the destination volume. */
+    if (c.hFileInfo.ioFlFndrInfo.fdType == 'APPL')
+        c.hFileInfo.ioFlFndrInfo.fdFlags &= ~0x0100;
     if (f->created)
         c.hFileInfo.ioFlCrDat = f->created;
     if (f->modified)
@@ -198,15 +273,44 @@ static unsigned padding(uint32_t size) {
     return (-size) & 127;
 }
 
+/* A null output directory selects a read-only header walk. Paths start
+ * with a native colon. Escape literal separators and control characters. */
+static int list_name(const char *path, int folder) {
+    unsigned used = 0;
+    for (const unsigned char *p = (const unsigned char *)path + 1; *p; ++p) {
+        if (*p == ':')
+            buffer[used++] = '/';
+        else if (*p < 32 || *p == 127 || *p == '/' || *p == '\\') {
+            static const char hex[] = "0123456789abcdef";
+            buffer[used++] = '\\';
+            buffer[used++] = 'x';
+            buffer[used++] = hex[*p >> 4];
+            buffer[used++] = hex[*p & 15];
+        } else
+            buffer[used++] = *p;
+    }
+    if (folder)
+        buffer[used++] = '/';
+    buffer[used++] = '\n';
+    return cli_write(1, buffer, used) == (long)used ? 0 : ioErr;
+}
+
+static int list_member(const char *parent, const char *name) {
+    char path[256];
+    strcpy(path, parent);
+    int e = child(path, name);
+    return e ? e : list_name(path, 0);
+}
+
 #include "macbinary.inc"
 #include "stuffit.inc"
 #include "arsenic.inc"
 #include "stuffit5.inc"
 #include "binhex.inc"
+#include "cpt.inc"
 
 static int read_archive(const char *path, uint32_t size, const char *directory, int listing) {
-    Input input = {0};
-    input.left = size;
+    Input input = {.size = size, .left = size};
     int error = cli_native_open(path, 0, 0, &input.ref);
     if (error)
         return error;
@@ -222,14 +326,14 @@ static int read_archive(const char *path, uint32_t size, const char *directory, 
         error = read_exact(file, prefix, sizeof prefix);
         if (!error) {
             if (!memcmp(prefix, "Stuf", 4))
-                error = extract_sit5(file, size, prefix, directory, listing);
-            else if (!listing && !memcmp(prefix, "SIT!", 4))
+                error = extract_sit5(file, &input, size, prefix, directory, listing);
+            else if (!memcmp(prefix, "SIT!", 4))
                 error = extract_sit(file, size, directory, prefix);
             else
                 error = paramErr;
         }
-    } else if (listing)
-        error = paramErr;
+    } else if (first == 1)
+        error = extract_cpt(file, &input, directory);
     else if (!first)
         error = extract_macbinary(file, size, directory);
     else
@@ -245,19 +349,28 @@ static int read_archive(const char *path, uint32_t size, const char *directory, 
 int clarice_main(int argc, char **argv) {
     if (argc == 2 && !strcmp(argv[1], "--help"))
         return help_output(
-            1, "Usage:\n"
-               "  macarchive list INPUT\n"
-               "  macarchive extract INPUT NEW-FOLDER\n"
-               "  macarchive encode FILE NEW.bin\n"
-               "List supported StuffIt 5 archives (headers only).\n"
-               "Extract StuffIt v1 (stored/LZW), StuffIt 5 (stored/Arsenic),\n"
-               "BinHex 4 or MacBinary II/III. StuffIt 5: unencrypted Macintosh\n"
-               "archives, single volume and non-randomized blocks.\n"
-               "Encode one HFS file as MacBinary II, preserving both forks and Finder codes.\n"
-               "A .sit.bin unwraps to a .sit; extract that file for its contents.\n"
-               "Both destinations must be new. No replacements. Command-period cancels.\n"
-               "MacBinary has a header CRC only. Fork payload damage can go undetected.\n"
-               "Exit: 0 success, 1 file/format error, 2 usage, 130 cancelled.\n");
+            1, "Usage: macarchive list INPUT\n"
+               "       macarchive extract INPUT NEW-FOLDER\n"
+               "       macarchive encode FILE NEW.bin\n"
+               "\n"
+               "List names, extract both forks or encode one file as MacBinary II.\n"
+               "The destination must be new. Command-period cancels.\n"
+               "\n"
+               "Input formats:\n"
+               "  StuffIt\tv1 stored/LZW, v2 method 13, v5 stored or non-randomized Arsenic.\n"
+               "  Compact Pro\tFlat archives with RLE or LZH and RLE.\n"
+               "  BinHex\tVersion 4.\n"
+               "  MacBinary\tII or III. Only the header has a checksum.\n"
+               "\n"
+               "Use unencrypted single volumes. Extract a .sit.bin twice.\n"
+               "Listing reads headers, not payload checksums. Check the exit status even if names "
+               "appeared before an error.\n"
+               "\n"
+               "Example:\n"
+               "  macarchive list tools.sit\n"
+               "  macarchive extract tools.sit Tools\n"
+               "\n"
+               "Exit status: 0 success, 1 file or format error, 2 usage, 130 cancelled.\n");
 
     int listing = argc == 3 && !strcmp(argv[1], "list");
     int encode = argc == 4 && !strcmp(argv[1], "encode");
@@ -277,6 +390,8 @@ int clarice_main(int argc, char **argv) {
     if (!error_code && (isdir(&catalog) || (!listing && strlen(dest) > 255)))
         error_code = paramErr;
 
+    archive_size = 0;
+    archive_read = 0;
     if (!error_code && listing)
         error_code = read_archive(src, catalog.hFileInfo.ioFlLgLen, NULL, 1);
     if (!listing) {
@@ -287,8 +402,11 @@ int clarice_main(int argc, char **argv) {
             stage_id = owned->id;
         if (!error_code && encode)
             error_code = encode_macbinary(src, stage, &catalog);
-        if (!error_code && extract)
+        if (!error_code && extract) {
+            progress_begin();
+            archive_size = catalog.hFileInfo.ioFlLgLen;
             error_code = read_archive(src, catalog.hFileInfo.ioFlLgLen, stage, 0);
+        }
         if (!error_code)
             error_code = poll_input();
         if (!error_code)
@@ -299,6 +417,8 @@ int clarice_main(int argc, char **argv) {
             error_code = cli_native_rename(stage, dest);
         dispose_output(error_code != 0);
     }
+    if (archive_size && progress_shown)
+        progress_update(archive_read, archive_size, 1, error_code ? -1 : 1);
     if (error_code)
         error("macarchive", error_code);
     return cancelled ? 130 : error_code ? 1 : 0;

@@ -10,12 +10,17 @@ void app_install_progress(const char *, unsigned, unsigned);
 #endif
 void term_write(const char *s, long n);
 void term_puts(const char *s);
+void app_hardware_summary(void (*write_line)(const char *));
 void term_present(void);
 void app_progress(const char *, int);
+int app_terminal_available(void);
+void app_terminal_mode(unsigned);
+int app_terminal_position(int, int);
 long app_terminal_read(void *, unsigned long);
 void app_page_begin(void);
 int app_page(void);
 int app_yield(void);
+int app_trap_interrupt(int handling);
 /* 0 release; 1 legacy local Ctrl+C; 2 remote tty CR/BS and Ctrl+C. */
 int app_serial_input(int enabled);
 int app_serial_tty(int enabled);
@@ -23,7 +28,8 @@ int app_serial_tty(int enabled);
 int app_serial_key(void);
 void app_clear(void);
 void app_quit(void);
-int app_open_application(const char *);
+int shell_save_transcript(short, const unsigned char *, const char *, long);
+int app_open_application(const char *, short, long, unsigned long, const char *);
 int app_update_handoff(const char *);
 void app_metrics(int human);
 int app_columns(void);
@@ -33,7 +39,6 @@ void app_profile(unsigned long *, unsigned long *);
 void format_size(char *out, unsigned long long bytes, int human);
 int app_scroll_bench(int quick);
 int app_preferences(int argc, char **argv);
-void app_run_checks(void);
 int shell_init(void);
 /* Absolute startup pathname only. Optional canonical output is unchanged on
    error; apply=0 validates without changing cwd, status, history or HOME. */

@@ -13,9 +13,12 @@ static int sh_read(int n, char **v) {
         var++;
     if (var >= n)
         return sh_fail("read [-r] requires variable names");
-    for (int i = var; i < n; i++)
+    for (int i = var; i < n; i++) {
         if (!env_name(v[i], strlen(v[i])))
             return sh_fail("invalid read variable name");
+        if (env_readonly(v[i]))
+            return sh_fail("read: readonly variable");
+    }
     while ((count = cli_read(0, &c, 1)) > 0) {
         if (!(++polled & 127) && app_yield()) {
             rc = 130;

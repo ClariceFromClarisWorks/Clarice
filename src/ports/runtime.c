@@ -39,7 +39,17 @@ int port_fileno(FILE *fp) {
 }
 #define TEMP_LIMIT 20
 static int *descriptors, descriptor_capacity; /* native reference + 1; zero unused */
+/* Byte filters never create temporaries. Omit the table and its cleanup
+   together so a future temp-file import cannot silently lose its owner. */
+#ifndef CLARICE_NO_TEMP_FILES
+#ifdef CLARICE_SORT_BATCH
+/* cli_temp_create needs 64 bytes per name. In-memory sorts need no table.
+   Allocate before creating the first file so cancellation always has an owner. */
+static char (*temporary)[64];
+#else
 static char temporary[TEMP_LIMIT][96];
+#endif
+#endif
 extern long cli_file_size(int);
 extern long cli_file_seek(int, long, int);
 extern long cli_stream_size(int);
@@ -246,10 +256,18 @@ static FILE *open_stream(Stream *s, int fd, int kind, int read_ok, int write_ok)
         s->buffer = NULL;
         return NULL;
     }
+#ifdef CLARICE_SORT_BATCH
+    /* A line-buffered terminal yields once per short record. Limit the
+       first-screen delay while still presenting several lines per write. */
+    int buffering = kind == 0 && fd == 2 ? _IONBF : _IOFBF;
+    int size = kind == 0 && fd == 1 && cli_isatty(1) ? 64 : 512;
+    setvbuf(s->fp, s->buffer, buffering, size);
+#else
     int buffering = kind == 0 && fd == 2                    ? _IONBF
                     : kind == 0 && fd == 1 && cli_isatty(1) ? _IOLBF
                                                             : _IOFBF;
     setvbuf(s->fp, s->buffer, buffering, 512);
+#endif
     return s->fp;
 }
 FILE *port_standard(int fd) {
@@ -453,9 +471,18 @@ int clarice_main(int argc, char **argv) {
     for (int i = 3; i < descriptor_capacity; i++)
         if (descriptors[i] && port_close(i))
             write_failed = 1;
-    for (int i = 0; i < TEMP_LIMIT; i++)
-        if (temporary[i][0] && cli_remove(temporary[i]))
-            write_failed = 1;
+#ifndef CLARICE_NO_TEMP_FILES
+#ifdef CLARICE_SORT_BATCH
+    if (temporary) {
+#endif
+        for (int i = 0; i < TEMP_LIMIT; i++)
+            if (temporary[i][0] && cli_remove(temporary[i]))
+                write_failed = 1;
+#ifdef CLARICE_SORT_BATCH
+        temporary = NULL; /* released by the command allocation sweep below */
+    }
+#endif
+#endif
     while (allocations)
         port_free(allocations + 1);
     discard_spares();
@@ -699,8 +726,16 @@ unsigned port_sleep(unsigned seconds) {
     }
     return 0;
 }
+#ifndef CLARICE_NO_TEMP_FILES
 const char *port_temp_new(void) {
     yield_now();
+#ifdef CLARICE_SORT_BATCH
+    if (!temporary) {
+        temporary = port_calloc(TEMP_LIMIT, sizeof *temporary);
+        if (!temporary)
+            return NULL;
+    }
+#endif
     for (int i = 0; i < TEMP_LIMIT; i++)
         if (!temporary[i][0]) {
             if (cli_temp_create(temporary[i], sizeof temporary[i])) {
@@ -725,6 +760,7 @@ void port_temp_remove(const char *name) {
     port_abort();
 }
 
+#ifndef CLARICE_SORT_BATCH
 int port_track_temp(const char *name) {
     if (strlen(name) >= sizeof temporary[0]) {
         errno = ENAMETOOLONG;
@@ -738,6 +774,8 @@ int port_track_temp(const char *name) {
     errno = EMFILE;
     return -1;
 }
+#endif
+#endif
 
 #ifdef CLARICE_DD_RUNTIME
 int port_ftruncate(int fd, off_t size) {

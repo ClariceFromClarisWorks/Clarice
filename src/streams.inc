@@ -73,22 +73,44 @@ static void error(const char *s, int e) {
     errsay("\n");
 }
 
-static long cli_read(int fd, void *data, unsigned long count) {
-    if (fd != 0 || input_ref == -2)
+static long stream_read(short ref, void *data, unsigned long count) {
+    if (ref == -2)
         return -1;
     if (!count)
         return 0;
-    int code = vstream_code(input_ref);
+    int code = vstream_code(ref);
     if (code >= SERIAL_STREAM_FIRST)
         return serial_stream_read(code, data, count);
     if (code)
-        return vstream_read(input_ref, data, count);
-    if (input_ref < 0) {
+        return vstream_read(ref, data, count);
+    if (ref < 0) {
         if (session_io)
             return session_io->read(session_io->context, data, count);
         return app_screen_active() ? app_screen_read(data, count) : app_terminal_read(data, count);
     }
     long n = count;
-    int e = FSRead(input_ref, &n, data);
+    int e = FSRead(ref, &n, data);
     return e && e != eofErr ? -1 : n;
+}
+
+static long cli_read(int fd, void *data, unsigned long count) {
+    return fd == 0 ? stream_read(input_ref, data, count) : -1;
+}
+
+/* Snapshot the descriptor at open, before later redirections can change it.
+   Only the originating shell owns the reference and its current file mark. */
+static int stream_alias(int slot, int writing, short *ref) {
+    if (slot == SLOT_TTY) {
+        if (session_io ? shell_session_cancelled()
+                       : shell_session_active() || !app_terminal_available()) {
+            errsay("/dev/tty: no controlling terminal\n");
+            return permErr;
+        }
+        *ref = -1;
+        return 0;
+    }
+    if (writing ? slot != SLOT_OUT && slot != SLOT_ERR : slot != SLOT_IN)
+        return permErr;
+    *ref = slot == SLOT_IN ? input_ref : slot == SLOT_OUT ? output_ref : error_ref;
+    return *ref == -2 ? rfNumErr : 0;
 }

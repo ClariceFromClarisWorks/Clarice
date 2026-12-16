@@ -8,45 +8,49 @@ out = root / "work/build/pipelines"
 out.mkdir(parents=True, exist_ok=True)
 help_text = {
     "dd": (
-        "dd [if=file] [of=file] [bs=N|ibs=N obs=N] [count=N] [skip=N] [seek=N]\n"
-        "Copy binary data forks. Default input/output are stdin/stdout; - also means a "
-        "stream.\n"
-        "Operands:\n"
+        "dd [if=file] [of=file] [bs=N|ibs=N obs=N] [count=N] [skip=N] [seek=N] [conv=LIST]\n"
+        "Copy data forks. Use distinct input and output files. Defaults are stdin and "
+        "stdout. Use - for either stream.\n"
+        "Warning: of= normally truncates the data fork even with count=0. Use "
+        "conv=notrunc to keep the unwritten tail.\n"
+        "\nOperands:\n"
         "  bs, ibs, obs\tBlock sizes. Default: 512 bytes. bs overrides ibs/obs.\n"
         "  count=N\tCopy N input blocks. Zero copies none.\n"
         "  skip=N\tSkip N input blocks.\n"
-        "  seek=N\tSkip N output blocks. Requires of=.\n"
+        "  seek=N\tStart N blocks into of=. This can resize the file.\n"
         "  conv=LIST\tCombine conversions with commas.\n"
         "Sizes accept decimal, k (1024), b (512) and x products. Offsets must fit signed "
         "32-bit HFS positions.\n"
-        "Conversions: notrunc keeps the existing tail, sync pads short blocks, swab swaps "
-        "pairs, lcase/ucase change ASCII case.\n"
-        "Read errors fail; noerror is unsupported. Errors and cancellation can leave "
+        "Conversions: notrunc, sync (pad short blocks), swab (swap pairs), lcase or "
+        "ucase (change ASCII case).\n"
+        "Read errors stop the copy. The noerror option is unsupported. Errors and "
+        "cancellation can leave "
         "partial output. No raw disk devices, resource forks or Finder metadata.\n"
         "Example: dd if=/dev/zero of=/tmp/zeros bs=1024 count=8\n"
-        "Record counts go to stderr. Status: 0 success, nonzero error, 130 cancelled.\n"
+        "Record counts go to stderr.\n\nExit status: 0 success, nonzero error, 130 cancelled.\n"
     ),
     "mktemp": (
         "mktemp [-dqt] [-p DIRECTORY] [--] [template]\n"
-        "Create an empty file exclusively and print its path. Default template: "
-        "/tmp/tmp.XXXXXXXXXX. Replaces the last six X characters.\n"
-        "Options:\n"
+        "Create a new empty file and print its path. End the template with at least "
+        "six Xs. Only the last six are replaced.\n"
+        "Use an absolute or relative path as written unless -p or -t applies.\n"
+        "With -p, -t or no template, use exported TMPDIR first, then -p DIRECTORY, "
+        "then /tmp. The default template is tmp.XXXXXXXXXX.\n"
+        "\nOptions:\n"
         "  -d\tCreate a directory.\n"
         "  -q\tSuppress creation errors.\n"
-        "  -p DIRECTORY\tUse temporary-directory mode. Exported TMPDIR overrides DIRECTORY.\n"
-        "  -t\tUse temporary-directory mode. Default directory: /tmp. Template may contain "
-        "separators only with -p.\n"
-        "Without directory mode, explicit templates are relative to the current directory.\n"
+        "  -p DIRECTORY\tPut the template under the chosen directory.\n"
+        "  -t\tUse a temporary directory. Omit path separators unless using -p.\n"
         "No name-only -u or Unix ownership/permission protection. Names are "
         "collision-checked and predictable.\n"
         "Example: mktemp /tmp/report.XXXXXX\n"
     ),
     "sleep": (
-        "sleep [--] seconds\n"
-        "Wait cooperatively for a nonnegative whole number of seconds.\n"
-        "Macintosh ticks (60 per second) measure the wait; Ctrl+C cancels.\n"
-        "No fractional, suffixed or multiple duration operands.\n"
-        "Example: sleep 2\n"
+        "sleep [--] duration ...\n"
+        "Sum nonnegative decimal durations. Suffix s, m, h or d selects seconds\n"
+        "(default), minutes, hours or days. Use up to nine decimal places.\n"
+        "The total rounds up to a 1/60-second tick. Ctrl+C cancels.\n"
+        "Example: sleep 1m 2.5s\n"
         "No data input or normal output.\n"
     ),
     "printenv": (
@@ -64,7 +68,7 @@ help_text = {
         "Default: report the first difference with byte and line positions.\n"
         "-l reports every differing byte (decimal offset, octal byte values).\n"
         "-s suppresses difference and file-error diagnostics; cannot combine -l.\n"
-        "Status: 0 equal, 1 different, 2 error, 130 interrupted.\n"
+        "\nExit status: 0 equal, 1 different, 2 error, 130 interrupted.\n"
         "Example: cmp -s original copied\n"
         "No text conversion, resource-fork comparison or GNU skip operands.\n"
     ),
@@ -75,22 +79,29 @@ help_text = {
         "Not a cryptographic hash or authenticity check. Resource forks excluded.\n"
         "Example: cksum downloaded.clx\n"
     ),
-    "basename": "basename path [suffix]\nPrint the final path component, optionally removing a suffix.\n",
-    "dirname": "dirname path\nPrint the parent directory portion.\n",
-    "tee": "tee [-a] [file ...]\nCopy stdin to stdout and files; -a appends. -i (Unix signal masking) unsupported.\n",
+    "basename": "basename path [suffix]\nPrint the final path component, optionally removing a suffix.\nExample: basename /home/notes.txt .txt\n",
+    "dirname": "dirname path\nPrint the parent directory portion.\nExample: dirname /home/notes.txt\n",
+    "tee": (
+        "tee [-a] [file ...]\n"
+        "Copy stdin to stdout and each named file.\n"
+        "Warning: each file's data fork is truncated unless you use -a to append.\n"
+        "No -i option for Unix signal handling.\n"
+        "Example: ls /home | tee -a names\n"
+    ),
     "tail": (
         "tail [-f] [-n count|-c count] [file ...]\n"
-        "Last 10 lines by default; +count starts at that line/byte.\n"
-        "-f follows one file descriptor and yields until Ctrl+C; truncation restarts it.\n"
-        "-m UTF-8 counting is deferred because the pinned upstream implementation has bugs."
+        "Print the last ten lines by default. The tail must fit in memory.\n"
         "\n"
-        "Retained tails use available application memory; this is not a disk-backed tail.\n"
+        "Options:\n"
+        "  -n N, -c N\tShow N lines or bytes. +N starts at line or byte N.\n"
+        "  -f\tFollow one file until Ctrl+C. Restart after truncation.\n"
+        "Example: tail -n 5 notes\n"
     ),
     "sort": (
         "sort [-Cbcdfimnru] [-o FILE] [-t CHAR] [-k KEY] [file ...]\n"
         "Sort text, spilling large inputs to private /tmp files. Default key: the whole "
         "line.\n"
-        "Options:\n"
+        "\nOptions:\n"
         "  -n, -r, -u\tNumeric, reverse or unique output.\n"
         "  -c, -C\tCheck order; -C suppresses diagnostics.\n"
         "  -k KEY\tSelect a field range, start[,end].\n"
@@ -103,13 +114,30 @@ help_text = {
         " maximum record size depends on memory.\n"
     ),
     "wc": "wc [-l] [-w] [-c|-m] [file ...]\nCount lines, words, bytes (-c) or UTF-8 characters (-m). Default: lines words bytes.\n",
-    "head": "head [-count|-n count] [file ...]\nPrint the first count lines (default 10). Multiple files get headers.\n",
+    "head": (
+        "head [-qv] [-count|-n count|-c bytes] [file ...]\n"
+        "Print the first ten lines by default.\n"
+        "\n"
+        "Options:\n"
+        "  -n N\tPrint N lines.\n"
+        "  -c N\tPrint N bytes.\n"
+        "  -q, -v\tNever or always show file headings.\n"
+        "\n"
+        "Example: head -n 5 notes\n"
+    ),
     "cut": (
         "cut -b list [-n] [file ...]\n"
         "cut -c list [file ...]\n"
         "cut -f list [-d delimiter] [-s] [file ...]\n"
-        "Select byte, UTF-8 character or field ranges (1,3-5,8-). Default delimiter: tab.\n"
-        "-n avoids splitting UTF-8 bytes; -s omits lines without the field delimiter.\n"
+        "Select ranges such as 1,3-5,8-.\n"
+        "\n"
+        "Options:\n"
+        "  -b, -c, -f\tSelect bytes, UTF-8 characters or fields.\n"
+        "  -n\tAvoid splitting a UTF-8 character in byte mode.\n"
+        "  -d CHAR\tSet the field separator (default tab).\n"
+        "  -s\tSkip lines without a field separator.\n"
+        "\n"
+        "Example: cut -d : -f 1 names\n"
     ),
     "tr": (
         "tr [-cCds] set1 [set2]\n"
@@ -117,28 +145,90 @@ help_text = {
         "Sets accept ranges, escapes and character classes such as [:upper:].\n"
     ),
     "uniq": (
-        "uniq [-c] [-d|-u] [-f fields] [-s chars] [input [output]]\n"
-        "Filter adjacent repeated lines; -c count, -d duplicates only, -u unique only.\n"
-        "-f/-s skip fields/characters when comparing. Sort first for nonadjacent repeats.\n"
-        "-c may combine with -d or -u; both -d and -u select no lines.\n"
+        "uniq [-ci] [-w BYTES] [-d|-u] [-f FIELDS] [-s BYTES] [input [output]]\n"
+        "Filter adjacent equal lines. Sort first to group all duplicates.\n"
+        "Use - or omit a file for stdin or stdout. Keep output separate from input. "
+        "An existing output file loses its data fork contents.\n"
+        "\n"
+        "Options:\n"
+        "  -c\tShow counts.\n"
+        "  -d, -u\tShow repeated or unique lines. Both select nothing.\n"
+        "  -i\tIgnore ASCII case.\n"
+        "  -f FIELDS\tSkip this many fields.\n"
+        "  -s BYTES\tSkip bytes after any skipped fields.\n"
+        "  -w N\tCompare at most N bytes after skipping.\n"
+        "Example: sort names | uniq -c\n"
     ),
 }
 for name, help in help_text.items():
     s = (root / f"src/vendor/sbase/{name}.c").read_text()
     marker = "main(int argc, char *argv[])\n{"
     assert marker in s
-    if name in ("wc", "cut", "sort", "head", "tail"):
+    if name == "sleep":
+        s = s.replace("usage: %s num", "usage: %s [--] duration[s|m|h|d] ...")
+        s = s.replace("int\n" + marker, '#include "sleep-duration.inc"\n\nint\n' + marker)
+        s = s.replace("unsigned seconds;", "unsigned seconds = 0;\n    unsigned long nanos = 0;")
+        start = s.index("if (argc != 1)")
+        end = s.index("while ((seconds", start)
+        s = s[:start] + r"""if (!argc)
+        usage();
+    for (int i = 0; i < argc; i++)
+        if (!add_duration(argv[i], &seconds, &nanos))
+            eprintf("invalid duration or total out of range: %s\n", argv[i]);
+    """ + s[end:]
+        s = s.replace("return 0;", """/* 60 / 1e9 = 3 / 50e6, so the product fits in 32 bits. */
+    if (nanos && cli_pause_ticks((3 * nanos + 49999999UL) / 50000000UL))
+        return 130;
+    return 0;""")
+    if name == "uniq":
+        start = s.index("static size_t\nuniqskip(")
+        s = s[:start] + (root / "src/ports/uniq-match.inc").read_text() + "\n" + s[start:]
+        s = s.replace("case 'c':", """case 'i':
+        ignore_case = 1;
+        break;
+    case 'w':
+        width = estrtonum(EARGF(usage()), 0, INT_MAX);
+        break;
+    case 'c':""")
+        s = s.replace("[-c]", "[-ci] [-w bytes]")
+        start = s.index("if (prevoff >= 0 &&")
+        end = s.index("++prevlinecount;", start)
+        s = s[:start] + "if (prevoff >= 0 && same_line(l, loff)) {\n            " + s[end:]
+        # Sorted files commonly alternate equal-length records. Reuse capacity.
+        s = s.replace("if (!prevl.data || l->len >= prevl.len) {", """if (l->len > prev_capacity) {
+            prev_capacity = l->len;""")
+        s = s.replace("while (isblank(l->data[i]))", "while (i < l->len && isblank((unsigned char)l->data[i]))")
+        s = s.replace("!isblank(l->data[i])", "!isblank((unsigned char)l->data[i])")
+    if name == "head":
+        start = s.index("static void\nhead(")
+        end = s.index("static void\nusage(", start)
+        s = s[:start] + (root / "src/ports/head-span.inc").read_text() + s[end:]
+        s = s.replace("[-num | -n num]", "[-qv] [-num | -n num | -c bytes]")
+        s = s.replace(
+            "case 'n':",
+            """case 'v':
+        case 'q':
+            headers = ARGC() == 'v' ? 1 : -1;
+            break;
+        case 'c':
+        case 'n':
+            count_bytes = ARGC() == 'c';""",
+        )
+        s = s.replace("n = ARGNUMF();", "count_bytes = 0;\n        n = ARGNUMF();")
+        s = s.replace("many = argc > 1;", "many = headers ? headers > 0 : argc > 1;")
+        s = s.replace('head(stdin,', 'if (headers > 0)\n            puts("==> <stdin> <==");\n        head(stdin,')
+    if name in ("wc", "sort"):
         help += (
             "Input defaults to stdin (or use -); output defaults to stdout.\n"
             "Data forks only; resource forks and Finder metadata are not stream data.\n"
         )
-    if name == "tee":
-        help += "Reads stdin; each file operand receives a copy as well as stdout.\n"
+    if name in ("cut", "head", "tail"):
+        help = help.replace("Example: ", "Read a data fork or stdin (-).\nExample: ")
     if name == "tr":
         help += "Reads stdin and writes stdout; no file operands.\n"
     if name not in ("cmp", "dd", "printenv"):
-        help += "Status: 0 success, nonzero error, 130 interrupted.\n"
-    if name in ("wc", "cut", "tr", "sort", "uniq", "tail"):
+        help += "\nExit status: 0 success, nonzero error, 130 interrupted.\n"
+    if name in ("wc", "tr", "sort"):
         help += "UTF-8 processing does not convert the terminal font from MacRoman.\n"
     if name in ("wc", "tr", "sort"):
         help = help.replace(name + " ", name + "-sbase ", 1)
@@ -146,8 +236,8 @@ for name, help in help_text.items():
     usage, body = help.split("\n", 1)
     if name == "cut":
         other, third, body = body.split("\n", 2)
-        usage += "\n  " + other + "\n  " + third
-    help = "Usage:\n  " + usage + "\n" + body.replace("Example: ", "Example:\n  ")
+        usage += "\n       " + other + "\n       " + third
+    help = "Usage: " + usage + "\n\n" + body.replace("Example: ", "\nExample:\n  ").replace("\n\n\n", "\n\n")
     s = s.replace(
         marker,
         marker
@@ -214,6 +304,10 @@ for name, help in help_text.items():
     if name == "cmp":
         s = s.replace("for (n = 1; ; n++) {", "for (n = 1; ; n++) {\n if (!(n & 255)) port_poll();")
     if name == "cksum":
+        # Keep the CRC table address in a register on 68000; retain -Os for the rest of the port.
+        signature = "static void\ncksum(int"
+        assert s.count(signature) == 1
+        s = s.replace(signature, 'static __attribute__((optimize("O2"))) void\ncksum(int')
         s = s.replace(
             "while ((n = read(fd, buf, sizeof(buf))) > 0) {",
             "while ((n = read(fd, buf, sizeof(buf))) > 0) {\n port_poll();",

@@ -1,4 +1,4 @@
-# Optional BusyBox strings for Clarice
+# BusyBox strings for Clarice
 
 This package builds the genuine BusyBox 1.37.0 `miscutils/strings.c` applet,
 Copyright 2003 Tito Ragusa. Its original GPL-2.0-or-later notice is retained.
@@ -26,7 +26,7 @@ The source preparer also stages Gregory Pietsch's public-domain newlib option
 parser, pinned at `src/vendor/newlib-getopt/getopt.c`
 (original SHA-256
 `2399ee8333cde616dae0344ec2cf373bb350a32d0e2b19b3f8045412b97a1a15`),
-using the existing qualified `scripts/prepare-userland-getopt.py` adapter.
+using the `scripts/prepare-userland-getopt.py` adapter.
 It treats a lone `-` as an operand, preventing a read past the option string's
 terminator while preserving normal option permutation. Its corresponding
 lone-`+` correction applies only to the unused `getopt_long_only` entry point.
@@ -48,8 +48,8 @@ may leave partial output. Files named `-` select stdin. No operands also select
 stdin; upstream's `-f` labels for these two forms remain distinct.
 
 Build with `sh scripts/build-busybox-strings.sh`. It uses the pinned ordinary
-68000 toolchain and emits `work/busybox-strings/strings.clx` plus an optional
-package directory. It does not alter the standard command inventory. The CLX
+68000 toolchain and emits `work/busybox-strings/strings.clx` for the
+standard installer. The CLX
 declares the same existing runtime 1.9 floor as the current BusyBox tools,
 with no new Core imports or ABI changes. Binary distribution also requires the
 corresponding source and notices described in the repository's licensing and

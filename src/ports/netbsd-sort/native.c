@@ -2,6 +2,8 @@
 #include "../../help-output.h"
 #include "err.h"
 #include <getopt.h>
+#include "../../commands/mac-files.h"
+#include "../safe-save.h"
 #undef fopen
 #define fopen port_fopen
 #undef fclose
@@ -36,6 +38,34 @@ int study_sort_close(FILE *f) {
     }
     return rc;
 }
+/* Never truncate an input, even if a different spelling names the same HFS
+ * file. On error/interrupt the host closes streams and aborts the token. */
+static void save_error(const char *path) {
+    if (errno == EINTR)
+        exit(130);
+    err(2, "cannot replace %s", path);
+}
+FILE *sort_stage(const char *path, void **save) {
+    CInfoPBRec pb;
+    char native[PATH_CAP], stage[264];
+    if (resolve_ex(path, native, NULL, 0))
+        errx(2, "invalid output path: %s", path);
+    int rc = info(native, &pb);
+    if (rc ? rc != fnfErr : isdir(&pb) || is_link(&pb))
+        errx(2, "expected a regular output file: %s", path);
+    *save = cli_replace_begin(path, stage, sizeof stage);
+    if (!*save)
+        save_error(path);
+    FILE *f = fopen(stage, "w");
+    if (!f)
+        save_error(path);
+    return f;
+}
+void sort_finish(FILE *f, void *save, const char *path) {
+    if (fflush(f) || study_sort_close(f) || cli_replace_commit(save))
+        save_error(path);
+}
+
 FILE *ftmp(void) {
     const char *name = port_temp_new();
     if (!name)
@@ -107,19 +137,33 @@ int upstream_main(int argc, char **argv) {
     if (argc == 2 && !strcmp(argv[1], "--help"))
         return help_output(
             1,
-            "Usage:\n  sort [-nghucszbrdfi] [-k KEY] [-t CHAR] [FILE ...]\n"
+            "Usage: sort [-c | -C | -m] [-nghuszbrdfi] [-o OUT] [-k START[,END]] [-t CHAR] "
+            "[FILE ...]\n"
+            "\n"
             "Sort data-fork records in C/byte order; stdin is used with no FILE or -.\n"
-            "Options:\n  -n, -g, -h\tNumeric, general numeric or human suffix order.\n"
+            "\n"
+            "Options:\n"
+            "  -n, -g, -h\tNumeric, general numeric or human suffix order.\n"
             "  -r, -s, -u\tReverse, stable equal-key order, unique keys.\n"
             "  -c, -C\tCheck order; -C suppresses disorder diagnostics.\n"
-            "  -b, -d, -f, -i\tIgnore leading blanks, dictionary, fold case, ignore nonprinting bytes.\n"
-            "  -k KEY, -t CHAR\tSelect fields and field delimiter.\n"
-            "  -z\tUse NUL record terminators.\n  -m\tMerge already-sorted input files.\n"
+            "  -b, -f, -i\tIgnore leading blanks, case or nonprinting bytes.\n"
+            "  -d\tCompare letters, digits and blanks only.\n"
+            "  -k START[,END]\tUse fields numbered from 1. Omit END to use the rest of the line.\n"
+            "  -t CHAR\tSet the field separator.\n"
+            "  -z\tUse NUL record terminators.\n"
+            "  -m\tMerge already-sorted input files.\n"
+            "  -o OUT\tStage and replace a regular file. OUT may also be an input. "
+            "Unavailable with -c or -C.\n"
+            "\n"
+            "Never use > on an input file. The shell truncates it before sort runs.\n"
             "Records grow with available memory; larger inputs spill to owned /tmp files.\n"
             "Equal-key -u representatives may differ across spill runs.\n"
-            "-o, -M, -V and alternate temporary directories are unsupported.\n"
-            "Redirect to a separate output file; never redirect onto an input file.\n"
-            "Status: 0 success/ordered, 1 disorder, nonzero error, 130 cancellation.\n");
+            "-M, -V and alternate temporary directories are unsupported.\n"
+            "\n"
+            "Example:\n"
+            "  sort -t : -k 2,2 names\n"
+            "\n"
+            "Exit status: 0 success/ordered, 1 disorder, nonzero error, 130 cancellation.\n");
     /* NetBSD fixit/getopt may rewrite argv: never lend shell-owned storage. */
     char **v = malloc((argc + 1) * sizeof *v);
     if (!v)

@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-COMMANDS=${CLARICE_BUILD_COMMANDS:-"wc head cut tr uniq tee tail sort basename dirname cmp cksum sleep printenv mktemp dd"}
+COMMANDS=${CLARICE_BUILD_COMMANDS:-"wc head cut tr uniq tee tail sort basename dirname cmp cksum sleep printenv mktemp dd macroman split"}
 export COMMANDS
 IMAGE=ghcr.io/autc04/retro68@sha256:dd923969100f408943f73c9618b3c7628686aae819583eecb0ddd1837da6943c
 python3 "$ROOT/scripts/prepare-pipelines.py"
@@ -33,7 +33,14 @@ for name in $COMMANDS; do
             work/build/pipelines/mktemp-runtime.o
         runtime=work/build/pipelines/mktemp-runtime.o
     fi
-    m68k-apple-macos-gcc $flags -Dmain=upstream_main -c work/build/pipelines/$name.c -o \
+    if [ "$name" = uniq ] || [ "$name" = sleep ]; then
+        runtime=work/build/pipelines/$name-runtime.o
+        m68k-apple-macos-gcc -m68000 -Os -fno-common -ffunction-sections -fdata-sections \
+            -DCLARICE_NO_TEMP_FILES -c src/ports/runtime.c -o "$runtime"
+    fi
+    source=work/build/pipelines/$name.c
+    case "$name" in split | macroman) source=src/ports/$name.c ;; esac
+    m68k-apple-macos-gcc $flags -Dmain=upstream_main -c "$source" -o \
         work/build/pipelines/$name.o
     m68k-apple-macos-ld -r --gc-sections -u clarice_main work/build/pipelines/$name.o $objects \
         "$runtime" "$libgcc" -o work/build/$name.o
@@ -41,6 +48,7 @@ done
 '
 for name in $COMMANDS; do
     runtime=1.0
+    case "$name" in split | macroman) runtime=1.9 ;; esac
     if [ "$name" = dd ]; then runtime=1.5; fi
     python3 "$ROOT/scripts/pack-command.py" "$ROOT/work/build/$name.o" "$ROOT/work/build/$name.clx" \
         --runtime "$runtime"

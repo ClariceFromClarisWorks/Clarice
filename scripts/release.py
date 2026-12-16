@@ -152,8 +152,8 @@ def begin(root):
     )
 
 
-def check_core(data, build, identity=None):
-    if len(data) < 128 or data[65:73] != b"APPLCLRC":
+def check_core(data, build, identity=None, *, finder=b"APPLCLRC", helper=None):
+    if len(data) < 128 or data[65:73] != finder:
         raise ValueError("not a Clarice MacBinary application")
     if binascii.crc_hqx(data[:124], 0) != int.from_bytes(data[124:126], "big"):
         raise ValueError("MacBinary header checksum")
@@ -176,6 +176,7 @@ def check_core(data, build, identity=None):
     stamp = None
     display_identity = None
     updater = None
+    bundled_helper = None
     code = False
     for i in range(count):
         pos = types + 2 + i * 8
@@ -197,6 +198,10 @@ def check_core(data, build, identity=None):
                 code = True
             if kind == b"CLXU" and ident == 128:
                 updater = resource[offset + 4 : offset + 4 + length]
+            if kind == b"CLXH" and ident == 128:
+                if bundled_helper is not None:
+                    raise ValueError("duplicate recovery helper resource")
+                bundled_helper = resource[offset + 4 : offset + 4 + length]
             if kind == b"CLUP" and ident == 128:
                 stamp = resource[offset + 4 : offset + 4 + length]
             if kind == b"CLID" and ident == 128:
@@ -207,6 +212,8 @@ def check_core(data, build, identity=None):
         raise ValueError("Core build/compatibility stamp does not match release")
     if identity is not None and display_identity != identity_resource(identity):
         raise ValueError("Core C/Rez display identity does not match central metadata")
+    if helper is not None and bundled_helper != helper:
+        raise ValueError("Core recovery helper differs from the built MacBinary")
     return updater
 
 
@@ -229,7 +236,12 @@ def seal(root):
     updater = root / "work/update-command/clarice.clx"
     core = root / "work/build/Clarice.bin"
     if (
-        check_core(core.read_bytes(), session["build"], session["build_identity"])
+        check_core(
+            core.read_bytes(),
+            session["build"],
+            session["build_identity"],
+            helper=(root / "work/update-helper/ClariceUpdater.bin").read_bytes(),
+        )
         != updater.read_bytes()
     ):
         raise ValueError("Core bundled updater does not match validated build")

@@ -8,6 +8,8 @@ static int extract_hqx(FILE *fp, const char *dir) {
         archive_hqx_read(header, sizeof header) != sizeof header || header[0] || archive_hqx_crc())
         return paramErr;
     int e = file_name(f.name, name, n);
+    if (!dir)
+        return e ? e : list_member("", f.name);
     memcpy(f.finder, header + 1, 8);
     f.flags = word(header + 9);
     f.length[0] = update_be32(header + 11);

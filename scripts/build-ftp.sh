@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build the native FTP client or the separately installed foreground server.
+# Build the native FTP client or the managed server.
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 case "$#:${1-}" in
@@ -9,7 +9,7 @@ case "$#:${1-}" in
         ;;
     1:--server)
         command=ftpd
-        runtime=1.10
+        runtime=1.15
         ;;
     *)
         printf '%s\n' 'usage: build-ftp.sh [--server]' >&2
@@ -30,11 +30,13 @@ compile() {
         -o "/src/work/ftp/$(basename "$source").o"
 }
 compile network/native
-compile "$command"
 if [ "$command" = ftpd ]; then
+    compile "$command"
     compile vendor/mactcp/nettcp -DCLARICE_NETTCP_PASSIVE
 else
-    compile vendor/mactcp/nettcp
+    # Keep client-local calls relative within the same code section.
+    compile "$command" -fno-function-sections
+    compile vendor/mactcp/nettcp -DCLARICE_NETTCP_FINISH_SEND
 fi
 set -- "/src/work/ftp/$command.o" /src/work/ftp/native.o /src/work/ftp/nettcp.o
 if [ "$command" = ftpd ]; then

@@ -27,6 +27,5 @@ build time is not itself an assembled release source companion. Preserve the
 pinned originals and modifications needed to reproduce the distributed binary.
 No licence exception for private development is implied.
 
-Unshipped optional/editor experiments and their historical decision records are
-maintained privately. No Apple System software, ROM or driver redistribution
+No Apple System software, ROM or driver redistribution
 grant is asserted. Do not include such media in a source or installer package.

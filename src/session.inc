@@ -2,8 +2,10 @@
    No second parser, process model, or environment copy on each command. */
 typedef struct {
     struct sh_saved shell;
+    struct sh_fd_state files;
     ClariceSessionIO io;
     ClariceSessionWire wire;
+    CompletionState *completion;
     int closed, status, flow, flow_status, depth, source_depth, loop, functions_active;
     int substatus, script_depth, output_error, history_enabled;
     unsigned long substitutions, commands, history_count;
@@ -14,6 +16,9 @@ static int session_ui;
 static void session_capture(ShellSession *s) {
     s->shell.env = sh_env;
     s->shell.env_defaults = sh_env_defaults;
+    s->shell.optoff = sh_optoff;
+    s->shell.options = sh_options;
+    s->shell.aliases = sh_aliases;
     s->shell.args = sh_owned_args;
     s->shell.argv = sh_argv;
     s->shell.argc = sh_argc;
@@ -31,6 +36,7 @@ static void session_capture(ShellSession *s) {
     s->substitutions = sh_substitutions;
     s->script_depth = script_depth;
     s->output_error = output_error;
+    s->files = sh_files;
     s->input = input_ref;
     s->output = output_ref;
     s->error = error_ref;
@@ -42,6 +48,9 @@ static void session_capture(ShellSession *s) {
 static void session_activate(const ShellSession *s) {
     sh_env = s->shell.env;
     sh_env_defaults = s->shell.env_defaults;
+    sh_optoff = s->shell.optoff;
+    sh_options = s->shell.options;
+    sh_aliases = s->shell.aliases;
     sh_owned_args = s->shell.args;
     sh_argv = s->shell.argv;
     sh_argc = s->shell.argc;
@@ -59,6 +68,7 @@ static void session_activate(const ShellSession *s) {
     sh_substitutions = s->substitutions;
     script_depth = s->script_depth;
     output_error = s->output_error;
+    sh_files = s->files;
     input_ref = s->input;
     output_ref = s->output;
     error_ref = s->error;
@@ -76,16 +86,19 @@ void *cli_session_open(const ClariceSessionIO *io) {
     s->io = *io;
     s->input = s->output = s->history = -1;
     s->error = -3;
+    for (int i = 0; i < 7; i++)
+        s->files.extra[i] = -2;
     s->shell.env_defaults = sh_env_defaults;
     /* A fresh supplementary shell inherits exported values, not local variables
     or function definitions. Its directory starts at Clarice's root. */
     struct sh_env **tail = &s->shell.env;
     for (struct sh_env *e = sh_env; e; e = e->next)
-        if ((e->flags & (SH_ENV_SET | SH_ENV_EXPORT)) == (SH_ENV_SET | SH_ENV_EXPORT)) {
+        if ((e->flags & (SH_ENV_SET | SH_ENV_EXPORT)) == (SH_ENV_SET | SH_ENV_EXPORT) &&
+            strcmp(e->name, "OPTIND")) {
             *tail = env_new(e->name, strlen(e->name), e->value);
             if (!*tail)
                 goto fail;
-            (*tail)->flags = e->flags;
+            (*tail)->flags = SH_ENV_SET | SH_ENV_EXPORT;
             tail = &(*tail)->next;
         }
     s->shell.argc = 1;
@@ -101,30 +114,57 @@ fail:
     free(s);
     return 0;
 }
+static void session_enter(ShellSession *s, ShellSession *local) {
+    session_capture(local);
+    local_session = local;
+    session_activate(s);
+    session_io = &s->io;
+}
+static void session_leave(ShellSession *s) {
+    session_capture(s);
+    session_io = 0;
+    session_activate(local_session);
+    local_session = 0;
+}
 int cli_session_run(void *opaque, const char *command) {
     ShellSession *s = opaque;
     if (!s || s != remote_session || local_session || s->closed || !command)
         return 125;
     ShellSession local;
-    session_capture(&local);
-    local_session = &local;
-    session_activate(s);
-    session_io = &s->io;
+    session_enter(s, &local);
+    if (s->completion)
+        reset_completion(s->completion);
     session_exit_requested = 0;
     int rc = shell_run(command);
     s->closed = session_exit_requested;
-    session_capture(s);
-    session_io = 0;
-    session_activate(&local);
-    local_session = 0;
+    session_leave(s);
     return (rc & 255) | (s->closed ? 256 : 0);
+}
+int cli_session_complete(void *opaque, char *line, unsigned long cap, int *cursor) {
+    ShellSession *s = opaque;
+    if (!s || s != remote_session || local_session || s->closed || !line || cap < LINE_CAP ||
+        !cursor || *cursor < 0 || !memchr(line, 0, LINE_CAP) || (size_t)*cursor > strlen(line))
+        return -1;
+    if (!s->completion) {
+        s->completion = calloc(1, sizeof *s->completion);
+        if (!s->completion)
+            return -1;
+        reset_completion(s->completion);
+    }
+    ShellSession local;
+    session_enter(s, &local);
+    int rc = complete_line(s->completion, line, cursor);
+    session_leave(s);
+    return rc;
 }
 int cli_session_close(void *opaque) {
     ShellSession *s = opaque;
     if (!s || s != remote_session || local_session)
         return -1;
     env_free(s->shell.env);
+    env_free(s->shell.aliases);
     sh_functions_free(s->shell.functions);
+    free(s->completion);
     free(s->shell.args);
     free(s);
     remote_session = 0;
@@ -155,11 +195,17 @@ void cli_session_prompt(void *opaque, char *out, unsigned long cap) {
     if (!cap)
         return;
     out[0] = 0;
-    if (s != remote_session || local_session)
+    if (!s || s != remote_session || local_session)
         return;
     const char *d = strrchr(s->shell.unixdir, '/');
     d = d && d[1] ? d + 1 : "/";
-    snprintf(out, cap, "%s > ", d);
+    if (s->wire && s->wire(CLARICE_SESSION_WIRE_TELNET, NULL, 0) > 0) {
+        struct sh_env *e = env_find(s->shell.env, "HOSTNAME");
+        char name[33];
+        prompt_hostname(name, e && (e->flags & SH_ENV_SET) ? e->value : "");
+        snprintf(out, cap, "[%s] %s > ", *name ? name : "Telnet", d);
+    } else
+        snprintf(out, cap, "%s > ", d);
 }
 int shell_session_cancelled(void) {
     return session_io ? session_io->cancelled(session_io->context) : 0;

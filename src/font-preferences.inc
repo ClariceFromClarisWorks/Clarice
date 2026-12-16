@@ -20,10 +20,12 @@ static void font_measure_fixed(short id, int size, int *fixed) {
     TextSize(oldsize);
     TextFace(oldface);
 }
-static unsigned long native_font_choices(short id, int *fixed, int strikes) {
+enum FontScan { all_sizes, first_usable_size };
+
+static unsigned long native_font_choices(short id, enum FontScan scan) {
     unsigned long sizes = 0;
     Handle h = GetResource('FOND', id);
-    int valid = 0, locked = 0;
+    int fixed, valid = 0, locked = 0;
     signed char state = 0;
     if (h) {
         LoadResource(h);
@@ -31,12 +33,12 @@ static unsigned long native_font_choices(short id, int *fixed, int strikes) {
             state = HGetState(h);
             HLock(h);
             locked = 1;
-            valid = font_fond_choices((const unsigned char *)*h, GetHandleSize(h), &sizes, fixed);
+            valid = font_fond_choices((const unsigned char *)*h, GetHandleSize(h), &sizes, &fixed);
         }
     }
     if (valid) {
         /* A stale association is not an installed bitmap. Check this family's
-     supported plain strikes before offering or selecting its sizes. */
+           supported plain strikes before offering or selecting its sizes. */
         unsigned long present = 0;
         for (unsigned long i = 0; i < (unsigned long)font_word((unsigned char *)*h + 52) + 1; i++) {
             unsigned char *entry = (unsigned char *)*h + 54 + i * 6;
@@ -44,35 +46,46 @@ static unsigned long native_font_choices(short id, int *fixed, int strikes) {
             short resource = (short)font_word(entry + 4);
             if (size < 6 || size > 24 || font_word(entry + 2))
                 continue;
-            if ((GetResource('NFNT', resource) || GetResource('FONT', resource)) &&
-                RealFont(id, size)) {
+            Handle bitmap = GetResource('NFNT', resource);
+            if (!bitmap)
+                bitmap = GetResource('FONT', resource);
+            if (!bitmap)
+                continue;
+            if (scan == first_usable_size && !fixed && !LMGetFractEnable() && *bitmap) {
+                long length = GetHandleSize(bitmap);
+                if (length > 0 && bitmap_is_proportional((const unsigned char *)*bitmap, length))
+                    continue;
+            }
+            if (RealFont(id, size)) {
                 int mono;
                 font_measure_fixed(id, size, &mono);
-                if (mono)
+                if (mono) {
                     present |= 1UL << (size - 6);
+                    if (scan == first_usable_size)
+                        break;
+                }
             }
         }
         HSetState(h, state);
-        *fixed = present != 0;
-        return strikes ? present : 0;
+        return present;
     }
     if (locked)
         HSetState(h, state);
     /* Original FONT resources predate FOND. RealFont alone is not a bitmap test
     on outline-capable systems, so require the legacy resource as well. */
-    if (strikes && id >= 0 && id <= 255)
-        for (int size = 6; size <= 24; size++)
-            if (GetResource('FONT', id * 128 + size) && RealFont(id, size))
-                sizes |= 1UL << (size - 6);
     unsigned long present = 0;
-    for (int size = 6; size <= 24; size++)
-        if (sizes & (1UL << (size - 6))) {
+    if (id >= 0 && id <= 255)
+        for (int size = 6; size <= 24; size++) {
+            if (!GetResource('FONT', id * 128 + size) || !RealFont(id, size))
+                continue;
             int mono;
             font_measure_fixed(id, size, &mono);
-            if (mono)
+            if (mono) {
                 present |= 1UL << (size - 6);
+                if (scan == first_usable_size)
+                    break;
+            }
         }
-    *fixed = present != 0;
     return present;
 }
 
@@ -81,8 +94,7 @@ static unsigned long native_font_choices(short id, int *fixed, int strikes) {
 static int font_native_selection(short *id, int requested, unsigned long *available) {
     short choices[2] = {*id, 4};
     for (int i = 0; i < 2; i++) {
-        int fixed;
-        unsigned long sizes = native_font_choices(choices[i], &fixed, 1);
+        unsigned long sizes = native_font_choices(choices[i], all_sizes);
         if (sizes) {
             *id = choices[i];
             if (available)
@@ -95,11 +107,10 @@ static int font_native_selection(short *id, int requested, unsigned long *availa
         for (int i = 1; i <= CountMItems(all); i++) {
             unsigned char name[256];
             short other;
-            int fixed;
             GetMenuItemText(all, i, name);
             if (!installed_font(name, &other))
                 continue;
-            unsigned long sizes = native_font_choices(other, &fixed, 1);
+            unsigned long sizes = native_font_choices(other, all_sizes);
             if (sizes) {
                 *id = other;
                 if (available)
@@ -123,6 +134,7 @@ static void font_menu_dispose(MenuHandle menu) {
     if (menu)
         DisposeMenu(menu);
 }
+/* Build only after the current family has a valid size menu. */
 static MenuHandle font_family_menu(short current, int *chosen) {
     MenuHandle all = GetMenuHandle(132), menu = NewMenu(210, (const unsigned char *)"\pFont");
     if (!menu)
@@ -135,13 +147,12 @@ static MenuHandle font_family_menu(short current, int *chosen) {
     for (int i = 1; i <= CountMItems(all); i++) {
         unsigned char name[256];
         short id;
-        int fixed;
         GetMenuItemText(all, i, name);
         if (!installed_font(name, &id))
             continue;
-        if (!native_font_choices(id, &fixed, 1))
-            continue;
-        if (!fixed)
+        /* The size menu already validated the current family. For the others,
+           one usable bitmap is enough to offer the family. */
+        if (id != current && !native_font_choices(id, first_usable_size))
             continue;
         if (!font_menu_append(menu, name)) {
             font_menu_dispose(menu);
@@ -157,8 +168,7 @@ static MenuHandle font_family_menu(short current, int *chosen) {
     return menu;
 }
 static MenuHandle font_size_menu(short id, int old, int *chosen) {
-    int fixed;
-    unsigned long sizes = native_font_choices(id, &fixed, 1);
+    unsigned long sizes = native_font_choices(id, all_sizes);
     if (!sizes)
         return 0;
     int selected = font_nearest_size(sizes, old);

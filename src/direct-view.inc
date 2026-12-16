@@ -1,5 +1,5 @@
 /* Isolated 1709 proof: compose complete ASCII history rows straight into a
-   discardable bitmap, then present once. No screen snapshot or row CopyBits.
+   discardable bitmap, then present once. No retained screen snapshot.
    Sparse changes and every unsupported view use the unchanged native renderer. */
 #include "direct-invert.h"
 #include "direct-gate.h"
@@ -24,7 +24,7 @@ static int direct_stage_supported(void) {
    Avoid formatting it merely to reject sparse history; all other states use
    the shared viewport calculation, including tiny diagnostic widths. */
 static long direct_stage_live_first(void) {
-    if (columns >= 4 && !input[0] && !text[current_line % ROWS][0]) {
+    if (columns >= 4 && !input[0] && !text[current_line & history_mask][0]) {
         long first = current_line - visible;
         return first < oldest_line ? oldest_line : first;
     }
@@ -64,7 +64,8 @@ static int direct_stage_draw_rows(int first_row, int end_row) {
         return 0;
     if (live && !scrollback && !force_draw && first - drawn_first < visible)
         return 0;
-    if (!force_draw && direct_stage_sparse_first(text[first % ROWS], last_screen[0], columns))
+    if (!force_draw &&
+        direct_stage_sparse_first(text[first & history_mask], last_screen[0], columns))
         return 0;
     char screen[40][COLS] __attribute__((aligned(2)));
     int prompt, changed = 0;
@@ -93,7 +94,16 @@ static int direct_stage_draw_rows(int first_row, int end_row) {
                 right--;
             changed += right - left;
         }
-        for (int x = 0; x < columns; x++) {
+        /* Even-aligned model rows. Printable ASCII causes no inter-byte
+           carry or borrow. The low invalid lane or any high bit triggers
+           the exact scalar check, including embedded NUL padding. */
+        int x = 0;
+        for (; x + 4 <= columns; x += 4) {
+            uint32_t word = *(const DirectGateWord *)(view[row] + x);
+            if ((word | (word - 0x20202020UL) | (word + 0x01010101UL)) & 0x80808080UL)
+                break;
+        }
+        for (; x < columns; x++) {
             unsigned char c = view[row][x];
             if (c < 32 || c > 126) {
                 if (c)
@@ -143,6 +153,35 @@ static int direct_stage_draw_rows(int first_row, int end_row) {
             return 0;
         }
     }
+    /* A live thumb drag can move only a few rows. Keep the single
+       clipped presentation and reuse visible, verified history inside
+       the existing stage. A covered or pending update needs fresh glyphs. */
+    int begin = first_row, end = end_row;
+    Rect retained, moved;
+    int shift = first - drawn_first;
+    int reuse = !partial && !force_draw && !busy && scrollback > 0 && labs(shift) >= 4 &&
+                labs(shift) <= visible / 2 && (!inverse || direct_stage_invert_ram) &&
+                FrontWindow() == win && EmptyRgn(((WindowPeek)win)->updateRgn);
+    if (reuse) {
+        int top = shift < 0 ? -shift : 0;
+        int bottom = end_row - (shift > 0 ? shift : 0);
+        SetRect(&moved, TEXT_LEFT, TEXT_TOP + top * 11, TEXT_LEFT + columns * 6,
+                TEXT_TOP + bottom * 11);
+        retained = moved;
+        OffsetRect(&retained, 0, shift * 11);
+        reuse = region_contains(win->visRgn, &retained) &&
+                region_contains(win->clipRgn, &retained) && region_contains(win->visRgn, &moved) &&
+                region_contains(win->clipRgn, &moved);
+        for (int row = top; reuse && row < bottom; row++)
+            if (asm_terminal_row_changed(view[row], last_screen[row + shift]))
+                reuse = 0;
+        if (reuse) {
+            if (shift < 0)
+                end = top;
+            else
+                begin = bottom;
+        }
+    }
     HNoPurge(direct_stage_handle);
     HLock(direct_stage_handle);
     stage.baseAddr = *direct_stage_handle;
@@ -160,7 +199,7 @@ static int direct_stage_draw_rows(int first_row, int end_row) {
     TextFace(0);
     TextMode(srcCopy);
     int complete = 1;
-    for (int row = first_row; row < end_row; row++) {
+    for (int row = begin; row < end; row++) {
         /* Full ASCII rows can feed the glyph routine directly. Only a row
      containing NUL padding needs a separate space-filled glyph string. */
         const char *chars = view[row];
@@ -175,7 +214,7 @@ static int direct_stage_draw_rows(int first_row, int end_row) {
         /* Every row was validated before painting, and no event can change the
      font or viewport here. The first checked row initialises glyphs/planes;
      subsequent nonzero-phase rows need only composition. */
-        if (row > first_row && phase)
+        if (row > begin && phase)
             native_glyph_compose_at(output, chars, columns, phase);
         else if (!native_glyph_row_to(output, chars, columns, phase)) {
             complete = 0;
@@ -188,8 +227,8 @@ static int direct_stage_draw_rows(int first_row, int end_row) {
     if (complete) {
         if (inverse && direct_stage_invert_ram) {
             t = TickCount();
-            direct_stage_invert((unsigned char *)stage.baseAddr, px, py + first_row * 11,
-                                columns * 6, (end_row - first_row) * 11);
+            direct_stage_invert((unsigned char *)stage.baseAddr, px, py + begin * 11, columns * 6,
+                                (end - begin) * 11);
             direct_stage_invert_ticks += TickCount() - t;
         }
         Rect area;
@@ -206,6 +245,11 @@ static int direct_stage_draw_rows(int first_row, int end_row) {
         ForeColor(blackColor);
         BackColor(whiteColor);
         t = TickCount();
+        if (reuse) {
+            HideCursor();
+            CopyBits(&win->portBits, &stage, &retained, &moved, srcCopy, 0);
+            ShowCursor();
+        }
         CopyBits(&stage, &win->portBits, &area, &area,
                  inverse && !direct_stage_invert_ram ? notSrcCopy : srcCopy, 0);
         direct_stage_present_ticks += TickCount() - t;

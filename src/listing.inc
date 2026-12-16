@@ -1,5 +1,6 @@
-#include "name-columns.h"
+#include "shell-builtins.h"
 #include "serial-names.h"
+#include "adb-devices.h"
 static const CInfoPBRec list_device = {0};
 #define LS_START ((void)0)
 #define LS_PHASE(n) ((void)0)
@@ -8,11 +9,12 @@ static const CInfoPBRec list_device = {0};
 /* Fixed-column output in catalog order. A small invocation-owned name block
    avoids a second catalog pass when it fits; otherwise retain streaming passes. */
 typedef struct {
-    int detail, human, paged, multi, used, presented, since_poll, measure, longest, columns, cell,
-        slot, width;
+    int detail, human, paged, multi, used, presented, since_poll, measure, longest, next, width;
     char row[133], created[17];
     unsigned long created_seconds, last_poll;
-    int created_valid;
+    int created_valid, operand;
+    struct ListOrder *order;
+    struct ListTree *tree;
     char *buffer;
     unsigned buffered;
     unsigned char *names;
@@ -20,9 +22,161 @@ typedef struct {
 } Listing;
 #define LIST_BUFFER_SIZE 4096
 /* Fifty maximum-length HFS names. Each record has a length/directory byte
-   followed by the native name, before percent encoding. */
+   followed by the native name. Bit 6 marks names requiring percent encoding. */
 #define LIST_NAMES_SIZE (50 * 32)
 #define LIST_NAMES_MAX (32U * 1024U)
+
+/* The order applies within each directory. The existing HFS enumeration
+   provides a stable secondary key, even for identical timestamps. */
+enum { LIST_REVERSE = 4, LIST_TIME = 8, LIST_SIZE = 16, LIST_TREE = 32 };
+typedef struct ListRow {
+    struct ListRow *next;
+    unsigned long key;
+    unsigned short size;
+    unsigned short directory;
+    char text[];
+} ListRow;
+typedef struct ListBlock {
+    struct ListBlock *prev;
+    unsigned long used;
+    unsigned char bytes[2048];
+} ListBlock;
+typedef struct ListOrder {
+    ListBlock *block;
+    ListRow *rows;
+    int flags;
+} ListOrder;
+
+/* Only pending directories need storage. The shared path retains the prefix
+   of every pending sibling while we visit a subtree in display order. */
+typedef struct ListChild {
+    struct ListChild *next;
+    long id;
+    unsigned short prefix, count;
+    char name[];
+} ListChild;
+typedef struct ListTree {
+    ListChild *next, **tail;
+    unsigned prefix;
+    short volume;
+    ListChild *current;
+    char path[PATH_CAP];
+} ListTree;
+
+static int list_child(ListTree *tree, const char *name, const CInfoPBRec *pb) {
+    /* Catalog dots are already encoded. Only synthetic navigation is skipped. */
+    if (!strcmp(name, ".") || !strcmp(name, ".."))
+        return 0;
+    size_t n = strlen(name) + 1;
+    if (tree->prefix + n > PATH_CAP) {
+        error("ls", bdNamErr);
+        return 1;
+    }
+    ListChild *child = cli_alloc(sizeof *child + n);
+    if (!child) {
+        error("ls", memFullErr);
+        return 1;
+    }
+    /* Reuse the indexed directory identity. Virtual names and ordered rows
+       without native records still go through the normal resolver. */
+    child->id =
+        pb && !same_name(name, "dev") && !same_name(name, "mnt") ? pb->dirInfo.ioDrDirID : 0;
+    child->count = pb ? pb->dirInfo.ioDrNmFls : 0;
+    child->prefix = tree->prefix;
+    memcpy(child->name, name, n);
+    child->next = *tree->tail;
+    *tree->tail = child;
+    tree->tail = &child->next;
+    return 0;
+}
+
+static int list_collect(Listing *l, const CInfoPBRec *pb, const char *s, unsigned n,
+                        unsigned name_at) {
+    ListOrder *order = l->order;
+    ListBlock *b = order->block;
+    /* Entries are whole formatted lines or encoded catalog names. The native
+       parameter block and its name pointer expire on the next catalog call. */
+    unsigned bytes = (sizeof(ListRow) + n + 1 + sizeof(void *) - 1) & ~(sizeof(void *) - 1);
+    if (!b || bytes > sizeof b->bytes - b->used) {
+        b = cli_alloc(sizeof *b);
+        if (!b) {
+            error("ls", memFullErr);
+            return 1;
+        }
+        b->prev = order->block;
+        b->used = 0;
+        order->block = b;
+    }
+    ListRow *r = (ListRow *)(b->bytes + b->used);
+    b->used += bytes;
+    r->next = order->rows;
+    order->rows = r;
+    /* In long rows retain the start of the encoded name for -R. */
+    r->directory = !pb || (pb->hFileInfo.ioFlAttrib & 16) ? name_at : 0;
+    r->key = 0;
+    if (pb && pb != &list_device) {
+        if (order->flags & LIST_TIME)
+            r->key = r->directory ? pb->dirInfo.ioDrMdDat : pb->hFileInfo.ioFlMdDat;
+        else if ((order->flags & LIST_SIZE) && !r->directory)
+            r->key =
+                (unsigned long)pb->hFileInfo.ioFlLgLen + (unsigned long)pb->hFileInfo.ioFlRLgLen;
+    }
+    r->size = n;
+    memcpy(r->text, s, n);
+    r->text[n] = 0;
+    if (!l->detail) {
+        int width = n + (r->directory && strcmp(s, ".") && strcmp(s, ".."));
+        if (width > l->longest)
+            l->longest = width;
+    }
+    return app_yield() ? 130 : 0;
+}
+
+/* Sort links rather than moving rows. Poll between small batches, including
+   during merges. Blocks own all storage even if a merge is interrupted. */
+static int list_sort(ListOrder *o) {
+    /* Collection prepends rows, so -r alone is already in the right order. */
+    if (!(o->flags & (LIST_TIME | LIST_SIZE)))
+        return 0;
+    unsigned poll = 0;
+    for (unsigned span = 1;; span *= 2) {
+        ListRow *left = o->rows, **tail = &o->rows;
+        unsigned runs = 0;
+        while (left) {
+            runs++;
+            ListRow *right = left;
+            unsigned a = 0, b = span;
+            while (right && a < span) {
+                right = right->next;
+                a++;
+                if (!(++poll & 127) && app_yield())
+                    return 130;
+            }
+            while (a || (b && right)) {
+                /* Equal keys take the older catalog entry first unless reversed. */
+                if (!a || (b && right &&
+                           ((o->flags & LIST_REVERSE) ? left->key > right->key
+                                                      : left->key <= right->key))) {
+                    *tail = right;
+                    right = right->next;
+                    b--;
+                } else {
+                    *tail = left;
+                    left = left->next;
+                    a--;
+                }
+                tail = &(*tail)->next;
+                if (!(++poll & 127) && app_yield())
+                    return 130;
+            }
+            left = right;
+        }
+        *tail = 0;
+        if (runs < 2)
+            return 0;
+    }
+}
+
 static void list_drain(Listing *l) {
     if (l->buffered) {
         if (!output_error)
@@ -53,7 +207,7 @@ static int list_flush(Listing *l) {
         l->row[l->used++] = '\n';
         list_write(l, l->row, l->used);
         l->used = 0;
-        l->slot = 0;
+        l->next = 0;
         if (!l->presented) {
             term_present();
             l->presented = 1;
@@ -68,45 +222,30 @@ static int list_item(Listing *l, const char *name, const CInfoPBRec *pb) {
     if (l->detail < 0)
         return app_yield() ? 130 : 0;
     LS_START;
-    if (l->measure) {
-        int n = strlen(name);
-        if ((!pb || (pb->hFileInfo.ioFlAttrib & 16)) && strcmp(name, ".") && strcmp(name, ".."))
-            n++;
-        if (n > l->longest)
-            l->longest = n;
-        return app_yield() ? 130 : 0;
-    }
     int dir = !pb || (pb->hFileInfo.ioFlAttrib & 16), e;
     if (l->detail) {
-        char meta[PATH_CAP + 128], data[32], resource[32], kind[6], type[10];
+        char meta[PATH_CAP + 128], data[32], resource[32];
         unsigned int flags = pb ? pb->hFileInfo.ioFlFndrInfo.fdFlags : 0;
         int j;
-        kind[0] = pb == &list_device ? 'c' : dir ? 'd' : is_link(pb) ? 'l' : '-';
-        kind[1] = pb && (pb->hFileInfo.ioFlAttrib & 1) ? 'L' : '-';
-        kind[2] = flags & 0x4000 ? 'I' : '-';
-        kind[3] = flags & 0x1000 ? 'N' : '-';
-        kind[4] = flags & 0x2000 ? 'B' : '-';
-        kind[5] = 0;
-        for (j = 0; j < 8; j++) {
-            unsigned char c =
-                dir || pb == &list_device ? '-' : ((unsigned char *)&pb->hFileInfo.ioFlFndrInfo)[j];
-            type[j + (j >= 4)] = (c >= 32 && c < 127) ? c : '.';
-        }
-        type[4] = ' ';
-        type[9] = 0;
-        /* Avoid general printf parsing for every catalog entry. */
-        int k = 0, n;
-        static const char hex[] = "0123456789ABCDEF";
-        k = l->detail == 2 ? 5 : 3;
-        memcpy(meta, kind, k);
-        meta[k++] = ' ';
+        /* Fill the output row in place. The ordinary -l format omits N/B. */
+        meta[0] = pb == &list_device ? 'c' : dir ? 'd' : is_link(pb) ? 'l' : '-';
+        meta[1] = pb && (pb->hFileInfo.ioFlAttrib & 1) ? 'L' : '-';
+        meta[2] = flags & 0x4000 ? 'I' : '-';
+        int k = 3, n;
         if (l->detail == 2) {
+            static const char hex[] = "0123456789ABCDEF";
+            meta[k++] = flags & 0x1000 ? 'N' : '-';
+            meta[k++] = flags & 0x2000 ? 'B' : '-';
+            meta[k++] = ' ';
             for (j = 12; j >= 0; j -= 4)
                 meta[k++] = pb && pb != &list_device ? hex[(flags >> j) & 15] : '-';
-            meta[k++] = ' ';
         }
+        meta[k++] = ' ';
         if (!pb || dir || pb == &list_device) {
             memset(meta + k, ' ', 22);
+            k += 22;
+        } else if (!pb->hFileInfo.ioFlLgLen && !pb->hFileInfo.ioFlRLgLen && !l->human) {
+            memcpy(meta + k, "         0          0 ", 22);
             k += 22;
         } else if (!l->human) {
             format_decimal_field(meta + k, (unsigned long)pb->hFileInfo.ioFlLgLen);
@@ -130,8 +269,13 @@ static int list_item(Listing *l, const char *name, const CInfoPBRec *pb) {
                 meta[k++] = ' ';
             }
         }
-        memcpy(meta + k, type, 9);
-        k += 9;
+        for (j = 0; j < 8; j++) {
+            if (j == 4)
+                meta[k++] = ' ';
+            unsigned char c =
+                dir || pb == &list_device ? '-' : ((unsigned char *)&pb->hFileInfo.ioFlFndrInfo)[j];
+            meta[k++] = (c >= 32 && c < 127) ? c : '.';
+        }
         meta[k++] = ' ';
         if (pb && pb != &list_device) {
             unsigned long seconds =
@@ -147,20 +291,24 @@ static int list_item(Listing *l, const char *name, const CInfoPBRec *pb) {
             memset(meta + k, ' ', 16);
         k += 16;
         meta[k++] = ' ';
-        n = strlen(name);
-        memcpy(meta + k, name, n);
-        k += n;
-        if (dir && strcmp(name, ".") && strcmp(name, ".."))
+        unsigned name_at = k;
+        for (const char *p = name; *p; p++)
+            meta[k++] = *p;
+        if (dir && !l->operand && strcmp(name, ".") && strcmp(name, ".."))
             meta[k++] = '/';
         meta[k++] = '\n';
         LS_PHASE(2);
+        if (l->order)
+            return list_collect(l, pb, meta, k, name_at);
         list_write(l, meta, k);
         return output_error ? 1 : ls_yield(l->paged) ? 130 : 0;
     }
+    if (l->order)
+        return list_collect(l, pb, name, strlen(name), 1);
     /* Names arrive encoded; append the directory marker without printf or a
     second length scan. Preserve the historical 103-byte operand display bound. */
     char shown[104];
-    int len = 0, width = app_columns();
+    int len = 0;
     while (name[len] && len < 103) {
         shown[len] = name[len];
         len++;
@@ -172,31 +320,18 @@ static int list_item(Listing *l, const char *name, const CInfoPBRec *pb) {
         list_write(l, shown, len);
         return output_error ? 1 : ls_yield(l->paged) ? 130 : 0;
     }
-    /* The widest displayed name fixes one grid for the whole directory. A live
-    catalog change between passes can require a wider grid; never overlap rows. */
-    if (len > l->longest) {
+    int width = app_columns();
+    /* Advance one fixed cell instead of dividing to find the column count
+       and multiplying every item back to its offset. A growing name or a
+       resize starts a new row so an old cell never overlaps the new grid. */
+    if (len > l->longest || width != l->width || l->next + l->longest > width) {
         if ((e = list_flush(l)))
             return e;
-        l->longest = len;
-        l->cell = len + 2;
-        l->columns = name_columns(len, width);
-    }
-    if (width != l->width) {
-        if ((e = list_flush(l)))
-            return e;
+        if (len > l->longest)
+            l->longest = len;
         l->width = width;
-        l->columns = name_columns(l->longest, width);
     }
-    if (l->slot == l->columns) {
-        if ((e = list_flush(l)))
-            return e;
-    }
-    int at = l->slot * l->cell;
-    if (l->used && at + len > width) {
-        if ((e = list_flush(l)))
-            return e;
-        at = 0;
-    }
+    int at = l->next;
     if (len > width) {
         shown[len++] = '\n';
         list_write(l, shown, len);
@@ -205,7 +340,7 @@ static int list_item(Listing *l, const char *name, const CInfoPBRec *pb) {
     memset(l->row + l->used, ' ', at - l->used);
     memcpy(l->row + at, shown, len);
     l->used = at + len;
-    l->slot++;
+    l->next = at + l->longest + 2;
     if (l->used == width)
         return list_flush(l);
     /* Poll immediately after a slow catalog call, even on a partial row. */
@@ -218,25 +353,34 @@ static int list_item(Listing *l, const char *name, const CInfoPBRec *pb) {
     return 0;
 }
 /* Names are owned only by this list invocation, never retained between calls. */
-static void list_remember(Listing *l, const char *raw, unsigned n, int dir) {
-    if (!l->measure || !l->names)
-        return;
-    if (n > 31 || n + 1 > l->names_capacity - l->named) {
-        cli_free(l->names);
-        l->names = 0;
-        l->named = 0;
-        return;
+static int list_measure(Listing *l, const char *raw, unsigned n, const char *shown, int dir) {
+    unsigned displayed = strlen(shown);
+    int width = (int)displayed + dir;
+    if (width > l->longest)
+        l->longest = width;
+    if (l->names) {
+        /* Keep native lengths so escaping never forces an earlier second pass.
+           Every transformation by encode_name expands the name. Only those
+           entries need another encoding when replayed. */
+        int escaped = displayed != n;
+        if (n > 31 || n + 1 > l->names_capacity - l->named) {
+            cli_free(l->names);
+            l->names = 0;
+            l->named = 0;
+        } else {
+            l->names[l->named++] = (unsigned char)(n | (dir ? 0x80 : 0) | (escaped ? 0x40 : 0));
+            memcpy(l->names + l->named, raw, n);
+            l->named += n;
+        }
     }
-    l->names[l->named++] = (unsigned char)(n | (dir ? 0x80 : 0));
-    memcpy(l->names + l->named, raw, n);
-    l->named += n;
+    return app_yield() ? 130 : 0;
 }
 
 static int list_replay(Listing *l, int all) {
     unsigned at = 0;
     CInfoPBRec pb;
     memset(&pb, 0, sizeof pb);
-    /* Navigation entries are already in display form. Only catalog names need encoding. */
+    /* Navigation entries are in display form. Literal HFS dot names are tagged below. */
     if (all) {
         int e = list_item(l, ".", 0);
         if (e)
@@ -247,17 +391,22 @@ static int list_replay(Listing *l, int all) {
     }
     while (at < l->named) {
         unsigned tag = l->names[at++], n = tag & 31;
-        char raw[32], shown[100];
-        memcpy(raw, l->names + at, n);
-        raw[n] = 0;
+        char stored[32], shown[100];
+        memcpy(stored, l->names + at, n);
+        stored[n] = 0;
         at += n;
-        int e = encode_name(raw, shown, sizeof shown);
-        if (e) {
-            error("ls", e);
-            return 1;
+        const char *name = stored;
+        int e;
+        if (tag & 0x40) {
+            e = encode_name(stored, shown, sizeof shown);
+            if (e) {
+                error("ls", e);
+                return 1;
+            }
+            name = shown;
         }
         pb.hFileInfo.ioFlAttrib = (tag & 0x80) ? 16 : 0;
-        if ((e = list_item(l, shown, &pb)))
+        if ((e = list_item(l, name, &pb)))
             return e;
     }
     return list_flush(l);
@@ -270,7 +419,8 @@ static int list_walk(const char *s, const char *up, const CInfoPBRec *current, i
     unsigned long started = TickCount();
     int e, i;
     list_first = list_entries = 0;
-    app_page_begin();
+    if (!l->tree)
+        app_page_begin();
     int mounts = !strcmp(up, "/mnt");
     if (!mounts) {
         if (!(current->hFileInfo.ioFlAttrib & 16)) {
@@ -278,7 +428,10 @@ static int list_walk(const char *s, const char *up, const CInfoPBRec *current, i
             return e ? e : list_flush(l);
         }
     }
-    if (all && detail >= 0) {
+    if (l->measure && all) {
+        /* Navigation entries are never suffixed or stored in the name block. */
+        l->longest = 2;
+    } else if (all && detail >= 0) {
         if ((e = list_item(l, ".", mounts ? 0 : current)))
             return e;
         CInfoPBRec parent;
@@ -286,16 +439,44 @@ static int list_walk(const char *s, const char *up, const CInfoPBRec *current, i
         strcpy(path, up);
         parent_path(path);
         const CInfoPBRec *p = 0;
-        if (detail > 0 && strcmp(path, "/mnt") && !cli_resolve_info(path, native, 0, &parent))
-            p = &parent;
+        if ((detail > 0 || (l->order && (l->order->flags & LIST_TIME))) && strcmp(path, "/mnt")) {
+            /* A resolved HFS folder already identifies its parent. Only the
+             * pseudo-root, mounts and missing IDs require a namespace lookup. */
+            if (!mounts && !strcmp(up, "/"))
+                p = current;
+            else if (!mounts && current->dirInfo.ioDrParID >= 2) {
+                memset(&parent, 0, sizeof parent);
+                parent.dirInfo.ioVRefNum = current->dirInfo.ioVRefNum;
+                parent.dirInfo.ioDrDirID = current->dirInfo.ioDrParID;
+                parent.dirInfo.ioFDirIndex = -1;
+                parent.dirInfo.ioNamePtr = (unsigned char *)native;
+                if (!PBGetCatInfoSync(&parent))
+                    p = &parent;
+            }
+            if (!p && !cli_resolve_info(path, native, 0, &parent))
+                p = &parent;
+        }
         if ((e = list_item(l, "..", p)))
             return e;
     }
+    int root = !strcmp(up, "/");
+    if (root) {
+        e = l->measure ? list_measure(l, "builtin", 7, "builtin", 1)
+                       : list_item(l, "builtin", NULL);
+        if (e)
+            return e;
+        list_entries++;
+    }
     if (devices) {
-        for (int port = 0; port < 2; port++) {
-            const char *name = serial_node_names[port];
-            list_remember(l, name, strlen(name), 0);
-            if ((e = list_item(l, name, &list_device)))
+        int slots = DEVICE_SLOTS + storage_slots();
+        for (int slot = 1; slot <= slots; slot++) {
+            char node[12];
+            const char *name = device_name(slot, devices, node);
+            if (!name)
+                continue;
+            e = l->measure ? list_measure(l, name, strlen(name), name, 0)
+                           : list_item(l, name, &list_device);
+            if (e)
                 return e;
             list_entries++;
         }
@@ -327,7 +508,7 @@ static int list_walk(const char *s, const char *up, const CInfoPBRec *current, i
                 return 1;
             }
             entry = 0;
-            if (detail > 0) {
+            if (detail > 0 || (l->order && (l->order->flags & LIST_TIME))) {
                 char root[40];
                 snprintf(root, sizeof root, "%s:", raw);
                 if (!info(root, &pb))
@@ -360,27 +541,35 @@ static int list_walk(const char *s, const char *up, const CInfoPBRec *current, i
                 return 1;
             }
             name[name[0] + 1] = 0;
-            if (devices && serial_node_index((char *)name + 1) >= 0)
+            if (root && same_name((char *)name + 1, "builtin"))
+                continue;
+            if (devices && device_present((char *)name + 1, devices))
                 continue;
             if (encode_name((char *)name + 1, shown, sizeof shown))
                 return 1;
         }
+        /* The optional width pass already sees every real child. Never
+           enqueue it twice on a low-memory two-pass listing. */
+        if (!mounts && (pb.hFileInfo.ioFlAttrib & 16) && l->tree && !l->order &&
+            (l->measure || !l->multi || detail) && list_child(l->tree, shown, &pb))
+            return 1;
         LS_PHASE(1);
         list_entries++;
-        list_remember(l, mounts ? raw : (char *)name + 1, mounts ? strlen(raw) : name[0],
-                      !entry || (entry->hFileInfo.ioFlAttrib & 16));
-        if ((e = list_item(l, shown, entry)))
+        if (l->measure)
+            e = list_measure(l, mounts ? raw : (char *)name + 1, mounts ? strlen(raw) : name[0],
+                             shown, !entry || (entry->hFileInfo.ioFlAttrib & 16));
+        else
+            e = list_item(l, shown, entry);
+        if (e)
             return e;
         if (list_entries == 1) {
-            if (!l->multi || detail) {
+            if (!l->order && (!l->multi || detail)) {
                 term_present();
                 list_first = TickCount() - started;
             }
         }
     }
-    e = list_flush(l);
-    list_ticks = TickCount() - started;
-    return e;
+    return list_flush(l);
 }
 /* Match only the installation's dev directory, including a native or /mnt alias. */
 static int list_device_directory(const char *native) {
@@ -391,33 +580,132 @@ static int list_device_directory(const char *native) {
     return !resolve("/dev", dev) && same_name(native, dev);
 }
 
-static int list_impl(const char *s, int detail, int all, int paged, int human, int one) {
+enum { LIST_AUTO, LIST_ONE, LIST_COLUMNS, LIST_OPERAND };
+
+static int list_ordered(const char *s, const char *up, const CInfoPBRec *current, int all,
+                        int devices, Listing *l, int order) {
+    ListOrder o = {0, 0, order};
+    l->order = &o;
+    int e = list_walk(s, up, current, l->detail, all, devices, l);
+    l->order = 0;
+    if (!e)
+        e = list_sort(&o);
+    CInfoPBRec pb;
+    if (!e && !l->detail) {
+        memset(&pb, 0, sizeof pb);
+        l->width = app_columns();
+    }
+    for (ListRow *r = o.rows; !e && r; r = r->next) {
+        if (l->detail) {
+            list_write(l, r->text, r->size);
+            e = output_error ? 1 : ls_yield(l->paged) ? 130 : 0;
+            if (!e && l->tree && r->directory && r->text[r->size - 2] == '/') {
+                /* list_write has consumed the line. Drop only the directory suffix. */
+                r->text[r->size - 2] = 0;
+                e = list_child(l->tree, r->text + r->directory, 0);
+            }
+        } else {
+            pb.hFileInfo.ioFlAttrib = r->directory ? 16 : 0;
+            e = r->directory && l->tree && list_child(l->tree, r->text, 0)
+                    ? 1
+                    : list_item(l, r->text, &pb);
+        }
+    }
+    while (o.block) {
+        ListBlock *b = o.block;
+        o.block = b->prev;
+        cli_free(b);
+    }
+    return e ? e : list_flush(l);
+}
+
+static int list_impl(const char *s, int detail, int all, int paged, int human, int display,
+                     ListTree *tree) {
     Listing l;
     memset(&l, 0, sizeof l);
-    l.width = app_columns();
     l.detail = detail;
     l.human = human;
     l.paged = paged;
-    l.multi = !one && output_ref < 0 && !script_depth;
+    int order = display & (LIST_REVERSE | LIST_TIME | LIST_SIZE);
+    display &= ~(LIST_REVERSE | LIST_TIME | LIST_SIZE);
+    l.operand = display == LIST_OPERAND;
+    l.multi = display == LIST_COLUMNS || (display == LIST_AUTO && output_ref < 0 && !script_depth);
     /* Buffer only native file output, not terminal/session/device streams. Failure
     to obtain this optional working memory retains direct streaming. */
-    if (output_ref >= 0 && detail >= 0)
+    if (output_ref >= 0 && detail >= 0 && !l.operand)
         l.buffer = cli_alloc(LIST_BUFFER_SIZE);
     unsigned long start = TickCount();
-    char np[PATH_CAP] = {0}, up[PATH_CAP] = {0};
+    char np[PATH_CAP], up[PATH_CAP];
+    /* Only the optional canonical result is read on a failed resolution. */
+    up[0] = 0;
     CInfoPBRec current;
     /* Resolve once for both passes. This metadata belongs only to this invocation. */
-    int e = cli_resolve_info(s, np, up, &current);
-    int devices = !e && (current.hFileInfo.ioFlAttrib & 16) && list_device_directory(np);
+    int e;
+    if (builtin_directory(s) || !strncmp(s, "/builtin/", 9)) {
+        /* Shell entries have no HFS backing or Finder metadata. */
+        memset(&current, 0, sizeof current);
+        app_page_begin();
+        if (!builtin_directory(s)) {
+            if (!builtin_rank(s + 9)) {
+                error("ls", fnfErr);
+                e = 1;
+            } else
+                e = list_item(&l, s, &current);
+        } else if (l.operand)
+            e = list_item(&l, s, NULL);
+        else {
+            e = 0;
+            l.longest = 11;
+            for (int i = 0; builtins[i].name[0] && !e; i++)
+                e = list_item(&l, builtins[i].name, &current);
+        }
+        if (!e)
+            e = list_flush(&l);
+        goto finished;
+    }
+    if (tree && tree->current && tree->current->id && !(detail && all)) {
+        /* Detailed -a needs true self and parent records. Other modes use
+           only the volume, folder ID and count hint from the catalog. */
+        memset(&current, 0, sizeof current);
+        current.hFileInfo.ioFlAttrib = 16;
+        current.dirInfo.ioVRefNum = tree->volume;
+        current.dirInfo.ioDrDirID = tree->current->id;
+        current.dirInfo.ioDrNmFls = tree->current->count;
+        np[0] = 0;
+        e = 0;
+    } else if (l.operand || tree) {
+        /* -d and -R never follow a final link, even if a queued child changed. */
+        e = strlen(s) >= PATH_CAP ? bdNamErr : resolve_ex(s, np, up, 0);
+        if (!e)
+            e = info(np, &current);
+    } else
+        e = cli_resolve_info(s, np, up, &current);
+    int devices =
+        !e && !l.operand && (current.hFileInfo.ioFlAttrib & 16) &&
+        (!strcmp(up, "/dev") || list_device_directory(np));
+    if (devices)
+        devices |= adb_devices(NULL) | sound_device() | slot_devices();
     /* A reserved device lookup deliberately stops before the HFS catalog. Reuse
     that native path only after confirming it identifies this installation. */
     if (e == permErr && *up) {
         char *leaf = strrchr(np, ':');
-        if (leaf && serial_node_index(leaf + 1) >= 0) {
+        unsigned sound = leaf && same_name(leaf + 1, "sound") ? sound_device() : 0;
+        if (leaf && (device_index(leaf + 1) >= 0 || adb_address(leaf + 1) || sound ||
+                     storage_present(leaf + 1) || slot_number(leaf + 1))) {
             *leaf = 0;
             if (list_device_directory(np)) {
                 l.multi = 0;
                 e = list_item(&l, s, &list_device);
+                if (!e && detail > 0 && sound) {
+                    list_drain(&l);
+                    say(sound & SOUND_DRIVER ? "Driver: .Sound (-4)\n" : "Driver: unknown\n");
+                    if (sound & SOUND_ATTRIBUTES) {
+                        say(sound & SOUND_STEREO ? "Stereo: yes" : "Stereo: not reported");
+                        say(sound & SOUND_INPUT ? ", built-in input: yes\n"
+                                                : ", built-in input: not reported\n");
+                    } else
+                        say("Capabilities: unknown\n");
+                }
                 if (!e)
                     e = list_flush(&l);
                 goto finished;
@@ -436,10 +724,50 @@ static int list_impl(const char *s, int detail, int all, int paged, int human, i
         error("ls", e);
         e = 1;
     }
+    if (!e && l.operand) {
+        app_page_begin();
+        if (detail)
+            e = list_item(&l, s, !strcmp(up, "/mnt") ? 0 : &current);
+        else {
+            /* Keep the full typed pathname, including any literal HFS slash. */
+            say(s);
+            say("\n");
+            e = output_error ? 1 : ls_yield(paged) ? 130 : 0;
+        }
+        goto finished;
+    }
+    int mounts = !e && !strcmp(up, "/mnt");
+    int directory = !e && (mounts || (current.hFileInfo.ioFlAttrib & 16));
+    if (tree && directory) {
+        if (tree->prefix)
+            say("\n");
+        say(s);
+        say(":\n");
+        if (output_error || ls_yield(paged)) {
+            e = output_error ? 1 : 130;
+            goto finished;
+        }
+        /* List the mount points, but descend only into explicitly named volumes. */
+        if (!mounts) {
+            l.tree = tree;
+            tree->volume = current.dirInfo.ioVRefNum;
+            tree->tail = &tree->next;
+            if (s != tree->path)
+                strcpy(tree->path, !strncmp(s, "native:", 7) ? up : s);
+            tree->prefix = strlen(tree->path);
+            if (tree->prefix && tree->path[tree->prefix - 1] != '/')
+                tree->prefix++;
+        }
+    }
+    if (order && directory) {
+        e = list_ordered(s, up, &current, all, devices, &l, order);
+        goto finished;
+    }
     if (!e && l.multi && !detail) {
         /* cli_alloc preserves UI/error headroom. Failure simply keeps two passes. */
-        int mounts = !strcmp(up, "/mnt");
-        if (mounts || (current.hFileInfo.ioFlAttrib & 16)) {
+        if (!directory)
+            l.multi = 0; /* A single file requires no width pass. */
+        else {
             l.names_capacity = LIST_NAMES_SIZE;
             if (!mounts) {
                 /* The catalog count sizes storage only. Always enumerate to native EOF. */
@@ -450,13 +778,11 @@ static int list_impl(const char *s, int detail, int all, int paged, int human, i
                 }
             }
             l.names = cli_alloc(l.names_capacity);
+            l.measure = 1;
+            e = list_walk(s, up, &current, detail, all, devices, &l);
+            l.measure = 0;
+            l.width = app_columns();
         }
-        l.measure = 1;
-        e = list_walk(s, up, &current, detail, all, devices, &l);
-        l.measure = 0;
-        l.width = app_columns();
-        l.columns = name_columns(l.longest, l.width);
-        l.cell = l.longest + 2;
     }
     if (!e)
         e = l.names ? list_replay(&l, all) : list_walk(s, up, &current, detail, all, devices, &l);
@@ -471,11 +797,35 @@ finished:
         cli_free(l.names);
     return e == 130 ? 130 : output_error ? 1 : e;
 }
+static int list_recursive(const char *s, int detail, int all, int paged, int human, int display) {
+    ListTree tree;
+    tree.current = 0;
+    tree.next = 0;
+    tree.prefix = 0;
+    app_page_begin();
+    int e = list_impl(s, detail, all, paged, human, display, &tree);
+    while (tree.next) {
+        ListChild *p = tree.next;
+        tree.next = p->next;
+        if (!e) {
+            tree.path[p->prefix - 1] = '/';
+            strcpy(tree.path + p->prefix, p->name);
+        }
+        tree.current = p;
+        if (!e)
+            e = list_impl(tree.path, detail, all, paged, human, display, &tree);
+        cli_free(p);
+    }
+    return e;
+}
+
 /* Batch bulk paints, but keep event polling at two ticks and page/first-entry
    presentation immediate. Restore the ordinary cadence on every exit. */
-static int list(const char *s, int detail, int all, int paged, int human, int one) {
+static int list(const char *s, int detail, int all, int paged, int human, int display) {
     app_output_batch(1);
-    int e = list_impl(s, detail, all, paged, human, one);
+    int e = (display & LIST_TREE)
+                ? list_recursive(s, detail, all, paged, human, display & ~LIST_TREE)
+                : list_impl(s, detail, all, paged, human, display, 0);
     app_output_batch(0);
     return e;
 }
@@ -498,31 +848,38 @@ static const char *listing_operand(int argc, char **av, int *index, int *options
 static int ls_command(int argc, char **av) {
     if (argc == 2 && !strcmp(av[1], "--help"))
         return help_output(
-            1,
-            "Usage:\n"
-            "  ls [-lah1P] [--full] [--legend] [--] [path ...]\n"
-            "List HFS entries in catalog order.\n"
-            "Options:\n"
-            "  -l\tShow kind and flags, both fork sizes, type and creator, creation date, and name.\n"
-            "  -a\tInclude leading-dot names and the navigation entries (. and ..).\n"
-            "Default listings omit leading-dot names. Explicit file operands are shown.\n"
-            "Finder invisibility is independent of the name; -l marks it with I.\n"
-            "Real HFS children named . and .. appear as %2E and %2E%2E.\n"
-            "  -h\tUse KiB/MiB for fork sizes; zero indicates an empty fork.\n"
-            "  -1\tShow one entry per line.\n"
-            "  -P\tDisable listing paging if enabled.\n"
-            "  --full\tAdd N/B flags and raw Finder hex.\n"
-            "  --legend\tAdd headings and explanations. Implies -l.\n"
-            "Long listing:\n"
-            "  Kind: d directory, l Clarice link, c serial device, - ordinary file.\n"
-            "  Flags: L locked, I invisible, N name-locked, B bundle (OS-dependent), - clear.\n"
-            "  Fork lengths are logical bytes. Directory and unavailable virtual sizes are blank.\n"
-            "  Creation date comes from HFS, YYYY-MM-DD HH:MM, when available.\n"
-            "  Type and creator are stored codes. A dot represents a nonprintable byte. Stored ???? is literal. Directories show ---- ----.\n"
-            "HFS has no Unix owners, groups or access permissions.\n"
-            "Example:\n"
-            "  ls --legend /mnt\n");
-    int detail = 0, all = 0, paged = 1, human = 0, one = 0, legend = 0, options = 1, n = 0, i;
+            1, "Usage: ls [-lah1CdPrtSR] [--full] [--legend] [--] [path ...]\n"
+               "\n"
+               "List in HFS catalog order.\n"
+               "\n"
+               "Options:\n"
+               "  -l\tKind, flags, both forks, type, creator, date, name.\n"
+               "  -a\tInclude dot names, . and ..\n"
+               "Named files always show. Literal HFS . and .. print as %2E and %2E%2E.\n"
+               "  -h\tKiB/MiB. Zero means empty.\n"
+               "  -1\tOne per line.\n"
+               "  -C\tColumns even when redirected. -l wins.\n"
+               "  -R\tList subdirectories. Skip links and stop at /mnt. -d wins.\n"
+               "  -r\tReverse directory order, including ties.\n"
+               "  -t\tNewest HFS modification first.\n"
+               "  -S\tLargest combined logical fork size first. Directories count as zero.\n"
+               "Last -t or -S wins. Ties keep catalog order.\n"
+               "  -d\tList paths themselves. Do not follow links.\n"
+               "  -P\tDisable paging.\n"
+               "  --full\tAdd N/B flags and Finder hex.\n"
+               "  --legend\tExplain columns. Implies -l.\n"
+               "Long listing:\n"
+               "  d directory, l Clarice link, c stream or informational device, - file.\n"
+               "  L locked, I Finder invisible, N name-locked, B bundle if supported, - clear.\n"
+               "  Logical bytes, blank for directories or devices.\n"
+               "  HFS creation date YYYY-MM-DD HH:MM if known.\n"
+               "  Codes use . for nonprinting bytes, literal ???? and ---- for directories.\n"
+               "HFS has no Unix owners, groups or permissions.\n"
+               "\n"
+               "Example:\n"
+               "  ls --legend /mnt\n");
+    int recursive = 0, order = 0, detail = 0, all = 0, paged = 1, human = 0, display = LIST_AUTO,
+        legend = 0, options = 1, n = 0, i;
     int operand = 1, operand_options = 1;
     for (i = 1; i < argc; i++) {
         if (options && !strcmp(av[i], "--legend")) {
@@ -552,13 +909,28 @@ static int ls_command(int argc, char **av) {
                         human = 1;
                         break;
                     case '1':
-                        one = 1;
+                    case 'C':
+                        if (display != LIST_OPERAND)
+                            display = f[-1] == '1' ? LIST_ONE : LIST_COLUMNS;
+                        break;
+                    case 'R':
+                        recursive = LIST_TREE;
+                        break;
+                    case 'r':
+                        order |= LIST_REVERSE;
+                        break;
+                    case 't':
+                    case 'S':
+                        order = (order & LIST_REVERSE) | (f[-1] == 't' ? LIST_TIME : LIST_SIZE);
+                        break;
+                    case 'd':
+                        display = LIST_OPERAND;
                         break;
                     case 'P':
                         paged = 0;
                         break;
                     default:
-                        errsay("usage: ls [-lah1P] [--full] [--legend] [--] [path ...]\n");
+                        errsay("usage: ls [-lah1CdPrtSR] [--full] [--legend] [--] [path ...]\n");
                         return 2;
                 }
             }
@@ -581,22 +953,27 @@ static int ls_command(int argc, char **av) {
         if (output_error)
             return 1;
     }
+    if (display == LIST_OPERAND)
+        recursive = 0;
     int result = 0;
     for (i = 0; i < (n ? n : 1); i++) {
         const char *path = n ? listing_operand(argc, av, &operand, &operand_options) : ".";
-        if (n > 1) {
+        if (n > 1 && display != LIST_OPERAND) {
             if (i)
                 say("\n");
-            say(path);
-            say(":\n");
+            if (!recursive) {
+                say(path);
+                say(":\n");
+            }
         }
-        if (legend) {
+        if (legend && (!i || display != LIST_OPERAND)) {
             say(detail == 2 ? "FLAGS HEX  " : "FLG ");
             say("      DATA   RESOURCE TYPE CREA CREATED          NAME\n");
             if (output_error)
                 return 1;
         }
-        int e = list(path, detail, all, paged && output_ref < 0 && !script_depth, human, one);
+        int e = list(path, detail, all, paged && output_ref < 0 && !script_depth, human,
+                     display | order | recursive);
         if (e == 130)
             return e;
         if (e)
@@ -606,6 +983,8 @@ static int ls_command(int argc, char **av) {
     }
     return result;
 }
+
+#include "storage.inc"
 
 static int df_row(HParamBlockRec *pb, int human) {
     char size[32], used[32], free_space[32], line[224], raw[32], mount[100];
@@ -621,14 +1000,12 @@ static int df_row(HParamBlockRec *pb, int human) {
     format_size(size, human ? total : (total + 1023) >> 10, human);
     format_size(used, human ? total - available : (total - available + 1023) >> 10, human);
     format_size(free_space, human ? available : (available + 1023) >> 10, human);
-    unsigned char *p = pb->volumeParam.ioNamePtr;
-    memcpy(raw, p + 1, p[0]);
-    raw[p[0]] = 0;
-    if (encode_name(raw, mount, sizeof mount))
+    if (mount_name(pb, mount))
         return 1;
+    volume_source(pb, raw);
     unsigned long percent = blocks ? ((blocks - free_blocks) * 100 + blocks - 1) / blocks : 0;
-    snprintf(line, sizeof line, "%12s %12s %12s %3lu%% /mnt/%s\n", size, used, free_space, percent,
-             mount);
+    snprintf(line, sizeof line, "%-12s %7s %7s %8s %3lu%% /mnt/%s\n", raw, size, used, free_space,
+             percent, mount);
     say(line);
     return output_error ? 1 : app_yield() ? 130 : 0;
 }
@@ -657,8 +1034,8 @@ static int df_command(int argc, char **av) {
         } else
             n++;
     }
-    say(human ? "        Size         Used        Avail Use% Mounted on\n"
-              : "     Size-KB      Used-KB     Avail-KB Use% Mounted on\n");
+    say(human ? "Device          Size    Used    Avail Use% Mounted on\n"
+              : "Device       Size-KB Used-KB Avail-KB Use% Mounted on\n");
     for (i = n ? 0 : 1;; i++) {
         HParamBlockRec pb;
         unsigned char name[256];
@@ -668,38 +1045,9 @@ static int df_command(int argc, char **av) {
         if (n) {
             if (i >= n)
                 break;
-            char native[PATH_CAP];
-            CInfoPBRec item;
-            e = resolve(listing_operand(argc, av, &operand, &operand_options), native);
-            if (!e)
-                e = info(native, &item);
-            if (e) {
-                error("df", e);
-                result = 1;
-                continue;
-            }
-            char *colon = strchr(native, ':');
-            if (!colon) {
-                result = 1;
-                continue;
-            }
-            *colon = 0;
-            /* Enumerate by index: full-path catalog calls need not return a resolved
-      volume reference in their input ioVRefNum field. */
-            int index;
-            for (index = 1;; index++) {
-                memset(&pb, 0, sizeof pb);
-                pb.volumeParam.ioNamePtr = name;
-                pb.volumeParam.ioVolIndex = index;
-                e = PBHGetVInfoSync(&pb);
-                if (e)
-                    break;
-                char label[32];
-                memcpy(label, name + 1, name[0]);
-                label[name[0]] = 0;
-                if (same_name(label, native))
-                    break;
-            }
+            e = volume_operand(listing_operand(argc, av, &operand, &operand_options), &pb, name);
+            if (e == 130)
+                return e;
         } else {
             pb.volumeParam.ioVolIndex = i;
             e = PBHGetVInfoSync(&pb);

@@ -75,6 +75,13 @@ static int unhex(unsigned char *out, const char *in, int n) {
     return 0;
 }
 
+#ifndef REMOTE_SERIAL
+/* Older Telnet servers must refuse network settings, never truncate a
+   long network into a single address or attempt a passwordless fallback. */
+#define TELNET_NETWORK_MAGIC "CLARICE-TELNET-2"
+static unsigned short peer_prefix = 32;
+#endif
+
 static int config_load(ClariceRemoteSettings *s) {
     char data[256], ip[16], a[33], b[65], extra;
     unsigned p = 0, rounds = 0;
@@ -93,8 +100,26 @@ static int config_load(ClariceRemoteSettings *s) {
         !(p = serial_parse_baud(speed)))
         return -1;
 #else
-    if (sscanf(data, AUTH_MAGIC " %15s %u %u %32s %64s %c", ip, &p, &rounds, a, b, &extra) != 5 ||
-        !p || p > 65535)
+    unsigned short prefix = 32;
+    if (!strncmp(data, TELNET_NETWORK_MAGIC " ", sizeof TELNET_NETWORK_MAGIC)) {
+        char network[19], canonical[160];
+        if (sscanf(data, TELNET_NETWORK_MAGIC " %18s %5u %4u %32s %64s", network, &p, &rounds, a,
+                   b) != 5 ||
+            !peer_parse(network, ip, &prefix) || prefix == 32)
+            return -1;
+        /* Numeric conversions accept signs and can run together when a
+           separator is missing. Require the exact record written below,
+           allowing a final Mac, Unix or DOS line ending. */
+        int len = snprintf(canonical, sizeof canonical, TELNET_NETWORK_MAGIC " %s %u %u %s %s",
+                           network, p, rounds, a, b);
+        if (len < 0 || len >= (int)sizeof canonical || len > n || memcmp(data, canonical, len) ||
+            (data[len] && strcmp(data + len, "\n") && strcmp(data + len, "\r") &&
+             strcmp(data + len, "\r\n")))
+            return -1;
+    } else if (sscanf(data, AUTH_MAGIC " %15s %u %u %32s %64s %c", ip, &p, &rounds, a, b, &extra) !=
+               5)
+        return -1;
+    if (!p || p > 65535)
         return -1;
 #endif
     if ((rounds != AUTH_ROUNDS && rounds != 1000) || !NetParseIP(ip) || unhex(salt, a, 16) ||
@@ -102,6 +127,7 @@ static int config_load(ClariceRemoteSettings *s) {
         return -1;
 #ifndef REMOTE_SERIAL
     auth_rounds = rounds;
+    peer_prefix = prefix;
 #endif
     strcpy(s->peer, ip);
     s->port = p;
@@ -112,7 +138,14 @@ static int config_save(ClariceRemoteSettings *s) {
     char data[256], target[512], a[33], b[65];
     hex(a, salt, 16);
     hex(b, verifier, 32);
-    int n = snprintf(data, sizeof data, AUTH_MAGIC " %s %u %u %s %s\n", s->peer, s->port,
+    int n;
+#ifndef REMOTE_SERIAL
+    if (peer_prefix != 32)
+        n = snprintf(data, sizeof data, TELNET_NETWORK_MAGIC " %s/%u %u %u %s %s\n", s->peer,
+                     peer_prefix, s->port, auth_rounds, a, b);
+    else
+#endif
+        n = snprintf(data, sizeof data, AUTH_MAGIC " %s %u %u %s %s\n", s->peer, s->port,
                      auth_rounds, a, b);
     void *save = cli_replace_begin(AUTH_PATH, target, sizeof target);
     if (!save)
@@ -139,7 +172,12 @@ static int configure(void) {
     s.port = SERVICE_DEFAULT_PORT;
     s.enabled = cli_service_enabled_slot(SERVICE_SLOT);
     int existing = !config_load(&s);
-    int result = (SERVICE_SLOT ? app_serial_remote_settings(&s) : app_remote_settings(&s));
+#ifdef REMOTE_SERIAL
+    int result = app_serial_remote_settings(&s);
+#else
+    unsigned short selected = existing ? peer_prefix : 32;
+    int result = app_remote_settings_network(&s, &selected, existing);
+#endif
     if (result <= 0) {
         wipe(s.password, sizeof s.password);
         return result < 0 ? 1 : 0;
@@ -148,6 +186,22 @@ static int configure(void) {
     if (serial_baud_setting(s.port) < 0) {
         wipe(s.password, sizeof s.password);
         const char *m = "seriald: baud must be " CLARICE_SERIAL_BAUD_LIST "; settings unchanged.\n";
+        cli_write(2, m, strlen(m));
+        return 1;
+    }
+#endif
+#ifndef REMOTE_SERIAL
+    unsigned long address = NetParseIP(s.peer);
+    if (selected != 32 &&
+        ((!existing && !s.password[0]) || !peer_matches(address, selected, address))) {
+        wipe(s.password, sizeof s.password);
+        return 1;
+    }
+    peer_prefix = selected;
+    /* Reject the conflict before replacing a working listener or saving. */
+    if (s.enabled && cli_service_ports(SERVICE_SLOT, s.port, 0)) {
+        wipe(s.password, sizeof s.password);
+        const char *m = "telnetd: port in use by FTP; settings unchanged.\n";
         cli_write(2, m, strlen(m));
         return 1;
     }

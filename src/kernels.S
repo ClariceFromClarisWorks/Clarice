@@ -408,8 +408,8 @@ asm_terminal_row_changed:
     moveq #1,%d0
     rts
 
-/* Source and destination share a 64-byte row stride. Start at their bottom
-   scanline. The masks preserve everything outside the supplied rectangle. */
+/* Source and destination share a 64-byte row stride. Start on the bottom
+   scanline for positive height, top for negative height. The masks preserve everything outside the supplied rectangle. */
 .globl asm_scroll_scanlines
 asm_scroll_scanlines:
     movem.l %d2-%d7/%a2-%a6,-(%sp)
@@ -424,7 +424,21 @@ asm_scroll_scanlines:
     add.w %d0,%d0
     add.w #68,%d0
     neg.w %d0
+ /* Negative height requests a forward copy from the top scanline.
+    Advance by 64 minus the bytes already transferred instead. */
+    tst.w %d5
+    bpl .Lstride_ready
+    neg.w %d5
+    add.w #128,%d0
+.Lstride_ready:
     movea.w %d0,%a5
+    cmp.w #29,%d2
+    bne .Lregular
+    move.w %d4,%d0
+    not.w %d0
+    cmp.w %d0,%d3
+    beq .Lwide
+.Lregular:
     lea .Lsmall_even(%pc),%a4
     cmp.w #16,%d2
     blt .Ltest_odd_small
@@ -487,3 +501,74 @@ asm_scroll_scanlines:
     dbra %d5,.Lrow
     movem.l (%sp)+,%d2-%d7/%a2-%a6
     rts
+ /* A 480-pixel span with complementary edge masks covers 31 words.
+    Transfer the left word and two bursts of 10 + 5 longwords. The left
+    mask selects source bits at the left and retained bits at the right.
+    Merge the final word in D4 before writing the second burst. */
+.Lwide:
+    move.w %d5,%d7
+    subq.w #1,%d7
+    move.w %d3,%d6
+    move.w %a5,%d0
+    bmi .Lback
+.macro wide_line delta
+    move.w (%a1),%d0
+    move.w (%a0)+,%d1
+    eor.w %d0,%d1
+    and.w %d6,%d1
+    eor.w %d1,%d0
+    move.w %d0,(%a1)+
+    movem.l (%a0)+,%d0-%d5/%a2-%a5
+    movem.l %d0-%d5/%a2-%a5,(%a1)
+    movem.l (%a0)+,%d0-%d4
+    move.w 58(%a1),%d5
+    eor.w %d4,%d5
+    and.w %d6,%d5
+    eor.w %d5,%d4
+    movem.l %d0-%d4,40(%a1)
+    lea \delta-62(%a0),%a0
+    lea \delta-2(%a1),%a1
+.endm
+ /* D7 holds the scanline count minus one. Enter a partial first
+    group at the appropriate line. Every subsequent group transfers
+    eight lines with a single DBRA, in the selected overlap direction. */
+.macro wide_rows delta
+    move.w %d7,%d0
+    lsr.w #3,%d7
+    andi.w #7,%d0
+    beq 8f
+    subq.w #1,%d0
+    beq 7f
+    subq.w #1,%d0
+    beq 6f
+    subq.w #1,%d0
+    beq 5f
+    subq.w #1,%d0
+    beq 4f
+    subq.w #1,%d0
+    beq 3f
+    subq.w #1,%d0
+    beq 2f
+1:
+    wide_line \delta
+2:
+    wide_line \delta
+3:
+    wide_line \delta
+4:
+    wide_line \delta
+5:
+    wide_line \delta
+6:
+    wide_line \delta
+7:
+    wide_line \delta
+8:
+    wide_line \delta
+    dbra %d7,1b
+    movem.l (%sp)+,%d2-%d7/%a2-%a6
+    rts
+.endm
+    wide_rows 64
+.Lback:
+    wide_rows -64

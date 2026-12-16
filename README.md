@@ -1,95 +1,303 @@
 # Clarice
 
-Clarice is a native Unix-like command-line environment for 68k Macintosh systems.
-The validated target is an 8 MHz Macintosh SE, System 6.0.8, 4 MiB RAM, with a
-768 KiB application partition. This source identifies **v0.8.0**, build
-**2026112029**. Telnet, serial and FTP server modules are available in the separate Services package. The [release registry](#release-registry) identifies the exact
-source revisions and package checksums for each published version.
+**Clarice is a Unix-like command-line environment for 68k Macs running
+System 6 or System 7.** It runs as a native Macintosh application. You can
+write shell scripts, pipe text between utilities, edit files in `vi` and
+transfer them over a network or serial connection.
 
-Preferences → Prompt selects the default folder name, a home-relative full path, a minimal prompt, or a custom format of up to 63 printable characters. Use `%m` for HOSTNAME, `%1~` for the current folder, `%~` for the home-relative path, `%/` for the absolute path, and `%%` for a percent sign. Other tokens appear literally. The prompt follows the effective HOME (default /home) independently of the startup folder.
+The shell and utilities run locally, even on a standalone Mac. Paths refer
+to the same HFS files you see in Finder. Clarice uses the Macintosh File
+Manager to handle both forks and Finder metadata. A Unix-style byte stream
+normally carries just the data fork.
 
-Use `open [--] application` at the local prompt to launch a Macintosh application.
-For example, `open "/mnt/My Disk/TeachText"` names an application on a mounted
-disk. MultiFinder keeps the current Clarice session available. Under Finder
-alone Clarice closes before handing control to the application. Use the
-application's File menu to open a document.
+The design target is an **8 MHz Macintosh SE, 4 MiB RAM, System 6.0.8 and
+HFS**. Under MultiFinder, Core and the active utility share a 768 KiB
+application partition. With Finder alone, Clarice can use more memory.
 
-Use `df` or `ls /mnt` to find volumes already mounted by the Macintosh.
-To inspect a disk image in an emulator, attach a copy as a disk using the
-emulator's controls. Once its volume appears in Finder, use its name under
-`/mnt`. For read-only access, the emulator or disk driver must enforce write
-protection. Clarice has no command to mount an image file or bless a System
-Folder.
+[Download v0.9.0](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.9.0) · [Installation](INSTALL.md) · [Command inventory](#command-inventory) · [Build](#build-from-source) · [Porting](#developing-clarice-and-porting-commands) · [Releases](#release-registry)
 
-At the local shell prompt, Command-Left and Command-Right move by whitespace-delimited words. Command-Backspace deletes to the Command-Left boundary and keeps the text after the cursor.
+**Clarice 0.9.0** ([build 2026112107](src/update/version.h)) has
+**53 built-in names and 59 standard utilities**. The
+[MacBinary installer](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.9.0/Clarice-2107-Installer.bin)
+contains the full collection, including `vi`, `macarchive` and the
+FTP, Telnet and serial servers. Services start disabled.
 
-Scroll down past the live prompt to leave empty viewing space below it, without
-adding blank lines to the transcript. Typing returns to the normal live view.
-Preferences includes **Redraw while dragging**, enabled by default. Turn it off
-to move the scrollbar thumb first and redraw the text when released. The same
-setting is available as `prefs drag live` or `prefs drag release` and persists
-across launches. Extra space is available at the local prompt; editors and
-running commands keep their existing scrolling behavior.
+## What carries over from Unix?
 
-### Local startup folder
+```sh
+grep -i error < server.log | sort | uniq -c > errors
+```
 
-Preferences → Startup folder selects Home (`/home`, the default) or a custom
-folder for the next local launch. The equivalent commands are `prefs startup home`
-and `prefs startup "/home/My Folder"`. Use an existing absolute `/path` or
-`native:Volume:Folder:` path, at most 255 bytes. Quote spaces at the shell prompt;
-enter the path without shell quotes in Preferences. Unix path components encode
-literal HFS slash and percent characters as `%2F` and `%25`.
+As in `sh`, `grep` reads `server.log`, stderr stays on the terminal and
+`$?` normally reports the status of `uniq`. Two differences matter here.
 
-An unavailable custom folder falls back to `/home`, with a diagnostic. This
-setting does not change `HOME` or remember the last working folder. The existing
-`/etc/profile` runs once afterwards, so an explicit `cd` there takes precedence.
-It may explicitly source a personal file; no additional startup file is run
-automatically. Use absolute paths in startup scripts when they should be
-independent of this preference. Child scripts do not replay the profile. Supplementary Telnet and
-serial shells retain their root-directory start and exported-environment policy.
+- **Each stage finishes before the next starts.** Clarice stores
+  intermediate output in temporary files on HFS.
+- **The input and output are data forks.** Neither the resource fork nor
+  the Finder type and creator enter the pipeline.
 
-### Download progress
+| Area | Supported | Where Unix assumptions break |
+| --- | --- | --- |
+| [Shell](#shell-and-execution-model) | Scripts, functions, expansions, compound commands, redirection and finite pipelines | No `fork`/`exec` process model, background jobs, signals or concurrent pipe readers |
+| [Filesystem](#hfs-and-the-unix-namespace) | Slash paths, globbing, symlinks, recursive traversal and cross-volume copies and moves | HFS case folding, two forks, Finder metadata, no Unix owners or mode bits |
+| [Userland](#standard-utilities) | Ports from sbase, BusyBox, NetBSD and One True Awk alongside native Macintosh commands | Options vary by port. A familiar command name doesn't imply GNU extensions |
+| [Terminal](#terminal-and-sessions) | Local line editing, history, completion, scrollback, `vi`, pagers and remote shells | One command executor shared by local and remote sessions, no general Unix PTY layer |
+| [Networking](#networking-and-serial) | IPv4, ICMP, HTTP, FTP, Telnet, serial and Kermit | MacTCP, plaintext protocols, no SSH or HTTPS |
 
-At an interactive terminal, `wget` and `ftp get` show approximate time remaining
-when the download has a known length and a usable average rate. The estimate
-starts after two seconds, is omitted when the window is too narrow, and clears
-after three seconds without observed progress. It also clears before final
-close and commit; it does not predict that finishing work. Unknown-length
-downloads, FTP uploads and Kermit retain their existing progress display.
+## Shell and execution model
 
-### File transfer over a Telnet session
+Clarice uses the [mrsh parser](THIRD_PARTY.md) and its own [executor](src/sh.inc).
+Built-ins run in Core. External commands are relocatable 68000 modules
+[loaded on demand](src/module.inc) from CLX files. A subshell can have
+its own variables and working directory. Every module shares Core's
+address space, runtime and access to the Macintosh filesystem.
 
-The optional Telnet service was tested in Snow with C-Kermit 9.0.302. On the
-client, use `SET TELNET BINARY-MODE REQUIRED` before connecting. Set
-`FILE TYPE BINARY`, `BLOCK-CHECK FORCE-3` and `WINDOW 1` with C-Kermit's
-`SET` command. Both Telnet directions must negotiate binary mode.
+| Facility | Behaviour |
+| --- | --- |
+| Shell language | Quoting, pathname and parameter expansion, command substitution, arithmetic, functions, `if`, `case`, loops, groups, `&&`, `\|\|` and here-documents |
+| Environment | `sh file`, `sh -s` and `sh -c` inherit exports. `. file` runs in the current scope and takes an explicit path. Parenthesised groups restore shell state. Execution depth is limited to 16, sourced files to eight levels |
+| Lookup | `type -a` reports matches in resolution order. `which` searches `PATH` for an external command. `command` bypasses functions. `builtin echo` and `/builtin/echo` select the built-in even if `/bin/echo` exists |
+| Streams | Descriptors 0 through 9 support redirection, duplication and closure. Copies share a file mark. Use `exec 3>log` to keep a redirection in this script or command list. Order matters for `2>&1 >file` versus `>file 2>&1`. Pipes preserve binary data including NUL |
+| Pipeline scope | `read x <file` changes the current shell. `echo value \| read x` leaves the caller's `x` unchanged. `false \| true` returns 0 |
+| Tests | String and signed 32-bit integer comparisons, file types, links, timestamps and HFS identity. Use `test -t FD` for terminal streams. `-r` and `-w` use local HFS metadata and lock flags. Unix permissions are unavailable |
+| Interrupts | Control-C and Command-period request cooperative cancellation. Scripts can trap local `INT` and shell `EXIT`. An ordinary child status of 130 does not trigger an interrupt. There is no job control |
+| Timing and memory | `time` measures elapsed time including loading, in 1/60-second ticks. `status runtime` reports the last CLX run. `free` reports the application heap and largest free block, including its own image |
 
-At the Clarice remote prompt, run `kermit receive /tmp/new.bin` or
-`kermit send /tmp/file.bin`. Wait for `Kermit ready` before starting the
-matching send or receive on the client. A Clarice receive requires a new
-destination name. Transfers carry one data fork; use a MacBinary container for
-a complete Macintosh file. After success press Return if the prompt is no
-longer visible. A failed or interrupted transfer closes the login. Reconnect
-before issuing another shell command.
+Two consequences for existing scripts are particularly easy to miss.
 
-## Release registry
+- `tail -f log | grep error` cannot display live matches. The consumer
+  starts only after the producer exits. A middle stage can require
+  enough space in `/tmp` for both its input and its output.
+- `set -e` stops a script on an unhandled failure. Conditions, negation
+  and non-final commands in `&&` and `||` lists can fail safely. A pipeline
+  reports its final stage. Use `set -C` to protect an existing file from `>`.
+  `>|` explicitly permits replacement and `>>` still appends.
+  `set -x` traces expanded commands to stderr and can reveal private data.
 
-The product revision identifies the build source. The published tag resolves to the release commit, which can also include packaging, notices and documentation. Each checksum link opens the distributed list. Its label is the SHA-256 prefix of the list itself, with the full digest in the link title.
+For short options use `getopts`. Protect shell variables with `readonly`.
+`sh -s -- arg <script` reads commands from stdin up to EOF, one complete
+command at a time. A `read` in that script can consume the next record.
+`eval` parses trusted arguments in the same shell under the usual nesting
+limits. `exec` accepts redirections only. Each command supports up to 16
+redirections including eight here-documents. Use `help NAME` for examples.
 
-| Published version | Internal build | Product source | Release commit | Package SHA-256 |
-| --- | --- | --- | --- | --- |
-| [v0.1.0](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.1.0) | Unrecorded | [9a27266](https://github.com/ClariceFromClarisWorks/Clarice/commit/9a27266638f53dff7cda841e4498cfd2610fb834) | [9a27266](https://github.com/ClariceFromClarisWorks/Clarice/commit/9a27266638f53dff7cda841e4498cfd2610fb834) | [f72d79bf0b0f](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.1.0/release-SHA256SUMS.txt "f72d79bf0b0f6231a5043077e83ac5f893c378d888b5f4ed3a438862dd057210") |
-| [v0.2.0](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.2.0) | Unrecorded | [61bc8e2](https://github.com/ClariceFromClarisWorks/Clarice/commit/61bc8e28715c31c7cc795193aff28c8848b35b82) | [6fc74fc](https://github.com/ClariceFromClarisWorks/Clarice/commit/6fc74fc831fc9f0f72691d75cce8b309a0cfd9df) | [69693defd719](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.2.0/SHA256SUMS.txt "69693defd719a92b220293f0c65dbe4b48348b4f5303d702b811a57ea331b347") |
-| [v0.3.0](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.3.0) | Unrecorded | [c99b352](https://github.com/ClariceFromClarisWorks/Clarice/commit/c99b352524897257bb2c4ba385ccec091ca6ecf5) | [c99b352](https://github.com/ClariceFromClarisWorks/Clarice/commit/c99b352524897257bb2c4ba385ccec091ca6ecf5) | [86c7470cbebd](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.3.0/release-0.3-SHA256SUMS.txt "86c7470cbebdb57738a12b905a4523c8dd6b1f2695a36a4e61f4cfd5a3fb035a") |
-| [v0.4.0](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.4.0) | Unrecorded | [f218eca](https://github.com/ClariceFromClarisWorks/Clarice/commit/f218ecaf741b0aa8d460ce245a72324b35d69903) | [f218eca](https://github.com/ClariceFromClarisWorks/Clarice/commit/f218ecaf741b0aa8d460ce245a72324b35d69903) | [a8b2401513dd](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.4.0/SHA256SUMS.txt "a8b2401513dd5bf39cea59a9a9cd9b262f21760a345d1a24fad66bf3d1e92889") |
-| [v0.5.0](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.5.0) | 2026111978 | [61b7d99](https://github.com/ClariceFromClarisWorks/Clarice/commit/61b7d99863222caf087cc6ccaeafaa6167bb72fc) | [7df881d](https://github.com/ClariceFromClarisWorks/Clarice/commit/7df881dea8c549fddbd2759006530d1719c932a5) | [4deab5a01ede](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.5.0/SHA256SUMS.txt "4deab5a01edeed586a70c52c0223368596a6b4a27fe61fba5c0f37ea6ddf50b3") |
-| [v0.5.1](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.5.1) | 2026111979 | [0229205](https://github.com/ClariceFromClarisWorks/Clarice/commit/0229205526a97e4c3d7cb1ccf935eb8bbc016186) | [b24d38f](https://github.com/ClariceFromClarisWorks/Clarice/commit/b24d38f9689b908dd1182f6972d4cf939697b904) | [c752ade0aa36](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.5.1/SHA256SUMS.txt "c752ade0aa36dedf2a2a82cc1538ecf04c17e430aa5a0e7145bac9c42786af39") |
-| [v0.6.0](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.6.0) | 2026111986 | [cbb144d](https://github.com/ClariceFromClarisWorks/Clarice/commit/cbb144d3667ac5e48bf2be76b6950e6d37ece66b) | [7e1ad49](https://github.com/ClariceFromClarisWorks/Clarice/commit/7e1ad497a47e2e2f8b6f70930c17e7b00fa75f57) | [29f6fa386234](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.6.0/SHA256SUMS.txt "29f6fa3862347043f80a61ba362b5c666ba31af834389e6fd8973203575cf952") |
-| [v0.6.1](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.6.1) | 2026111991 | [864ec5c](https://github.com/ClariceFromClarisWorks/Clarice/commit/864ec5c04f999043c33bb26b9d1e6c8ccd477bd4) | [a276df4](https://github.com/ClariceFromClarisWorks/Clarice/commit/a276df45ecc491aadf885cf40c2ec1ae7cc158b8) | [58a604baa1f6](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.6.1/SHA256SUMS.txt "58a604baa1f6abb5b2d55d44ff48056ad45c60ea2df99bbe44109624e0458dcf") |
-| [v0.7.0](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.7.0) | 2026112028 | [c476dc8](https://github.com/ClariceFromClarisWorks/Clarice/commit/c476dc8f0b58a928e081ef40209c5eca000ec686) | [c476dc8](https://github.com/ClariceFromClarisWorks/Clarice/commit/c476dc8f0b58a928e081ef40209c5eca000ec686) | [835c2dd39933](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.7.0/SHA256SUMS.txt "835c2dd39933b404ebd3769c1ed0e2579b65f106a92465462ba6bf76c53ae238") |
-| [v0.8.0](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.8.0) | 2026112029 | [2f642b8](https://github.com/ClariceFromClarisWorks/Clarice/commit/2f642b8353b1093f43e37e7be6514d0b79613638) | [2f642b8](https://github.com/ClariceFromClarisWorks/Clarice/commit/2f642b8353b1093f43e37e7be6514d0b79613638) | [869ff8a5096b](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.8.0/SHA256SUMS.txt "869ff8a5096b6566a22517d179ba036b744c12485c2ca309560b1d51a7bdd18d") |
+## HFS and the Unix namespace
 
-For v0.1.0 through v0.4.0, the packaged source, patches and build scripts match the tagged trees. An internal build number could not be established. For v0.2.0, the tag adds the checksum inventory to the product source revision. Its inventory covers the MacBinary and disk image. The separately verified SHA-256 of the distributed `Clarice.zip` is `c03b6dfb153092939095bb9bf5a98ee272978d88b4bc0eb15ddb65c0890fad28`.
+[Clarice paths](src/namespace.inc) map to native HFS catalog entries.
+`/home`, `/bin`, `/etc` and `/tmp` are directories in **Clarice Data**.
+`/mnt` exposes the volumes mounted in Finder, including the startup disk.
+Scripts can reach files outside Clarice Data through `/mnt`.
+
+| Unix concept | Macintosh semantics |
+| --- | --- |
+| Pathnames | `/mnt/My Disk/Read Me` and `native:My Disk:Read Me` address the same file. HFS preserves case but folds it on lookup. File and folder names are limited to 31 bytes. Literal `/` and `%` in a component become `%2F` and `%25` |
+| File identity | `test a -ef b` compares volume and file ID. `ln -s` creates Clarice symbolic links. Hard links are unavailable and Finder aliases use a different format |
+| File size | `ls -l` shows both fork lengths, type and creator. `du` counts disk allocation for both forks. `test -s`, `wc`, `cmp` and `cksum` see the data fork only |
+| Metadata | Finder locks, invisibility, type and creator have their own semantics. Dot names and Finder invisibility are independent. `touch` sets modification time. HFS has no Unix access time |
+| Copy and move | `cp` and `mv` carry both forks, type and creator across volumes. `cp -p` also preserves file dates and lock state. Cross-volume directory moves require a fresh destination. After an interrupted move, check both locations |
+| Writes | `>` truncates the data fork. `>>` seeks to the end at open time, with no atomic append guarantee across writers. `rm` bypasses the Trash |
+| Finder integration | `open` identifies the application by creator or explicit `-a`. Under Finder alone the handoff closes Clarice. Under MultiFinder it can remain open |
+
+A resource-only application and an empty file can compare equal with
+`cmp`. `rsrc` enumerates resources by type and ID or writes
+a selected payload to stdout. `macarchive encode` wraps both forks and Finder
+information in MacBinary II for a byte-stream transfer.
+
+### Volumes and devices
+
+- `mount` lists mounted volumes. It cannot attach a disk image. `df` maps
+  mount points to logical drives. `lsblk` includes empty drives. Several
+  `/dev/drive.N` entries can belong to one physical disk. Numbers can be
+  reused after a media change.
+- `umount` detaches an HFS volume by path or logical drive. `eject`
+  unmounts and physically ejects a supported Apple HFS floppy in one
+  operation. Whole SCSI targets are unsupported. A failed eject can leave
+  unmounted media in the drive. After reinsertion, check `mount` before
+  accessing the disk. A write-protected floppy may fail to reappear.
+- `lsscsi` reports driver registrations passively. An unlisted ID may
+  still be occupied. `lsscsi --inquiry ID` actively addresses one target
+  (0–6). **Save work first. An unresponsive target can freeze the Mac
+  and block disk access even after a timeout.**
+- `/dev/stdin`, `/dev/stdout` and `/dev/stderr` follow redirection.
+  `/dev/tty` refers to the controlling terminal. `/dev/null` and `/dev/zero`
+  are streams. A listed drive, ADB or sound entry can be informational
+  only. `ls -l`, `test -e` and `test -c` can disagree on these entries.
+
+### Archive formats
+
+`macarchive` lists and extracts single-volume, unencrypted archives to a
+new destination. A partial listing can precede an error. MacBinary checks
+cover the header only. System 6 can update reserved resource-header bytes
+on extraction, and Clarice clears the Finder initialisation bit on new
+applications so Finder can register them.
+
+| Format | Supported subset |
+| --- | --- |
+| StuffIt | v1 stored or LZW, v2 method 13 with a 22-byte header, v5 stored or non-randomised Arsenic |
+| Compact Pro | Flat archives using RLE or LZH with RLE |
+| BinHex 4 | Single-file decoding |
+| MacBinary | II and III decoding, II encoding. A `.sit.bin` has two layers |
+
+## Terminal and sessions
+
+Use `[ -t 0 ]`, `[ -t 1 ]` and `[ -t 2 ]` to test stdin, stdout and
+stderr after redirection. `tty` prints the logical stdin terminal name
+(`local`, `telnet`, `serial` or `remote` for an unknown transport).
+`tty -s` checks silently. For the controlling terminal, use
+`tty </dev/tty` even when stdin comes from a file.
+
+`stty size` prints rows then columns. It reads the current window or
+reported peer dimensions, defaulting missing remote values to 24 rows
+and 80 columns. Editors may use a smaller working area. This query
+leaves input modes unchanged.
+
+Use `stty -echo && read answer` for a hidden line of input. The mode
+lasts through the current command or script and ends at the prompt.
+`stty raw` delivers single keystrokes. `stty cooked` restores line
+editing. `stty sane` and `reset` restore line editing and echo.
+Ctrl-C still cancels, Ctrl-D signals EOF and Return gives a newline.
+Modes require terminal input. A peer can still echo its own input.
+Neither Telnet nor serial encrypts data.
+
+`tput cols` and `tput lines` print the current dimensions. On a
+terminal, `tput clear` clears the screen and `tput cup ROW COL` moves
+the cursor using zero-based coordinates. The local transcript cannot
+move back into previous rows. Remote positioning assumes a VT100-compatible
+display. Redirected screen controls return 1 without writing escapes.
+
+Scripts and exported environments get `TERM=clarice` in the local
+window. Inbound Telnet and serial sessions default to `TERM=dumb`
+because no terminal type is reported. `COLUMNS` and `LINES` follow
+the current session even when a stream is redirected. The same size
+defaults apply as for `stty size`. Explicit values, including empty
+ones, take precedence. `unset`, `env -u` and `env -i` suppress these
+defaults in their scope. Use `stty size </dev/tty` for the actual
+dimensions regardless of overrides.
+
+The local terminal supports command and pathname completion, persistent
+history, word editing, wrapped input, searchable scrollback, selection,
+transcript saving and Macintosh Clipboard text. Fonts, geometry, prompt,
+startup directory, colour and Control-key substitution are configurable.
+`pbpaste` supplies text with LF line endings. `pbcopy` expects MacRoman.
+
+A Telnet or serial login gets a separate working directory, prompt,
+environment and streams. It shares the local filesystem and the single
+command executor. Local input can queue during remote execution.
+`exit` ends a remote shell or script. At the local interactive prompt it
+quits the application. MultiFinder schedules Macintosh applications,
+including Clarice, cooperatively.
+
+## Networking and serial
+
+| Interface | Scope and limits |
+| --- | --- |
+| MacTCP | IPv4 address and mask, DNS lookups and ICMP echo. Network configuration stays in the Macintosh control panel |
+| HTTP | Downloads to new files, up to five redirects, no TLS or resume |
+| FTP | Passive binary transfers. Downloads require new files. Uploads can overwrite or leave partial files. The server shares one directory with one client at a time and defaults to read-only |
+| Telnet | Outbound VT100, dumb and line modes. The inbound shell supports authentication, command history, completion and remote `vi` with BINARY negotiation |
+| Serial | Exclusive modem or printer port, 8N1 without flow control. Terminal and shell default to 57600 baud. Direct redirection to `/dev/tty.modem` or `/dev/tty.printer` uses 9600. AppleTalk must release the printer port. Disconnect detection is limited |
+| Kermit | One binary data fork over serial or a supported remote session. Over Telnet the peer needs BINARY in both directions, CRC-16 and window 1. Outbound `telnet` is terminal-only |
+
+**HTTP, FTP and Telnet are plaintext.** FTP and Telnet can expose
+passwords. Services start disabled. `telnetd` and `seriald` share one
+remote session slot managed by `remote`. Prefer the modem port for
+serial use. Printer-port interoperability remains uncertain.
+
+In **Preferences → Telnet** or **Preferences → FTP**, enter one IPv4
+address such as `192.0.2.42` or a trusted network such as
+`192.0.2.0/24`. The latter lets any computer on that network try to
+sign in. Use the network address with a prefix from 1 to 32. A /32
+allows one address. Both dialogs require a password. Telnet keeps its
+saved settings across launches but starts disabled. Passwordless Telnet
+requires one explicit address on the command line.
+
+Use **Preferences → FTP** to share an existing folder while you work.
+Set a temporary password. The login is `clarice`.
+The default control and passive data ports are 2121 and 2122. Transfers
+pause during long foreground commands. Check `remote status` and stop
+FTP in Preferences when finished. Settings last until stopped. You can
+also run `ftpd` in the foreground. `remote off` stops all three services.
+
+## Command inventory
+
+`help builtins` and `help commands` describe the running installation.
+Use `help NAME` for options, for example `help ls | more`. Some shell
+built-ins treat `--help` as an ordinary argument.
+
+`clarice list` reports recorded versions. `clarice verify` checks the
+managed utilities' data forks. It returns 1 for an incomplete check when
+Core fork checksums are missing, even if all utility checks pass.
+
+### Shell built-ins
+
+The [Core registry](src/shell-builtins.h) counts callable names, including
+punctuation and diagnostics. `/builtin` is a virtual directory.
+
+| Interface | Names |
+| --- | --- |
+| Shell and scope | `sh` `.` `set` `shift` `env` `export` `unset` `readonly` |
+| Script arguments, execution and cleanup | `getopts` `eval` `exec` `trap` |
+| Flow and predicates | `test` `[` `true` `false` `:` `break` `continue` `return` `exit` |
+| Standard I/O | `read` `printf` `echo` |
+| Lookup and aliases | `help` `type` `which` `command` `builtin` `alias` `unalias` |
+| Directory and terminal | `cd` `pwd` `history` `clear` `prefs` `tty` `stty` `tput` `reset` |
+| Finder, Clipboard and media | `open` `pbcopy` `pbpaste` `umount` `eject` |
+| Installation and services | `clarice` `appinstall` `remote` |
+| Timing and diagnostics | `time` `status` `checks` `selftest` `scrollbench` |
+
+`echo` has no option processing. `printf` supports integer formatting and
+binary NUL, with 32-bit integers and no floating-point conversions.
+`read` accepts LF or native CR record terminators and rejects embedded NUL.
+
+### Standard utilities
+
+The [installer manifest](src/standard-commands.inc) names the standard
+CLX commands. The tables identify the main implementation of each.
+[Third-party notices](THIRD_PARTY.md) cover the supporting libraries,
+port-specific changes and licences.
+
+| Files and devices | Origin | Capabilities and differences |
+| --- | --- | --- |
+| `ls` `file` | Clarice | HFS catalog data, fork lengths and Finder metadata. `file` supplements them with a 512-byte signature sample |
+| `find` | Clarice | Paths, names, ages, sizes, grouping and depth controls. No `-exec` or `-print0` |
+| `cp` `mv` `rm` | Clarice | Recursive copy and removal, cross-volume moves, interactive replacement or deletion |
+| `mkdir` `rmdir` `touch` | Clarice | Parent creation, empty-directory removal, file creation and modification-time updates |
+| `ln` `readlink` | Clarice | Symbolic links only. `readlink -f` permits a missing final component, `-e` requires the full path |
+| `basename` `dirname` `mktemp` | sbase | Single-path operations and exclusive temporary creation. HFS provides no mode-based privacy |
+| `hfsattrib` `rsrc` | Clarice | Type, creator, lock and invisibility flags. Read-only resource inspection and extraction on closed files, excluding compressed and system resources |
+| `macarchive` | Clarice, hfsutils and Berkeley compress | Classic archive extraction and MacBinary encoding |
+| `df` `du` | Clarice | Mounted volume capacity and allocated fork space. `du` excludes catalog overhead |
+| `mount` `lsblk` `lsscsi` | Clarice | Mounted volumes, logical drives and SCSI registrations. Device relationships depend on driver information |
+| `lsadb` `lsdrivers` | Clarice | ADB addresses and handlers, driver records and NuBus slots where available |
+
+| Text and binary data | Origin | Capabilities and differences |
+| --- | --- | --- |
+| `grep` | sbase, musl regex | BRE, ERE, fixed strings, recursive search, context and match limits |
+| `sed` | sbase, musl regex | Addresses, ranges, branches, captures and substitutions. `-i` targets existing LF text files, with no links, NUL, `w` or backup suffixes |
+| `awk` | One True Awk | Arrays, multiple input files, CSV and `ENVIRON`. No `system()` or command pipes inside awk |
+| `sort` | NetBSD | Key, numeric, stable, unique and merge modes. Byte collation, with disk spill |
+| `head` `tail` `cut` | sbase | Lines, bytes and fields. `cut -c` uses UTF-8 character boundaries. `tail -f` follows a single file |
+| `tee` `uniq` | sbase | Stream duplication and append, adjacent comparison and counts |
+| `wc` `tr` | BusyBox 1.37.0 | `wc -m` counts bytes here. `tr` operates on bytes with ASCII classes |
+| `cat` `more` | Clarice | Byte concatenation and forward paging with bounded scrollback |
+| `less` | BusyBox 1.37.0, OpenBSD regex | Local search and backward paging. Retained lines consume application memory |
+| `vi` | BusyBox 1.37.0 | HFS-aware saves, undo, recovery, literal search and substitution. No regex substitution, shell filters or `.exrc` |
+| `macroman` | Clarice | Strict conversion between System 6 MacRoman and UTF-8. Line endings are preserved |
+| `strings` | BusyBox 1.37.0 | Printable ASCII runs and offsets in a data fork |
+| `od` | Clarice | Bytes and big-endian 16-bit words |
+| `cmp` `cksum` | sbase | Byte comparison and POSIX CRC with data-fork length |
+| `dd` `split` | sbase | Block I/O with signed 32-bit file offsets. Splitting by lines or bytes refuses existing part names |
+
+| Communications and runtime | Origin | Capabilities and differences |
+| --- | --- | --- |
+| `ipconfig` `ping` | Clarice, MacTCP | IPv4 configuration reporting and ICMP echo with tick-resolution timing |
+| `wget` | Clarice, picohttpparser | HTTP downloads with chunked or length-delimited bodies |
+| `ftp` `ftpd` | Clarice, MacTCP, libtelnet parsing in the server | Passive binary client and single-peer folder server |
+| `telnet` `telnetd` | Clarice, libtelnet | Terminal client and authenticated shell service |
+| `serial` `seriald` | Clarice | Serial terminal and authenticated shell service |
+| `kermit` | Columbia E-Kermit 1.8 | Single-file binary transfer |
+| `sleep` `printenv` | sbase | Script delays and exported environment queries |
+| `free` | Clarice | Installed RAM and application heap statistics. No swap or system-wide process accounting |
 
 ## Build from source
 
@@ -98,112 +306,91 @@ Use a fresh checkout, Docker with Linux/AMD64 support, Python 3, a POSIX shell,
 No Macintosh ROM, System software or Apple driver image is needed to compile.
 
 ```sh
-docker pull --platform linux/amd64 ghcr.io/autc04/retro68@sha256:dd923969100f408943f73c9618b3c7628686aae819583eecb0ddd1837da6943c
+retro68=ghcr.io/autc04/retro68@sha256:dd923969100f408943f73c9618b3c7628686aae819583eecb0ddd1837da6943c
+docker pull --platform linux/amd64 "$retro68"
 sh scripts/build.sh
 sh scripts/build-installer.sh
 ```
 
 Build the installer after the complete Core build. The installer records the
 sealed Core fork checksums and checks the matching kit before installation.
+It also produces `work/distribution/Clarice-NNNN-Installer.bin`, a self-contained
+MacBinary application carrying the complete uncompressed installation kit.
+Decode it on writable HFS and open **Install Clarice**.
 
-The complete build produces:
+| Build output | Contents |
+| --- | --- |
+| `work/build/Clarice.bin` | MacBinary application with both forks |
+| `work/distribution/kit/` | Core, managed utilities and notices |
+| `work/distribution/Clarice-release.tar` | USTAR package for the updater |
+| `work/install-ux/build/Clarice.bin` | Install Clarice |
+| `work/update-helper/ClariceUpdater.bin` | Recover Clarice |
 
-- `work/build/Clarice.bin`: fork-preserving MacBinary Core application.
-- `work/distribution/kit/`: Core, the managed utilities and notices.
-- `work/distribution/Clarice-release.tar`: updater USTAR.
-- `work/install-ux/build/Clarice.bin`: native Install Clarice application.
-- `work/update-helper/ClariceUpdater.bin`: Recover Clarice application.
+## Developing Clarice and porting commands
 
-The separate supported service modules are built with:
+Clarice loads each external command as a native 68000 module called a CLX.
+You can build and install a new command independently of the Core application.
+For a port, start by checking which services the original program needs against
+the [functions the Core exports](src/clx-imports.inc). In particular, pipelines
+run one stage at a time using temporary files. A program that needs another
+process to consume its output while it runs will need a different approach.
+
+### Where to start in the source
+
+| Task | Files to read first |
+| --- | --- |
+| Change the window, event loop or terminal | [app.c](src/app.c) and [sys6.h](src/sys6.h) |
+| Trace a shell command | [shell.c](src/shell.c) includes [sh.inc](src/sh.inc) for execution and [streams.inc](src/streams.inc) for input and output |
+| Work with Macintosh files | [namespace.inc](src/namespace.inc) resolves paths. [files.c](src/commands/files.c) shows how to copy both HFS forks and Finder metadata. |
+| Understand the CLX format | [pack-command.py](scripts/pack-command.py) creates the image. [module.inc](src/module.inc) validates, relocates and runs it. |
+| Adapt an existing Unix utility | Follow the [BusyBox strings adapter](src/ports/busybox-strings/entry.c) and its [build script](scripts/build-busybox-strings.sh) |
+| Call the Macintosh Toolbox from a command | See the [resource inspector](src/commands/rsrc.c) and its [build script](scripts/build-rsrc.sh) |
+
+<details>
+<summary>Example CLX module and build instructions</summary>
+
+### Your first CLX command
+
+Save this as `hello.c` in the checkout root. Clarice calls `clarice_main` and
+uses its return value as the shell exit status. Writing to descriptor 1 through
+`cli_write` lets the shell redirect the greeting to a file or a pipeline.
+
+```c
+extern long cli_write(int fd, const void *data, unsigned long count);
+
+int clarice_main(int argc, char **argv) {
+    static const char greeting[] = "Hello, Clarice!\n";
+    const long length = sizeof greeting - 1;
+    return cli_write(1, greeting, length) == length ? 0 : 1;
+}
+```
+
+Run the first two lines of [Build from source](#build-from-source) to set
+`retro68` and fetch the compiler. From the checkout root in the same shell,
+build just the command with Docker and Python 3.
 
 ```sh
-sh scripts/build-telnetd.sh
+mkdir -p work/hello
+docker run --rm --platform linux/amd64 --network none -v "$PWD:/src" -w /src \
+    "$retro68" m68k-apple-macos-gcc -m68000 -Os -c hello.c -o work/hello/hello.o
+python3 scripts/pack-command.py work/hello/hello.o work/hello/hello.clx --runtime 1.9
 ```
 
-Their output is `work/remote-sessions/telnetd.clx` and `seriald.clx`; they are not
-part of the standard collection. Serial interoperability remains experimental.
-
-The outgoing `serial` terminal and optional incoming `seriald` shell both
-support modem or printer at 4800, 9600, 19200, 38400 or 57600 baud (default).
-Use `serial -b BAUD DEVICE` for the terminal and Preferences > Serial server
-for the shell. Both use 8N1 with no flow control. The password-protected serial
-shell starts only when enabled. Free the printer port from AppleTalk first.
-Three-wire cable removal cannot be detected reliably.
-
-### Modem and printer redirection
-
-The local shell exposes `/dev/tty.modem` and `/dev/tty.printer` as raw byte
-streams at **9600 baud, 8N1, with no flow control**. For example:
+Transfer `work/hello/hello.clx` as binary data to `/tmp/hello.clx` on a test
+installation of Clarice. At the Clarice prompt, use an unused command name.
+`clarice check` validates the module without running it, and `clarice install` keeps
+any existing file with that name.
 
 ```sh
-printf 'hello\r' >/dev/tty.modem
-dd bs=1 count=16 </dev/tty.modem >received.bin
-cat send.bin >/dev/tty.printer
+clarice check /tmp/hello.clx && clarice install /tmp/hello.clx hello
+hello
 ```
 
-List the virtual ports with `ls /dev`. Long listings mark them as character devices (c). The names exist independently of attached cables. For a wired test, open and configure the peer at 9600 8N1 before starting a read on the Macintosh.
+Expect `Hello, Clarice!` followed by the prompt. For longer commands, call
+`app_yield()` regularly, release resources on every exit path and return 130
+on cancellation.
 
-Choose one open direction per port. `>` and `>>` both send bytes to the port.
-The stream has no file position, truncation or carrier-based end of file. Reads
-wait for input. Use a count for a bounded capture or Command-period to cancel a
-waiting command. Busy ports are refused. Free the printer port from AppleTalk
-before using it, and reserve the two device names for local commands. The
-dedicated `serial` command remains available for selectable baud rates and
-interactive sessions.
-
-
-`telnet HOST [PORT]` uses the VT100 display. `telnet --dumb HOST [PORT]` uses
-a plain scrolling terminal and sends keys immediately. `telnet --line HOST [PORT]`
-adds local line editing while the peer leaves echo local. Return submits the
-line, Backspace removes one byte and Ctrl-U clears it. The client discards
-buffered input when the peer takes over echo and switches to immediate keys.
-
-The optional Telnet server uses negotiated window columns (NAWS) for command
-layout. It defaults to 80 and uses up to 130 columns. It offers a line shell.
-Peer filtering occurs after a TCP handshake and before negotiation or login.
-Telnet uses MacTCP's configured interface and has no separate bind selector.
-Passwords and commands pass without encryption or cryptographic peer identity.
-
-Build the optional foreground FTP server with `sh scripts/build-ftp.sh --server`.
-Copy `work/ftp/ftpd.clx` to the Macintosh as a binary file and run
-`appinstall install /path/to/ftpd.clx ftpd`. Start it locally with an allowed IPv4 peer,
-a redirected password line and the HFS folder to export.
-
-```
-ftpd --peer 192.0.2.14 --password-stdin /home/exchange < /home/private/ftp-password
-```
-
-The FTP login is `clarice`. Keep the password file outside the export and
-restrict access to it. FTP transmits passwords and files in plaintext. Use
-a trusted network. The server handles one client in the foreground. It uses
-MacTCP's configured interface and passive TCP ports 2121 and 2122 by default,
-with filtering before the control greeting and on the data connection.
-
-The default is read-only. With `--write`, clients can upload new files, make
-directories, rename entries within a directory, and delete files and empty
-directories. `--write --replace` also allows replacement of an unlocked file
-when the client sends `ALLO` with the exact byte count before `STOR`. Plain
-binary transfers operate on data forks. Replacement preserves the existing
-resource fork and Finder metadata. To transfer a whole Macintosh file,
-first encode it as a MacBinary file with `macarchive encode`, transfer
-the container, and extract it explicitly at the destination.
-
-The server does not follow Finder aliases or Clarice links. FTP path components
-are literal HFS names with slash as the separator. `ftpd --help` shows port
-options and the local cancellation key. Active mode, TLS and resumed transfers
-are unsupported.
-
-See [installation](INSTALL.md) for preserving HFS forks and using the native kit.
-Keep previous recovery packages; building source does not activate an updater.
-
-The repository contains production source, its build scripts and required legal
-notices. Tests, benchmark instrumentation, deployment/release tooling and engineering
-records are maintained privately and are not prerequisites for compilation.
-The build seal checks source identity, complete inventory, hashes and the embedded
-updater; it is not a claim that a build has passed private runtime qualification.
-All generated files stay under ignored `work/`.
-
-The development build also produces `wc.clx`, `tr.clx` and `sort.clx` under `work/build` for sbase comparisons. On a disposable development installation, use `appinstall install SOURCE NAME` to install them as `wc-sbase`, `tr-sbase` and `sort-sbase`. Install `core.clx` under the names `benchls` and `benchscan` for directory measurements. Standard installations use BusyBox `wc` and `tr` and NetBSD `sort`. For scripts that used the retired names, `wc -m` counts bytes and `tr` operates on bytes. UTF-8 character counting and multibyte translation require the separate development tools.
+</details>
 
 ## Third-party software
 
@@ -221,89 +408,22 @@ or beside the updater download. It includes the project source, build scripts,
 the pinned BusyBox archive and the linked runtime sources. The public Git checkout
 downloads some of those inputs during a build. See [licence terms](LICENSE).
 
-### Optional Macintosh archive command
+## Release registry
 
-Run `sh scripts/build-macarchive.sh` to build `work/macarchive/macarchive.clx`.
-Install it with `appinstall install /path/to/macarchive.clx macarchive`.
-The optional binary and redistribution notices are staged in `work/macarchive/package/`. It adds no command to the standard installation. Use `macarchive --help` for
-the supported forms.
+The product revision identifies the build source. The published tag resolves to the release commit, which can also include packaging, notices and documentation. Each checksum link opens the list of downloads and their SHA-256 digests. Where the link shows a digest prefix, its title gives the full SHA-256 of the list itself.
 
-`macarchive extract INPUT NEW-FOLDER` extracts into a new folder and preserves
-existing items. The following formats were checked on 68000 System 6 in Snow.
+| Published version | Internal build | Product source | Release commit | Package SHA-256 |
+| --- | --- | --- | --- | --- |
+| [v0.1.0](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.1.0) | Unrecorded | [9a27266](https://github.com/ClariceFromClarisWorks/Clarice/commit/9a27266638f53dff7cda841e4498cfd2610fb834) | [9a27266](https://github.com/ClariceFromClarisWorks/Clarice/commit/9a27266638f53dff7cda841e4498cfd2610fb834) | [f72d79bf0b0f](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.1.0/release-SHA256SUMS.txt "f72d79bf0b0f6231a5043077e83ac5f893c378d888b5f4ed3a438862dd057210") |
+| [v0.2.0](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.2.0) | Unrecorded | [61bc8e2](https://github.com/ClariceFromClarisWorks/Clarice/commit/61bc8e28715c31c7cc795193aff28c8848b35b82) | [6fc74fc](https://github.com/ClariceFromClarisWorks/Clarice/commit/6fc74fc831fc9f0f72691d75cce8b309a0cfd9df) | [69693defd719](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.2.0/SHA256SUMS.txt "69693defd719a92b220293f0c65dbe4b48348b4f5303d702b811a57ea331b347") |
+| [v0.3.0](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.3.0) | Unrecorded | [c99b352](https://github.com/ClariceFromClarisWorks/Clarice/commit/c99b352524897257bb2c4ba385ccec091ca6ecf5) | [c99b352](https://github.com/ClariceFromClarisWorks/Clarice/commit/c99b352524897257bb2c4ba385ccec091ca6ecf5) | [86c7470cbebd](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.3.0/release-0.3-SHA256SUMS.txt "86c7470cbebdb57738a12b905a4523c8dd6b1f2695a36a4e61f4cfd5a3fb035a") |
+| [v0.4.0](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.4.0) | Unrecorded | [f218eca](https://github.com/ClariceFromClarisWorks/Clarice/commit/f218ecaf741b0aa8d460ce245a72324b35d69903) | [f218eca](https://github.com/ClariceFromClarisWorks/Clarice/commit/f218ecaf741b0aa8d460ce245a72324b35d69903) | [a8b2401513dd](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.4.0/SHA256SUMS.txt "a8b2401513dd5bf39cea59a9a9cd9b262f21760a345d1a24fad66bf3d1e92889") |
+| [v0.5.0](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.5.0) | 2026111978 | [61b7d99](https://github.com/ClariceFromClarisWorks/Clarice/commit/61b7d99863222caf087cc6ccaeafaa6167bb72fc) | [7df881d](https://github.com/ClariceFromClarisWorks/Clarice/commit/7df881dea8c549fddbd2759006530d1719c932a5) | [4deab5a01ede](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.5.0/SHA256SUMS.txt "4deab5a01edeed586a70c52c0223368596a6b4a27fe61fba5c0f37ea6ddf50b3") |
+| [v0.5.1](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.5.1) | 2026111979 | [0229205](https://github.com/ClariceFromClarisWorks/Clarice/commit/0229205526a97e4c3d7cb1ccf935eb8bbc016186) | [b24d38f](https://github.com/ClariceFromClarisWorks/Clarice/commit/b24d38f9689b908dd1182f6972d4cf939697b904) | [c752ade0aa36](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.5.1/SHA256SUMS.txt "c752ade0aa36dedf2a2a82cc1538ecf04c17e430aa5a0e7145bac9c42786af39") |
+| [v0.6.0](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.6.0) | 2026111986 | [cbb144d](https://github.com/ClariceFromClarisWorks/Clarice/commit/cbb144d3667ac5e48bf2be76b6950e6d37ece66b) | [7e1ad49](https://github.com/ClariceFromClarisWorks/Clarice/commit/7e1ad497a47e2e2f8b6f70930c17e7b00fa75f57) | [29f6fa386234](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.6.0/SHA256SUMS.txt "29f6fa3862347043f80a61ba362b5c666ba31af834389e6fd8973203575cf952") |
+| [v0.6.1](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.6.1) | 2026111991 | [864ec5c](https://github.com/ClariceFromClarisWorks/Clarice/commit/864ec5c04f999043c33bb26b9d1e6c8ccd477bd4) | [a276df4](https://github.com/ClariceFromClarisWorks/Clarice/commit/a276df45ecc491aadf885cf40c2ec1ae7cc158b8) | [58a604baa1f6](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.6.1/SHA256SUMS.txt "58a604baa1f6abb5b2d55d44ff48056ad45c60ea2df99bbe44109624e0458dcf") |
+| [v0.7.0](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.7.0) | 2026112028 | [c476dc8](https://github.com/ClariceFromClarisWorks/Clarice/commit/c476dc8f0b58a928e081ef40209c5eca000ec686) | [c476dc8](https://github.com/ClariceFromClarisWorks/Clarice/commit/c476dc8f0b58a928e081ef40209c5eca000ec686) | [835c2dd39933](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.7.0/SHA256SUMS.txt "835c2dd39933b404ebd3769c1ed0e2579b65f106a92465462ba6bf76c53ae238") |
+| [v0.8.0](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.8.0) | 2026112029 | [2f642b8](https://github.com/ClariceFromClarisWorks/Clarice/commit/2f642b8353b1093f43e37e7be6514d0b79613638) | [2f642b8](https://github.com/ClariceFromClarisWorks/Clarice/commit/2f642b8353b1093f43e37e7be6514d0b79613638) | [869ff8a5096b](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.8.0/SHA256SUMS.txt "869ff8a5096b6566a22517d179ba036b744c12485c2ca309560b1d51a7bdd18d") |
+| [v0.9.0](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.9.0) | 2026112107 | [Source](https://github.com/ClariceFromClarisWorks/Clarice/tree/v0.9.0) | [v0.9.0](https://github.com/ClariceFromClarisWorks/Clarice/commit/v0.9.0) | [SHA256SUMS.txt](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.9.0/SHA256SUMS.txt) |
 
-| Format | Supported extraction | Representative verification |
-| --- | --- | --- |
-| StuffIt v1 (`.sit`) | Files and folders using stored or 14-bit LZW methods. Entry header and fork CRCs are checked. | Stored two-fork control and the retained Clarice 0.6.1 installer, including 83 files in its LZW archive. |
-| StuffIt 5 (`.sit`) | Unencrypted, single-volume Macintosh archives. Stored forks and non-randomized Arsenic (method 15). Header CRCs and the CRC supplied with each fork are checked. | Apple MacsBug 6.2.2 and MR-MacsBug, plus a stored-fork control. |
-| BinHex 4 (`.hqx`) | One file, with header and both fork CRCs checked. | A two-fork Macintosh file converted with hfsutils. A changed payload with its original CRC is rejected. |
-| MacBinary II (`.bin`) | One file, with header CRC, declared fork lengths and file bounds checked. | A two-fork Macintosh file and a round trip through Clarice's encoder. |
-| MacBinary III (`.bin`) | The same checks, with the MacBinary III signature required. Secondary-header contents and Finder comments are skipped. | The retained Clarice 0.6.1 installer wrapper and a two-fork control with a secondary header and comment. |
-
-`macarchive list INPUT` reads the catalog of a supported StuffIt 5 archive
-without creating files. It checks headers and fork bounds. Extraction also
-checks fork contents. StuffIt 5 preserves type, creator, Finder flags and dates
-where recorded. Archive comments and extended Finder fields are skipped.
-
-For a `.sit.bin`, extract the MacBinary wrapper first, then extract the enclosed
-`.sit`. StuffIt X, encrypted or split archives, and unlisted compression methods
-are unsupported. If the sender supplies a whole-file checksum for MacBinary,
-verify it before extraction. MacBinary has no fork checksums, so a same-length
-change inside either fork can pass its structural checks.
-
-`macarchive encode FILE NEW.bin` writes MacBinary II for one HFS file, preserving
-its name, both original forks byte-for-byte, and the stored Finder type, creator,
-flags and dates. Names must fit classic HFS.
-
-When System 6 creates a native copy, it may update recovery information in
-bytes 16–127 of a valid resource fork. The structural header, resource contents
-and map, and all bytes outside that reserved area should match. BinHex and
-supported StuffIt checksums cover the original fork including the reserved bytes.
-Command-period cancels extraction. If Clarice cannot verify ownership of a
-staged item during cleanup, it reports the retained path.
-
-### Read-only file and resource inspection
-
-`file FILE` reports stored Finder codes and both fork sizes separately from
-content observations. It checks at most 512 data-fork bytes for ASCII text,
-PNG/GIF/PDF headers and MacBinary II/III framing. A recognized header does not
-validate the whole file. Unknown content is reported explicitly. Suggested
-codes are advisory; the command never changes metadata or guesses a creator.
-
-Run `sh scripts/build-rsrc.sh` to build the optional `work/rsrc/rsrc.clx` and
-its package under `work/rsrc/package/`. It requires Core runtime 1.2 or later.
-Install it with `appinstall install /path/to/rsrc.clx rsrc`; it is separate
-from the standard command collection.
-
-- `rsrc list FILE` lists resource types, signed IDs, escaped names and sizes.
-  Empty resource forks produce no rows.
-- `rsrc extract 'STR ' 128 FILE > /tmp/resource.bin` writes one resource's
-  payload. Quote four-byte types containing spaces, or use eight hexadecimal
-  digits after `0x`, such as `0x53545220`. Nonprintable type/name bytes appear
-  as `\xHH` in listings.
-
-Inspect a closed file or a copy: already-open targets, system-reference
-resources and compressed resources are unsupported. Extraction streams the
-payload; the resource map must fit available memory. Always redirect to a
-different file, since the shell can truncate its output before `rsrc` runs.
-Use `rsrc --help` for status and argument details.
-
-### Optional strings utility
-
-Run `sh scripts/build-busybox-strings.sh` to build the optional BusyBox 1.37.0
-`strings` package. Install its `strings.clx` with
-`appinstall install /path/to/strings.clx strings`.
-
-`strings FILE` finds runs of at least four printable ASCII or tab bytes across
-the whole data fork. Use `-n LEN` for a different minimum, `-f` for filenames,
-and `-o` or `-t o|d|x` for byte offsets. With no file operand, or with `-`, it
-reads stdin. `-a` explicitly selects the whole-input behavior already used by
-default. It does not parse executable sections, decode MacRoman or inspect a
-resource fork; a resource-only application has an empty data stream. Use
-`rsrc` to extract a resource first when that is the intended input.
-
-The minimum-length buffer uses invocation memory and fails if it cannot fit;
-longer matching runs stream without growing that buffer. Errors return nonzero,
-and cancellation returns 130. Input beyond the native signed 32-bit offset
-range fails instead of wrapping; output already emitted is retained on errors
-or cancellation. See `strings --help` for details. The package and
-its notices are separate from the standard command collection.
+For v0.1.0 through v0.4.0, the packaged source, patches and build scripts match the tagged trees. An internal build number could not be established. For v0.2.0, the tag adds the checksum inventory to the product source revision. Its inventory covers the MacBinary and disk image. The separately verified SHA-256 of the distributed `Clarice.zip` is `c03b6dfb153092939095bb9bf5a98ee272978d88b4bc0eb15ddb65c0890fad28`.

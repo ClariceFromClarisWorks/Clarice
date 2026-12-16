@@ -7,7 +7,8 @@ typedef struct {
     const char *prefix;
     char common[PATH_CAP];
     int count, show, shown, stop, page_count, page_chars;
-    int mode, limit, longest, columns, width, cell, resume, next_index, error, mounts, devices;
+    int root, listing, mode, limit, longest, columns, width, cell, resume, next_index, error,
+        mounts, devices;
     short volume;
     long parent;
     unsigned long modified;
@@ -26,6 +27,13 @@ static int completion_prefix(const char *s, const char *p) {
 static void completion_item(Completion *c, const char *name) {
     if (c->stop || strlen(name) >= PATH_CAP || !completion_prefix(name, c->prefix))
         return;
+    if (c->listing) {
+        say(name);
+        say("\n");
+        if (output_error)
+            c->stop = 1;
+        return;
+    }
     if (c->mode) {
         c->count++;
         if (c->mode == 3) {
@@ -95,6 +103,12 @@ static void completion_item(Completion *c, const char *name) {
     }
     if (c->shown && (c->page_count == COMPLETION_PAGE ||
                      c->page_chars + (int)strlen(name) + 2 > app_columns() * 4)) {
+        /* A remote query must never ask the local keyboard for a page. */
+        if (shell_session_remote_io()) {
+            term_puts("\nMore matches - type a longer prefix");
+            c->stop = 1;
+            return;
+        }
         if (!app_completion_more()) {
             c->stop = app_completion_poll() ? 2 : 1;
             return;
@@ -110,12 +124,9 @@ static void completion_item(Completion *c, const char *name) {
     c->page_chars += strlen(name) + 2;
 }
 static void complete_functions(Completion *);
-static int builtin_name(const char *s) {
-    int i;
-    for (i = 0; commands[i]; i++)
-        if (!strcmp(commands[i], s))
-            return 1;
-    return 0;
+static int function_named(const char *);
+static int completion_poll(Completion *c) {
+    return c->listing || shell_session_remote_io() ? app_yield() : app_completion_poll();
 }
 static void complete_directory(const char *dir, Completion *c, int command) {
     char native[PATH_CAP], canonical[PATH_CAP], candidate[100], full[PATH_CAP];
@@ -125,6 +136,21 @@ static void complete_directory(const char *dir, Completion *c, int command) {
     size_t dir_length = strlen(dir);
     if (c->stop)
         return;
+    if (builtin_directory(dir)) {
+        if (!command) {
+            int i = c->mode == 3 && c->resume > 0 ? c->resume - 1 : 0;
+            for (; builtins[i].name[0] && !c->stop; i++) {
+                if (i && !(i % COMPLETION_SCAN_BATCH) && completion_poll(c)) {
+                    c->stop = 2;
+                    break;
+                }
+                c->next_index = i + 2;
+                if (!strncmp(builtins[i].name, c->prefix, strlen(c->prefix)))
+                    completion_item(c, builtins[i].name);
+            }
+        }
+        return;
+    }
     if (c->mode == 2) {
         /* The width and display passes share this invocation's resolved parent. */
         memset(&pb, 0, sizeof pb);
@@ -159,7 +185,7 @@ static void complete_directory(const char *dir, Completion *c, int command) {
                 }
                 break;
             }
-            if (app_completion_poll()) {
+            if (completion_poll(c)) {
                 c->stop = 2;
                 break;
             }
@@ -180,16 +206,33 @@ static void complete_directory(const char *dir, Completion *c, int command) {
         index = c->resume;
     else
         c->resume = 1; /* A fresh scan already covers the portion before the old cursor. */
-    if (c->mode != 2)
+    if (c->mode != 2) {
         c->devices = serial_directory(native);
-    /* Reserve the first two cycle positions for virtual names. Native
-       indexes and catalog probes below stay in File Manager coordinates. */
+        c->root = !strcmp(canonical, "/");
+    }
+    /* The synthetic entry occupies the first slot for root completion. */
+    if (c->root && !command) {
+        if (index == 1) {
+            c->next_index = 2;
+            completion_item(c, "builtin/");
+        } else
+            index--;
+    }
+    if (c->devices && c->mode != 2 && !command)
+        c->devices |= adb_devices(NULL) | sound_device() | slot_devices();
+    /* Native catalog probes always stay in File Manager coordinates. */
+    int slots = 0;
     if (c->devices && !command) {
-        for (; index <= 2 && !c->stop; index++) {
+        slots = DEVICE_SLOTS + storage_slots();
+        for (; index <= slots && !c->stop; index++) {
+            char node[12];
+            const char *device = device_name(index, c->devices, node);
+            if (!device)
+                continue;
             c->next_index = index + 1;
-            completion_item(c, serial_node_names[index - 1]);
+            completion_item(c, device);
         }
-        index -= 2;
+        index -= slots;
     }
     c->volume = vol;
     c->parent = id;
@@ -201,7 +244,7 @@ static void complete_directory(const char *dir, Completion *c, int command) {
         native_length++;
     memset(&pb, 0, sizeof pb);
     while (!c->stop) {
-        if (index > 1 && !((index - 1) % COMPLETION_SCAN_BATCH) && app_completion_poll()) {
+        if (index > 1 && !((index - 1) % COMPLETION_SCAN_BATCH) && completion_poll(c)) {
             c->stop = 2;
             break;
         }
@@ -254,7 +297,7 @@ static void complete_directory(const char *dir, Completion *c, int command) {
                         c->count += last - index + 1;
                     index = last + 1;
                     next_probe = index;
-                    if (app_completion_poll()) {
+                    if (completion_poll(c)) {
                         c->stop = 2;
                         break;
                     }
@@ -281,7 +324,9 @@ static void complete_directory(const char *dir, Completion *c, int command) {
             break;
         }
         name[name[0] + 1] = 0;
-        if (c->devices && serial_node_index((char *)name + 1) >= 0)
+        if (c->root && same_name((char *)name + 1, "builtin"))
+            continue;
+        if (c->devices && device_present((char *)name + 1, c->devices))
             continue;
         if (ordered && catalog_past_prefix(name + 1, c->prefix))
             break;
@@ -306,7 +351,8 @@ static void complete_directory(const char *dir, Completion *c, int command) {
             memcpy(full + dir_length + 1, candidate, length + 1);
         }
         if (command) {
-            if (folder || builtin_name(candidate) || (!link && native_length + name[0] >= 255))
+            if (folder || builtin_rank(candidate) || function_named(candidate) ||
+                (!link && native_length + name[0] >= 255))
                 continue;
             /* The first PATH directory has no earlier executable to shadow this entry.
       Open its catalog leaf directly; Clarice links still use normal resolution. */
@@ -326,28 +372,63 @@ static void complete_directory(const char *dir, Completion *c, int command) {
             if (folder)
                 strcat(candidate, "/");
         }
-        c->next_index = index + (c->devices && !command ? 2 : 0);
+        c->next_index = index + (c->root && !command) + slots;
         completion_item(c, candidate);
     }
 }
-static char previous[LINE_CAP];
-static int previous_cursor = -1, previous_width, directory_stage;
-static char cycle_prefix[100];
-static int cycle_active, cycle_next;
-static short cycle_volume;
-static long cycle_parent;
-static unsigned long cycle_modified;
-void shell_completion_reset(void) {
-    previous_cursor = -1;
-    directory_stage = cycle_active = cycle_next = 0;
+static void complete_commands(Completion *c, int include_path) {
+    for (int i = 0; builtins[i].name[0] && !c->stop; i++) {
+        if (i && !(i % COMPLETION_SCAN_BATCH) && completion_poll(c)) {
+            c->stop = 2;
+            return;
+        }
+        completion_item(c, builtins[i].name);
+    }
+    if (!include_path || c->stop)
+        return;
+    complete_functions(c);
+    const char *start = env_get("PATH"), *path = start;
+    int position = 1;
+    char dir[PATH_CAP];
+    while (!c->stop && path) {
+        const char *last = path;
+        if (!path_entry(&path, dir))
+            break;
+        if (builtin_directory(dir) || repeated_directory(start, last))
+            continue;
+        complete_directory(dir, c, position);
+        position = 2;
+    }
 }
-int shell_complete(char *line, int *cursor) {
+
+static int show_commands(int all) {
+    Completion c = {.prefix = "", .listing = 1};
+    complete_commands(&c, all);
+    return c.stop == 2 ? 130 : output_error ? 1 : 0;
+}
+/* Keep the catalog cursor with the shell that started the query. The local
+ * editor stays resident. A remote shell allocates its state on the first Tab. */
+typedef struct {
+    char previous[LINE_CAP];
+    int previous_cursor, previous_width, directory_stage;
+    char cycle_prefix[100];
+    int cycle_active, cycle_next;
+    short cycle_volume;
+    long cycle_parent;
+    unsigned long cycle_modified;
+} CompletionState;
+static CompletionState local_completion = {.previous_cursor = -1};
+static void reset_completion(CompletionState *state) {
+    state->previous_cursor = -1;
+    state->directory_stage = state->cycle_active = state->cycle_next = 0;
+}
+static int complete_line(CompletionState *state, char *line, int *cursor) {
     Completion c;
     memset(&c, 0, sizeof c);
-    c.show =
-        previous_cursor == *cursor && previous_width == app_columns() && !strcmp(previous, line);
+    c.show = state->previous_cursor == *cursor && state->previous_width == app_columns() &&
+             !strcmp(state->previous, line);
     if (!c.show)
-        shell_completion_reset();
+        reset_completion(state);
     char token[PATH_CAP], dir[PATH_CAP], encoded[LINE_CAP];
     int start = 0, q = 0, j = 0, i, cmd = 1;
     const char *base;
@@ -384,22 +465,37 @@ int shell_complete(char *line, int *cursor) {
         if (ch == '\\' && q != 1 && i + 1 < *cursor)
             ch = line[++i];
         if (j >= PATH_CAP - 2) {
-            previous_cursor = -1;
+            state->previous_cursor = -1;
             return 0;
         }
         token[j++] = ch;
     }
     token[j] = 0;
-    if (cmd && !strchr(token, '/')) {
+    /* Only a literal first argument can be a management action. */
+    int local = start >= 11 && !strncmp(line, "appinstall", 10);
+    int primary = start >= 8 && !strncmp(line, "clarice", 7);
+    int first = primary ? 7 : 10;
+    if ((primary || local) && (int)strspn(line + first, " \t") == start - first) {
         c.prefix = token;
-        for (i = 0; commands[i] && !c.stop; i++)
-            completion_item(&c, commands[i]);
-        complete_functions(&c);
-        const char *path = env_get("PATH");
-        int position = 1;
-        while (!c.stop && path_entry(&path, dir)) {
-            complete_directory(dir, &c, position);
-            position = 2;
+        for (int n = 0; local_actions[n][0] && !c.stop; n++)
+            completion_item(&c, local_actions[n]);
+        if (primary)
+            for (int n = 0; clarice_actions[n][0] && !c.stop; n++)
+                completion_item(&c, clarice_actions[n]);
+        else
+            completion_item(&c, "--help");
+    } else if (cmd && !strchr(token, '/')) {
+        c.prefix = token;
+        complete_commands(&c, 1);
+        /* Do not change a resolvable spelling into another implementation.
+         * A failed, partial prefix can still grow without losing its case. */
+        if (!c.show && c.count && c.stop != 2 && *token && strcmp(token, c.common)) {
+            size_t n = strlen(token);
+            if (builtin_rank(token) || function_named(token) ||
+                (strlen(c.common) == n && command_path(token, dir, NULL) > 0))
+                strcpy(c.common, token);
+            else if (c.count > 1)
+                memcpy(c.common, token, n);
         }
     } else {
         char *slash = strrchr(token, '/');
@@ -422,10 +518,10 @@ int shell_complete(char *line, int *cursor) {
             strcpy(dir, ".");
             base = token;
         }
-        if (slash && !*base && !cycle_active) {
-            if (c.show && directory_stage == 2)
+        if (slash && !*base && !state->cycle_active) {
+            if (c.show && state->directory_stage == 2)
                 return 1;
-            int limit = c.show && directory_stage == 1 ? 0 : COMPLETION_PAGE;
+            int limit = c.show && state->directory_stage == 1 ? 0 : COMPLETION_PAGE;
             c.prefix = base;
             c.mode = 1;
             c.show = 1;
@@ -434,7 +530,7 @@ int shell_complete(char *line, int *cursor) {
             if (c.stop == 2) {
                 if (c.error)
                     error("completion", c.error);
-                shell_completion_reset();
+                reset_completion(state);
                 return -1;
             }
             int more = limit && c.count > limit;
@@ -451,15 +547,15 @@ int shell_complete(char *line, int *cursor) {
             if (c.stop == 2) {
                 if (c.error)
                     error("completion", c.error);
-                shell_completion_reset();
+                reset_completion(state);
                 return -1;
             }
             if (more)
                 term_puts("More matches - press Tab again to show all\n");
-            directory_stage = more ? 1 : 2;
-            strcpy(previous, line);
-            previous_cursor = *cursor;
-            previous_width = app_columns();
+            state->directory_stage = more ? 1 : 2;
+            strcpy(state->previous, line);
+            state->previous_cursor = *cursor;
+            state->previous_width = app_columns();
             return 1;
         }
         if (!slash && !*base) {
@@ -469,40 +565,40 @@ int shell_complete(char *line, int *cursor) {
         } else {
             /* The original prefix survives replacement; catalog order is the cycle
              * order. Resume at the next index, with live parent identity validation. */
-            if (!cycle_active) {
-                if (strlen(base) >= sizeof cycle_prefix)
+            if (!state->cycle_active) {
+                if (strlen(base) >= sizeof state->cycle_prefix)
                     return 0;
-                strcpy(cycle_prefix, base);
-                cycle_next = 1;
-                cycle_volume = 0;
-                cycle_parent = 0;
-                cycle_modified = 0;
+                strcpy(state->cycle_prefix, base);
+                state->cycle_next = 1;
+                state->cycle_volume = 0;
+                state->cycle_parent = 0;
+                state->cycle_modified = 0;
             }
-            c.prefix = cycle_prefix;
+            c.prefix = state->cycle_prefix;
             c.mode = 3;
             c.show = 1;
-            c.resume = cycle_next;
-            c.volume = cycle_volume;
-            c.parent = cycle_parent;
-            c.modified = cycle_modified;
+            c.resume = state->cycle_next;
+            c.volume = state->cycle_volume;
+            c.parent = state->cycle_parent;
+            c.modified = state->cycle_modified;
             complete_directory(dir, &c, 0);
             if (!c.count && c.stop != 2 && c.resume > 1) {
                 c.resume = 1;
                 complete_directory(dir, &c, 0);
             }
             if (c.count) {
-                cycle_next = c.next_index;
-                cycle_volume = c.volume;
-                cycle_parent = c.parent;
-                cycle_modified = c.modified;
-                cycle_active = 1;
+                state->cycle_next = c.next_index;
+                state->cycle_volume = c.volume;
+                state->cycle_parent = c.parent;
+                state->cycle_modified = c.modified;
+                state->cycle_active = 1;
             }
             c.show = 0;
         }
         if (c.count && slash) {
             size_t n = (size_t)(slash - token) + 1;
             if (n + strlen(c.common) >= PATH_CAP) {
-                previous_cursor = -1;
+                state->previous_cursor = -1;
                 return 0;
             }
             memmove(c.common + n, c.common, strlen(c.common) + 1);
@@ -514,11 +610,11 @@ int shell_complete(char *line, int *cursor) {
     if (c.stop == 2) {
         if (c.error)
             error("completion", c.error);
-        shell_completion_reset();
+        reset_completion(state);
         return -1;
     }
     if (!c.count) {
-        previous_cursor = -1;
+        state->previous_cursor = -1;
         return 0;
     }
     if (c.show)
@@ -532,7 +628,7 @@ int shell_complete(char *line, int *cursor) {
         unsigned char ch = c.common[i];
         const char *escape = q == 2 ? "\\\"$`" : q == 1 ? "" : " \t\\'\"$`><&;|()*?[]{}";
         if (j + 7 >= LINE_CAP) {
-            previous_cursor = -1;
+            state->previous_cursor = -1;
             return 0;
         }
         if (q == 1 && ch == '\'') {
@@ -557,17 +653,24 @@ int shell_complete(char *line, int *cursor) {
     }
     encoded[j] = 0;
     if (start + j + (int)strlen(line + tail) >= LINE_CAP) {
-        previous_cursor = -1;
+        state->previous_cursor = -1;
         return 0;
     }
     memmove(line + start + j, line + tail, strlen(line + tail) + 1);
     memcpy(line + start, encoded, j);
     *cursor = start + j;
-    strcpy(previous, line);
-    previous_cursor = *cursor;
-    previous_width = app_columns();
+    strcpy(state->previous, line);
+    state->previous_cursor = *cursor;
+    state->previous_width = app_columns();
     /* A completed directory becomes a fresh separator context on the next Tab. */
     if (c.mode == 3 && j && encoded[j - 1] == '/')
-        cycle_active = 0;
+        state->cycle_active = 0;
     return c.count;
+}
+
+void shell_completion_reset(void) {
+    reset_completion(&local_completion);
+}
+int shell_complete(char *line, int *cursor) {
+    return complete_line(&local_completion, line, cursor);
 }

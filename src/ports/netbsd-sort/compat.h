@@ -12,6 +12,8 @@ void setprogname(const char *);
 #endif
 void *erealloc(void *, size_t);
 FILE *study_sort_open(const char *, const char *);
+FILE *sort_stage(const char *, void **);
+void sort_finish(FILE *, void *, const char *);
 int study_sort_close(FILE *);
 #undef fopen
 #define fopen study_sort_open

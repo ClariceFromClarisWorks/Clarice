@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "../../session.h"
+#include "../../help-output.h"
 #include "../../service.h"
 #include "../../remote-settings.h"
 #ifdef REMOTE_SERIAL
@@ -31,6 +32,7 @@ static void serial_text(const char *, unsigned long);
 #define SERVICE_NAME "telnetd"
 #define SERVICE_DEFAULT_PORT 2323
 #include "../network/telnet-engine.h"
+#include "../../peer-rule.h"
 #include "../vendor/mactcp/nettcp.c"
 #endif
 extern long cli_write(int, const void *, unsigned long);
@@ -65,7 +67,10 @@ static Ptr stream;
  * Both system buffers remain owned until their respective streams release. */
 static DriverStorage *next_driver;
 static Ptr next_stream;
-static int next_error;
+static int next_error, close_finished;
+static unsigned long close_tick;
+static int completion_pending, redraw_line;
+static unsigned history_used, history_offset;
 static unsigned long next_retry_tick, next_seen_tick;
 #endif
 static telnet_t *engine;
@@ -77,6 +82,7 @@ static unsigned long send_tick, last_pump, retry_tick;
 static int listener_error;
 static char output[QUEUE], line[LINE], ready[QUEUE], previous[LINE];
 static unsigned used, line_used, line_cursor, ready_used, ready_at;
+static unsigned input_mode;
 /* Retain a bounded native receive batch while amplified echo drains. Native
  * TCP receive-window backpressure owns the rest; no recursive event pumping. */
 static char received[256];
@@ -117,12 +123,23 @@ static void terminal_text(const char *p, unsigned long n) {
 static void prompt(void) {
     prompt_pending = 1;
 }
+#ifndef REMOTE_SERIAL
+static void line_echo(const char *, unsigned);
+static void line_left(unsigned);
+#endif
 static void send_prompt(void) {
     if (prompt_pending && !used && engine && session && !failed) {
         char p[132];
         cli_session_prompt(session, p, sizeof p);
         terminal_text(p, strlen(p));
         prompt_pending = 0;
+#ifndef REMOTE_SERIAL
+        if (redraw_line) {
+            redraw_line = 0;
+            line_echo(line, line_used);
+            line_left(line_used - line_cursor);
+        }
+#endif
     }
 }
 static void text(const char *s) {
@@ -130,12 +147,14 @@ static void text(const char *s) {
         terminal_text(s, strlen(s));
 }
 static void echo_text(const char *s) {
-    if (engine && clarice_telnet_enabled(engine, TELNET_TELOPT_ECHO, 1))
+    if (!(input_mode & CLARICE_NO_ECHO) && engine &&
+        clarice_telnet_enabled(engine, TELNET_TELOPT_ECHO, 1))
         text(s);
 }
 /* NVT backspace redraw works without claiming a full-screen terminal. */
 static void line_echo(const char *s, unsigned n) {
-    if (!engine || !clarice_telnet_enabled(engine, TELNET_TELOPT_ECHO, 1))
+    if ((input_mode & CLARICE_NO_ECHO) || !engine ||
+        !clarice_telnet_enabled(engine, TELNET_TELOPT_ECHO, 1))
         return;
     while (n) {
         const char *tab = memchr(s, '\t', n);
@@ -164,16 +183,57 @@ static void line_clear(void) {
     line_left(line_used);
     line_used = line_cursor = 0;
 }
-/* Replace history in one pass: even IAC-escaped bytes fit the 4 KiB queue. */
+#ifndef REMOTE_SERIAL
+/* Pack recent commands newest first in the original one-line budget. Evict
+ * whole commands and keep history private to this authenticated session. */
+static void remember_command(const char *command) {
+    history_offset = 0;
+    if (!*command || *command == ' ' || (history_used && !strcmp(previous, command)))
+        return;
+    unsigned n = strlen(command) + 1, keep = 0;
+    while (keep < history_used) {
+        unsigned end = keep + strlen(previous + keep) + 1;
+        if (end > sizeof previous - n)
+            break;
+        keep = end;
+    }
+    memmove(previous + n, previous, keep);
+    memcpy(previous, command, n);
+    history_used = n + keep;
+}
+#endif
+
+/* A recall replaces the entire line. Even IAC-escaped bytes fit the 4 KiB queue. */
 static void line_history(int recall) {
+    const char *item = "";
+#ifdef REMOTE_SERIAL
+    if (recall)
+        item = previous;
+#else
+    if (recall) {
+        if (history_offset >= history_used)
+            return;
+        item = previous + history_offset;
+        history_offset += strlen(item) + 1;
+    } else {
+        if (!history_offset)
+            return;
+        --history_offset;
+        while (history_offset && previous[history_offset - 1])
+            --history_offset;
+        if (history_offset) {
+            unsigned at = history_offset - 1;
+            while (at && previous[at - 1])
+                --at;
+            item = previous + at;
+        }
+    }
+#endif
     unsigned old = line_used;
     line_left(line_cursor);
-    line_used = line_cursor = 0;
-    if (recall) {
-        strcpy(line, previous);
-        line_used = line_cursor = strlen(line);
-        line_echo(line, line_used);
-    }
+    strcpy(line, item);
+    line_used = line_cursor = strlen(line);
+    line_echo(line, line_used);
     if (old > line_used) {
         for (unsigned i = line_used; i < old; i++)
             echo_text(" ");
@@ -205,6 +265,9 @@ static void interrupt(void) {
     }
     interrupted = 1;
     line_used = line_cursor = ready_used = ready_at = bad_line = escape = 0;
+#ifndef REMOTE_SERIAL
+    history_offset = 0;
+#endif
     text("^C\n");
     if (!running) {
         interrupted = 0;
@@ -274,6 +337,28 @@ static void character(unsigned char c) {
         if (c == '\n' || c == 0)
             return;
     }
+    if (input_mode & CLARICE_BYTE_INPUT) {
+        if (c == 4) {
+            eof_pending = 1;
+            return;
+        }
+        if (ready_used == QUEUE && ready_at) {
+            memmove(ready, ready + ready_at, ready_used - ready_at);
+            ready_used -= ready_at;
+            ready_at = 0;
+        }
+        if (ready_used == QUEUE) {
+            failed = 1;
+            return;
+        }
+        after_cr = c == '\r';
+        ready[ready_used++] = after_cr ? '\n' : c;
+        if (c == '\r' || c == '\n')
+            echo_text("\n");
+        else if (c >= 32)
+            line_echo((const char *)&c, 1);
+        return;
+    }
     if (c == '\r' || c == '\n') {
         after_cr = c == '\r';
         echo_text("\n");
@@ -335,8 +420,13 @@ static void character(unsigned char c) {
     if (c == 4 && !line_used) {
         if (running)
             eof_pending = 1;
+#ifdef REMOTE_SERIAL
         else
             failed = 1;
+#else
+        else
+            closing = 1;
+#endif
         return;
     }
     if (c == 8 || c == 127) {
@@ -352,9 +442,20 @@ static void character(unsigned char c) {
         return;
     }
     if (c == 21) {
+#ifndef REMOTE_SERIAL
+        history_offset = 0;
+#endif
         line_clear();
         return;
     }
+#ifndef REMOTE_SERIAL
+    /* Never walk the catalog from a protocol callback. Keep later input
+     * buffered until the idle dispatch has completed this line. */
+    if (c == '\t' && session && !running && clarice_telnet_enabled(engine, TELNET_TELOPT_ECHO, 1)) {
+        completion_pending = 1;
+        return;
+    }
+#endif
     if (c < 32 && c != '\t')
         return;
     if (line_used >= LINE - 1) {
@@ -370,7 +471,8 @@ static int printable(unsigned char c) {
 static void characters(const char *p, unsigned n) {
     while (n) {
         unsigned k = 0;
-        if (!binary_input && (!protected_login || session) && !closing && !bad_line && !escape)
+        if (!(input_mode & CLARICE_BYTE_INPUT) && !binary_input && (!protected_login || session) &&
+            !closing && !bad_line && !escape)
             while (k < n && printable((unsigned char)p[k]))
                 k++;
         if (k) {
@@ -388,6 +490,10 @@ static void characters(const char *p, unsigned n) {
  * existing output first. Escape/protocol bytes stay with the upstream parser. */
 static void receive_pending(void) {
     while (received_at < received_count && !used && !failed) {
+#ifndef REMOTE_SERIAL
+        if (completion_pending)
+            return;
+#endif
         unsigned n = 1;
         if (!escape && printable((unsigned char)received[received_at]))
             while (received_at + n < received_count &&
@@ -405,7 +511,7 @@ static void receive_pending(void) {
 }
 #ifndef REMOTE_SERIAL
 /* Width is advisory and belongs to this approved connection only. */
-static unsigned short peer_columns;
+static unsigned short peer_columns, peer_rows;
 static void event(telnet_t *t, telnet_event_t *e, void *ctx) {
     (void)ctx;
     switch (e->type) {
@@ -422,19 +528,26 @@ static void event(telnet_t *t, telnet_event_t *e, void *ctx) {
             break;
         case TELNET_EV_WONT:
             if (e->neg.telopt == TELNET_TELOPT_NAWS)
-                peer_columns = 0;
+                peer_columns = peer_rows = 0;
             break;
         case TELNET_EV_SUBNEGOTIATION:
             if (e->sub.telopt == TELNET_TELOPT_NAWS && e->sub.size == 4 &&
                 clarice_telnet_enabled(t, TELNET_TELOPT_NAWS, 0)) {
                 const unsigned char *size = (const unsigned char *)e->sub.buffer;
                 peer_columns = ((unsigned)size[0] << 8) | size[1];
+                peer_rows = ((unsigned)size[2] << 8) | size[3];
             }
             break;
         case TELNET_EV_IAC:
             if (e->iac.cmd == TELNET_IP || e->iac.cmd == TELNET_BREAK)
                 interrupt();
-            else if (e->iac.cmd == TELNET_EC)
+            else if (e->iac.cmd == TELNET_AYT && session && !binary_input && !closing) {
+                text("\n[Yes]\n");
+                if (!running) {
+                    redraw_line = 1;
+                    prompt();
+                }
+            } else if (e->iac.cmd == TELNET_EC)
                 character(8);
             else if (e->iac.cmd == TELNET_EL)
                 character(21);
@@ -473,6 +586,10 @@ static long read_session(void *ctx, void *p, unsigned long n) {
 static long write_session(void *ctx, int fd, const void *p, unsigned long n) {
     (void)ctx;
     (void)fd;
+#ifndef REMOTE_SERIAL
+    if (completion_pending && n)
+        redraw_line = 1;
+#endif
     unsigned long done = 0;
     while (done < n && !failed && !interrupted) {
         while (used > QUEUE - 512 && !failed && !interrupted) {
@@ -507,20 +624,19 @@ static void pb_init(TCPiopb *p, short code) {
     p->csCode = code;
     p->tcpStream = stream;
 }
-/* Return only after the driver no longer owns any buffers. Failure keeps the
- * service image and system storage alive; remote off can retry safely. */
-/* Pending MacTCP operations retain addresses inside DriverStorage. Abort and
- * release the stream before freeing that storage or unloading the module; a
- * failed release is an outstanding ownership obligation, not permission to free. */
+/* A failed release leaves the stream and both parameter blocks owned by
+ * the driver. The spare listener never shares the active stream's close. */
 static int release_driver(DriverStorage *d, Ptr *s) {
     TCPiopb p;
     OSErr e;
     if (*s) {
-        memset(&p, 0, sizeof p);
-        p.ioCRefNum = gIPPRefNum;
-        p.tcpStream = *s;
-        p.csCode = TCPAbort;
-        PBControlSync((ParmBlkPtr)&p);
+        if (d != driver || !close_finished) {
+            memset(&p, 0, sizeof p);
+            p.ioCRefNum = gIPPRefNum;
+            p.tcpStream = *s;
+            p.csCode = TCPAbort;
+            PBControlSync((ParmBlkPtr)&p);
+        }
         if ((*(volatile short *)&d->opening.ioResult) == 1 ||
             (*(volatile short *)&d->sending.ioResult) == 1)
             return -1;
@@ -539,7 +655,7 @@ static int release_stream(void) {
     int e = release_driver(driver, &stream);
     if (e)
         return e;
-    opening_pending = send_pending = connected = 0;
+    close_finished = opening_pending = send_pending = connected = 0;
     app_remote_indicator(SERVICE_SLOT, 0);
     return 0;
 }
@@ -602,7 +718,7 @@ static void poll_reconnect(unsigned long now) {
     if (!next_driver || (*(volatile short *)&next_driver->opening.ioResult) == 1)
         return;
     if (!next_error && !next_driver->opening.ioResult &&
-        next_driver->opening.csParam.open.remoteHost == peer) {
+        peer_matches(peer, peer_prefix, next_driver->opening.csParam.open.remoteHost)) {
         if (!next_seen_tick)
             next_seen_tick = now;
         if (now - next_seen_tick < 2)
@@ -619,6 +735,28 @@ static void poll_reconnect(unsigned long now) {
     next_seen_tick = 0;
     next_retry_tick = next_error ? now + 60 : 0;
 }
+/* TCPClose completes on acknowledgment of our FIN. Releasing the stream
+ * during FIN-WAIT still resets a peer that has yet to read the last output.
+ * Poll once per service tick, leaving the spare listener available. */
+static void poll_close(unsigned long now) {
+    int pending = (*(volatile short *)&driver->opening.ioResult) == 1;
+    if (!pending) {
+        opening_pending = 0;
+        if (!driver->opening.ioResult) {
+            TCPiopb p;
+            pb_init(&p, TCPStatus);
+            OSErr e = PBControlSync((ParmBlkPtr)&p);
+            int state = p.csParam.status.connectionState;
+            if (!e && (state == 10 || state == 12) && now - close_tick < 300)
+                return;
+            close_finished = e == connectionDoesntExist || (!e && (state == 0 || state == 20));
+        }
+    } else if (now - close_tick < 300)
+        return;
+    /* Timed-out operations still go through the abort and ownership checks. */
+    failed = 1;
+}
+
 static void pump(void) {
     if (!driver || failed)
         return;
@@ -627,11 +765,7 @@ static void pump(void) {
         return;
     last_pump = now;
     if (closing == 2) {
-        if ((*(volatile short *)&driver->opening.ioResult) == 1)
-            return;
-        opening_pending = 0;
-        closing = 0;
-        failed = 1;
+        poll_close(now);
         return;
     }
     if (opening_pending) {
@@ -643,11 +777,11 @@ static void pump(void) {
             failed = 1;
             return;
         }
-        if (driver->opening.csParam.open.remoteHost != peer) {
+        if (!peer_matches(peer, peer_prefix, driver->opening.csParam.open.remoteHost)) {
             failed = 1;
             return;
         }
-        peer_columns = 0;
+        peer_columns = peer_rows = 0;
         connected = 1;
         app_remote_indicator(SERVICE_SLOT, 1);
         next_retry_tick = 0;
@@ -677,8 +811,9 @@ static void pump(void) {
         telnet_negotiate(engine, TELNET_WILL, TELNET_TELOPT_ECHO);
         telnet_negotiate(engine, TELNET_WILL, TELNET_TELOPT_SGA);
         telnet_negotiate(engine, TELNET_DO, TELNET_TELOPT_NAWS);
-        text(
-            "Clarice remote shell (unencrypted; one session)\nLine editing: arrows/Home/End, Backspace, Ctrl-U; Up recalls last command.\nTab is whitespace (no completion). Reconnect after disconnect cleanup.\n");
+        text("Clarice Telnet (unencrypted, one session)\n"
+             "Tab completes commands and paths. Up/Down recall recent lines.\n"
+             "Arrows, Home, End and Backspace edit. Ctrl-U clears the line.\n");
         if (protected_login) {
             auth_started = now;
             if (auth_retry && (long)(now - auth_retry) < 0) {
@@ -737,6 +872,7 @@ static void pump(void) {
         if (PBControlAsync((ParmBlkPtr)&driver->opening))
             failed = 1;
         else {
+            close_tick = now;
             closing = 2;
             opening_pending = 1;
         }
@@ -777,9 +913,29 @@ static void pump(void) {
    IAC framing; line editing/echo and ordinary text output must not touch payload. */
 static long session_wire(int op, void *data, unsigned long size) {
 #ifndef REMOTE_SERIAL
+    if (op == CLARICE_SESSION_WIRE_TELNET)
+        return 1;
+    if (op == CLARICE_SESSION_WIRE_ROWS)
+        return peer_rows;
     if (op == CLARICE_SESSION_WIRE_COLUMNS)
         return peer_columns;
 #endif
+    if (op == CLARICE_SESSION_WIRE_INPUT_MODE) {
+        if (!running || binary_input || size > (CLARICE_NO_ECHO | CLARICE_BYTE_INPUT))
+            return -1;
+        if (input_mode == size)
+            return 0;
+        if (size && (line_used || ready_used || eof_pending))
+            return -1;
+        /* Unconsumed private or byte-oriented input cannot become commands. */
+        if (input_mode) {
+            wipe(line, sizeof line);
+            wipe(ready, sizeof ready);
+            line_used = line_cursor = ready_used = ready_at = bad_line = escape = eof_pending = 0;
+        }
+        input_mode = size;
+        return 0;
+    }
     if (op == 0)
         return 1;
     if (op == 1) {
@@ -794,7 +950,8 @@ static long session_wire(int op, void *data, unsigned long size) {
         if (!binary_input)
             return -1;
         binary_at = binary_count = 0;
-        text("Kermit ready; start the peer transfer now.\n");
+        if (size != CLARICE_SESSION_EDITOR)
+            text("Kermit ready; start the peer transfer now.\n");
         return 0;
     }
     if (op == 4) {
@@ -885,6 +1042,47 @@ static int listener_status(void) {
 #endif
     return failed ? (listener_error ? listener_error : 2) : connected ? 1 : 0;
 }
+#ifndef REMOTE_SERIAL
+static void complete_input(void) {
+    char edited[LINE];
+    int cursor = line_cursor;
+    memcpy(edited, line, line_used);
+    edited[line_used] = 0;
+    redraw_line = 0;
+    running = 1;
+    int count = cli_session_complete(session, edited, sizeof edited, &cursor);
+    running = 0;
+    completion_pending = 0;
+    if (failed || closing)
+        return;
+    if (redraw_line) {
+        /* A listing may span writes. send_prompt redraws the editable line
+         * after the last queued row, with its cursor in the right place. */
+        strcpy(line, edited);
+        line_used = strlen(line);
+        line_cursor = cursor;
+        prompt();
+        return;
+    }
+    if (count <= 0) {
+        echo_text("\a");
+        return;
+    }
+    unsigned common = 0;
+    while (common < line_cursor && common < (unsigned)cursor && line[common] == edited[common])
+        ++common;
+    unsigned old = line_used;
+    line_left(line_cursor - common);
+    strcpy(line, edited);
+    line_used = strlen(line);
+    line_cursor = cursor;
+    line_echo(line + common, line_used - common);
+    for (unsigned i = line_used; i < old; ++i)
+        echo_text(" ");
+    line_left((old > line_used ? old : line_used) - line_cursor);
+}
+#endif
+
 static void poll_service(int execute) {
     pump();
     if (failed && !running) {
@@ -908,6 +1106,11 @@ static void poll_service(int execute) {
         received_at = received_count = prompt_pending = used = line_used = line_cursor =
             ready_used = ready_at = bad_line = after_cr = escape = interrupted = eof_pending =
                 closing = 0;
+#ifndef REMOTE_SERIAL
+        completion_pending = redraw_line = 0;
+        history_offset = history_used = 0;
+        wipe(previous, sizeof previous);
+#endif
         previous[0] = 0;
         wipe(password, sizeof password);
         auth_pending = auth_length = auth_overflow = 0;
@@ -960,6 +1163,11 @@ static void poll_service(int execute) {
         text("\n");
         prompt();
     }
+#ifndef REMOTE_SERIAL
+    if (execute && completion_pending && !ready_used && !used && !prompt_pending && session &&
+        !running && !failed && !closing)
+        complete_input();
+#endif
     if (execute && session && ready_used && !running && !failed && !closing) {
         if (ready_at) {
             memmove(ready, ready + ready_at, ready_used - ready_at);
@@ -976,7 +1184,11 @@ static void poll_service(int execute) {
         }
         memcpy(command, ready, n);
         command[n] = 0;
+#ifdef REMOTE_SERIAL
         strcpy(previous, command);
+#else
+        remember_command(command);
+#endif
         unsigned consumed = n < ready_used ? n + 1 : n;
         memmove(ready, ready + consumed, ready_used - consumed);
         ready_used -= consumed;
@@ -984,6 +1196,8 @@ static void poll_service(int execute) {
         running = 1;
         interrupted = 0;
         int rc = cli_session_run(session, command);
+        if (input_mode)
+            session_wire(CLARICE_SESSION_WIRE_INPUT_MODE, NULL, 0);
         running = 0;
         if (rc & 256)
             closing = 1;
@@ -999,11 +1213,15 @@ int clarice_main(int argc, char **argv) {
     port = SERVICE_DEFAULT_PORT;
 #ifdef REMOTE_SERIAL
     if (argc == 2 && !strcmp(argv[1], "--help")) {
-        const char *h =
-            "seriald [--preferences]\nOptional password-protected serial shell. Configure modem/printer in\nPreferences. Baud: " CLARICE_SERIAL_BAUD_LIST
-            " (default).\n8N1 only, no flow control. Press Return to log in.\nOne shared remote shell; exit logs out. Three-wire cable removal is not\nreliably detectable. remote off closes both remote transports.\n";
-        cli_write(1, h, strlen(h));
-        return 0;
+        return help_output(1,
+                           "Usage: seriald [--preferences]\n\n"
+                           "Start the password-protected serial shell. Press Return to log in.\n"
+                           "Use --preferences to select modem or printer and set the speed.\n"
+                           "Rates: " CLARICE_SERIAL_BAUD_LIST " baud (default 57600).\n"
+                           "Use 8N1 without flow control. Disable AppleTalk on the chosen port.\n\n"
+                           "Use exit to log out. A three-wire cable cannot signal removal.\n"
+                           "Use remote off to stop all services.\n\n"
+                           "Example:\n  seriald --preferences\n");
     }
     if (argc != 1 && (argc != 2 || strcmp(argv[1], "--preferences")))
         return 2;
@@ -1022,8 +1240,7 @@ int clarice_main(int argc, char **argv) {
             const char *m =
                 "seriald: missing or invalid settings. Use Preferences > Serial server.\n";
 #else
-            const char *m =
-                "telnetd: missing/invalid password settings; use Preferences > Telnet server.\n";
+            const char *m = "telnetd: check the password settings in Preferences > Telnet.\n";
 #endif
             cli_write(2, m, strlen(m));
             return 1;
@@ -1045,25 +1262,36 @@ int clarice_main(int argc, char **argv) {
                 return 2;
             port = n;
         } else {
-            const char *help =
-                "telnetd [--preferences] | --no-password --peer IPv4 [--port N]\n"
-                "One supplementary plain-text shell; trusted peer required.\n"
-                "Bare telnetd requires saved password settings. remote off stops it.\n"
-                "Other peers may complete TCP, but are closed before negotiation or login.\n"
-                "NAWS sets the command layout width, up to 130 columns. Default is 80.\n"
-                "Password settings: Preferences > Telnet server, or telnetd --preferences.\n"
-                "1023-byte lines, 4 KiB pending input, arrows/Home/End, last-command Up/Down; overflow rejected.\n"
-                "Tab is whitespace, not completion. Low-memory reconnects may require retry.\n"
-                "Settings: /etc/clarice/telnet.conf (salted verifier, never plaintext).\n"
-                "Passwords: 1-127 ASCII bytes; 60-second login timeout, 5-second failure cooldown.\n"
-#ifndef REMOTE_SERIAL
-                "Private-LAN passwords: 32 PBKDF2 rounds; existing 1000-round settings kept until password re-entry.\n"
-#endif
-                "GUI-only commands/editors remain local. Status: 0 success, 1 failure, 2 usage, 130 cancelled.\n";
-            cli_write(1, help, strlen(help));
-            return !strcmp(argv[i], "--help") ? 0 : 2;
+            int requested = !strcmp(argv[i], "--help");
+            int result = help_output(
+                requested ? 1 : 2,
+                "Usage: telnetd [--preferences]\n"
+                "       telnetd --no-password --peer IPv4 [--port N]\n\n"
+                "Start one remote shell on a trusted network. Telnet is plaintext.\n"
+                "Without options, use the saved password settings and port. The "
+                "initial port is 2323. Telnet and Serial share one remote shell.\n"
+                "Use Preferences > Telnet for one address or a trusted network such as "
+                "192.168.1.0/24. Networks require a password.\n\n"
+                "Options:\n"
+                "  --preferences\tOpen the Telnet settings.\n"
+                "  --no-password\tAllow passwordless login from the selected peer.\n"
+                "  --peer IPv4\tLimit this session to a single peer address.\n"
+                "  --port N\tSet the listening port.\n\n"
+                "Check with remote status. The remote off command stops Telnet, "
+                "Serial and FTP. An active session can prevent shutdown. Login times out in "
+                "60 seconds.\n"
+                "Tab completes commands and paths. Up/Down recall recent lines.\n"
+                "Lines hold 1023 bytes. History is private to this connection.\n"
+                "The prompt shows [HOSTNAME] or [Telnet] when unnamed.\n"
+                "NAWS selects up to 130 columns (default 80).\n\n"
+                "On the server:\n  telnetd --preferences\n"
+                "On the client, using the initial port:\n  telnet server 2323\n");
+            return requested ? result : 2;
         }
     }
+#ifndef REMOTE_SERIAL
+    peer_prefix = 32;
+#endif
     if (!peer || !explicit_no_password) {
         const char *m =
             "telnetd: require --no-password and --peer IPv4 (trusted local network only)\n";
@@ -1071,6 +1299,15 @@ int clarice_main(int argc, char **argv) {
         return 2;
     }
 start:;
+#ifndef REMOTE_SERIAL
+    if (!peer || !peer_prefix || peer_prefix > 32 || (!protected_login && peer_prefix != 32))
+        return 2;
+    if (cli_service_ports(SERVICE_SLOT, port, 0)) {
+        const char *m = "telnetd: requested port in use by FTP.\n";
+        cli_write(2, m, strlen(m));
+        return 1;
+    }
+#endif
     OSErr start_error = NetInit();
     if (start_error) {
         char message[128];

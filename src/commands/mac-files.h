@@ -44,3 +44,21 @@ static int checked(const char *path, char *native, char *canonical, int follow) 
         e = paramErr;
     return e;
 }
+/* Bind each active directory once, as find/du already do. HFS overwrites the
+   result ID, so restore the parent's ID and explicit volume on every call. */
+static inline int directory_nth(short volume, long dirid, int index, char *leaf, CInfoPBRec *pb) {
+    unsigned char name[256];
+    memset(pb, 0, sizeof *pb);
+    pb->hFileInfo.ioNamePtr = name;
+    pb->hFileInfo.ioVRefNum = volume;
+    pb->hFileInfo.ioDirID = dirid;
+    pb->hFileInfo.ioFDirIndex = index;
+    int e = PBGetCatInfoSync(pb);
+    if (!e) {
+        if (name[0] > 31)
+            return bdNamErr;
+        memcpy(leaf, name + 1, name[0]);
+        leaf[name[0]] = 0;
+    }
+    return e;
+}

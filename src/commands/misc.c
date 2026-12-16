@@ -114,38 +114,47 @@ static void od_line(unsigned char *buf, int n, unsigned long at, char addr, char
 
 static int usage(const char *name, int fd) {
     const char *text;
-    if (!strcmp(name, "more"))
-        text =
-            "Usage:\n"
-            "  more [--] [file ...]\n"
-            "Page through text using the terminal's bounded scrollback. Redirection streams without paging.\n"
-            "Keys: Space for a screen, Return for a line, Q to finish and Ctrl+C to interrupt.\n"
-            "No search or backward file navigation.\n"
-            "Example:\n"
-            "  ls --help | more\n";
+    if (same_name(name, "more"))
+        text = "Usage: more [--] [file ...]\n"
+               "\n"
+               "Page through text locally. Read stdin with - or no file. Remote sessions "
+               "and redirected output stream without paging.\n"
+               "\n"
+               "Local keys: Space for a screen, Return for a line, Q to finish and Ctrl+C to "
+               "interrupt.\n"
+               "No search or backward file navigation.\n"
+               "\n"
+               "Example:\n"
+               "  ls --help | more\n";
     else
-        text =
-            "Usage:\n"
-            "  od [-A d|o|x|n] [-t o1|o2|x1|x2|u1|u2|d1|d2|c] [-j BYTES] [-N BYTES] [-vbcx] [--] [file ...]\n"
-            "Dump data-fork bytes. Default: octal 16-bit words in 68000 big-endian order. Multiple files form one stream.\n"
-            "Options:\n"
-            "  -A MODE\tAddress radix: decimal, octal, hex or none.\n"
-            "  -t TYPE\tOutput type and size. See the usage line.\n"
-            "  -j BYTES\tSkip input bytes.\n"
-            "  -N BYTES\tLimit input bytes.\n"
-            "  -b, -c, -x\tOctal bytes, characters or hex words.\n"
-            "  -v\tAccepted; all rows are shown.\n"
-            "No floating-point or 32/64-bit formats.\n";
+        text = "Usage: od [-v] [-b | -c | -x | -t TYPE] [-A d|o|x|n] [-j BYTES] [-N BYTES] "
+               "[--] [file ...]\n"
+               "\n"
+               "Dump data-fork bytes. Default: octal 16-bit words in 68000 big-endian order. "
+               "Read stdin with - or no file. Multiple files form one stream.\n"
+               "Give options separately. The last format wins.\n"
+               "\n"
+               "Options:\n"
+               "  -A MODE\tAddress radix: decimal, octal, hex or none.\n"
+               "  -t TYPE\tUse o1, o2, x1, x2, u1, u2, d1, d2 or c.\n"
+               "  -j BYTES\tSkip input bytes.\n"
+               "  -N BYTES\tLimit input bytes.\n"
+               "  -b, -c, -x\tOctal bytes, characters or hex words.\n"
+               "  -v\tAccepted; all rows are shown.\n"
+               "No floating-point or 32/64-bit formats.\n"
+               "\n"
+               "Example:\n"
+               "  od -t x1 -N 16 sample\n";
     int rc = help_output(fd, text);
     if (rc)
         return rc;
-    return help_output(fd, "Status: 0 success, 1 file error, 2 usage, 130 interrupted.\n");
+    return help_output(fd, "\nExit status: 0 success, 1 file error, 2 usage, 130 interrupted.\n");
 }
 
 int clarice_main(int argc, char **av) {
     const char *name = strrchr(av[0], '/');
     name = name ? name + 1 : av[0];
-    int pager = !strcmp(name, "more"), i = 1;
+    int pager = same_name(name, "more"), i = 1;
     unsigned long skip = 0, limit = ~0UL;
     char addr = 'o', type = 'o';
     int width = 2;

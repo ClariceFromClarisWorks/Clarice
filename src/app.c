@@ -7,12 +7,14 @@
 #include "session.h"
 #include "service.h"
 #include "remote-settings.h"
+#include "peer-rule.h"
 #include <Quickdraw.h>
 #include <Fonts.h>
 #include <Windows.h>
 #include <Menus.h>
 #include <Events.h>
 #include <Dialogs.h>
+#include <StandardFile.h>
 #include <OSUtils.h>
 #include <ToolUtils.h>
 #include <MacMemory.h>
@@ -52,11 +54,14 @@ extern unsigned long sys6_memtop(void);
 static WindowPtr win;
 static WindowRecord win_record;
 /* Logical history is separate from the pixels/model of the last presentation. */
-static char text[ROWS][COLS] __attribute__((aligned(2)));
+static char default_text[ROWS][COLS] __attribute__((aligned(2)));
+static char (*text)[COLS] = default_text;
+static unsigned history_mask = ROWS - 1;
 extern long asm_copy_printable(char *, const char *, long);
 extern void asm_clear_terminal_row(char *);
 _Static_assert(COLS == 132, "assembly terminal-row clear must match COLS");
-static unsigned char wrapped[ROWS];
+static unsigned char default_wraps[ROWS];
+static unsigned char *wrapped = default_wraps;
 static char last_screen[40][COLS] __attribute__((aligned(2)));
 extern long asm_terminal_row_changed(const char *, const char *);
 
@@ -87,6 +92,7 @@ static int out_col, columns = 55, visible = 15, scrollback;
 static int drag_live = 1;
 static int tty_reading, tty_ready, tty_count, tty_offset;
 static char tty_buffer[LINE_CAP];
+static unsigned tty_mode;
 /* These flags describe UI/invocation ownership, not independent OS processes.
  * dirty may be painted incrementally; force_draw requires complete restoration.
  * Cancellation is cooperative and must remain observable by loaded utilities.
@@ -111,7 +117,6 @@ void app_output_batch(int bulk) {
 }
 
 static int select_start = -1, select_end = -1;
-static short test_ref = -1;
 static long initial_free;
 static SysEnvRec system_info;
 static short font_id = 4, font_size = 9, cell_w = 6, line_h = 12, font_ascent = 9;
@@ -225,9 +230,9 @@ static long viewport_live_first(void) {
     /* At four or more columns the capped prompt fits on an empty row. History
     scrolling and control maintenance need no prompt formatting in this case. */
     if ((!busy || tty_reading || (completing && !completion_wait)) && !searching &&
-        (columns < 4 || input[0] || text[current_line % ROWS][0])) {
+        (columns < 4 || input[0] || text[current_line & history_mask][0])) {
         char prefix[132];
-        int lead = (int)strlen(text[current_line % ROWS]) + prompt_prefix(prefix);
+        int lead = (int)strlen(text[current_line & history_mask]) + prompt_prefix(prefix);
         first = input_viewport_first(lead, (int)strlen(input), 0);
     }
     return first < oldest_line ? oldest_line : first;
@@ -263,15 +268,30 @@ static int compose_input_rows(char screen[40][COLS], long *first, int *prompt, l
                               long *live_first) {
     char prefix[132];
     int base = 0, lead = 0, length = 0, input_rows = 1;
+    int linear = 0;
     int editing = (!busy || tty_reading || (completing && !completion_wait)) && !searching;
     /* Layout and overlay share one formatted prompt and input length. Busy
     output has no editable prompt to prepare. Keep the same cursor-led wrap. */
     *first = current_line - visible;
     if (editing) {
-        base = (int)strlen(text[current_line % ROWS]);
+        base = (int)strlen(text[current_line & history_mask]);
         lead = prompt_prefix(prefix);
         length = (int)strlen(input);
-        *first = input_viewport_first(base + lead, length, &input_rows);
+        /* A normal command wraps at fixed boundaries. Preserve the full
+           layout for multiline prompts, partial output and explicit breaks. */
+        linear =
+            !base && lead < columns && !memchr(prefix, '\n', lead) && !memchr(input, '\n', length);
+        if (linear) {
+            input_rows = (lead + length) / columns + 1;
+            int top = input_rows - 1;
+            if (top > visible) {
+                top = (lead + cursor) / columns;
+                if (top < visible)
+                    top = visible;
+            }
+            *first = current_line + top - visible;
+        } else
+            *first = input_viewport_first(base + lead, length, &input_rows);
     }
     if (*first < oldest_line)
         *first = oldest_line;
@@ -293,7 +313,7 @@ static int compose_input_rows(char screen[40][COLS], long *first, int *prompt, l
         *extent = 0;
     if (*extent > visible + 1)
         *extent = visible + 1;
-    if (paging || (editing && memchr(prefix, '\n', lead)))
+    if (paging || (editing && !linear && memchr(prefix, '\n', lead)))
         *extent = visible + 1;
     int rows = visible + 1;
     if (previous_rows >= 0 && *first == previous_first) {
@@ -314,8 +334,8 @@ static int compose_input_rows(char screen[40][COLS], long *first, int *prompt, l
     for (int row = *begin; row < rows; row++) {
         long line = *first + row;
         if (line >= oldest_line && line <= current_line) {
-            memcpy(screen[row], text[line % ROWS], columns);
-            screen[row][COLS - 2] = line < current_line && !wrapped[line % ROWS];
+            memcpy(screen[row], text[line & history_mask], columns);
+            screen[row][COLS - 2] = line < current_line && !wrapped[line & history_mask];
         }
     }
 
@@ -323,29 +343,47 @@ static int compose_input_rows(char screen[40][COLS], long *first, int *prompt, l
         if (*prompt >= 0 && *prompt <= visible)
             snprintf(screen[*prompt], COLS, "search: %.100s", search);
     } else if (editing) {
-        int total = base + lead + length, r = 0, c = 0;
-        for (int i = 0; i < total; i++) {
-            unsigned char ch = i < base          ? text[current_line % ROWS][i]
-                               : i < base + lead ? prefix[i - base]
-                                                 : input[i - base - lead];
-            int row = *prompt + r;
-            if (ch == '\n') {
-                if (row >= 0 && row <= visible)
-                    screen[row][COLS - 2] = 1;
-                r++;
-                c = 0;
-                continue;
-            }
+        if (linear) {
+            int row = *prompt, col = lead;
             if (row >= 0 && row <= visible)
-                screen[row][c] = ch;
-            if (++c == columns) {
-                r++;
-                c = 0;
+                memcpy(screen[row], prefix, lead);
+            for (int i = 0; i < length && row <= visible; row++, col = 0) {
+                int n = columns - col;
+                if (n > length - i)
+                    n = length - i;
+                if (row >= 0)
+                    memcpy(screen[row] + col, input + i, n);
+                i += n;
+            }
+        } else {
+            int total = base + lead + length, r = 0, c = 0;
+            for (int i = 0; i < total; i++) {
+                unsigned char ch = i < base          ? text[current_line & history_mask][i]
+                                   : i < base + lead ? prefix[i - base]
+                                                     : input[i - base - lead];
+                int row = *prompt + r;
+                if (ch == '\n') {
+                    if (row >= 0 && row <= visible)
+                        screen[row][COLS - 2] = 1;
+                    r++;
+                    c = 0;
+                    continue;
+                }
+                if (row >= 0 && row <= visible)
+                    screen[row][c] = ch;
+                if (++c == columns) {
+                    r++;
+                    c = 0;
+                }
             }
         }
         if (!scrollback && !background && FrontWindow() == win) {
             int cr, cc;
-            input_position(base + lead, cursor, &cr, &cc);
+            if (linear) {
+                cr = (lead + cursor) / columns;
+                cc = (lead + cursor) % columns;
+            } else
+                input_position(base + lead, cursor, &cr, &cc);
             int row = *prompt + cr;
             if (row >= 0 && row <= visible)
                 screen[row][COLS - 1] = cc + 1;
@@ -372,6 +410,39 @@ static void pstr(unsigned char *p, const char *s) {
     memcpy(p + 1, s, n);
 }
 
+/* The default ring stays in static storage. Prepare a larger ring before
+   changing geometry, but commit it only after any reflow succeeds. */
+static const int history_sizes[] = {32, 64, 128, 256, 512};
+
+static Ptr prepare_history(int limit) {
+    if (limit <= ROWS)
+        return (Ptr)default_text;
+    if ((unsigned)limit == history_mask + 1)
+        return (Ptr)text;
+    return NewPtrClear((long)limit * (COLS + 1));
+}
+
+static void accept_history(Ptr storage, int limit) {
+    unsigned mask = (limit < ROWS ? ROWS : limit) - 1;
+    if (current_line - limit + 1 > oldest_line)
+        oldest_line = current_line - limit + 1;
+    if (storage != (Ptr)text) {
+        char (*next)[COLS] = (char (*)[COLS])storage;
+        unsigned char *flags =
+            storage == (Ptr)default_text ? default_wraps : (unsigned char *)(next + limit);
+        for (long i = oldest_line; i <= current_line; ++i) {
+            memcpy(next[i & mask], text[i & history_mask], COLS);
+            flags[i & mask] = wrapped[i & history_mask];
+        }
+        if (text != default_text)
+            DisposePtr((Ptr)text);
+        text = next;
+        wrapped = flags;
+        history_mask = mask;
+    }
+    retained = limit;
+}
+
 static void clear_terminal_row(char *row) {
     asm_clear_terminal_row(row);
 }
@@ -386,8 +457,8 @@ static void newline(void) {
     if (current_line - retained + 1 > oldest_line)
         oldest_line = current_line - retained + 1;
     out_col = 0;
-    clear_terminal_row(text[current_line % ROWS]);
-    wrapped[current_line % ROWS] = 0;
+    clear_terminal_row(text[current_line & history_mask]);
+    wrapped[current_line & history_mask] = 0;
     if (scrollback > 0) {
         scrollback++;
         if (scrollback > scroll_limit())
@@ -402,7 +473,7 @@ static void newline(void) {
 }
 
 static void soft_newline(void) {
-    wrapped[current_line % ROWS] = 1;
+    wrapped[current_line & history_mask] = 1;
     newline();
 }
 
@@ -421,10 +492,6 @@ void term_write(const char *s, long n) {
         activity_output_tick = TickCount();
     }
     long i = 0;
-    if (test_ref >= 0) {
-        long k = n;
-        FSWrite(test_ref, &k, s);
-    }
     while (i < n) {
         unsigned char c = s[i++];
         if (serial_input == 2 && c == '\r') {
@@ -447,7 +514,7 @@ void term_write(const char *s, long n) {
             while (k--) {
                 if (out_col >= columns)
                     soft_newline();
-                text[current_line % ROWS][out_col++] = ' ';
+                text[current_line & history_mask][out_col++] = ' ';
             }
         } else if (c >= 32) {
             last_cr = 0;
@@ -457,7 +524,7 @@ void term_write(const char *s, long n) {
             long room = columns - out_col;
             if (room > n - i)
                 room = n - i;
-            long k = copy_printable(text[current_line % ROWS] + out_col, s + i, room);
+            long k = copy_printable(text[current_line & history_mask] + out_col, s + i, room);
             out_col += k;
             i += k;
         } else {
@@ -487,11 +554,11 @@ void app_progress(const char *s, int finish) {
     input_only = 0;
     out_col = 0;
     last_cr = 0;
-    memset(text[current_line % ROWS], 0, COLS);
-    wrapped[current_line % ROWS] = 0;
+    memset(text[current_line & history_mask], 0, COLS);
+    wrapped[current_line & history_mask] = 0;
     for (int i = 0; s && s[i] && i < columns - 1; i++) {
         unsigned char c = s[i];
-        text[current_line % ROWS][out_col++] = c >= 32 && c < 127 ? c : '?';
+        text[current_line & history_mask][out_col++] = c >= 32 && c < 127 ? c : '?';
     }
     activity_hide();
     activity_output_tick = TickCount();
@@ -501,9 +568,11 @@ void app_progress(const char *s, int finish) {
     term_present();
 }
 
+static long found_row = -1;
 void app_clear(void) {
-    memset(text, 0, sizeof text);
-    memset(wrapped, 0, sizeof wrapped);
+    found_row = -1;
+    memset(text, 0, (history_mask + 1) * COLS);
+    memset(wrapped, 0, history_mask + 1);
     current_line = oldest_line = 0;
     out_col = scrollback = 0;
     last_cr = 0;
@@ -532,19 +601,88 @@ int app_update_handoff(const char *native) {
     return 0;
 }
 
-/* An LC sublaunch runs the target on a later Event Manager yield. On a
- * single Finder, use the same cleanup boundary as a Core transfer launch. */
-int app_open_application(const char *native) {
+/* System 6 Launch uses the Finder's AppFile list. The document WD and
+   parameters must survive a single-Finder transfer. */
+static Handle launch_files;
+static short launch_wd;
+static int launch_local(const char *native, unsigned long flags) {
+    if (!launch_files)
+        return native_launch(native, flags);
+    /* AppParmHandle is the classic launch list, not an application-owned
+       handle that can be resized. Pass a fresh system handle to the target.
+       The register constraint keeps GCC from treating low memory as null. */
+    Handle volatile *parameters = (Handle volatile *)0xAEC;
+    asm volatile("" : "+a"(parameters));
+    Handle saved = *parameters;
+    /* MultiFinder copies the list at sublaunch. Restore our own on return. */
+    *parameters = launch_files;
+    int e = native_launch(native, flags);
+    *parameters = saved;
+    return e;
+}
+
+static void release_document(void) {
+    if (launch_files) {
+        WDPBRec wd = {0};
+        wd.ioVRefNum = launch_wd;
+        PBCloseWDSync(&wd);
+        DisposeHandle(launch_files);
+        launch_files = 0;
+    }
+}
+
+/* MultiFinder sublaunches return. Finder transfers after shell cleanup. */
+static int open_local(const char *native) {
     int32_t attributes = 0;
     int has_gestalt = NGetTrapAddress(0xA1AD, 0) != NGetTrapAddress(0xA89F, 1);
     if (has_gestalt && !Gestalt('os  ', &attributes) && (attributes & (1L << 1)))
-        return native_launch(native, 0xC0000000UL);
+        return launch_local(native, 0xC0000000UL);
     /* Early System 6 lacks Gestalt. MultiFinder installs _OSDispatch. */
     if (!has_gestalt && NGetTrapAddress(0xA88F, 1) != NGetTrapAddress(0xA89F, 1))
-        return native_launch(native, 0xC0000000UL);
+        return launch_local(native, 0xC0000000UL);
     int e = app_update_handoff(native);
     if (!e)
         application_handoff = 1;
+    return e;
+}
+
+int app_open_application(const char *native, short volume, long parent, unsigned long type,
+                         const char *leaf) {
+    if (launch_files || update_handoff)
+        return fBsyErr;
+    if (leaf) {
+        struct __attribute__((packed, aligned(2))) {
+            short message, count, ref;
+            unsigned long type;
+            short version;
+            unsigned char name[32];
+        } file = {0};
+        size_t length = strlen(leaf);
+        if (!length || length > 31)
+            return bdNamErr;
+        WDPBRec wd = {0};
+        wd.ioVRefNum = volume;
+        wd.ioWDDirID = parent;
+        wd.ioWDProcID = 'CLDO';
+        int e = PBOpenWDSync(&wd);
+        if (e)
+            return e;
+        launch_wd = wd.ioVRefNum;
+        file.ref = launch_wd;
+        file.type = type;
+        file.count = 1;
+        file.name[0] = length;
+        memcpy(file.name + 1, leaf, length);
+        launch_files = NewHandleSysClear(sizeof file);
+        if (!launch_files) {
+            PBCloseWDSync(&wd);
+            return memFullErr;
+        }
+        memcpy(*launch_files, &file, sizeof file);
+    }
+    int e = open_local(native);
+    if (!update_handoff)
+        release_document();
     return e;
 }
 
@@ -667,7 +805,7 @@ static int layout(void) {
     if (was_scrolled && anchor > current_line &&
         (!busy || tty_reading || (completing && !completion_wait)) && !searching) {
         char prefix[132];
-        int lead = (int)strlen(text[current_line % ROWS]) + prompt_prefix(prefix),
+        int lead = (int)strlen(text[current_line & history_mask]) + prompt_prefix(prefix),
             row = lead / columns, col = lead % columns;
         input_anchor = 0;
         while (input[input_anchor] && row < anchor - current_line) {
@@ -692,22 +830,29 @@ static int layout(void) {
     if (visible > 37)
         visible = 37;
     if (previous_columns != columns) {
-        TerminalReflow *next = (TerminalReflow *)NewPtr(sizeof *next);
-        if (next) {
-            terminal_reflow(next, text, wrapped, oldest_line, current_line, anchor, columns,
+        long capacity = history_mask + 1;
+        Ptr scratch = NewPtr(capacity * (COLS + 1));
+        if (scratch) {
+            TerminalReflow next = {.lines = (char (*)[COLS])scratch,
+                                   .wraps = (unsigned char *)scratch + capacity * COLS,
+                                   .mask = history_mask};
+            terminal_reflow(&next, text, wrapped, oldest_line, current_line, anchor, columns,
                             retained);
-            memcpy(text, next->lines, sizeof text);
-            memcpy(wrapped, next->wraps, sizeof wrapped);
-            current_line = next->end;
-            oldest_line = next->oldest;
-            out_col = next->column;
-            anchor = next->anchor;
-            DisposePtr((Ptr)next);
+            long count = next.end < capacity ? next.end + 1 : capacity;
+            memcpy(text, next.lines, count * COLS);
+            memcpy(wrapped, next.wraps, count);
+            found_row = -1;
+            current_line = next.end;
+            oldest_line = next.oldest;
+            out_col = next.column;
+            anchor = next.anchor;
+            DisposePtr(scratch);
             page_start = current_line;
             if (input_anchor >= 0) {
                 char prefix[132];
                 int row, col;
-                input_position((int)strlen(text[current_line % ROWS]) + prompt_prefix(prefix),
+                input_position((int)strlen(text[current_line & history_mask]) +
+                                   prompt_prefix(prefix),
                                input_anchor, &row, &col);
                 anchor = current_line + row;
             }
@@ -801,6 +946,28 @@ static void sync_window_geometry(void) {
     InvalRect(&win->portRect);
     save_preferences();
 }
+#include "direct-gate.h"
+/* Equal spans often cover most of a directory row. Compare only whole
+   even-aligned groups. Finish at the exact byte for the changed cells. */
+static int row_span(const char *old, const char *now, int *begin) {
+    int l = 0, r = columns;
+    while (l + 4 <= r && *(const DirectGateWord *)(old + l) == *(const DirectGateWord *)(now + l))
+        l += 4;
+    while (l < r && old[l] == now[l])
+        l++;
+    *begin = l;
+    if ((r & 1) && r > l) {
+        if (old[r - 1] != now[r - 1])
+            return r;
+        r--;
+    }
+    while (r - l >= 4 &&
+           *(const DirectGateWord *)(old + r - 4) == *(const DirectGateWord *)(now + r - 4))
+        r -= 4;
+    while (r > l && old[r - 1] == now[r - 1])
+        r--;
+    return r;
+}
 /* Repeated metadata rows can be cheaper to patch in place than to scroll and
    repaint exposed lines. Estimate changed spans, including per-row overhead. */
 static int prefer_pixel_scroll(char screen[40][COLS], int shift) {
@@ -812,12 +979,7 @@ static int prefer_pixel_scroll(char screen[40][COLS], int shift) {
     if (shift == 1 || shift == -1)
         return 1;
     for (row = 0; row < visible; row++) {
-        x = 0;
-        z = columns;
-        while (x < z && last_screen[row][x] == screen[row][x])
-            x++;
-        while (z > x && last_screen[row][z - 1] == screen[row][z - 1])
-            z--;
+        z = row_span(last_screen[row], screen[row], &x);
         if (z > x)
             cost += z - x + row_cost;
         if (cost > budget)
@@ -936,6 +1098,73 @@ static int input_wrap_scroll(char screen[40][COLS], long first, int prompt) {
            last_screen[visible][COLS - 1] && screen[visible][COLS - 1];
 }
 
+static int direct_stage_supported(void);
+
+/* Directory and log pages often change in just a few columns. Reuse the
+   composed model's stack space for a narrow bitmap, then publish once. */
+static int draw_changed_columns(char screen[40][COLS]) {
+    if (!native_glyph_valid || !mono || font_id != 4 || font_size != 9 || cell_w != 6 ||
+        line_h != 11 || font_ascent != 9 || !direct_stage_supported())
+        return 0;
+    int left = columns, right = 0, changed = 0;
+    for (int row = 0; row <= visible; row++) {
+        if (last_screen[row][COLS - 1] || screen[row][COLS - 1])
+            return 0;
+        int lo;
+        int hi = row_span(last_screen[row], screen[row], &lo);
+        if (hi <= lo)
+            continue;
+        if (lo < left)
+            left = lo;
+        if (hi > right)
+            right = hi;
+        if (right - left > 16)
+            return 0;
+        changed++;
+    }
+    if (changed < 8)
+        return 0;
+    int n = right - left, height = (visible + 1) * 11;
+    int stride = ((n + 3) / 4 * 3 + 1) & ~1;
+    if (height > 342 || height * stride > 40 * COLS)
+        return 0;
+    for (int row = 0; row <= visible; row++)
+        for (int x = left; x < right; x++) {
+            unsigned char ch = screen[row][x];
+            if (ch && (ch < 32 || ch > 126))
+                return 0;
+        }
+
+    /* No allocation or further rejection. The model is now committed.
+       Four six-pixel native cells occupy three consecutive bytes. */
+    memcpy(last_screen, screen, (visible + 1) * COLS);
+    unsigned char *base = (unsigned char *)screen;
+    for (int row = 0; row <= visible; row++) {
+        unsigned char *out = base + row * stride * 11;
+        for (int x = left; x < right; x += 4, out += 3) {
+            const unsigned char *g[4];
+            for (int k = 0; k < 4; k++) {
+                int ch = x + k < right ? last_screen[row][x + k] : 0;
+                g[k] = prompt_pixels + STRIDE * 11 + (ch ? ch - 32 : 0) * 32;
+            }
+            unsigned char *d = out;
+            for (int y = 0; y < 11; y++, d += stride) {
+                d[0] = g[0][y] | (g[1][y] >> 6);
+                d[1] = (g[1][y] << 2) | (g[2][y] >> 4);
+                d[2] = (g[2][y] << 4) | (g[3][y] >> 2);
+            }
+        }
+    }
+    BitMap bitmap;
+    bitmap.baseAddr = (Ptr)base;
+    bitmap.rowBytes = stride;
+    SetRect(&bitmap.bounds, 0, 0, n * 6, height);
+    Rect dest = bitmap.bounds;
+    OffsetRect(&dest, TEXT_LEFT + left * 6, TEXT_TOP);
+    CopyBits(&bitmap, &win->portBits, &bitmap.bounds, &dest, srcCopy, 0);
+    return 1;
+}
+static int prepared_scroll_draw(const char (*view)[COLS], long first);
 static void draw_native(int first_row, int end_row, long *live_first) {
     unsigned long exposed_start = 0;
     int row, x, extent;
@@ -963,13 +1192,30 @@ static void draw_native(int first_row, int end_row, long *live_first) {
     if (end_row > rows)
         end_row = rows;
     DRAW_ADD(0, native_stage);
+    /* A step below the prompt needs its composed input and blank rows.
+       The regular diff below still owns the caret when crossing live view. */
+    if (first != drawn_first && (scrollback < 0 || (!scrollback && drawn_prompt < visible)) &&
+        !searching && trailing_view_allowed() && labs(first - drawn_first) == 1) {
+        if (prepared_scroll_draw(screen, first) && scrollback < 0 && !scroll_area_has_caret())
+            return;
+    }
+    if (!force_draw && select_start < 0 && scrollback > 0 && prompt_row > visible &&
+        first_row == 0 && end_row == visible + 1 && labs(first - drawn_first) >= 4 &&
+        draw_changed_columns(screen)) {
+        drawn_first = first;
+        drawn_prompt = prompt_row;
+        drawn_rows = visible + 1;
+        dirty = 0;
+        last_paint = TickCount();
+        return;
+    }
     /* Copy overlapping pixels without ScrollRect's exposed-area erase. Rows are
     composed offscreen below, so a scroll never blanks text before replacing it.
     Obscured/partially clipped views redraw from the bounded text model. */
-    if (!force_draw && select_start < 0 && !scroll_area_has_caret() &&
+    if (!force_draw && first != drawn_first && select_start < 0 && !scroll_area_has_caret() &&
         ((prompt_row >= visible && drawn_prompt >= visible) ||
          input_wrap_scroll(screen, first, prompt_row)) &&
-        first != drawn_first && labs(first - drawn_first) < visible &&
+        labs(first - drawn_first) < visible &&
         prefer_pixel_scroll(screen, (int)(first - drawn_first))) {
         int shift = (int)(first - drawn_first);
         if (scroll_window_rows(shift)) {
@@ -998,6 +1244,19 @@ static void draw_native(int first_row, int end_row, long *live_first) {
     DRAW_ADD(1, native_stage);
     if (force_draw)
         erase_margins();
+    /* Unoccupied rows have no text, selection or caret. Erase once in the
+       clipped window and clear the same span of the presented model. */
+    if (force_draw && select_start < 0 && extent < end_row) {
+        int start = extent > first_row ? extent : first_row;
+        if (start < end_row) {
+            Rect blank;
+            SetRect(&blank, TEXT_LEFT, TEXT_TOP + start * line_h, TEXT_LEFT + columns * cell_w,
+                    TEXT_TOP + end_row * line_h);
+            EraseRect(&blank);
+            memset(last_screen + start, 0, (end_row - start) * COLS);
+            end_row = start;
+        }
+    }
     /* Configure the reusable row port once per paint, not once per row. */
     if (line_h <= 64) {
         SetPort(&prompt_port);
@@ -1021,13 +1280,27 @@ static void draw_native(int first_row, int end_row, long *live_first) {
             char rendered[COLS];
             int left = 0, right = columns, buffered = line_h <= 64;
             if (!force_draw && !selected) {
-                while (left < right && last_screen[row][left] == screen[row][left])
-                    left++;
-                while (right > left && last_screen[row][right - 1] == screen[row][right - 1])
-                    right--;
+                right = row_span(last_screen[row], screen[row], &left);
                 /* Include both composed cursor cells without repainting the whole prompt. */
                 int old = (unsigned char)last_screen[row][COLS - 1] - 1,
                     now = (unsigned char)screen[row][COLS - 1] - 1;
+                /* A clean cursor move changes only the two inversion cells.
+                   Use the window's own clip, including at wrapped row seams. */
+                if (input_only && left == right && select_start < 0 && old != now &&
+                    old < columns && now < columns) {
+                    Rect cell;
+                    int top = TEXT_TOP + row * line_h;
+                    int pos[2] = {old, now};
+                    for (int j = 0; j < 2; j++) {
+                        if (pos[j] < 0)
+                            continue;
+                        int px = TEXT_LEFT + pos[j] * cell_w;
+                        SetRect(&cell, px, top, px + cell_w, top + line_h);
+                        InvertRect(&cell);
+                    }
+                    last_screen[row][COLS - 1] = screen[row][COLS - 1];
+                    continue;
+                }
                 if (old >= 0 && old < columns) {
                     if (old < left)
                         left = old;
@@ -1071,9 +1344,18 @@ static void draw_native(int first_row, int end_row, long *live_first) {
                     glyph_phase = 0;
             }
             history_raster_line = first + row;
-            if (!force_draw && buffered && row < prompt_row && !selected &&
-                !screen[row][COLS - 1] &&
-                (!last_screen[row][COLS - 1] || (unsigned char)last_screen[row][COLS - 1] == 255) &&
+            /* A forced row is complete even when its previous cursor bit is
+               stale. Never acquire optional planes just to repair an exposure. */
+            if (force_draw && (!glyph_planes_handle || !*glyph_planes_handle))
+                glyph_phase = 0;
+            int warm_input = input_only && native_glyph_valid && row >= prompt_row && !selected &&
+                             !force_draw && !scrollback;
+            if (buffered &&
+                (warm_input ||
+                 (row < prompt_row && !screen[row][COLS - 1] &&
+                  (force_draw ||
+                   (!selected && (!last_screen[row][COLS - 1] ||
+                                  (unsigned char)last_screen[row][COLS - 1] == 255))))) &&
                 native_glyph_row(rendered + left, right - left, glyph_phase)) {
                 OffsetRect(&area, glyph_phase - area.left, 0);
             } else {
@@ -1092,19 +1374,26 @@ static void draw_native(int first_row, int end_row, long *live_first) {
                     }
             }
 
-            if (selected)
-                for (x = 0; x < columns; x++)
-                    if (row * columns + x >= selection_a && row * columns + x < selection_b) {
-                        Rect a;
-                        SetRect(&a, (buffered ? 0 : TEXT_LEFT) + x * cell_w, area.top,
-                                (buffered ? 0 : TEXT_LEFT) + (x + 1) * cell_w, area.bottom);
-                        InvertRect(&a);
-                    }
+            /* A linear selection intersects a text row in at most one span.
+               Selected rows are painted at full width, before the caret. */
+            if (selected) {
+                int lo = selection_a - row * columns, hi = selection_b - row * columns;
+                if (lo < 0)
+                    lo = 0;
+                if (hi > columns)
+                    hi = columns;
+                if (lo < hi) {
+                    Rect span;
+                    SetRect(&span, area.left + lo * cell_w, area.top, area.left + hi * cell_w,
+                            area.bottom);
+                    InvertRect(&span);
+                }
+            }
             if (screen[row][COLS - 1]) {
                 int cx = (unsigned char)screen[row][COLS - 1] - 1;
                 Rect caret;
-                SetRect(&caret, (buffered ? 0 : TEXT_LEFT) + cx * cell_w, area.top,
-                        (buffered ? 0 : TEXT_LEFT) + (cx + 1) * cell_w, area.bottom);
+                int caret_x = buffered ? area.left + (cx - left) * cell_w : TEXT_LEFT + cx * cell_w;
+                SetRect(&caret, caret_x, area.top, caret_x + cell_w, area.bottom);
                 InvertRect(&caret);
             }
             if (buffered) {
@@ -1450,7 +1739,7 @@ static void present_rows(int top, int bottom, int left, int right) {
 /* Move displayed history and cached pixels using the shared logical viewport. */
 static void draw_cached(void) {
     unsigned long stamp = TickCount();
-    char screen[40][COLS];
+    char screen[40][COLS] __attribute__((aligned(2)));
     int row, x, lo = 40, hi = 0, xmin = columns, xmax = 0, prompt = visible;
     long first = current_line - visible + 1 - scrollback;
     if (first < 0) {
@@ -1654,7 +1943,7 @@ static void paint_window(const Rect *damage) {
         }
         /* One staging call lets the compiler share the existing compositor stack
      space. Clean partial exposures never move pixels by scrolling. */
-        if ((partial || !prepared_scroll_draw()) && !direct_stage_draw_rows(first, end))
+        if ((partial || !prepared_scroll_draw(0, 0)) && !direct_stage_draw_rows(first, end))
             draw_native(first, end, &live_first);
     }
     input_only = 0;
@@ -1675,6 +1964,35 @@ static void draw(void) {
 
 static void native_test_line(char *line, int n) {
     snprintf(line, 100, "----- 0000         35          0 TEXT TEST file%04d.txt\n", n);
+}
+
+/* The terminal always receives the result. Only save a copy if we created
+   the file ourselves. An existing report may belong to another session. */
+static int scroll_report(const char *name, const char *report) {
+    char full[PATH_CAP];
+    unsigned char path[256];
+    short ref;
+    long size = strlen(report), written = size;
+    term_puts(report);
+    shell_temp_path(full, name);
+    pstr(path, full);
+    OSErr error = HCreate(0, 0, path, 'CLRC', 'TEXT');
+    if (error == dupFNErr) {
+        term_puts("Existing report left unchanged.\n");
+        return 0;
+    }
+    if (!error)
+        error = HOpen(0, 0, path, fsWrPerm, &ref);
+    if (!error) {
+        error = FSWrite(ref, &written, report);
+        if (FSClose(ref) || written != size)
+            error = ioErr;
+        if (!error)
+            error = FlushVol(0, 0);
+    }
+    if (error)
+        term_puts("Could not save the full report.\n");
+    return error != noErr;
 }
 
 static int native_scroll_check(int cached) {
@@ -1704,7 +2022,7 @@ static int native_scroll_check(int cached) {
         term_puts(line);
     }
     draw();
-    for (i = 2; i < visible; i++) {
+    for (i = 2; i < visible && !cancelled && !done; i++) {
         for (j = 0; j < i; j++) {
             native_test_line(line, n++);
             term_puts(line);
@@ -1723,11 +2041,12 @@ static int native_scroll_check(int cached) {
                 break;
             }
         ShowCursor();
-        app_yield();
+        if (app_yield())
+            break;
     }
     /* Compare reverse/page/jump views with a full redraw, including retained
     boundaries. This catches overlap-direction and stale-row mistakes. */
-    for (i = 0; i < 20; i++) {
+    for (i = 0; i < 20 && !cancelled && !done; i++) {
         scrollback = (i * 17) % (scroll_limit() + 1);
         dirty = 1;
         draw();
@@ -1744,7 +2063,8 @@ static int native_scroll_check(int cached) {
                 break;
             }
         ShowCursor();
-        app_yield();
+        if (app_yield())
+            break;
     }
     scrollback = 0;
     bar_testing = 0;
@@ -1753,6 +2073,8 @@ static int native_scroll_check(int cached) {
     render_mode = saved;
     build_font_cache();
     dirty = force_draw = 1;
+    if (cancelled || done)
+        return 130;
     snprintf(report, sizeof report,
              "%s_SCROLL_TEST %s; %d bursts + 20 views; %d pixel mismatches\n",
              cached ? "CACHED" : "NATIVE", failed ? "FAIL" : "PASS", visible - 2, failed);
@@ -1760,22 +2082,8 @@ static int native_scroll_check(int cached) {
     snprintf(report + used, sizeof report - used,
              "Scrollbar staging: %d checks, %d staging/reference mismatches\n", bar_checks,
              bar_failures);
-    {
-        char full[PATH_CAP];
-        unsigned char path[256];
-        short ref;
-        shell_temp_path(full, cached ? "cached-scroll-report.txt" : "native-scroll-report.txt");
-        pstr(path, full);
-        HCreate(0, 0, path, 'S6UX', 'TEXT');
-        if (!HOpen(0, 0, path, fsWrPerm, &ref)) {
-            long len = strlen(report);
-            SetEOF(ref, 0);
-            FSWrite(ref, &len, report);
-            FSClose(ref);
-            FlushVol(0, 0);
-        }
-    }
-    term_puts(report);
+    if (scroll_report(cached ? "cached-scroll-report.txt" : "native-scroll-report.txt", report))
+        return 1;
     return failed ? 1 : 0;
 }
 
@@ -1877,18 +2185,16 @@ int app_scroll_bench(int quick) {
     retained = 128;
     scrollback = 0;
     select_start = select_end = -1;
-    busy = 1;
-    cancelled = 0;
-    for (mode = 0; mode < 3 && !cancelled; mode++) {
+    for (mode = 0; mode < 3 && !cancelled && !done; mode++) {
         render_mode = mode;
         force_draw = dirty = 1;
         draw();
         if (mode == 2)
             memset(profile, 0, sizeof profile);
-        for (run = 0; run < runs && !cancelled; run++) {
+        for (run = 0; run < runs && !cancelled && !done; run++) {
             unsigned long start = TickCount();
             worst[mode][run] = 0;
-            for (i = 0; i < frames && !cancelled; i++) {
+            for (i = 0; i < frames && !cancelled && !done; i++) {
                 int x;
                 for (x = 0; x < columns; x++)
                     line[x] = (char)('!' + (i * 7 + x * 11) % 90);
@@ -1905,7 +2211,7 @@ int app_scroll_bench(int quick) {
             ticks[mode][run] = TickCount() - start;
         }
     }
-    if (cancelled) {
+    if (cancelled || done) {
         render_mode = saved;
         retained = saved_retained;
         build_font_cache();
@@ -1959,21 +2265,6 @@ int app_scroll_bench(int quick) {
         "Presentation totals: direct %lu, clipped QuickDraw %lu\nSystem %04x; processor %d; free heap %ld\n",
         direct_copies, qd_copies, (unsigned short)system_info.systemVersion, system_info.processor,
         FreeMem());
-    {
-        unsigned char path[256];
-        char full[PATH_CAP];
-        short ref;
-        shell_temp_path(full, "scroll-report.txt");
-        pstr(path, full);
-        HCreate(0, 0, path, 'S6UX', 'TEXT');
-        if (!HOpen(0, 0, path, fsWrPerm, &ref)) {
-            long n = len;
-            SetEOF(ref, 0);
-            FSWrite(ref, &n, report);
-            FSClose(ref);
-            FlushVol(0, 0);
-        }
-    }
     render_mode = saved;
     retained = saved_retained;
     if (current_line - retained + 1 > oldest_line)
@@ -1981,7 +2272,8 @@ int app_scroll_bench(int quick) {
     scrollback = 0;
     build_font_cache();
     dirty = force_draw = 1;
-    term_puts(report);
+    if (scroll_report("scroll-report.txt", report))
+        return 1;
     return failed ? 1 : 0;
 }
 
@@ -2113,7 +2405,11 @@ static void load_preferences(void) {
     font_size = selected ? selected : font_size;
     int adjusted = !found_font || font_size != p.size || font_id != id;
     inverse = p.inverse;
-    retained = p.retained;
+    Ptr storage = prepare_history(p.retained);
+    if (storage)
+        accept_history(storage, p.retained);
+    else
+        SysBeep(1);
     control_mode = p.control;
     drag_live = p.drag_live;
     startup_mode = p.startup_mode;
@@ -2158,7 +2454,7 @@ static void save_preferences(void) {
     pstr(tn, tmp);
     pstr(bn, backup);
     HDelete(0, 0, tn);
-    e = HCreate(0, 0, tn, 'S6UX', 'TEXT');
+    e = HCreate(0, 0, tn, 'CLRC', 'TEXT');
     if (!e)
         e = HOpen(0, 0, tn, fsWrPerm, &ref);
     if (!e) {
@@ -2262,7 +2558,7 @@ int app_page(void) {
         return app_yield();
     EventRecord ev;
     long limit = visible - 1;
-    if (!page_mode || test_ref >= 0)
+    if (!page_mode)
         return app_yield();
     if (limit < 1)
         limit = 1;
@@ -2382,7 +2678,53 @@ static pascal Boolean remote_password_filter(DialogPtr d, EventRecord *ev, short
     return 0;
 }
 
-static int remote_settings_dialog(ClariceRemoteSettings *settings, int resource) {
+static void peer_help(DialogPtr parent) {
+    DialogPtr d = GetNewDialog(148, 0, (WindowPtr)-1);
+    if (!d) {
+        SysBeep(1);
+        return;
+    }
+    short hit;
+    SetPort(d);
+    DrawDialog(d);
+    do {
+        ModalDialog(0, &hit);
+    } while (hit != 1);
+    DisposeDialog(d);
+    SetPort(parent);
+    DrawDialog(parent);
+}
+
+static void peer_legacy_dialog(DialogPtr d, short help) {
+    HideDialogItem(d, help);
+    dialog_text(d, 3, "Allowed IP address");
+}
+
+static void peer_error(DialogPtr d, short item, const char *message) {
+    dialog_text(d, item, message);
+    SysBeep(1);
+    SelectDialogItemText(d, 4, 0, 32767);
+}
+
+/* Old modules can accept only an exact address. A new module receives
+   both fields only after the entire dialog has passed validation. */
+static int dialog_peer(DialogPtr d, const char *value, char address[16], unsigned short *prefix,
+                       short message) {
+    unsigned short bits;
+    if (!peer_parse(value, address, &bits) || (!prefix && strchr(value, '/'))) {
+        peer_error(
+            d, message,
+            prefix ? "Enter one IP or the network address and /1 to /32. Example: 192.0.2.0/24."
+                   : "Enter one IPv4 address, such as 192.0.2.42.");
+        return 0;
+    }
+    if (prefix)
+        *prefix = bits;
+    return 1;
+}
+
+static int remote_settings_dialog(ClariceRemoteSettings *settings, int resource,
+                                  unsigned short *prefix, int existing) {
     if (shell_session_active())
         return -1;
     DialogPtr d = GetNewDialog(resource, 0, (WindowPtr)-1);
@@ -2392,7 +2734,15 @@ static int remote_settings_dialog(ClariceRemoteSettings *settings, int resource)
     short item = 0;
     settings->password[0] = 0;
     remote_password = settings->password;
-    dialog_text(d, 4, settings->peer);
+    if (resource == 142 && !prefix)
+        peer_legacy_dialog(d, 11);
+    if (prefix && *prefix != 32) {
+        snprintf(b, sizeof b, "%s/%u", settings->peer, *prefix);
+        dialog_text(d, 4, b);
+    } else
+        dialog_text(d, 4, settings->peer);
+    if (prefix && !existing)
+        dialog_text(d, 9, "Password required:");
     snprintf(b, sizeof b, "%u", settings->port);
     dialog_text(d, 6, b);
     SetControlValue(dialog_control(d, 8), settings->enabled);
@@ -2403,22 +2753,46 @@ static int remote_settings_dialog(ClariceRemoteSettings *settings, int resource)
             ControlHandle c = dialog_control(d, 8);
             SetControlValue(c, !GetControlValue(c));
         }
+        if (resource == 142 && item == 11) {
+            peer_help(d);
+            continue;
+        }
         if (item == 1) {
+            char address[16];
+            unsigned short bits = 32;
+            int enabled = GetControlValue(dialog_control(d, 8));
             dialog_read(d, 4, b);
-            if (strlen(b) > 15) {
+            if (resource == 143) {
+                if (strlen(b) >= sizeof address) {
+                    SysBeep(1);
+                    continue;
+                }
+                strcpy(address, b);
+            } else if (prefix && !enabled && !existing && !*b && !*remote_password) {
+                /* A passwordless command-line listener can still be stopped. */
+                address[0] = 0;
+            } else if (!dialog_peer(d, b, address, prefix ? &bits : NULL, 10))
+                continue;
+            if (prefix && !existing && !*remote_password && (*address || enabled)) {
+                dialog_text(d, 10, "Enter a password to save these Telnet settings.");
+                SelectDialogItemText(d, 7, 0, 32767);
                 SysBeep(1);
                 continue;
             }
-            strcpy(settings->peer, b);
             dialog_read(d, 6, b);
             char *end;
             unsigned long n = strtoul(b, &end, 10);
             if (!*b || *end || !n || n > 65535) {
+                if (prefix)
+                    dialog_text(d, 10, "Enter a port number from 1 to 65535.");
                 SysBeep(1);
                 continue;
             }
+            strcpy(settings->peer, address);
+            if (prefix)
+                *prefix = bits;
             settings->port = n;
-            settings->enabled = GetControlValue(dialog_control(d, 8));
+            settings->enabled = enabled;
             break;
         }
         if (item == 2) {
@@ -2433,25 +2807,136 @@ static int remote_settings_dialog(ClariceRemoteSettings *settings, int resource)
     return item == 1 ? 1 : 0;
 }
 
+static unsigned short ftp_dialog_port(DialogPtr d, short item) {
+    char value[256];
+    dialog_read(d, item, value);
+    unsigned long n = 0;
+    for (char *p = value; *p; ++p) {
+        if (*p < '0' || *p > '9')
+            return 0;
+        n = n * 10 + *p - '0';
+        if (n > 65535)
+            return 0;
+    }
+    return n;
+}
+
+/* Password item 7 uses the same masked filter as Telnet. A running server
+ * must be stopped before reconfiguration, so Cancel has no side effects. */
+int app_ftp_settings_network(ClariceFTPSettings *settings, unsigned short *prefix) {
+    if (shell_session_active())
+        return -1;
+    DialogPtr d = GetNewDialog(147, NULL, (WindowPtr)-1L);
+    if (!d)
+        return -1;
+    SetPort(d);
+    int running = cli_service_enabled_slot(FTP_SLOT);
+    if (running || !prefix)
+        peer_legacy_dialog(d, 17);
+    char value[256];
+    if (running) {
+        int status = shell_ftp_status();
+        const char *label = status == 0   ? "Listening"
+                            : status == 1 ? "Connected"
+                            : status == 3 ? "Transferring"
+                                          : "Retrying";
+        snprintf(value, sizeof value, "%s (%d). Stop before changing settings.", label, status);
+        dialog_text(d, 16, value);
+        SetControlTitle(dialog_control(d, 1), (ConstStr255Param) "\pStop");
+        for (int i = 3; i <= 14; i++)
+            HideDialogItem(d, i);
+        dialog_text(d, 15,
+                    "Stopping ends any current FTP transfer. Incomplete uploads are discarded.");
+    } else
+        SelectDialogItemText(d, 4, 0, 32767);
+    DrawDialog(d);
+    remote_password = settings->login.password;
+    short item;
+    for (;;) {
+        ModalDialog(remote_password_filter, &item);
+        if (item == 2)
+            break;
+        if (!running && item == 17) {
+            peer_help(d);
+            continue;
+        }
+        if (!running && (item == 13 || item == 14)) {
+            ControlHandle c = dialog_control(d, item);
+            SetControlValue(c, !GetControlValue(c));
+            if (!GetControlValue(dialog_control(d, 13)))
+                SetControlValue(dialog_control(d, 14), 0);
+        }
+        if (item != 1)
+            continue;
+        if (running)
+            break;
+        char address[16], folder[256];
+        unsigned short bits = 32;
+        dialog_read(d, 4, value);
+        if (!dialog_peer(d, value, address, prefix ? &bits : NULL, 16))
+            continue;
+        unsigned short port = ftp_dialog_port(d, 6);
+        unsigned short data_port = ftp_dialog_port(d, 10);
+        dialog_read(d, 12, folder);
+        if (!*remote_password || folder[0] != '/' || !port || !data_port || port == data_port) {
+            dialog_text(d, 16,
+                        "Enter a password, absolute path and two different ports (1 to 65535).");
+            SysBeep(1);
+            continue;
+        }
+        strcpy(settings->login.peer, address);
+        strcpy(settings->folder, folder);
+        settings->login.port = port;
+        settings->data_port = data_port;
+        if (prefix)
+            *prefix = bits;
+        settings->write_enabled = GetControlValue(dialog_control(d, 13));
+        settings->replace_enabled = GetControlValue(dialog_control(d, 14));
+        settings->login.enabled = 1;
+        break;
+    }
+    remote_password = NULL;
+    DisposeDialog(d);
+    SetPort(win);
+    dirty = force_draw = 1;
+    return item == 1;
+}
+
+int app_ftp_settings(ClariceFTPSettings *s) {
+    return app_ftp_settings_network(s, NULL);
+}
+
+int app_remote_settings_network(ClariceRemoteSettings *s, unsigned short *prefix, int existing) {
+    return remote_settings_dialog(s, 142, prefix, existing);
+}
+
 int app_remote_settings(ClariceRemoteSettings *s) {
-    return remote_settings_dialog(s, 142);
+    return remote_settings_dialog(s, 142, NULL, 0);
 }
 
 int app_serial_remote_settings(ClariceRemoteSettings *s) {
-    return remote_settings_dialog(s, 143);
+    return remote_settings_dialog(s, 143, NULL, 0);
 }
 
 void app_remote_indicator(int transport, int connected) {
     static unsigned state;
-    unsigned bit = transport == 1 ? 2 : 1, next = connected ? state | bit : state & ~bit;
+    if (transport < 0 || transport > 2)
+        return;
+    unsigned bit = 1u << transport;
+    unsigned next = connected ? state | bit : state & ~bit;
     if (next == state)
         return;
     state = next;
     unsigned char name[64];
-    pstr(name, state == 3   ? "Clarice [Telnet + Serial]"
-               : state == 2 ? "Clarice [Serial]"
-               : state == 1 ? "Clarice [Telnet]"
-                            : "Clarice");
+    static const char *const titles[] = {"Clarice",
+                                         "Clarice [Telnet]",
+                                         "Clarice [Serial]",
+                                         "Clarice [Telnet + Serial]",
+                                         "Clarice [Telnet out]",
+                                         "Clarice [Telnet out + in]",
+                                         "Clarice [Telnet out + Serial]",
+                                         "Clarice [Telnet out + in + Serial]"};
+    pstr(name, titles[state]);
     SetWTitle(win, name);
 }
 
@@ -2627,13 +3112,17 @@ static void preferences_window(void) {
     int selected_startup_mode = startup_mode;
     strcpy(selected_startup_path, startup_path);
     short item = 0;
-    int chosen = 1, size_choice = 1,
-        cap = retained == 32   ? 1
-              : retained == 64 ? 2
-                               : 3,
-        ctrl = control_mode + 1;
-    fonts = font_family_menu(font_id, &chosen);
+    int chosen = 1, size_choice = 1, cap = 1, ctrl = control_mode + 1;
+    while (cap < 5 && history_sizes[cap - 1] != retained)
+        ++cap;
+    /* Font discovery can block the first dialog paint on a large System 7 collection. */
+    CursHandle watch = GetCursor(watchCursor);
+    if (watch && *watch)
+        SetCursor(*watch);
     sizes = font_size_menu(font_id, font_size, &size_choice);
+    if (sizes)
+        fonts = font_family_menu(font_id, &chosen);
+    InitCursor();
     if (!fonts || !sizes) {
         font_dialog_dispose(d, fonts, sizes);
         SysBeep(1);
@@ -2655,6 +3144,16 @@ static void preferences_window(void) {
     SelectDialogItemText(d, 9, 0, 32767);
     while (item != 2) {
         ModalDialog(0, &item);
+        if (item == 26) {
+            if (cli_service_enabled_slot(FTP_SLOT)) {
+                /* Stopping must work even when a second CLX image will not fit. */
+                ClariceFTPSettings request = {0};
+                if (app_ftp_settings(&request) == 1 && cli_service_stop_slot(FTP_SLOT))
+                    SysBeep(1);
+            } else
+                shell_run("/bin/ftpd --preferences");
+            SetPort(d);
+        }
         if (item == 16 || item == 17) {
             shell_run(item == 16 ? "/bin/telnetd --preferences" : "/bin/seriald --preferences");
             SetPort(d);
@@ -2727,11 +3226,7 @@ static void preferences_window(void) {
                 same_grid(count, rowcount, cell_w, line_h))
                 change_grid = 0;
             if (!change_grid && id == font_id && n == font_size && want_fill == filled &&
-                dark == inverse &&
-                retained == (cap == 1   ? 32
-                             : cap == 2 ? 64
-                                        : 128) &&
-                control_mode == ctrl - 1) {
+                dark == inverse && retained == history_sizes[cap - 1] && control_mode == ctrl - 1) {
                 font_dialog_dispose(d, fonts, sizes);
                 if (strcmp(selected_prompt, prompt_format) ||
                     startup_mode != selected_startup_mode ||
@@ -2746,6 +3241,13 @@ static void preferences_window(void) {
                 } else
                     unchanged_preferences();
                 return;
+            }
+            Ptr storage = prepare_history(history_sizes[cap - 1]);
+            if (!storage) {
+                ParamText((const unsigned char *)"\pInsufficient memory for that much scrollback.",
+                          0, 0, 0);
+                StopAlert(151, 0);
+                continue;
             }
             SetPort(win);
             TextFont(id);
@@ -2781,6 +3283,8 @@ static void preferences_window(void) {
             if (want_fill && !filled)
                 set_fill_window();
             if (!font_layout()) {
+                if (storage != (Ptr)default_text && storage != (Ptr)text)
+                    DisposePtr(storage);
                 filled = was_filled;
                 normal_bounds = saved;
                 MoveWindow(win, previous.h, previous.v, 1);
@@ -2788,7 +3292,7 @@ static void preferences_window(void) {
             }
             if (change_grid)
                 filled = 0;
-            retained = cap == 1 ? 32 : cap == 2 ? 64 : 128;
+            accept_history(storage, history_sizes[cap - 1]);
             inverse = dark;
             control_mode = ctrl - 1;
             drag_live = selected_drag_live;
@@ -2933,11 +3437,16 @@ int app_preferences(int argc, char **argv) {
         control_mode = k;
     } else if (argc == 3 && !strcmp(argv[1], "scrollback")) {
         int n = preference_number(argv[2]);
-        if (n != 32 && n != 64 && n != 128)
+        if (n != 32 && n != 64 && n != 128 && n != 256 && n != 512)
             return 2;
         if (n == retained)
             return unchanged_preferences();
-        retained = n;
+        Ptr storage = prepare_history(n);
+        if (!storage) {
+            term_puts("Insufficient memory for scrollback.\n");
+            return 1;
+        }
+        accept_history(storage, n);
         if (current_line - retained + 1 > oldest_line)
             oldest_line = current_line - retained + 1;
         scrollback = 0;
@@ -2958,7 +3467,7 @@ int app_preferences(int argc, char **argv) {
                     !strcmp(argv[1], "rows") ? n : visible + 1, cell_w, line_h);
     } else {
         term_puts(
-            "prefs [window | fonts | font name | size 6..24 | colours dark/light | control control/option/command | scrollback 32/64/128 | drag live/release | columns N | rows N | fill | startup home/path]\n");
+            "prefs [window | fonts | font name | size 6..24 | colours dark/light | control control/option/command | scrollback 32/64/128/256/512 | drag live/release | columns N | rows N | fill | startup home/path]\n");
         return 2;
     }
     /* Grid-only changes reuse the existing font glyphs, as manual resizing does. */
@@ -3007,7 +3516,51 @@ int app_yield(void) {
     shell_session_ui_end(ui);
     return (shell_session_active() ? shell_session_cancelled() : cancelled) || done;
 }
-/* Canonical terminal stdin: fixed 1 KiB queue, EOF on Ctrl-D, cancellable. */
+/* Let cleanup commands yield normally after a local Ctrl+C or Command-period.
+ * Restore the pending cancellation as the script unwinds. A second interrupt
+ * still stops the handler. Never resume after shutdown or input rejection. */
+int app_trap_interrupt(int handling) {
+    if (shell_session_active() || done || input_blocked || !interrupted || (handling && !cancelled))
+        return 0;
+    cancelled = !handling;
+    return 1;
+}
+
+/* Only move forward in the transcript. Repositioning into older output
+ * would turn saved history into a writable screen. */
+int app_terminal_position(int row, int col) {
+    long first = current_line - visible;
+    if (first < oldest_line)
+        first = oldest_line;
+    long dest = first + row;
+    if (dest < current_line || row < 0 || row > visible || col < 0 || col >= columns)
+        return 1;
+    scrollback = last_cr = 0;
+    while (current_line < dest)
+        newline();
+    char *line = text[current_line & history_mask];
+    size_t n = strlen(line);
+    if (n < (size_t)col)
+        memset(line + n, ' ', col - n);
+    out_col = col;
+    dirty = 1;
+    return 0;
+}
+
+void app_terminal_mode(unsigned mode) {
+    /* Never reintroduce bytes from a hidden record at the prompt. */
+    if (tty_mode & CLARICE_NO_ECHO) {
+        memset(tty_buffer, 0, sizeof tty_buffer);
+        tty_count = tty_offset = 0;
+    }
+    tty_mode = mode;
+}
+
+/* Fixed 1 KiB queue, EOF on Ctrl-D, cancellable in either input mode. */
+int app_terminal_available(void) {
+    return win && !done;
+}
+
 long app_terminal_read(void *data, unsigned long count) {
     if (!count)
         return 0;
@@ -3107,19 +3660,19 @@ static void copy_selection(void) {
     long n = 0;
     int a = select_start < select_end ? select_start : select_end,
         z = select_start > select_end ? select_start : select_end, i;
-    if (a < 0 || z <= a) {
-        ZeroScrap();
-        PutScrap(strlen(input), 'TEXT', input);
+    /* An empty selection must leave the shared Macintosh scrap intact. */
+    if (a < 0 || z <= a)
         return;
-    }
     for (i = a; i < z && i < (visible + 1) * columns; i++) {
         char c = last_screen[i / columns][i % columns];
-        b[n++] = c ? c : ' ';
+        /* Zero cells pad the display. Explicit spaces belong to the text. */
+        if (c)
+            b[n++] = c;
         if (i % columns == columns - 1 && last_screen[i / columns][COLS - 2])
             b[n++] = '\r';
     }
-    ZeroScrap();
-    PutScrap(n, 'TEXT', b);
+    if (n && (ZeroScrap() != noErr || PutScrap(n, 'TEXT', b) != noErr))
+        SysBeep(1);
 }
 
 static void insert_char(unsigned char c) {
@@ -3392,6 +3945,36 @@ static void key(unsigned char c, unsigned short mods) {
         completion_wait = 3; /* Other typing belongs to the command, not the question. */
     }
     if (tty_reading && c != 3) {
+        if (tty_mode & CLARICE_BYTE_INPUT) {
+            if (c != 4 && !(mods & cmdKey)) {
+                tty_buffer[0] = c == 13 ? '\n' : c;
+                tty_count = 1;
+                if (!(tty_mode & CLARICE_NO_ECHO))
+                    term_write(tty_buffer, 1);
+            } else if (c != 4)
+                return;
+            tty_ready = 1;
+            return;
+        }
+        if (tty_mode & CLARICE_NO_ECHO) {
+            /* Bypass the visible command buffer, including its edit overlay. */
+            if (c == 13 || c == 4) {
+                if (c == 13)
+                    tty_buffer[tty_count++] = '\n';
+                tty_ready = 1;
+            } else if (c == 21)
+                tty_count = 0;
+            else if (c == 8 || c == 127) {
+                if (tty_count)
+                    tty_count--;
+            } else if (c >= 32 && !(mods & cmdKey)) {
+                if (tty_count < LINE_CAP - 1)
+                    tty_buffer[tty_count++] = c;
+                else
+                    input_fail("terminal input too long");
+            }
+            return;
+        }
         if (c == 13 || c == 4) {
             if (c == 4 && !n) {
                 tty_ready = 1;
@@ -3443,7 +4026,7 @@ static void key(unsigned char c, unsigned short mods) {
                 serial_overflow = 1;
         } else if (c == 27 || (c == '.' && (mods & cmdKey)))
             cancelled = 1;
-        else if (!paging && !activity_interactive) {
+        else if (!paging && !activity_interactive && !(tty_mode & CLARICE_NO_ECHO)) {
             if (ahead_count < LINE_CAP) {
                 unsigned int at = (ahead_head + ahead_count) % LINE_CAP;
                 ahead_keys[at] = c;
@@ -3728,73 +4311,157 @@ static void execute(void) {
     dirty = 1;
 }
 
-void app_run_checks(void) {
-    unsigned char pn[256];
-    char path[PATH_CAP];
-    int i, failed = 0;
-    static const char *cases[] = {"selftest",
-                                  "pwd",
-                                  "ls -la",
-                                  "echo 'alpha beta' > Documents/result.txt",
-                                  "cat Documents/result.txt",
-                                  "grep -F beta Documents/result.txt",
-                                  "export TEST=ready",
-                                  "echo \"$TEST\" >> Documents/result.txt",
-                                  "cd Documents",
-                                  "pwd",
-                                  "cd ..",
-                                  "echo preserved > Documents/fork-test",
-                                  "cat \"Documents/with space.txt\"",
-                                  "status",
-                                  0};
-    shell_temp_path(path, "phase1-report.txt");
-    pstr(pn, path);
-    HCreate(0, 0, pn, 'S6UX', 'TEXT');
-    if (!HOpen(0, 0, pn, fsWrPerm, &test_ref))
-        SetEOF(test_ref, 0);
-    busy = 1;
-    cancelled = 0;
-    for (i = 0; cases[i] && !cancelled; i++) {
-        term_puts("$ ");
-        term_puts(cases[i]);
-        term_puts("\n");
-        {
-            char result[96];
-            unsigned long t = TickCount();
-            int rc = shell_run(cases[i]);
-            if (rc)
-                failed++;
-            snprintf(result, sizeof result, "[status %d; %lu ticks]\n", rc, TickCount() - t);
-            term_puts(result);
+#include "about.inc"
+static void selection_extend(int end);
+
+/* Position in the retained transcript, independent of command history. */
+static char find_text[64];
+static int found_column;
+
+static void find_transcript(int again) {
+    if (!again || !find_text[0]) {
+        DialogPtr d = GetNewDialog(146, 0, (WindowPtr)-1);
+        if (!d) {
+            SysBeep(1);
+            return;
         }
-        app_yield();
+        dialog_text(d, 4, find_text);
+        SelectDialogItemText(d, 4, 0, 32767);
+        short item;
+        do {
+            ModalDialog(0, &item);
+            if (item == 1) {
+                char value[256];
+                dialog_read(d, 4, value);
+                TEHandle field = ((DialogPeek)d)->textH;
+                if (!value[0] || !field || (unsigned)(*field)->teLength >= sizeof find_text) {
+                    SysBeep(1);
+                    item = 0;
+                } else {
+                    strcpy(find_text, value);
+                    found_row = -1;
+                }
+            }
+        } while (item != 1 && item != 2);
+        DisposeDialog(d);
+        SetPort(win);
+        if (item == 2)
+            return;
     }
-    {
-        char recalled[LINE_CAP], result[128];
-        long before = FreeMem(), after;
-        for (i = 0; i < 140 && !cancelled; i++) {
-            if (shell_run("echo"))
-                failed++;
-            app_yield();
+    /* Search newest first. A soft wrap continues a match; a hard return ends it. */
+    long start = found_row >= oldest_line && found_row <= current_line ? found_row : current_line;
+    int limit = start == found_row ? found_column : columns;
+    for (long row = start; row >= oldest_line; --row, limit = columns) {
+        const char *line = text[row & history_mask];
+        for (int x = limit - 1; x >= 0; --x) {
+            if (line[x] != find_text[0])
+                continue;
+            long r = row;
+            int c = x, k = 0;
+            while (find_text[k]) {
+                if (c == columns) {
+                    if (r == current_line || !wrapped[r & history_mask])
+                        break;
+                    ++r;
+                    c = 0;
+                }
+                if (text[r & history_mask][c] != find_text[k])
+                    break;
+                ++c;
+                ++k;
+            }
+            if (find_text[k])
+                continue;
+            found_row = row;
+            found_column = x;
+            selection_clear();
+            long first = viewport_live_first();
+            scrollback = first > row ? first - row : 0;
+            dirty = 1;
+            draw();
+            int begin = (row - drawn_first) * columns + x;
+            int end = begin + k;
+            if (begin >= 0 && begin < (visible + 1) * columns) {
+                select_start = select_end = begin;
+                selection_extend(end > (visible + 1) * columns ? (visible + 1) * columns : end);
+            }
+            return;
         }
-        after = FreeMem();
-        if (!history_get(128, recalled) || strcmp(recalled, "echo") || history_get(129, recalled))
-            failed++;
-        snprintf(result, sizeof result, "History wrap: 140 commands; heap before %ld after %ld\n",
-                 before, after);
-        term_puts(result);
     }
-    term_puts(failed ? "PHASE1_CHECKS FAIL\n" : "PHASE1_CHECKS PASS\n");
-    if (test_ref >= 0) {
-        FSClose(test_ref);
-        test_ref = -1;
-        FlushVol(0, 0);
-    }
-    busy = 0;
-    dirty = 1;
+    found_row = -1;
+    SysBeep(1);
 }
 
-#include "about.inc"
+static void save_transcript(void) {
+    SFReply reply;
+    Point where = {40, 30};
+    SFPutFile(where,
+              (const unsigned char *)"\pSave transcript as:", (const unsigned char *)"\pTranscript",
+              0, &reply);
+    SetPort(win);
+    if (!reply.good)
+        return;
+    /* Snapshot the logical output before yielding inside the replacement path.
+       Unsubmitted input does not belong to the transcript. */
+    long bytes = 0;
+    for (long r = oldest_line; r <= current_line; ++r)
+        bytes += strlen(text[r & history_mask]) + (r < current_line && !wrapped[r & history_mask]);
+    Ptr buffer = NewPtr(bytes ? bytes : 1);
+    if (buffer) {
+        long used = 0;
+        for (long r = oldest_line; r <= current_line; ++r) {
+            const char *line = text[r & history_mask];
+            long n = strlen(line);
+            memcpy(buffer + used, line, n);
+            used += n;
+            if (r < current_line && !wrapped[r & history_mask])
+                buffer[used++] = '\r';
+        }
+        busy = 1;
+        cancelled = 0;
+        int result = shell_save_transcript(reply.vRefNum, reply.fName, buffer, used);
+        busy = 0;
+        DisposePtr(buffer);
+        if (!result || cancelled) {
+            cancelled = 0;
+            return;
+        }
+    }
+    ParamText((const unsigned char
+                   *)"\pCould not save transcript. Check memory, disk space and the file name.",
+              0, 0, 0);
+    StopAlert(151, 0);
+}
+
+static void update_edit_menu(int inspect_scrap) {
+    MenuHandle edit = GetMenuHandle(130);
+    if (!edit)
+        return;
+    int selected = select_start >= 0 && select_end >= 0 && select_start != select_end;
+    int editing = !busy && !editor_screen && !tty_reading && !serial_input && !paging;
+    MenuHandle file = GetMenuHandle(129);
+    if (file) {
+        if (editing)
+            EnableItem(file, 8);
+        else
+            DisableItem(file, 8);
+    }
+    long offset;
+    int can_paste = !input_blocked && !editor_screen && !serial_input && !tty_reading && !paging &&
+                    !activity_interactive;
+    /* Query TEXT size without copying the scrap into the application heap. */
+    if (inspect_scrap && can_paste)
+        can_paste = GetScrap(NULL, 'TEXT', &offset) > 0;
+    int enabled[] = {selected, can_paste, editing, editing, editing, editing, editing, editing};
+    const short items[] = {1, 2, 4, 5, 7, 9, 10, 11};
+    for (unsigned i = 0; i < sizeof items / sizeof items[0]; ++i) {
+        if (enabled[i])
+            EnableItem(edit, items[i]);
+        else
+            DisableItem(edit, items[i]);
+    }
+}
+
 static void menu(long choice) {
     short id = (short)(choice >> 16), item = (short)choice;
     if (id == 128) {
@@ -3809,6 +4476,8 @@ static void menu(long choice) {
         }
     }
     if (id == 129) {
+        if (item == 8 && !busy)
+            save_transcript();
         if (item == 1 && !editor_screen)
             app_clear();
         if (item == 2)
@@ -3830,6 +4499,22 @@ static void menu(long choice) {
             history_move(-1);
         if (item == 5 && !busy)
             history_move(1);
+        if (!busy && (item == 9 || item == 10))
+            find_transcript(item == 10);
+        if (!busy && item == 11) {
+            selection_clear();
+            scrollback = 0;
+            dirty = 1;
+        }
+        if (item == 7 && !busy) {
+            /* The inversion updates the visible window and any frame cache.
+               Preserve a pending draw without scheduling another full paint. */
+            selection_clear();
+            select_start = select_end = 0;
+            selection_extend((visible + 1) * columns);
+            HiliteMenu(0);
+            return;
+        }
     }
     if (id == 132) {
         unsigned char name[256];
@@ -3872,12 +4557,19 @@ static void selection_extend(int end) {
         return;
     HideCursor();
     while (a < z) {
-        int row = a / columns, right = (row + 1) * columns;
+        int row = a / columns, left = a % columns;
+        /* Consecutive whole rows form a single rectangle. Keep partial
+           first and last rows separate, in either drag direction. */
+        int rows = left ? 1 : (z - a) / columns;
+        if (!rows)
+            rows = 1;
+        int right = (row + rows) * columns;
         if (right > z)
             right = z;
         Rect r;
-        SetRect(&r, TEXT_LEFT + (a % columns) * cell_w, TEXT_TOP + row * line_h,
-                TEXT_LEFT + (right - row * columns) * cell_w, TEXT_TOP + (row + 1) * line_h);
+        SetRect(&r, TEXT_LEFT + left * cell_w, TEXT_TOP + row * line_h,
+                TEXT_LEFT + (right - (row + rows - 1) * columns) * cell_w,
+                TEXT_TOP + (row + rows) * line_h);
         SetPort(win);
         InvertRect(&r);
         if (render_mode && frame_pixels) {
@@ -3952,9 +4644,10 @@ static void handle(EventRecord *ev) {
     switch (ev->what) {
         case mouseDown: {
             short part = FindWindow(ev->where, &clicked);
-            if (part == inMenuBar)
+            if (part == inMenuBar) {
+                update_edit_menu(1);
                 menu(MenuSelect(ev->where));
-            else if (part == inSysWindow)
+            } else if (part == inSysWindow)
                 SystemClick(ev, clicked);
             else if (clicked == win) {
                 SetPort(win);
@@ -4002,13 +4695,14 @@ static void handle(EventRecord *ev) {
                                         if (TestControl(control, p) == hit) {
                                             unsigned long previous_frames = prepared_scroll_frames;
                                             scroll_action(control, hit);
-                                            /* Count the repeat delay from presentation, including
-                                               the time spent updating the native scroll control. */
-                                            repeat = ((hit == inUpButton &&
-                                                       previous_frames != prepared_scroll_frames)
-                                                          ? last_paint
-                                                          : TickCount()) +
-                                                     3;
+                                            /* Large moves can still be crossing a refresh
+                                               boundary. Shorten only desktop-size prepared
+                                               repeats, retaining the initial click delay. */
+                                            if (previous_frames != prepared_scroll_frames)
+                                                repeat = last_paint +
+                                                         (columns <= 66 && visible < 24 ? 2 : 3);
+                                            else
+                                                repeat = TickCount() + 3;
                                         }
                                     }
                                     SystemTask();
@@ -4061,6 +4755,10 @@ static void handle(EventRecord *ev) {
             unsigned short mods = ev->modifiers;
             int explicit_control = control_mode == 2 && (mods & cmdKey) && (mods & optionKey);
             if ((mods & cmdKey) && !explicit_control) {
+                if (c == 'c' || c == 'C' || c == 'v' || c == 'V' || c == 'a' || c == 'A' ||
+                    c == 'h' || c == 'H' || c == 'j' || c == 'J' || c == 's' || c == 'S' ||
+                    c == 'f' || c == 'F' || c == 'g' || c == 'G')
+                    update_edit_menu(0);
                 long action = MenuKey(c);
                 if (action) {
                     menu(action);
@@ -4102,7 +4800,16 @@ static void handle(EventRecord *ev) {
                 background = !(ev->modifiers & activeFlag);
                 if (editor_screen)
                     editor_screen->dirty[editor_screen->row] = 1;
-                else
+                else if (!background) {
+                    /* MultiFinder may expose a blank port before it sends
+                     * updateEvt. Restore the visible terminal at activation,
+                     * before the next slice of a busy command can run. */
+                    SetPort(win);
+                    force_draw = dirty = 1;
+                    draw();
+                    ValidRect(&win->portRect);
+                    break;
+                } else
                     draw_grow_icon();
                 dirty = 1;
             }
@@ -4111,8 +4818,6 @@ static void handle(EventRecord *ev) {
             if ((ev->message >> 24) == 1) {
                 background = !(ev->message & 1);
                 dirty = 1;
-                /* Terminal contents survive a switch. Window Manager updates restore
-     exposed pixels; the normal incremental paint handles the caret. */
                 if (editor_screen)
                     force_draw = 1;
             }
@@ -4121,7 +4826,7 @@ static void handle(EventRecord *ev) {
             break;
     }
 }
-static void welcome(void) {
+void app_hardware_summary(void (*write_line)(const char *)) {
     ClariceHardware h;
     char line[192], cpu[32], fpu[40], ram[32];
     cli_hardware(&h, sizeof h);
@@ -4146,21 +4851,26 @@ static void welcome(void) {
         display_size(ram, h.ram);
     else
         strcpy(ram, "unknown");
-    snprintf(line, sizeof line, "Clarice - build %lu\n", (unsigned long)CLARICE_UPDATE_BUILD);
-    term_puts(line);
     if (!h.model_name[0])
         snprintf(h.model_name, sizeof h.model_name, "Macintosh (model %ld)", (long)h.model);
     snprintf(line, sizeof line, "%s | CPU %s | FPU %s\n", h.model_name, cpu, fpu);
-    term_puts(line);
+    write_line(line);
     snprintf(line, sizeof line, "RAM %s | Display %u x %u, %u-bit\n", ram, h.width, h.height,
              h.depth);
-    term_puts(line);
+    write_line(line);
     if (h.system)
         snprintf(line, sizeof line, "System %x.%x.%x (reported)\n", h.system >> 8,
                  (h.system >> 4) & 15, h.system & 15);
     else
         strcpy(line, "System version unknown\n");
+    write_line(line);
+}
+
+static void welcome(void) {
+    char line[64];
+    snprintf(line, sizeof line, "Clarice - build %lu\n", (unsigned long)CLARICE_UPDATE_BUILD);
     term_puts(line);
+    app_hardware_summary(term_puts);
     term_puts("Type help for commands; Tab completes.\n\n");
 }
 #ifdef CLARICE_OFFLINE_INSTALLER
@@ -4194,16 +4904,20 @@ int main(void) {
     m = NewMenu(129, (const unsigned char *)"\pFile");
     AppendMenu(
         m,
-        (const unsigned char *)"\pClear terminal;Cancel command/.;(-;Preferences.../,;(-;Quit/Q");
+        (const unsigned char
+             *)"\pClear terminal;Cancel command/.;(-;Preferences.../,;(-;Quit/Q;(-;Save Transcript.../S");
     InsertMenu(m, 0);
     m = NewMenu(130, (const unsigned char *)"\pEdit");
-    AppendMenu(m, (const unsigned char *)"\pCopy/C;Paste/V;(-;Previous command/H;Next command/J");
+    AppendMenu(
+        m,
+        (const unsigned char
+             *)"\pCopy/C;Paste/V;(-;Previous command/H;Next command/J;(-;Select All/A;(-;Find.../F;Find Again/G;Return to Prompt");
     InsertMenu(m, 0);
     m = NewMenu(132, (const unsigned char *)"\pFont");
     AppendResMenu(m, 'FONT');
     InsertMenu(m, -1);
     m = NewMenu(134, (const unsigned char *)"\pScrollback");
-    AppendMenu(m, (const unsigned char *)"\p32 lines;64 lines;128 lines");
+    AppendMenu(m, (const unsigned char *)"\p32 lines;64 lines;128 lines;256 lines;512 lines");
     InsertMenu(m, -1);
     m = NewMenu(136, (const unsigned char *)"\pControl key");
     AppendMenu(m, (const unsigned char *)"\pControl only;Option;Command");
@@ -4334,7 +5048,8 @@ int main(void) {
         about_idle();
         if (serviced || (ahead_count && !about_window))
             continue;
-        if (WaitNextEvent(everyEvent, &ev, 6, 0))
+        int ftp_state = shell_ftp_status();
+        if (WaitNextEvent(everyEvent, &ev, ftp_state == 1 || ftp_state == 3 ? 1 : 6, 0))
             handle(&ev);
     }
     about_window_close();
@@ -4343,6 +5058,8 @@ int main(void) {
     history_cache_dispose();
     glyph_planes_dispose();
     history_shutdown();
+    if (text != default_text)
+        DisposePtr((Ptr)text);
     if (tall_bar_pixels)
         DisposePtr(tall_bar_pixels);
     if (history_bar)
@@ -4365,7 +5082,9 @@ int main(void) {
     UPDATE_LAUNCH_TRACE("cleanup done");
     if (update_handoff) {
         /* Invocation/stream/history cleanup has completed before transfer launch. */
-        int e = update_native_launch(update_handoff);
+        int e =
+            launch_files ? launch_local(update_handoff, 0) : update_native_launch(update_handoff);
+        release_document();
         DisposePtr(update_handoff);
         update_handoff = 0;
         if (e) {

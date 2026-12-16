@@ -16,262 +16,56 @@ asm_ascii_planes_unrolled:
     suba.l #2048,%a2
     move.l 60(%sp),%d6
     lsr.l #2,%d6
+    move.l #0xff000000,%d7
 .Lunrolled_group:
     moveq #0,%d0
     move.b (%a1)+,%d0
     lsl.w #6,%d0
     lea (%a2,%d0.w),%a3
+    moveq #0,%d0
     move.b (%a1)+,%d0
-    andi.w #255,%d0
     lsl.w #6,%d0
     lea (%a2,%d0.w),%a4
     adda.l #6080,%a4
+    moveq #0,%d0
     move.b (%a1)+,%d0
-    andi.w #255,%d0
     lsl.w #6,%d0
     lea (%a2,%d0.w),%a5
     adda.l #12160,%a5
+    moveq #0,%d0
     move.b (%a1)+,%d0
-    andi.w #255,%d0
     lsl.w #6,%d0
     lea (%a2,%d0.w),%a6
     adda.l #18240,%a6
     move.l %a0,%d0
     btst #0,%d0
     bne .Lunrolled_odd
+ /* Each group contributes 24 shifted bits. Preserve only the first
+    byte of overlap. An odd destination stores the tail byte, aligned
+    middle word and leading byte separately, never touching its neighbour. */
+.macro combine_row
     move.l (%a3)+,%d0
     or.l (%a4)+,%d0
     or.l (%a5)+,%d0
     or.l (%a6)+,%d0
-    moveq #0,%d1
-    move.b (%a0),%d1
-    ror.l #8,%d1
+.endm
+    .irp y,0,64,128,192,256,320,384,448,512,576,640
+    combine_row
+    move.l \y(%a0),%d1
+    and.l %d7,%d1
     or.l %d1,%d0
-    move.l %d0,(%a0)
-    move.l (%a3)+,%d0
-    or.l (%a4)+,%d0
-    or.l (%a5)+,%d0
-    or.l (%a6)+,%d0
-    moveq #0,%d1
-    move.b 64(%a0),%d1
-    ror.l #8,%d1
-    or.l %d1,%d0
-    move.l %d0,64(%a0)
-    move.l (%a3)+,%d0
-    or.l (%a4)+,%d0
-    or.l (%a5)+,%d0
-    or.l (%a6)+,%d0
-    moveq #0,%d1
-    move.b 128(%a0),%d1
-    ror.l #8,%d1
-    or.l %d1,%d0
-    move.l %d0,128(%a0)
-    move.l (%a3)+,%d0
-    or.l (%a4)+,%d0
-    or.l (%a5)+,%d0
-    or.l (%a6)+,%d0
-    moveq #0,%d1
-    move.b 192(%a0),%d1
-    ror.l #8,%d1
-    or.l %d1,%d0
-    move.l %d0,192(%a0)
-    move.l (%a3)+,%d0
-    or.l (%a4)+,%d0
-    or.l (%a5)+,%d0
-    or.l (%a6)+,%d0
-    moveq #0,%d1
-    move.b 256(%a0),%d1
-    ror.l #8,%d1
-    or.l %d1,%d0
-    move.l %d0,256(%a0)
-    move.l (%a3)+,%d0
-    or.l (%a4)+,%d0
-    or.l (%a5)+,%d0
-    or.l (%a6)+,%d0
-    moveq #0,%d1
-    move.b 320(%a0),%d1
-    ror.l #8,%d1
-    or.l %d1,%d0
-    move.l %d0,320(%a0)
-    move.l (%a3)+,%d0
-    or.l (%a4)+,%d0
-    or.l (%a5)+,%d0
-    or.l (%a6)+,%d0
-    moveq #0,%d1
-    move.b 384(%a0),%d1
-    ror.l #8,%d1
-    or.l %d1,%d0
-    move.l %d0,384(%a0)
-    move.l (%a3)+,%d0
-    or.l (%a4)+,%d0
-    or.l (%a5)+,%d0
-    or.l (%a6)+,%d0
-    moveq #0,%d1
-    move.b 448(%a0),%d1
-    ror.l #8,%d1
-    or.l %d1,%d0
-    move.l %d0,448(%a0)
-    move.l (%a3)+,%d0
-    or.l (%a4)+,%d0
-    or.l (%a5)+,%d0
-    or.l (%a6)+,%d0
-    moveq #0,%d1
-    move.b 512(%a0),%d1
-    ror.l #8,%d1
-    or.l %d1,%d0
-    move.l %d0,512(%a0)
-    move.l (%a3)+,%d0
-    or.l (%a4)+,%d0
-    or.l (%a5)+,%d0
-    or.l (%a6)+,%d0
-    moveq #0,%d1
-    move.b 576(%a0),%d1
-    ror.l #8,%d1
-    or.l %d1,%d0
-    move.l %d0,576(%a0)
-    move.l (%a3)+,%d0
-    or.l (%a4)+,%d0
-    or.l (%a5)+,%d0
-    or.l (%a6)+,%d0
-    moveq #0,%d1
-    move.b 640(%a0),%d1
-    ror.l #8,%d1
-    or.l %d1,%d0
-    move.l %d0,640(%a0)
+    move.l %d0,\y(%a0)
+    .endr
     bra .Lunrolled_next
 .Lunrolled_odd:
-    move.l (%a3)+,%d0
-    or.l (%a4)+,%d0
-    or.l (%a5)+,%d0
-    or.l (%a6)+,%d0
-    moveq #0,%d1
-    move.w -1(%a0),%d1
-    swap %d1
-    move.l %d0,%d2
-    lsr.l #8,%d2
-    or.l %d1,%d2
-    move.l %d2,-1(%a0)
-    move.b %d0,3(%a0)
-    move.l (%a3)+,%d0
-    or.l (%a4)+,%d0
-    or.l (%a5)+,%d0
-    or.l (%a6)+,%d0
-    moveq #0,%d1
-    move.w 63(%a0),%d1
-    swap %d1
-    move.l %d0,%d2
-    lsr.l #8,%d2
-    or.l %d1,%d2
-    move.l %d2,63(%a0)
-    move.b %d0,67(%a0)
-    move.l (%a3)+,%d0
-    or.l (%a4)+,%d0
-    or.l (%a5)+,%d0
-    or.l (%a6)+,%d0
-    moveq #0,%d1
-    move.w 127(%a0),%d1
-    swap %d1
-    move.l %d0,%d2
-    lsr.l #8,%d2
-    or.l %d1,%d2
-    move.l %d2,127(%a0)
-    move.b %d0,131(%a0)
-    move.l (%a3)+,%d0
-    or.l (%a4)+,%d0
-    or.l (%a5)+,%d0
-    or.l (%a6)+,%d0
-    moveq #0,%d1
-    move.w 191(%a0),%d1
-    swap %d1
-    move.l %d0,%d2
-    lsr.l #8,%d2
-    or.l %d1,%d2
-    move.l %d2,191(%a0)
-    move.b %d0,195(%a0)
-    move.l (%a3)+,%d0
-    or.l (%a4)+,%d0
-    or.l (%a5)+,%d0
-    or.l (%a6)+,%d0
-    moveq #0,%d1
-    move.w 255(%a0),%d1
-    swap %d1
-    move.l %d0,%d2
-    lsr.l #8,%d2
-    or.l %d1,%d2
-    move.l %d2,255(%a0)
-    move.b %d0,259(%a0)
-    move.l (%a3)+,%d0
-    or.l (%a4)+,%d0
-    or.l (%a5)+,%d0
-    or.l (%a6)+,%d0
-    moveq #0,%d1
-    move.w 319(%a0),%d1
-    swap %d1
-    move.l %d0,%d2
-    lsr.l #8,%d2
-    or.l %d1,%d2
-    move.l %d2,319(%a0)
-    move.b %d0,323(%a0)
-    move.l (%a3)+,%d0
-    or.l (%a4)+,%d0
-    or.l (%a5)+,%d0
-    or.l (%a6)+,%d0
-    moveq #0,%d1
-    move.w 383(%a0),%d1
-    swap %d1
-    move.l %d0,%d2
-    lsr.l #8,%d2
-    or.l %d1,%d2
-    move.l %d2,383(%a0)
-    move.b %d0,387(%a0)
-    move.l (%a3)+,%d0
-    or.l (%a4)+,%d0
-    or.l (%a5)+,%d0
-    or.l (%a6)+,%d0
-    moveq #0,%d1
-    move.w 447(%a0),%d1
-    swap %d1
-    move.l %d0,%d2
-    lsr.l #8,%d2
-    or.l %d1,%d2
-    move.l %d2,447(%a0)
-    move.b %d0,451(%a0)
-    move.l (%a3)+,%d0
-    or.l (%a4)+,%d0
-    or.l (%a5)+,%d0
-    or.l (%a6)+,%d0
-    moveq #0,%d1
-    move.w 511(%a0),%d1
-    swap %d1
-    move.l %d0,%d2
-    lsr.l #8,%d2
-    or.l %d1,%d2
-    move.l %d2,511(%a0)
-    move.b %d0,515(%a0)
-    move.l (%a3)+,%d0
-    or.l (%a4)+,%d0
-    or.l (%a5)+,%d0
-    or.l (%a6)+,%d0
-    moveq #0,%d1
-    move.w 575(%a0),%d1
-    swap %d1
-    move.l %d0,%d2
-    lsr.l #8,%d2
-    or.l %d1,%d2
-    move.l %d2,575(%a0)
-    move.b %d0,579(%a0)
-    move.l (%a3)+,%d0
-    or.l (%a4)+,%d0
-    or.l (%a5)+,%d0
-    or.l (%a6)+,%d0
-    moveq #0,%d1
-    move.w 639(%a0),%d1
-    swap %d1
-    move.l %d0,%d2
-    lsr.l #8,%d2
-    or.l %d1,%d2
-    move.l %d2,639(%a0)
-    move.b %d0,643(%a0)
+    .irp y,0,64,128,192,256,320,384,448,512,576,640
+    combine_row
+    move.b %d0,\y+3(%a0)
+    lsr.l #8,%d0
+    move.w %d0,\y+1(%a0)
+    swap %d0
+    or.b %d0,\y(%a0)
+    .endr
 .Lunrolled_next:
     lea 3(%a0),%a0
     subq.w #1,%d6

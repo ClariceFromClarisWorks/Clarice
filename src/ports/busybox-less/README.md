@@ -15,5 +15,4 @@ command-local; no new resident buffer or renderer is added.
 
 Backward paging retains lines in available command memory. Live resize and
 interactive remote-session display are unsupported. Redirected output copies
-text without terminal control sequences. Scripted key injection exists only
-in host builds with CLARICE_LESS_TEST; it cannot affect normal guest commands.
+text without terminal control sequences.

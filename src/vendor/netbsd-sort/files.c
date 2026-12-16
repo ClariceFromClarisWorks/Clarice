@@ -68,6 +68,20 @@
 
 #include <string.h>
 
+/* Clarice: consume an already buffered byte without a CLX call. Keep
+ * refill, cancellation, EOF and error handling in the stdio reader. */
+static inline int
+input_byte(FILE *fp)
+{
+#ifdef __NEWLIB__
+	if (fp->_r > 0) {
+		fp->_r--;
+		return *fp->_p++;
+	}
+#endif
+	return getc(fp);
+}
+
 /* Align records in temporary files to avoid misaligned copies */
 #define REC_ROUNDUP(n) (((n) + sizeof (long) - 1) & ~(sizeof (long) - 1))
 
@@ -110,7 +124,7 @@ makeline(FILE *fp, RECHEADER *recbuf, u_char *bufend, struct field *dummy2)
 	}
 
 	while (pos < bufend) {
-		c = getc(fp);
+		c = input_byte(fp);
 		if (c == EOF) {
 			if (pos == recbuf->data) {
 				FCLOSE(fp);
@@ -189,7 +203,7 @@ seq(FILE *fp, u_char **line)
 
 	end = buf + buf_size;
 	pos = buf;
-	while ((c = getc(fp)) != EOF) {
+	while ((c = input_byte(fp)) != EOF) {
 		*pos++ = c;
 		if (c == REC_D) {
 			*line = buf;
@@ -294,7 +308,7 @@ geteasy(FILE *fp, RECHEADER *rec, u_char *end, struct field *dummy2)
 			err(2, "failed to read sort spool header");
 		if (header_read != 0 || !feof(fp))
 			errx(2, "truncated sort spool header");
-		fclose(fp);
+		FCLOSE(fp);
 		return (EOF);
 	}
 	if ((size_t)rec->length > (size_t)-1 -
