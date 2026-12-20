@@ -1,6 +1,7 @@
 /* Convert between existing names only. Leave decoding and link policy to Core. */
 #include "catalog-object.h"
 #include "../help-output.h"
+#include "../mount-spelling.h"
 #include <ctype.h>
 
 static int valid_path(const char *path, int native) {
@@ -30,7 +31,7 @@ int clarice_main(int argc, char **argv) {
                "Print the absolute HFS path of an existing item.\n"
                "  -r\tConvert Disk:Folder:Item to a Clarice path.\n"
                "  native:\tOptional prefix for a full HFS path.\n"
-               "Quote paths with spaces. Escape / and % inside Clarice names as %2F and %25.\n"
+               "Quote spaces. In volume labels use \\/ or %2F for a slash. Use %25 for %.\n"
                "Virtual paths have no HFS result. Final links and aliases name the link itself.\n");
     int reverse = argc == 3 && !strcmp(argv[1], "-r");
     int end = argc == 3 && !strcmp(argv[1], "--");
@@ -85,6 +86,8 @@ int clarice_main(int argc, char **argv) {
         help_output(2, "hfspath: catalog identity changed\n");
         return 1;
     }
+    if (reverse)
+        mount_path_display(canonical);
     char *out = reverse ? canonical : request + 7;
     size_t n = strlen(out);
     out[n++] = '\n';

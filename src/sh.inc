@@ -1122,7 +1122,8 @@ static int sh_glob_component(struct sh_args *out, const char *prefix, const char
         if (more && !(pb.hFileInfo.ioFlAttrib & 16) && !is_link(&pb))
             continue;
         char encoded[100];
-        if (encode_name((char *)name + 1, encoded, sizeof encoded))
+        if (mounts ? volume_label((char *)name + 1, encoded)
+                   : encode_name((char *)name + 1, encoded, sizeof encoded))
             return sh_fail("expanded pathname too long");
         if (!sh_pattern(pattern, encoded))
             continue;
@@ -1167,6 +1168,12 @@ static int sh_glob(struct sh_args *a, char *s, unsigned char *mode) {
         return sh_arg(a, s);
     if (strlen(s) >= PATH_CAP)
         return sh_fail("glob pathname too long");
+    /* Split a glob at real path separators, including a pattern in the
+     * volume name. Ordinary arguments never enter this path. */
+    const char *volume = strstr(s, "\\/") ? mount_argument(s, unix_cwd) : NULL;
+    const char *end_volume = volume ? mount_end(volume) : NULL;
+    if (volume && s + first > volume && s + first <= end_volume)
+        first = (size_t)(volume - s);
     char prefix[PATH_CAP];
     memcpy(prefix, s, first);
     prefix[first] = 0;
@@ -1174,7 +1181,7 @@ static int sh_glob(struct sh_args *a, char *s, unsigned char *mode) {
     int start = a->n, rc = 0;
     pos = first;
     while (s[pos] && !rc) {
-        size_t end = pos + strcspn(s + pos, "/");
+        size_t end = s + pos == volume ? (size_t)(end_volume - s) : pos + strcspn(s + pos, "/");
         int more = s[end] == '/', wild = 0;
         char pattern[2 * PATH_CAP];
         size_t used = 0;

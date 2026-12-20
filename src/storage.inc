@@ -27,7 +27,7 @@ static int mount_name(const HParamBlockRec *pb, char *out) {
     char raw[32];
     memcpy(raw, p + 1, p[0]);
     raw[p[0]] = 0;
-    return encode_name(raw, out, 100);
+    return volume_label(raw, out);
 }
 
 static int get_volume(int index, HParamBlockRec *pb, unsigned char *name) {

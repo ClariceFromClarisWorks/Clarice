@@ -522,7 +522,7 @@ static int list_walk(const char *s, const char *up, const CInfoPBRec *current, i
                 continue;
             }
             if (!e)
-                e = encode_name(raw, shown, sizeof shown);
+                e = volume_label(raw, shown);
             if (e) {
                 error("ls", e);
                 return 1;
@@ -576,7 +576,9 @@ static int list_walk(const char *s, const char *up, const CInfoPBRec *current, i
         LS_PHASE(1);
         list_entries++;
         if (l->measure)
-            e = list_measure(l, mounts ? raw : (char *)name + 1, mounts ? strlen(raw) : name[0],
+            /* Replay volume labels exactly as shown. Long labels fall back
+             * to the ordinary second pass instead of changing their spelling. */
+            e = list_measure(l, mounts ? shown : (char *)name + 1, mounts ? strlen(shown) : name[0],
                              shown, !entry || (entry->hFileInfo.ioFlAttrib & 16));
         else
             e = list_item(l, shown, entry);
@@ -1057,7 +1059,23 @@ static int ls_command(int argc, char **av) {
 
 #include "storage.inc"
 
-static int df_row(HParamBlockRec *pb, int human) {
+/* Keep the compact one-digit layout unless a live drive needs more space.
+ * Snapshot only the width. No drive queue pointer survives an event yield. */
+static int df_device_width(void) {
+    int width = 12;
+    for (DrvQEl *d = first_drive(); d; d = (DrvQEl *)d->qLink) {
+        int id = d->dQDrive;
+        if (id < 10 || d->dQFSID || d->dQRefNum >= 0)
+            continue;
+        int needed = id < 100 ? 13 : id < 1000 ? 14 : id < 10000 ? 15 : 16;
+        unsigned state = ((const unsigned char *)d)[-3];
+        if (needed > width && state && state < 0xfc && find_drive(id))
+            width = needed;
+    }
+    return width;
+}
+
+static int df_row(HParamBlockRec *pb, int human, int device_width, int avail_width) {
     char size[32], used[32], free_space[32], line[224], raw[32], mount[100];
     unsigned long blocks = (unsigned short)pb->volumeParam.ioVNmAlBlks,
                   free_blocks = (unsigned short)pb->volumeParam.ioVFrBlk,
@@ -1075,8 +1093,8 @@ static int df_row(HParamBlockRec *pb, int human) {
         return 1;
     volume_source(pb, raw);
     unsigned long percent = blocks ? ((blocks - free_blocks) * 100 + blocks - 1) / blocks : 0;
-    snprintf(line, sizeof line, "%-12s %7s %7s %8s %3lu%% /mnt/%s\n", raw, size, used, free_space,
-             percent, mount);
+    snprintf(line, sizeof line, "%-*s %7s %7s %*s %3lu%% /mnt/%s\n", device_width, raw, size, used,
+             avail_width, free_space, percent, mount);
     say(line);
     return output_error ? 1 : app_yield() ? 130 : 0;
 }
@@ -1105,8 +1123,15 @@ static int df_command(int argc, char **av) {
         } else
             n++;
     }
-    say(human ? "Device          Size    Used    Avail Use% Mounted on\n"
-              : "Device       Size-KB Used-KB Avail-KB Use% Mounted on\n");
+    int device_width = df_device_width();
+    /* Human sizes fit in seven columns. Give the spare column to drive.10
+     * so its mount point stays in the same place on the compact display. */
+    int avail_width = human && device_width > 12 ? 7 : 8;
+    char header[64];
+    snprintf(header, sizeof header, "%-*s %7s %7s %*s Use%% Mounted on\n", device_width, "Device",
+             human ? "Size" : "Size-KB", human ? "Used" : "Used-KB", avail_width,
+             human ? "Avail" : "Avail-KB");
+    say(header);
     for (i = n ? 0 : 1;; i++) {
         HParamBlockRec pb;
         unsigned char name[256];
@@ -1132,7 +1157,7 @@ static int df_command(int argc, char **av) {
             result = 1;
             continue;
         }
-        e = df_row(&pb, human);
+        e = df_row(&pb, human, device_width, avail_width);
         if (e == 130)
             return e;
         if (e)

@@ -8,7 +8,7 @@ typedef struct {
     char common[PATH_CAP];
     int count, show, shown, stop, page_count, page_chars;
     int root, listing, mode, limit, longest, columns, width, cell, resume, next_index, error,
-        mounts, devices;
+        mounts, devices, ambiguous_mount;
     short volume;
     long parent;
     unsigned long modified;
@@ -128,6 +128,51 @@ static int function_named(const char *);
 static int completion_poll(Completion *c) {
     return c->listing || shell_session_remote_io() ? app_yield() : app_completion_poll();
 }
+/* Volume order can change on every call. Scan the small live list and
+ * preserve the original prefix only if another mounted disk also matches. */
+static void complete_volumes(Completion *c) {
+    char label[32], candidate[100], prefix[100];
+    if (c->mode == 3 && mount_key(c->prefix, strlen(c->prefix), prefix))
+        return;
+    int matches = 0;
+    for (int i = 1; !c->stop; ++i) {
+        int e = volume_name(i, label);
+        if (e) {
+            if (e != nsvErr) {
+                c->error = e;
+                c->stop = 2;
+            }
+            break;
+        }
+        if (completion_poll(c)) {
+            c->stop = 2;
+            break;
+        }
+        if (volume_key(label, candidate))
+            continue;
+        if (c->mode == 3) {
+            if (!completion_prefix(candidate, prefix))
+                continue;
+            ++matches;
+            if (!c->count && i >= c->resume) {
+                mount_display(candidate);
+                strcpy(c->common, candidate);
+                strcat(c->common, "/");
+                c->count = 1;
+                c->next_index = i + 1;
+            }
+            if (matches > 1 && c->count) {
+                c->ambiguous_mount = 1;
+                break;
+            }
+        } else {
+            mount_display(candidate);
+            strcat(candidate, "/");
+            completion_item(c, candidate);
+        }
+    }
+}
+
 static void complete_directory(const char *dir, Completion *c, int command) {
     char native[PATH_CAP], canonical[PATH_CAP], candidate[100], full[PATH_CAP];
     CInfoPBRec pb;
@@ -142,6 +187,10 @@ static void complete_directory(const char *dir, Completion *c, int command) {
         if (kind) {
             if (command || kind < 0 || kind == SYS_VALUE)
                 return;
+            if (kind == SYS_VOLUMES) {
+                complete_volumes(c);
+                return;
+            }
             for (int i = c->mode == 3 && c->resume > 0 ? c->resume - 1 : 0; !c->stop; i++) {
                 int type;
                 e = sys_child(kind, i, candidate, &type);
@@ -192,28 +241,7 @@ static void complete_directory(const char *dir, Completion *c, int command) {
     }
     if (!strcmp(canonical, "/mnt")) {
         c->mounts = 1;
-        char volume[32];
-        if (c->mode == 3 && c->resume > 0)
-            index = c->resume;
-        while (!c->stop) {
-            e = volume_name(index++, volume);
-            if (e) {
-                if (e != nsvErr) {
-                    c->error = e;
-                    c->stop = 2;
-                }
-                break;
-            }
-            if (completion_poll(c)) {
-                c->stop = 2;
-                break;
-            }
-            if (encode_name(volume, candidate, sizeof candidate))
-                continue;
-            strcat(candidate, "/");
-            c->next_index = index;
-            completion_item(c, candidate);
-        }
+        complete_volumes(c);
         return;
     }
     if (!(pb.hFileInfo.ioFlAttrib & 16))
@@ -532,7 +560,16 @@ static int complete_line(CompletionState *state, char *line, int *cursor) {
                 memcpy(c.common, token, n);
         }
     } else {
+        /* Only ambiguous mount completions retain a terminal slash while
+         * cycling. A new keystroke makes it a normal directory separator. */
+        if (state->cycle_active && j && token[j - 1] == '/')
+            token[--j] = 0;
         char *slash = strrchr(token, '/');
+        if (slash && slash != token && slash[-1] == '\\') {
+            const char *volume = mount_argument(token, unix_cwd);
+            if (volume && slash < mount_end(volume))
+                slash = volume == token ? NULL : token + (volume - token) - 1;
+        }
         if (slash) {
             size_t n = (size_t)(slash - token) + 1;
             if (line[start] == '~' && token[0] == '~' && token[1] == '/') {
@@ -696,8 +733,8 @@ static int complete_line(CompletionState *state, char *line, int *cursor) {
     strcpy(state->previous, line);
     state->previous_cursor = *cursor;
     state->previous_width = app_columns();
-    /* A completed directory becomes a fresh separator context on the next Tab. */
-    if (c.mode == 3 && j && encoded[j - 1] == '/')
+    /* A unique directory starts a fresh listing on the next Tab. */
+    if (c.mode == 3 && !c.ambiguous_mount && j && encoded[j - 1] == '/')
         state->cycle_active = 0;
     return c.count;
 }

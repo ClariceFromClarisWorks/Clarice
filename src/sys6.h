@@ -72,6 +72,7 @@ int shell_complete(char *s, int *cursor);
 void shell_completion_reset(void);
 int app_completion_poll(void);
 int app_completion_more(void);
+int history_available(int back);
 int history_get(int back, char *out);
 int history_search(const char *needle, int start, char *out);
 void history_shutdown(void);

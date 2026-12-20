@@ -14,21 +14,25 @@ The design target is an **8 MHz Macintosh SE, 4 MiB RAM, System 6.0.8 and
 HFS**. Under MultiFinder, Core and the active utility share a 768 KiB
 application partition. With Finder alone, Clarice can use more memory.
 
-[Download v0.9.3](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.9.3) · [Installation](INSTALL.md) · [Command inventory](#command-inventory) · [Build](#build-from-source) · [Porting](#developing-clarice-and-porting-commands) · [Releases](#release-registry)
+[Download v0.9.4](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.9.4) · [Installation](INSTALL.md) · [Command inventory](#command-inventory) · [Build](#build-from-source) · [Porting](#developing-clarice-and-porting-commands) · [Releases](#release-registry)
 
-**Clarice 0.9.3** (build 2026112166) has
+**Clarice 0.9.4** (build 2026112173) has
 **60 built-in names and 65 standard utilities**. The
-[MacBinary installer](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.9.3/Clarice-2166-Installer.bin)
+[MacBinary installer](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.9.4/Clarice-2173-Installer.bin)
 contains the full collection, including `vi`, `macarchive` and the
 FTP, Telnet and serial servers. Services start disabled.
 
-Open **File > Preferences** to switch between Terminal, Shell and Services.
-`cat`, `cp` and `ls` now run inside Clarice. Their usual `/bin` paths
-still work. The installer also includes both MultiFinder archive helpers.
-`macarchive` can decode CRC-checked MacBinary files produced by Retro68.
+**Quit** is the last item in the File menu. Open **File > Preferences**
+for Terminal, Shell and Services. In **About Clarice**, click the credits
+or press Space to pause and scroll back. Repeat to resume the roll.
+
+When two mounted disks share a name prefix, press Tab again to cycle
+through them. For a disk named Macintosh SE/30, type
+`cd '/mnt/Macintosh SE\/30'`. Older paths using `%2F` still work.
+`df` keeps the columns aligned for drives numbered 10 and above.
 
 If StuffIt hides the MacBinary file, download the
-[StuffIt archive](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.9.3/Clarice-2166-Installer.sit)
+[StuffIt archive](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.9.4/Clarice-2173-Installer.sit)
 that expands straight to **Install Clarice**. The [installation guide](INSTALL.md)
 also covers the MacBinary file wrapped in StuffIt. If Expander 3.5.2
 lists a StuffIt archive but does nothing, check its Finder type
@@ -197,6 +201,14 @@ cd "/mnt/Macintosh HD"
 ls -la --legend Clarice /mnt/Archive/Weather
 ```
 
+If the disks **Macintosh SE** and **Macintosh SE/30** are both mounted,
+type `cd /mnt/Mac` and press Tab again to cycle through the matches. To
+enter the second disk by hand, use `cd '/mnt/Macintosh SE\/30'`. The
+quotes keep the backslash in the disk name. Without quotes, type
+`cd /mnt/Macintosh\ SE\\/30`. The older `%2F` spelling still works.
+The command `cd '/mnt/Macintosh SE/30'` opens the folder **30** on
+**Macintosh SE**. A literal backslash in a disk name is written as `%5C`.
+
 In this screenshot, the application (`APPL`) has 514,644 bytes in its
 resource fork and an empty data fork. The `Readings` document (`TEXT`)
 has 339 bytes in its data fork and an empty resource fork. Both carry
@@ -210,7 +222,7 @@ alone does not set that flag.
 
 | Unix concept | Macintosh semantics |
 | --- | --- |
-| Pathnames | `/mnt/My Disk/Read Me` and `native:My Disk:Read Me` address the same file. HFS preserves case but folds it on lookup. File and folder names are limited to 31 bytes. Literal `/` and `%` in a component become `%2F` and `%25` |
+| Pathnames | `/mnt/My Disk/Read Me` and `native:My Disk:Read Me` address the same file. HFS preserves case but folds it on lookup. File and folder names are limited to 31 bytes. In a mounted disk name, a literal slash appears as `\/`. The escapes `%2F` and `%25` still represent slash and percent in path components |
 | File identity | `test a -ef b` compares volume and file ID. `ln -s` creates Clarice symbolic links. Hard links are unavailable and Finder aliases use a different format |
 | File size | `ls -l` shows both fork lengths, type and creator. `du` counts disk allocation for both forks. `test -s`, `wc`, `cmp` and `cksum` see the data fork only |
 | Metadata | Finder locks, invisibility, type and creator have their own semantics. Dot names and Finder invisibility are independent. `touch` sets modification time. HFS has no Unix access time |
@@ -274,7 +286,7 @@ Finder alone. Under MultiFinder it can send the decoding work to a separate
 background application. Clarice keeps its 768 KiB partition and owns the
 destination files. The shell waits while other applications can run.
 
-The 0.9.3 installer places the matching applications at `/etc/clarice/ArchiveWorker`
+The 0.9.4 installer places the matching applications at `/etc/clarice/ArchiveWorker`
 (512 KiB) and `/etc/clarice/ArchiveWorker1M` (1 MiB). Automatic extraction
 uses only those locations. Keep the directory writable and allow one job
 at a time. Neither helper stays resident between commands.
@@ -392,6 +404,15 @@ writes only the lines still in scrollback. To keep the full output of a
 long command, redirect it from the start, for example
 `clarice verify > Check`. Use a new filename to avoid replacing a file.
 
+Use **Edit → Find** (Command-F) to search the transcript and
+**Find Again** (Command-G) to repeat the search. Escape or Command-period
+dismisses Find without changing the search. Checkmarks in **View** show
+whether **Reverse Colours** and **Fill Screen** are on. Choose **Fill Screen**
+again to restore the previous window size.
+
+**File → Cancel Command** (Command-period) interrupts a running command.
+**Quit** (Command-Q) is the last item in **File**.
+
 Fonts, geometry, prompt,
 startup directory, colour and Control-key substitution are configurable.
 `pbpaste` supplies text with LF line endings. `pbcopy` expects MacRoman.
@@ -418,7 +439,7 @@ two Cloudy, one Fog and two Rain observations, then the warmest reading,
 Switch between the light and dark terminals shown here with
 `prefs colours light` and `prefs colours dark`.
 
-After installing 0.9.3, quit Clarice and double-click `Report` in Finder. Clarice opens a single text document in `less`. Press
+After installing 0.9.4, quit Clarice and double-click `Report` in Finder. Clarice opens a single text document in `less`. Press
 `q` to return to the prompt. You can read a script this way without
 running it. If Clarice is already running, use `less Report` or `vi Report`
 from the file's folder.
@@ -491,7 +512,7 @@ older installation can lack a fork receipt even if its version matches.
 The [Core registry](src/shell-builtins.h) counts callable names, including
 punctuation and diagnostics. `/builtin` is a virtual directory.
 
-In 0.9.3, `cat`, `cp` and `ls` run in Core when lookup
+In 0.9.4, `cat`, `cp` and `ls` run in Core when lookup
 reaches their former location in `/bin` and the file is absent. Existing
 files and earlier entries on `PATH` take precedence. An explicit command
 such as `/bin/cat message` still works. Use `type cat` to identify the
@@ -521,7 +542,7 @@ binary NUL, with 32-bit integers and no floating-point conversions.
 ### Standard utilities
 
 The [installer manifest](src/standard-commands.inc) names the standard
-CLX commands. Clarice 0.9.3 installs 65 external tools. The
+CLX commands. Clarice 0.9.4 installs 65 external tools. The
 tables also cover the three file commands now built into Core.
 [Third-party notices](THIRD_PARTY.md) cover the supporting libraries,
 port-specific changes and licences.
@@ -666,11 +687,11 @@ sh scripts/build-busybox-hexdump.sh
 
 The script verifies the BusyBox archive and downloads it if missing. For an
 offline build with the compiler already present, you can first extract the
-same archive from the [v0.9.3 source package](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.9.3/Clarice-0.9.3-2026112166-Source.tar.gz)
+same archive from the [v0.9.4 source package](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.9.4/Clarice-0.9.4-2026112173-Source.tar.gz)
 in the checkout root.
 
 ```sh
-tar -xzf Clarice-0.9.3-2026112166-Source.tar.gz work/busybox/busybox-1.37.0.tar.bz2
+tar -xzf Clarice-0.9.4-2026112173-Source.tar.gz work/busybox/busybox-1.37.0.tar.bz2
 ```
 
 The full build installs `hexdump` automatically. To check a separate

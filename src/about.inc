@@ -11,9 +11,9 @@ typedef struct {
 typedef struct {
     WindowRecord record;
     WindowPtr window;
-    ControlHandle okay;
+    ControlHandle okay, bar;
     RgnHandle clip, exposed;
-    Rect credits;
+    Rect panel, credits;
     AboutCreditRow *rows;
     short row_count, row_height, ascent, text_font, text_size;
     long offset;
@@ -93,6 +93,27 @@ static void about_draw_credits(AboutWindow *about, const Rect *damage) {
     }
 }
 
+/* Keep the same text width when the scroll bar appears. Pausing must not
+ * rewrap the line the reader just clicked. The window port is current. */
+static void about_redraw_text(AboutWindow *about) {
+    GetClip(about->clip);
+    ClipRect(&about->credits);
+    SectRgn(about->window->clipRgn, about->clip, about->window->clipRgn);
+    about_draw_credits(about, &about->credits);
+    SetClip(about->clip);
+}
+
+static void about_panel(AboutWindow *about) {
+    Rect hint;
+    FrameRect(&about->panel);
+    about_redraw_text(about);
+    SetRect(&hint, 16, 212, 360, 238);
+    EraseRect(&hint);
+    about_text(16, 230,
+               about->bar ? "Click the credits to resume."
+                          : "Click the credits to pause and scroll.");
+}
+
 static void about_paint(AboutWindow *about) {
     GrafPtr previous;
     char identity[96];
@@ -109,42 +130,30 @@ static void about_paint(AboutWindow *about) {
     TextFont(about->text_font);
     TextSize(about->text_size);
 #if CLARICE_IS_RELEASE
-    snprintf(identity, sizeof identity, "Version %s", CLARICE_PUBLIC_VERSION);
-    about_text(16, 44, identity);
-    snprintf(identity, sizeof identity, "Build %lu", (unsigned long)CLARICE_UPDATE_BUILD);
+    snprintf(identity, sizeof identity, "Version %s   Build %lu", CLARICE_PUBLIC_VERSION,
+             (unsigned long)CLARICE_UPDATE_BUILD);
 #else
-    about_text(16, 44, "Development build");
-    snprintf(identity, sizeof identity, "%lu", (unsigned long)CLARICE_UPDATE_BUILD);
+    snprintf(identity, sizeof identity, "Development build %lu",
+             (unsigned long)CLARICE_UPDATE_BUILD);
 #endif
-    about_text(16, 58, identity);
-    about_text(160, 25, "Unix-like tools for Macintosh.");
-    about_text(160, 40, "Built for System 6 and 7.");
-    about_text(160, 73, "Credits");
-    snprintf(identity, sizeof identity, "Last release: %s", CLARICE_LATEST_PUBLIC_VERSION);
-    about_text(16, 211, identity);
-    snprintf(identity, sizeof identity, "Build %lu", (unsigned long)CLARICE_LATEST_PUBLIC_BUILD);
-    about_text(16, 226, identity);
+    about_text(452 - TextWidth((Ptr)identity, 0, strlen(identity)), 25, identity);
+    about_text(16, 42, "Unix-like tools for Macintosh System 6 and 7");
+    MoveTo(16, 55);
+    LineTo(451, 55);
 
     BitMap portrait;
     portrait.baseAddr = (Ptr)clarice_portrait_pixels;
     portrait.rowBytes = CLARICE_PORTRAIT_ROW_BYTES;
     SetRect(&portrait.bounds, 0, 0, CLARICE_PORTRAIT_WIDTH, CLARICE_PORTRAIT_HEIGHT);
     Rect image = portrait.bounds;
-    OffsetRect(&image, 16, 64);
+    OffsetRect(&image, 16, 70);
     CopyBits(&portrait, &about->window->portBits, &portrait.bounds, &image, srcCopy, 0);
 
-    Rect frame = about->credits;
-    InsetRect(&frame, -1, -1);
-    FrameRect(&frame);
-    GetClip(about->clip);
-    ClipRect(&about->credits);
-    SectRgn(about->window->clipRgn, about->clip, about->window->clipRgn);
-    about_draw_credits(about, &about->credits);
-    SetClip(about->clip);
+    about_panel(about);
     TextFont(0);
     TextSize(12);
     DrawControls(about->window);
-    frame = (*about->okay)->contrlRect;
+    Rect frame = (*about->okay)->contrlRect;
     InsetRect(&frame, -4, -4);
     PenSize(3, 3);
     FrameRoundRect(&frame, 16, 16);
@@ -177,7 +186,7 @@ static void about_idle(void) {
     AboutWindow *about = about_window;
     if (!about)
         return;
-    if (background || FrontWindow() != about->window) {
+    if (about->bar || background || FrontWindow() != about->window) {
         about->next_tick = 0;
         return;
     }
@@ -192,6 +201,8 @@ static void about_idle(void) {
 }
 
 static void about_dispose(AboutWindow *about) {
+    if (about->bar)
+        DisposeControl(about->bar);
     if (about->okay)
         DisposeControl(about->okay);
     if (about->window)
@@ -223,6 +234,11 @@ static void about_window_close(void) {
     dirty = 1;
 }
 
+static int about_available(void) {
+    return !busy && !editor_screen && !shell_session_active() && !serial_input && !tty_reading &&
+           !paging && !searching && !completing && !remote_pending && !ahead_count;
+}
+
 static void about_window_open(void) {
     EventRecord queued;
     if (about_window) {
@@ -231,9 +247,7 @@ static void about_window_open(void) {
     }
     /* Do not take input ownership from a command, remote transfer or queued
      * terminal edit. EventAvail observes queued keys without consuming them. */
-    if (busy || editor_screen || shell_session_active() || serial_input || tty_reading || paging ||
-        searching || completing || remote_pending || ahead_count ||
-        EventAvail(keyDownMask | autoKeyMask, &queued)) {
+    if (!about_available() || EventAvail(keyDownMask | autoKeyMask, &queued)) {
         SysBeep(1);
         return;
     }
@@ -246,10 +260,10 @@ static void about_window_open(void) {
     }
     memset(about, 0, sizeof *about);
     Rect bounds = qd.screenBits.bounds;
-    int left = bounds.left + (bounds.right - bounds.left - 440) / 2;
+    int left = bounds.left + (bounds.right - bounds.left - 468) / 2;
     int top = bounds.top + menu_bar_height() + 18;
-    top += (bounds.bottom - top - 276) / 2;
-    SetRect(&bounds, left, top, left + 440, top + 276);
+    top += (bounds.bottom - top - 252) / 2;
+    SetRect(&bounds, left, top, left + 468, top + 252);
     about->window = NewWindow(&about->record, &bounds, (const unsigned char *)"\pAbout Clarice", 0,
                               noGrowDocProc, (WindowPtr)-1, 1, 0);
     if (!about->window)
@@ -270,12 +284,13 @@ static void about_window_open(void) {
     about->row_height = metrics.ascent + metrics.descent + metrics.leading;
     if (about->row_height < 1)
         goto fail;
-    SetRect(&about->credits, 160, 81, 424, 232);
+    SetRect(&about->panel, 160, 70, 452, 198);
+    SetRect(&about->credits, 166, 74, 430, 194);
     if (!about_prepare_credits(about))
         goto fail;
     TextFont(0);
     TextSize(12);
-    SetRect(&bounds, 344, 246, 424, 266);
+    SetRect(&bounds, 372, 216, 452, 236);
     about->okay = NewControl(about->window, &bounds, (const unsigned char *)"\pOK", 1, 0, 0, 1,
                              pushButProc, 0);
     if (!about->okay)
@@ -301,6 +316,93 @@ fail:
     SysBeep(1);
 }
 
+static short about_limit(const AboutWindow *about) {
+    long end =
+        (long)about->row_count * about->row_height - (about->credits.bottom - about->credits.top);
+    return end > 0 ? (short)end : 0;
+}
+
+/* The control exists only while paused. Its range excludes the automatic
+ * roll's wraparound gap, so End always shows the last acknowledgement. */
+static void about_seek(AboutWindow *about, long offset) {
+    short limit = about_limit(about);
+    if (offset < 0)
+        offset = 0;
+    if (offset > limit)
+        offset = limit;
+    if (!about->bar) {
+        Rect bounds = about->panel;
+        bounds.left = bounds.right - 16;
+        about->bar = NewControl(about->window, &bounds, (const unsigned char *)"\p", 1,
+                                (short)offset, 0, limit, scrollBarProc, 0);
+        if (!about->bar) {
+            SysBeep(1);
+            return;
+        }
+        about->offset = offset;
+        about_panel(about);
+    } else if (about->offset != offset) {
+        about->offset = offset;
+        SetControlValue(about->bar, (short)offset);
+        about_redraw_text(about);
+    }
+}
+
+static void about_toggle(AboutWindow *about) {
+    if (about->bar) {
+        DisposeControl(about->bar);
+        about->bar = 0;
+        about->next_tick = 0;
+        about_panel(about);
+    } else
+        about_seek(about, about->offset);
+}
+
+static void about_step(AboutWindow *about, short part) {
+    int page = about->credits.bottom - about->credits.top - about->row_height;
+    int delta = part == inUpButton     ? -about->row_height
+                : part == inDownButton ? about->row_height
+                : part == inPageUp     ? -page
+                : part == inPageDown   ? page
+                                       : 0;
+    if (delta)
+        about_seek(about, about->offset + delta);
+}
+
+/* The Control Manager repeats held arrows and page clicks. Thumb tracking
+ * returns its final value directly, without this action procedure. */
+static pascal void about_action(ControlHandle control, short part) {
+    if (about_window && control == about_window->bar)
+        about_step(about_window, part);
+}
+
+static void about_key(AboutWindow *about, unsigned char key, int repeat) {
+    GrafPtr previous;
+    GetPort(&previous);
+    SetPort(about->window);
+    switch (key) {
+        case ' ':
+            if (!repeat)
+                about_toggle(about);
+            break;
+        case 1: /* Home */
+            about_seek(about, 0);
+            break;
+        case 4: /* End */
+            about_seek(about, about_limit(about));
+            break;
+        case 11: /* Page Up */
+        case 12: /* Page Down */
+            about_step(about, key == 11 ? inPageUp : inPageDown);
+            break;
+        case 30: /* Up */
+        case 31: /* Down */
+            about_step(about, key == 30 ? inUpButton : inDownButton);
+            break;
+    }
+    SetPort(previous);
+}
+
 static int about_event(EventRecord *event) {
     AboutWindow *about = about_window;
     if (!about)
@@ -308,8 +410,10 @@ static int about_event(EventRecord *event) {
     if (event->what == keyDown || event->what == autoKey) {
         unsigned char key = event->message & charCodeMask;
         if (key == 13 || key == 3 || key == 27 ||
-            ((event->modifiers & cmdKey) && (key == 'w' || key == 'W')))
+            ((event->modifiers & cmdKey) && (key == 'w' || key == 'W' || key == '.')))
             about_window_close();
+        else if (!(event->modifiers & (cmdKey | ControlKey)))
+            about_key(about, key, event->what == autoKey);
         return 1;
     }
     if (event->what == updateEvt && (WindowPtr)event->message == about->window) {
@@ -353,7 +457,17 @@ static int about_event(EventRecord *event) {
                 SetPort(about->window);
                 GlobalToLocal(&point);
                 short part = FindControl(point, about->window, &control);
-                int close = part && control == about->okay && TrackControl(control, point, 0);
+                int close = 0;
+                if (part && control == about->okay)
+                    close = TrackControl(control, point, 0);
+                else if (part && control == about->bar) {
+                    if (part == inThumb) {
+                        if (TrackControl(control, point, 0))
+                            about_seek(about, GetControlValue(control));
+                    } else
+                        TrackControl(control, point, about_action);
+                } else if (PtInRect(point, &about->panel))
+                    about_toggle(about);
                 SetPort(previous);
                 if (close)
                     about_window_close();

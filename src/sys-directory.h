@@ -2,6 +2,7 @@
  * The actual HFS name wins. A resolver error never authorises overlaying it. */
 #ifndef CLARICE_SYS_DIRECTORY_H
 #define CLARICE_SYS_DIRECTORY_H
+#include "mount-name.h"
 enum { SYS_ROOT = 1, SYS_MAC, SYS_APP, SYS_VOLUMES, SYS_VOLUME, SYS_VALUE };
 typedef struct {
     int kind, parent;
@@ -27,7 +28,7 @@ static int sys_child(int parent, int i, char *name, int *kind) {
         char raw[256];
         int e = volume_name(i + 1, raw);
         *kind = SYS_VOLUME;
-        return e == nsvErr ? fnfErr : e ? e : encode_name(raw, name, 100);
+        return e == nsvErr ? fnfErr : e ? e : volume_label(raw, name);
     }
     const char *const *items = parent == SYS_ROOT  ? root
                                : parent == SYS_APP ? app
@@ -51,8 +52,18 @@ static int sys_lookup(const char *s, SysNode *node) {
             return dirNFErr;
         if (!*++s)
             break;
-        const char *end = strchr(s, '/');
+        const char *end = node->kind == SYS_VOLUMES ? mount_end(s) : strchr(s, '/');
         size_t n = end ? (size_t)(end - s) : strlen(s);
+        char label[100];
+        const char *match = s;
+        size_t match_len = n;
+        if (node->kind == SYS_VOLUMES) {
+            if (mount_key(s, n, label))
+                return bdNamErr;
+            mount_display(label);
+            match = label;
+            match_len = strlen(label);
+        }
         int matches = 0;
         node->parent = node->kind;
         for (int i = 0;; i++) {
@@ -63,7 +74,7 @@ static int sys_lookup(const char *s, SysNode *node) {
                 break;
             if (e)
                 return e;
-            if (strlen(candidate) != n || strncasecmp(s, candidate, n))
+            if (strlen(candidate) != match_len || strncasecmp(match, candidate, match_len))
                 continue;
             if (++matches > 1)
                 return dupFNErr;

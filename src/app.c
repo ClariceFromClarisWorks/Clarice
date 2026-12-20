@@ -597,6 +597,8 @@ void app_progress(const char *s, int finish) {
 static long found_row = -1;
 void app_clear(void) {
     found_row = -1;
+    /* The full redraw below replaces the highlight along with its text. */
+    select_start = select_end = -1;
     memset(text, 0, (history_mask + 1) * COLS);
     memset(wrapped, 0, history_mask + 1);
     current_line = oldest_line = 0;
@@ -4480,6 +4482,23 @@ static void selection_extend(int end);
 static char find_text[64];
 static int found_column;
 
+/* A dialog user item redraws the default ring after exposure on System 6. */
+static pascal void find_default_ring(DialogPtr d, short item) {
+    GrafPtr saved;
+    PenState pen;
+    short type;
+    Handle handle;
+    Rect bounds;
+    GetPort(&saved);
+    SetPort(d);
+    GetDialogItem(d, item, &type, &handle, &bounds);
+    GetPenState(&pen);
+    PenSize(3, 3);
+    FrameRoundRect(&bounds, 16, 16);
+    SetPenState(&pen);
+    SetPort(saved);
+}
+
 static void find_transcript(int again) {
     if (!again || !find_text[0]) {
         DialogPtr d = GetNewDialog(146, 0, (WindowPtr)-1);
@@ -4487,11 +4506,16 @@ static void find_transcript(int again) {
             SysBeep(1);
             return;
         }
+        short type;
+        Handle handle;
+        Rect bounds;
+        GetDialogItem(d, 5, &type, &handle, &bounds);
+        SetDialogItem(d, 5, type, (Handle)find_default_ring, &bounds);
         dialog_text(d, 4, find_text);
         SelectDialogItemText(d, 4, 0, 32767);
         short item;
         do {
-            ModalDialog(0, &item);
+            ModalDialog(script_dialog_key, &item);
             if (item == 1) {
                 char value[256];
                 dialog_read(d, 4, value);
@@ -4594,32 +4618,61 @@ static void save_transcript(void) {
     StopAlert(151, 0);
 }
 
-static void update_edit_menu(int inspect_scrap) {
-    MenuHandle edit = GetMenuHandle(130);
-    if (!edit)
+/* File menu positions include the three separators in AppendMenu. */
+enum {
+    fileSaveTranscript = 1,
+    fileClearTerminal = 3,
+    fileCancelCommand = 4,
+    filePreferences = 6,
+    fileQuit = 8
+};
+
+static void menu_item_enabled(MenuHandle menu, short item, int enabled) {
+    if (!menu)
         return;
-    int selected = select_start >= 0 && select_end >= 0 && select_start != select_end;
-    int editing = !busy && !editor_screen && !tty_reading && !serial_input && !paging;
+    if (enabled)
+        EnableItem(menu, item);
+    else
+        DisableItem(menu, item);
+}
+
+static int terminal_editing(void) {
+    return !busy && !editor_screen && !tty_reading && !serial_input && !paging;
+}
+
+static void update_menus(int inspect_scrap) {
     MenuHandle file = GetMenuHandle(129);
-    if (file) {
-        if (editing)
-            EnableItem(file, 8);
-        else
-            DisableItem(file, 8);
-    }
-    long offset;
+    MenuHandle edit = GetMenuHandle(130);
+    MenuHandle view = GetMenuHandle(133);
+    int selected = select_start >= 0 && select_end >= 0 && select_start != select_end;
+    int editing = terminal_editing();
     int can_paste = !input_blocked && !editor_screen && !serial_input && !tty_reading && !paging &&
                     !activity_interactive;
-    /* Query TEXT size without copying the scrap into the application heap. */
+
+    menu_item_enabled(GetMenuHandle(128), 1, about_available());
+    menu_item_enabled(file, fileSaveTranscript, editing);
+    menu_item_enabled(file, fileClearTerminal, !editor_screen);
+    menu_item_enabled(file, filePreferences, !busy);
+
+    /* Only a menu click or Command-V needs to consult the system scrap. */
+    long offset;
     if (inspect_scrap && can_paste)
         can_paste = GetScrap(NULL, 'TEXT', &offset) > 0;
-    int enabled[] = {selected, can_paste, editing, editing, editing, editing, editing, editing};
-    const short items[] = {1, 2, 4, 5, 7, 9, 10, 11};
-    for (unsigned i = 0; i < sizeof items / sizeof items[0]; ++i) {
-        if (enabled[i])
-            EnableItem(edit, items[i]);
-        else
-            DisableItem(edit, items[i]);
+    menu_item_enabled(edit, 1, selected);
+    menu_item_enabled(edit, 2, can_paste);
+    menu_item_enabled(edit, 4, editing && history_available(history_back + 1));
+    menu_item_enabled(edit, 5, editing && history_back > 0);
+    menu_item_enabled(edit, 7, editing);
+    menu_item_enabled(edit, 9, editing);
+    menu_item_enabled(edit, 10, editing && find_text[0]);
+    menu_item_enabled(edit, 11, editing && (scrollback || selected));
+
+    if (view) {
+        menu_item_enabled(view, 1, !editor_screen);
+        menu_item_enabled(view, 2, !editor_screen);
+        menu_item_enabled(view, 4, !editor_screen && !busy);
+        CheckMenuItem(view, 1, inverse);
+        CheckMenuItem(view, 2, filled);
     }
 }
 
@@ -4637,18 +4690,18 @@ static void menu(long choice) {
         }
     }
     if (id == 129) {
-        if (item == 8 && !busy)
+        if (item == fileSaveTranscript && !busy)
             save_transcript();
-        if (item == 1 && !editor_screen)
+        if (item == fileClearTerminal && !editor_screen)
             app_clear();
-        if (item == 2)
+        if (item == fileCancelCommand)
             key(3, (editor_screen || serial_input == 2) ? cmdKey : 0);
-        if (item == 4 && !busy) {
+        if (item == filePreferences && !busy) {
             preferences_window();
             HiliteMenu(0);
             return;
         }
-        if (item == 6)
+        if (item == fileQuit)
             app_quit();
     }
     if (id == 130) {
@@ -4806,7 +4859,7 @@ static void handle(EventRecord *ev) {
         case mouseDown: {
             short part = FindWindow(ev->where, &clicked);
             if (part == inMenuBar) {
-                update_edit_menu(1);
+                update_menus(1);
                 menu(MenuSelect(ev->where));
             } else if (part == inSysWindow)
                 SystemClick(ev, clicked);
@@ -4922,14 +4975,19 @@ static void handle(EventRecord *ev) {
             if ((mods & cmdKey) && !explicit_control) {
                 if (c == 'c' || c == 'C' || c == 'v' || c == 'V' || c == 'a' || c == 'A' ||
                     c == 'h' || c == 'H' || c == 'j' || c == 'J' || c == 's' || c == 'S' ||
-                    c == 'f' || c == 'F' || c == 'g' || c == 'G')
-                    update_edit_menu(0);
+                    c == 'f' || c == 'F' || c == 'g' || c == 'G' || c == ',')
+                    update_menus(c == 'v' || c == 'V');
                 long action = MenuKey(c);
                 if (action) {
                     menu(action);
                     break;
                 }
-                if (control_mode != 2)
+                /* A dimmed menu shortcut still belongs to the shell. In Command
+                   mode, translating an unavailable Previous Command would erase
+                   a character. Command-Option explicitly bypasses this path. */
+                if (control_mode != 2 || c == ',' ||
+                    (terminal_editing() && (c == 'h' || c == 'H' || c == 'j' || c == 'J' ||
+                                            c == 'g' || c == 'G' || c == 'v' || c == 'V')))
                     break;
             }
 
@@ -5101,13 +5159,13 @@ int main(void) {
     AppendMenu(
         m,
         (const unsigned char
-             *)"\pClear terminal;Cancel command/.;(-;Preferences.../,;(-;Quit/Q;(-;Save Transcript.../S");
+             *)"\pSave Transcript.../S;(-;Clear Terminal;Cancel Command/.;(-;Preferences.../,;(-;Quit/Q");
     InsertMenu(m, 0);
     m = NewMenu(130, (const unsigned char *)"\pEdit");
     AppendMenu(
         m,
         (const unsigned char
-             *)"\pCopy/C;Paste/V;(-;Previous command/H;Next command/J;(-;Select All/A;(-;Find.../F;Find Again/G;Return to Prompt");
+             *)"\pCopy/C;Paste/V;(-;Previous Command/H;Next Command/J;(-;Select All/A;(-;Find.../F;Find Again/G;Return to Prompt");
     InsertMenu(m, 0);
     m = NewMenu(132, (const unsigned char *)"\pFont");
     AppendResMenu(m, 'FONT');
@@ -5119,8 +5177,7 @@ int main(void) {
     AppendMenu(m, (const unsigned char *)"\pControl only;Option;Command");
     InsertMenu(m, -1);
     m = NewMenu(133, (const unsigned char *)"\pView");
-    AppendMenu(m,
-               (const unsigned char *)"\pReverse colours;Fill screen / restore;(-;System status");
+    AppendMenu(m, (const unsigned char *)"\pReverse Colours;Fill Screen;(-;System Status");
     InsertMenu(m, 0);
     DrawMenuBar();
     /* Start at the standard document-frame position; still correct against the

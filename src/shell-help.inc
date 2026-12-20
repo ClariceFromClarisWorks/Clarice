@@ -573,7 +573,9 @@ HELP_PAGE(
     "Use df or ls /mnt to find disk names. Quote spaces.\n"
     "  ls '/mnt/My Disk'\n"
     "  ls 'native:My Disk:'\n"
-    "Unix paths spell a literal HFS slash as %2F and percent as %25.\n")
+    "In /mnt use a quoted \\/ for a slash in the disk name, for example\n"
+    "  cd '/mnt/Macintosh SE\\/30'\n"
+    "Tab cycles matching disks. %2F and %25 still mean slash and percent.\n")
 
 HELP_PAGE(
     "diagnostics", 184,

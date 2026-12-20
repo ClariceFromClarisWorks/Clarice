@@ -1,6 +1,6 @@
 # Install Clarice
 
-Clarice 0.9.3 (build 2026112166) includes 65 external tools, both archive
+Clarice 0.9.4 (build 2026112173) includes 65 external tools, both archive
 helpers and recovery support. The commands `cat`, `cp` and `ls` now run
 inside Clarice. Their usual `/bin` paths still work in commands.
 
@@ -30,14 +30,14 @@ and decode it there.
 
 ## Install or upgrade
 
-1. Choose one installer for 0.9.3.
+1. Choose one installer for 0.9.4.
    Transfer it in binary mode to an empty folder on a writable HFS disk.
 
-   - **Clarice-2166-Installer.bin** is the direct MacBinary II download.
-   - **Clarice-2166-Installer.bin.sit** wraps that file in a StuffIt
+   - **Clarice-2173-Installer.bin** is the direct MacBinary II download.
+   - **Clarice-2173-Installer.bin.sit** wraps that file in a StuffIt
      archive. Choose **File > Expand** in StuffIt Expander.
    - For classic Expander without a MacBinary decoder, use
-     **Clarice-2166-Installer.sit**. It expands to **Install Clarice**.
+     **Clarice-2173-Installer.sit**. It expands to **Install Clarice**.
 
 2. If **Install Clarice** has appeared, continue to step 3. If you see
    the `.bin` file, decode it as MacBinary II. If the Mac has no decoder,
@@ -81,7 +81,7 @@ Use a new folder and stop on errors.
 ```sh
 hmount Exchange.hda
 hmkdir :Setup
-hcopy -m Clarice-2166-Installer.bin :Setup:
+hcopy -m Clarice-2173-Installer.bin :Setup:
 hls -l :Setup
 humount
 ```
@@ -124,7 +124,7 @@ clarice verify
 help commands
 ```
 
-Check for build **2026112166** in Clarice 0.9.3. Finder
+Check for build **2026112173** in Clarice 0.9.4. Finder
 can keep showing older icons after an upgrade. Use **About Clarice** or
 `clarice --version` to identify the application.
 
@@ -165,7 +165,7 @@ Use `clarice recover NAME` to restore its saved copy. The older
 
 ## Update from a configured repository
 
-Use Install Clarice for a complete upgrade to 0.9.3. A repository update
+Use Install Clarice for a complete upgrade to 0.9.4. A repository update
 does not install the two native archive helpers. If you have a compatible
 repository configured, preview it with `clarice update --check`.
 Use `clarice update` to review and accept an upgrade. Keep the previous

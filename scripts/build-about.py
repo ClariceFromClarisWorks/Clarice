@@ -76,6 +76,29 @@ def products(root):
     lines.extend(
         ["Full notices accompany the distribution.", "No upstream endorsement is implied."]
     )
+    # Keep community thanks separate from the inventory of shipped components.
+    lines.extend(
+        [
+            "",
+            "With thanks to the Snow team",
+            "Thomas W. (twvd) and everyone who helps",
+            "build the Snow Macintosh emulator.",
+            "",
+            "ZuluSCSI",
+            "Rabbit Hole Computing, Alex Perez,",
+            "Petteri Aimonen, John Morio Sakaguchi",
+            "and all ZuluSCSI contributors",
+            "",
+            "Our community owes you a great deal",
+            "for the engineering and care you put",
+            "into keeping these machines running.",
+            "",
+            "The truth is often eclipsed,",
+            "never extinguished.",
+        ]
+    )
+    if any(len(line) > LINE_WIDTH for line in lines):
+        raise ValueError("About line exceeds native display width")
     if len(lines) > 240 or sum(len(line) + 1 for line in lines) > 8192:
         raise ValueError("About credits exceed the bounded native string table")
     header = (

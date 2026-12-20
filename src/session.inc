@@ -199,8 +199,7 @@ void cli_session_prompt(void *opaque, char *out, unsigned long cap) {
     out[0] = 0;
     if (!s || s != remote_session || local_session)
         return;
-    const char *d = strrchr(s->shell.unixdir, '/');
-    d = d && d[1] ? d + 1 : "/";
+    const char *d = prompt_leaf(s->shell.unixdir);
     if (s->wire && s->wire(CLARICE_SESSION_WIRE_TELNET, NULL, 0) > 0) {
         struct sh_env *e = env_find(s->shell.env, "HOSTNAME");
         char name[33];
@@ -244,6 +243,7 @@ static int relocate_cwd_pair(char *native, char *unixdir, const char *oldpath, c
     if (commit) {
         strcpy(native, next);
         strcpy(unixdir, canonical);
+        mount_path_display(unixdir);
     }
     return 0;
 }

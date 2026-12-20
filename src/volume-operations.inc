@@ -12,10 +12,13 @@ static int volume_root_operand(const char *operand, char native[34]) {
         memcpy(native, label, length);
     } else if (!strncmp(operand, "/mnt/", 5)) {
         label = operand + 5;
+        const char *end = mount_end(label);
+        char key[100];
+        if ((*end && end[1]) || mount_key(label, end - label, key))
+            return bdNamErr;
+        label = key;
         length = strlen(label);
-        if (length && label[length - 1] == '/')
-            length--;
-        if (!length || memchr(label, '/', length) || (length == 1 && label[0] == '.') ||
+        if (!length || (length == 1 && label[0] == '.') ||
             (length == 2 && label[0] == '.' && label[1] == '.'))
             return bdNamErr;
         for (size_t i = 0; i < length; i++) {
@@ -340,7 +343,7 @@ static __attribute__((noinline)) int volume_command(int argc, char **argv) {
         char encoded[100];
         size_t length = strlen(root);
         root[length - 1] = 0;
-        e = encode_name(root, encoded, sizeof encoded);
+        e = volume_label(root, encoded);
         root[length - 1] = ':';
         if (e)
             goto failed;

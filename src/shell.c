@@ -151,6 +151,7 @@ static int resolve_directory(const char *path, char *native, char *canonical) {
 static void apply_directory(const char *native, const char *canonical) {
     strcpy(shell_cwd, native);
     strcpy(unix_cwd, canonical);
+    mount_path_display(unix_cwd);
     shell_completion_reset();
 }
 
@@ -547,8 +548,14 @@ static void history_add(const char *s) {
     }
 }
 
+/* Menu tracking must not read a history record from disk. */
+int history_available(int back) {
+    return history_ref >= 0 && back >= 1 && back <= HISTORY_SLOTS &&
+           (unsigned long)back <= history_count;
+}
+
 int history_get(int back, char *out) {
-    if (history_ref < 0 || back < 1 || back > HISTORY_SLOTS || (unsigned long)back > history_count)
+    if (!history_available(back))
         return 0;
     return hist_record(history_count - (unsigned long)back + 1, out, 0) == 0;
 }

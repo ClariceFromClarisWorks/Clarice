@@ -1,4 +1,5 @@
 /* Bounded Unix namespace backed by ordinary HFS folders and mounted volumes. */
+#include "mount-spelling.h"
 static int info(const char *path, CInfoPBRec *pb);
 static int catalog_info(const char *, CInfoPBRec *, short, long);
 static int same_name(const char *a, const char *b) {
@@ -33,6 +34,7 @@ static int encode_name(const char *s, char *out, size_t cap) {
     out[n] = 0;
     return 0;
 }
+#include "mount-name.h"
 static int decode_name(const char *s, size_t n, char *out) {
     size_t i, j = 0;
     for (i = 0; i < n; i++) {
@@ -59,6 +61,8 @@ static int volume_name(int index, char *name) {
     int e = PBHGetVInfoSync(&pb);
     if (e)
         return e;
+    if (!n[0] || n[0] > 31)
+        return bdNamErr;
     memcpy(name, n + 1, n[0]);
     name[n[0]] = 0;
     return 0;
@@ -172,8 +176,9 @@ static int unix_from_native(const char *native, char *out) {
         char *colon = strchr(part, ':');
         if (colon)
             *colon = 0;
-        if (encode_name(part, encoded, sizeof encoded) ||
-            strlen(out) + strlen(encoded) + 2 >= PATH_CAP)
+        int e = part == copy && !strcmp(out, "/mnt/") ? volume_key(part, encoded)
+                                                      : encode_name(part, encoded, sizeof encoded);
+        if (e || strlen(out) + strlen(encoded) + 2 >= PATH_CAP)
             return bdNamErr;
         strcat(out, encoded);
         if (!colon)
@@ -260,12 +265,19 @@ static int resolve_full(const char *s, char *native, char *canonical, int follow
             memmove(pending, pending + 1, strlen(pending));
         if (!*pending)
             break;
-        char *slash = strchr(pending, '/');
-        size_t n = slash ? (size_t)(slash - pending) : strlen(pending);
-        if (n >= sizeof part)
-            return bdNamErr;
-        memcpy(part, pending, n);
-        part[n] = 0;
+        size_t n;
+        if (!strcmp(done, "/mnt")) {
+            n = (size_t)(mount_end(pending) - pending);
+            if (mount_key(pending, n, part))
+                return bdNamErr;
+        } else {
+            char *slash = strchr(pending, '/');
+            n = slash ? (size_t)(slash - pending) : strlen(pending);
+            if (n >= sizeof part)
+                return bdNamErr;
+            memcpy(part, pending, n);
+            part[n] = 0;
+        }
         memmove(pending, pending + n, strlen(pending + n) + 1);
         if (!strcmp(part, "."))
             continue;
@@ -463,6 +475,14 @@ static size_t prompt_hostname(char safe[33], const char *host) {
     safe[hn] = 0;
     return hn;
 }
+/* The final slash of an escaped volume name is part of the label. */
+static const char *prompt_leaf(const char *path) {
+    if (!strncmp(path, "/mnt/", 5) && path[5] && !*mount_end(path + 5))
+        return path + 5;
+    const char *leaf = strrchr(path, '/');
+    return leaf && leaf[1] ? leaf + 1 : "/";
+}
+
 void shell_prompt(char *out, size_t cap) {
     if (!cap)
         return;
@@ -473,8 +493,7 @@ void shell_prompt(char *out, size_t cap) {
         --base;
     int inside = base && !strncmp(home, unix_cwd, base) &&
                  (!unix_cwd[base] || unix_cwd[base] == '/' || (base == 1 && *home == '/'));
-    const char *leaf = strrchr(unix_cwd, '/');
-    leaf = leaf && leaf[1] ? leaf + 1 : "/";
+    const char *leaf = prompt_leaf(unix_cwd);
     out[0] = 0;
     for (const char *p = prompt_format; *p; ++p) {
         const char *piece = p;

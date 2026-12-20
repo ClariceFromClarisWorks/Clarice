@@ -10,7 +10,8 @@ resource 'SIZE' (-1) {
 resource 'DLOG' (140) {
     {42, 32, 310, 480}, dBoxProc, invisible, noGoAway, 0x0, 140, "Preferences", 0
 };
-/* Page ranges match preferences-pages.inc. Keep each page contiguous. */
+/* Keep each page contiguous for preferences-pages.inc. Values start at 232.
+ * Dialog Manager frames extend three pixels outside an EditText rectangle. */
 resource 'DITL' (140) {{
     {231, 350, 253, 432}, Button { enabled, "OK" };
     {231, 256, 253, 338}, Button { enabled, "Cancel" };
@@ -19,41 +20,41 @@ resource 'DITL' (140) {{
     {146, 14, 211, 104}, UserItem { enabled };
     {12, 122, 32, 428}, UserItem { disabled };
     /* Terminal, 7-20 */
-    {43, 122, 61, 210}, StaticText {disabled, "Font:"};
-    {40, 212, 62, 428}, UserItem { enabled };
-    {75, 122, 93, 210}, StaticText {disabled, "Size:"};
-    {72, 212, 94, 300}, UserItem { enabled };
-    {76, 312, 94, 428}, StaticText {disabled, "points"};
-    {107, 122, 125, 209}, StaticText {disabled, "Columns:"};
-    {107, 215, 125, 260}, EditText {enabled, "70"};
-    {107, 305, 125, 366}, StaticText {disabled, "Rows:"};
-    {107, 380, 125, 425}, EditText {enabled, "24"};
-    {142, 122, 160, 210}, StaticText {disabled, "Scrollback:"};
-    {139, 212, 161, 355}, UserItem {enabled};
-    {172, 122, 190, 278}, CheckBox { enabled, "Reverse colours" };
-    {172, 292, 190, 430}, CheckBox { enabled, "Fill screen" };
-    {196, 122, 214, 432}, CheckBox { enabled, "Redraw while dragging" };
+    {44, 122, 62, 224}, StaticText {disabled, "Font:"};
+    {40, 232, 62, 428}, UserItem { enabled };
+    {76, 122, 94, 224}, StaticText {disabled, "Size:"};
+    {72, 232, 94, 296}, UserItem { enabled };
+    {76, 310, 94, 428}, StaticText {disabled, "points"};
+    {108, 122, 124, 224}, StaticText {disabled, "Columns:"};
+    {108, 235, 124, 293}, EditText {enabled, "70"};
+    {108, 310, 124, 360}, StaticText {disabled, "Rows:"};
+    {108, 367, 124, 425}, EditText {enabled, "24"};
+    {140, 122, 158, 224}, StaticText {disabled, "Scrollback:"};
+    {136, 232, 158, 428}, UserItem {enabled};
+    {170, 120, 188, 296}, CheckBox { enabled, "Reverse colours" };
+    {170, 308, 188, 428}, CheckBox { enabled, "Fill screen" };
+    {194, 120, 212, 428}, CheckBox { enabled, "Redraw while dragging" };
     /* Shell, 21-29 */
-    {45, 122, 63, 240}, StaticText {disabled, "Control key:"};
-    {42, 256, 64, 428}, UserItem {enabled};
-    {83, 122, 101, 184}, StaticText {disabled, "Prompt:"};
-    {80, 312, 102, 428}, Button {enabled, "Edit..."};
-    {122, 122, 140, 249}, StaticText {disabled, "Startup folder:"};
-    {119, 312, 141, 428}, Button {enabled, "Change..."};
-    {153, 122, 173, 428}, StaticText {disabled, "/home"};
-    {183, 122, 215, 428}, StaticText {disabled, "The startup folder takes effect the next time you open Clarice."};
-    {83, 187, 101, 305}, StaticText {disabled, ""};
+    {44, 122, 62, 224}, StaticText {disabled, "Control key:"};
+    {40, 232, 62, 428}, UserItem {enabled};
+    {84, 122, 102, 224}, StaticText {disabled, "Prompt:"};
+    {80, 338, 102, 428}, Button {enabled, "Edit..."};
+    {124, 122, 142, 224}, StaticText {disabled, "Startup folder:"};
+    {120, 338, 142, 428}, Button {enabled, "Change..."};
+    {124, 232, 142, 330}, StaticText {disabled, "/home"};
+    {170, 122, 208, 428}, StaticText {disabled, "The startup folder takes effect the next time you open Clarice."};
+    {84, 232, 102, 330}, StaticText {disabled, ""};
     /* Services, 30-39 */
-    {47, 122, 65, 220}, StaticText {disabled, "Telnet"};
-    {47, 246, 65, 304}, StaticText {disabled, "Off"};
-    {44, 312, 66, 428}, Button {enabled, "Settings..."};
-    {86, 122, 104, 220}, StaticText {disabled, "Serial"};
-    {86, 246, 104, 304}, StaticText {disabled, "Off"};
-    {83, 312, 105, 428}, Button {enabled, "Settings..."};
-    {125, 122, 143, 220}, StaticText {disabled, "FTP"};
-    {125, 246, 143, 304}, StaticText {disabled, "Off"};
-    {122, 312, 144, 428}, Button {enabled, "Settings..."};
-    {169, 122, 211, 428}, StaticText {disabled, "Server changes take effect immediately. Cancel here leaves them in place."}
+    {44, 122, 62, 224}, StaticText {disabled, "Telnet"};
+    {44, 232, 62, 330}, StaticText {disabled, "Off"};
+    {40, 338, 62, 428}, Button {enabled, "Settings..."};
+    {84, 122, 102, 224}, StaticText {disabled, "Serial"};
+    {84, 232, 102, 330}, StaticText {disabled, "Off"};
+    {80, 338, 102, 428}, Button {enabled, "Settings..."};
+    {124, 122, 142, 224}, StaticText {disabled, "FTP"};
+    {124, 232, 142, 330}, StaticText {disabled, "Off"};
+    {120, 338, 142, 428}, Button {enabled, "Settings..."};
+    {170, 122, 208, 428}, StaticText {disabled, "Server changes take effect immediately. Cancel here leaves them in place."}
 }};
 resource 'ALRT' (141) {
     {100, 65, 220, 445},
@@ -72,24 +73,24 @@ resource 'DLOG' (144) {
 resource 'DITL' (144) {{
     {174, 290, 196, 372}, Button { enabled, "OK" };
     {174, 196, 196, 278}, Button { enabled, "Cancel" };
-    {12, 16, 32, 372}, RadioButton { enabled, "Home (/home)" };
-    {40, 16, 60, 372}, RadioButton { enabled, "Custom folder:" };
-    {69, 16, 87, 372}, EditText { enabled, "" };
-    {100, 16, 158, 372}, StaticText { disabled, "Absolute /path or native:Volume:Folder:. Up to 255 bytes. Used next launch; /etc/profile may change it." }
+    {12, 14, 32, 372}, RadioButton { enabled, "Home (/home)" };
+    {40, 14, 60, 372}, RadioButton { enabled, "Custom folder:" };
+    {71, 19, 89, 369}, EditText { enabled, "" };
+    {104, 16, 162, 372}, StaticText { disabled, "Absolute /path or native:Volume:Folder:. Up to 255 bytes. Used next launch; /etc/profile may change it." }
 }};
 
 resource 'DLOG' (145) {
     {60, 60, 258, 452}, dBoxProc, visible, noGoAway, 0x0, 145, "Shell prompt", 0
 };
 resource 'DITL' (145) {{
-    {158, 290, 182, 372}, Button { enabled, "OK" };
-    {158, 196, 182, 278}, Button { enabled, "Cancel" };
-    {12, 14, 35, 118}, Button { enabled, "Default" };
-    {12, 130, 35, 235}, Button { enabled, "Full path" };
-    {12, 247, 35, 355}, Button { enabled, "Minimal" };
-    {54, 16, 73, 370}, EditText { enabled, "" };
-    {90, 16, 146, 372}, StaticText { disabled, "%m computer name, %1~ folder, %~ home-relative path, %/ absolute path, %% percent. Edit the format to customise it." };
-    {162, 16, 182, 182}, StaticText { disabled, "" }
+    {160, 290, 182, 372}, Button { enabled, "OK" };
+    {160, 196, 182, 278}, Button { enabled, "Cancel" };
+    {14, 16, 36, 128}, Button { enabled, "Default" };
+    {14, 138, 36, 250}, Button { enabled, "Full path" };
+    {14, 260, 36, 372}, Button { enabled, "Minimal" };
+    {55, 19, 73, 369}, EditText { enabled, "" };
+    {92, 16, 148, 372}, StaticText { disabled, "%m computer name, %1~ folder, %~ home-relative path, %/ absolute path, %% percent. Edit the format to customise it." };
+    {164, 16, 182, 182}, StaticText { disabled, "" }
 }};
 resource 'ALRT' (151) {
     {80, 60, 210, 452},
@@ -130,18 +131,19 @@ resource 'DLOG' (142) {
     "Telnet server",
     0
 };
+/* Service dialogs use the same field inset. Keep the password at item 7. */
 resource 'DITL' (142) {{
     {228, 290, 250, 372}, Button {enabled, "Apply"};
     {228, 196, 250, 278}, Button {enabled, "Cancel"};
-    {12, 16, 30, 170}, StaticText {disabled, "Allowed IP or network"};
-    {12, 174, 30, 332}, EditText {enabled, ""};
-    {42, 16, 60, 170}, StaticText {disabled, "Port:"};
-    {42, 180, 60, 260}, EditText {enabled, "2323"};
-    {96, 180, 114, 370}, EditText {enabled, ""};
-    {130, 16, 148, 370}, CheckBox {enabled, "Enable now (off after Clarice restarts)"};
-    {78, 16, 118, 172}, StaticText {disabled, "Password: blank keeps existing"};
+    {16, 16, 34, 171}, StaticText {disabled, "Allowed IP or network:"};
+    {16, 185, 34, 329}, EditText {enabled, ""};
+    {48, 16, 66, 171}, StaticText {disabled, "Port:"};
+    {48, 185, 66, 249}, EditText {enabled, "2323"};
+    {80, 185, 98, 369}, EditText {enabled, ""};
+    {130, 14, 148, 372}, CheckBox {enabled, "Enable now (off after Clarice restarts)"};
+    {80, 16, 117, 171}, StaticText {disabled, "Password:\rBlank for no change"};
     {164, 16, 198, 370}, StaticText {disabled, "One remote shell. Telnet sends passwords and data without encryption."};
-    {10, 344, 32, 374}, Button {enabled, "?"};
+    {14, 342, 36, 372}, Button {enabled, "?"};
     {199, 16, 218, 370}, StaticText {disabled, "Apply disconnects the current session."}
 }};
 
@@ -158,13 +160,13 @@ resource 'DLOG' (143) {
 resource 'DITL' (143) {{
     {228, 290, 250, 372}, Button {enabled, "Apply"};
     {228, 196, 250, 278}, Button {enabled, "Cancel"};
-    {12, 16, 30, 170}, StaticText {disabled, "Device:"};
-    {12, 180, 30, 370}, EditText {enabled, ""};
-    {42, 16, 60, 170}, StaticText {disabled, "Baud:"};
-    {42, 180, 60, 260}, EditText {enabled, "57600"};
-    {96, 180, 114, 370}, EditText {enabled, ""};
-    {130, 16, 148, 370}, CheckBox {enabled, "Enable now (off after Clarice restarts)"};
-    {78, 16, 118, 172}, StaticText {disabled, "Password: blank keeps existing"};
+    {16, 16, 34, 171}, StaticText {disabled, "Device:"};
+    {16, 185, 34, 369}, EditText {enabled, ""};
+    {48, 16, 66, 171}, StaticText {disabled, "Baud:"};
+    {48, 185, 66, 249}, EditText {enabled, "57600"};
+    {80, 185, 98, 369}, EditText {enabled, ""};
+    {130, 14, 148, 372}, CheckBox {enabled, "Enable now (off after Clarice restarts)"};
+    {80, 16, 117, 171}, StaticText {disabled, "Password:\rBlank for no change"};
     {164, 16, 218, 370}, StaticText {disabled, "Modem or printer, 4800/9600/19200/38400/57600 baud, 8N1, no flow control. Password required. Plain text serial. Apply disconnects the serial session."}
 }};
 
@@ -175,7 +177,8 @@ resource 'DITL' (146) {{
     {64, 304, 86, 387}, Button { enabled, "Find" };
     {64, 202, 86, 286}, Button { enabled, "Cancel" };
     {8, 14, 26, 396}, StaticText { disabled, "Find in transcript (exact text, up to 63 characters):" };
-    {32, 16, 52, 386}, EditText { enabled, "" }
+    {32, 16, 52, 386}, EditText { enabled, "" };
+    {60, 300, 90, 391}, UserItem { disabled }
 }};
 
 resource 'DLOG' (147) {
@@ -184,21 +187,21 @@ resource 'DLOG' (147) {
 resource 'DITL' (147) {{
     {246, 353, 268, 439}, Button {enabled, "Start"};
     {246, 252, 268, 337}, Button {enabled, "Cancel"};
-    {12, 15, 30, 170}, StaticText {disabled, "Allowed IP or network"};
-    {12, 175, 30, 396}, EditText {enabled, ""};
-    {42, 15, 60, 134}, StaticText {disabled, "Control port:"};
-    {42, 134, 60, 197}, EditText {enabled, "2121"};
-    {72, 175, 90, 436}, EditText {enabled, ""};
-    {72, 15, 90, 170}, StaticText {disabled, "Password:"};
-    {42, 218, 60, 368}, StaticText {disabled, "Passive port:"};
-    {42, 370, 60, 436}, EditText {enabled, "2122"};
-    {102, 15, 120, 159}, StaticText {disabled, "Shared folder:"};
-    {102, 160, 120, 436}, EditText {enabled, "/home/share"};
-    {133, 14, 151, 207}, CheckBox {enabled, "Allow writes and deletes"};
-    {133, 218, 151, 440}, CheckBox {enabled, "Allow file replacement"};
-    {163, 14, 203, 440}, StaticText {disabled, "Use a trusted network. FTP sends passwords and files as plain text. Login: clarice. Settings last until stopped."};
-    {209, 14, 242, 440}, StaticText {disabled, "Off. Share an existing folder. Read-only by default."};
-    {10, 407, 32, 439}, Button {enabled, "?"}
+    {16, 16, 34, 171}, StaticText {disabled, "Allowed IP or network:"};
+    {16, 185, 34, 396}, EditText {enabled, ""};
+    {48, 16, 66, 171}, StaticText {disabled, "Control port:"};
+    {48, 185, 66, 249}, EditText {enabled, "2121"};
+    {80, 185, 98, 436}, EditText {enabled, ""};
+    {80, 16, 98, 171}, StaticText {disabled, "Password:"};
+    {48, 264, 66, 361}, StaticText {disabled, "Passive port:"};
+    {48, 372, 66, 436}, EditText {enabled, "2122"};
+    {112, 16, 130, 171}, StaticText {disabled, "Shared folder:"};
+    {112, 185, 130, 436}, EditText {enabled, "/home/share"};
+    {143, 14, 161, 216}, CheckBox {enabled, "Allow writes and deletes"};
+    {143, 262, 161, 439}, CheckBox {enabled, "Allow file replacement"};
+    {173, 16, 207, 439}, StaticText {disabled, "Use a trusted network. FTP sends passwords and files as plain text. Login: clarice. Settings last until stopped."};
+    {211, 16, 245, 439}, StaticText {disabled, "Off. Share an existing folder. Read-only by default."};
+    {14, 409, 36, 439}, Button {enabled, "?"}
 }};
 
 resource 'DLOG' (148) {

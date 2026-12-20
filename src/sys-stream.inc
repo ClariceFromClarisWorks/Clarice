@@ -11,7 +11,10 @@ static SysLine *sys_lines;
 static int sys_volume_value(const SysNode *node, char *out) {
     char raw[32];
     short ref;
-    int e = decode_name(node->volume, strlen(node->volume), raw);
+    char volume_key_text[100];
+    int e = mount_key(node->volume, strlen(node->volume), volume_key_text);
+    if (!e)
+        e = decode_name(volume_key_text, strlen(volume_key_text), raw);
     if (!e)
         e = volume_lookup(raw, &ref);
     if (e)
