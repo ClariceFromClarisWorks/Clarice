@@ -216,7 +216,7 @@ static int arsenic_repeat(ArsenicBlock *block, uint32_t start, uint32_t count,
         int error = arsenic_store(block, start + i, value);
         if (error)
             return error;
-        if ((i & 4095) == 4095) {
+        if ((i & 1023) == 1023) {
             error = poll_input();
             if (error)
                 return error;
@@ -332,7 +332,7 @@ static int arsenic_unrotate_wide(ArsenicOutput *out, uint32_t *rows, uint32_t le
     uint32_t starts[256] = {0};
     for (uint32_t i = 0; i < length; ++i) {
         ++starts[rows[i]];
-        if ((i & 4095) == 4095 && poll_input())
+        if ((i & 1023) == 1023 && poll_input())
             return userCanceledErr;
     }
     uint32_t next = 0;
@@ -344,13 +344,13 @@ static int arsenic_unrotate_wide(ArsenicOutput *out, uint32_t *rows, uint32_t le
     for (uint32_t i = 0; i < length; ++i) {
         unsigned char value = rows[i];
         rows[starts[value]++] |= i << 8;
-        if ((i & 4095) == 4095 && poll_input())
+        if ((i & 1023) == 1023 && poll_input())
             return userCanceledErr;
     }
     for (uint32_t i = 0; i < length; ++i) {
         position = rows[position] >> 8;
         int error = arsenic_output_byte(out, (unsigned char)rows[position]);
-        if (!error && (i & 1023) == 1023)
+        if (!error && (i & 255) == 255)
             error = poll_input();
         if (error)
             return error;
@@ -417,7 +417,7 @@ static int arsenic_unrotate(ArsenicOutput *out, ArsenicBlock *block, uint32_t le
     for (uint32_t i = 0; i < length; ++i) {
         unsigned char value = block->rows[i];
         ++ends[value];
-        if ((i & 4095) == 4095 && (error = poll_input()))
+        if ((i & 1023) == 1023 && (error = poll_input()))
             goto done;
     }
 
@@ -430,7 +430,7 @@ static int arsenic_unrotate(ArsenicOutput *out, ArsenicBlock *block, uint32_t le
     for (uint32_t i = 0; i < length; ++i) {
         unsigned char value = block->rows[i];
         arsenic_set_link(block, i, ends[value]++);
-        if ((i & 4095) == 4095 && (error = poll_input()))
+        if ((i & 1023) == 1023 && (error = poll_input()))
             goto done;
     }
     error = arsenic_reverse_links(block, length, marks);
@@ -457,7 +457,7 @@ static int arsenic_unrotate(ArsenicOutput *out, ArsenicBlock *block, uint32_t le
             ++value;
         position = arsenic_link(block, position);
         error = arsenic_output_byte(out, value);
-        if (!error && (i & 1023) == 1023)
+        if (!error && (i & 255) == 255)
             error = poll_input();
         if (error)
             break;
@@ -526,7 +526,7 @@ static int arsenic_unrotate_index(ArsenicOutput *out, const ArsenicIndex *index,
         int error = arsenic_select(index, rows, position - rows->start, &position);
         if (!error)
             error = arsenic_output_byte(out, value);
-        if (!error && (i & 1023) == 1023)
+        if (!error && (i & 255) == 255)
             error = poll_input();
         if (error)
             return error;

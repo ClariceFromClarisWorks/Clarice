@@ -15,19 +15,35 @@ asm_length:
 .globl asm_copy_printable
 /* Copy at most 132 bytes, stopping before the first byte below 32.
    High MacRoman bytes are printable. Byte accesses permit odd source/dest.
-   Return the copied count; do not read beyond the supplied bound. */
+   Return the count, negated for a span without a space. Check for the
+   first separator as part of the control-byte test. After it, only the
+   control test matters. Neither loop reads past the supplied bound. */
 asm_copy_printable:
     move.l 4(%sp),%a0
     move.l 8(%sp),%a1
     move.l 12(%sp),%d1
     tst.l %d1
     ble 2f
+    moveq #32,%d0
     subq.w #1,%d1
 1:
-    cmpi.b #32,(%a1)
-    bcs 2f
+    cmp.b (%a1),%d0
+    bcc.s 3f
     move.b (%a1)+,(%a0)+
     dbra %d1,1b
+4:
+    move.l 8(%sp),%d0
+    sub.l %a1,%d0
+    rts
+3:
+    bhi.s 4b
+    bra.s 6f
+5:
+    cmp.b (%a1),%d0
+    bhi.s 2f
+6:
+    move.b (%a1)+,(%a0)+
+    dbra %d1,5b
 2:
     move.l %a1,%d0
     sub.l 8(%sp),%d0

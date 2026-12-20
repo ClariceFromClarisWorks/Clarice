@@ -50,6 +50,7 @@ static short menu_bar_height(void) {
 #define HEIGHT 336
 #define TEXT_TOP 0
 #define TEXT_LEFT 4
+#define DEFAULT_COLUMNS 70
 extern unsigned long sys6_memtop(void);
 static WindowPtr win;
 static WindowRecord win_record;
@@ -141,6 +142,7 @@ static int drawn_rows = 40;
    every paint consumes it. It never replaces the full damage/viewport guards. */
 static int input_only;
 static void draw(void);
+static void paint_window(const Rect *damage, int defer_bar);
 static void selection_clear(void);
 static void handle(EventRecord *ev);
 static void execute(void);
@@ -444,10 +446,6 @@ static void clear_terminal_row(char *row) {
     asm_clear_terminal_row(row);
 }
 
-static long copy_printable(char *dst, const char *s, long n) {
-    return asm_copy_printable(dst, s, n);
-}
-
 static void newline(void) {
     long trailing_first = scrollback < 0 ? viewport_live_first() - scrollback : 0;
     current_line++;
@@ -475,6 +473,13 @@ static void soft_newline(void) {
 }
 
 static int serial_input; /* mode 2: remote tty byte/control semantics */
+
+static inline void note_separator(char *row) {
+    if (row[TERM_LAYOUT] == TERM_FIXED && busy && !serial_input && !tty_reading && !tty_mode &&
+        !editor_screen)
+        row[TERM_LAYOUT] = TERM_PROSE;
+}
+
 /* Copy printable runs with one bounded operation per terminal row. */
 void term_write(const char *s, long n) {
     input_only = 0;
@@ -511,17 +516,33 @@ void term_write(const char *s, long n) {
             while (k--) {
                 if (out_col >= columns)
                     soft_newline();
-                text[current_line & history_mask][out_col++] = ' ';
+                char *row = text[current_line & history_mask];
+                note_separator(row);
+                row[out_col++] = ' ';
             }
         } else if (c >= 32) {
             last_cr = 0;
-            if (out_col >= columns)
+            if (out_col >= columns) {
+                char *full = text[current_line & history_mask];
                 soft_newline();
+                char *next = text[current_line & history_mask];
+                if (full[TERM_LAYOUT] == TERM_POSITIONED)
+                    next[TERM_LAYOUT] = TERM_POSITIONED;
+                else if (full[TERM_LAYOUT] == TERM_PROSE)
+                    out_col = terminal_carry(full, next, columns, c);
+            }
+            char *row = text[current_line & history_mask];
             i--;
             long room = columns - out_col;
             if (room > n - i)
                 room = n - i;
-            long k = copy_printable(text[current_line & history_mask] + out_col, s + i, room);
+            long k = asm_copy_printable(row + out_col, s + i, room);
+            /* No separator in this span means no new break opportunity.
+               A previous span may still contain one, even across writes. */
+            if (k < 0)
+                k = -k;
+            else
+                note_separator(row);
             out_col += k;
             i += k;
         } else {
@@ -562,7 +583,15 @@ void app_progress(const char *s, int finish) {
     if (finish)
         newline();
     dirty = 1;
-    term_present();
+    /* Fold the completed row into the next normal paint. Leave the
+       row dirty, and keep every intermediate update and error immediate. */
+    if (busy && finish > 0 && !scrollback)
+        return;
+    /* A transient progress row should not redraw the scroll control
+       twice. The next normal paint or click will synchronise the bar. */
+    int ui = shell_session_ui_begin();
+    paint_window(0, busy && !scrollback);
+    shell_session_ui_end(ui);
 }
 
 static long found_row = -1;
@@ -1907,7 +1936,7 @@ void app_profile(unsigned long *paint, unsigned long *events) {
     *events = event_ticks;
 }
 #include "direct-view.inc"
-static void paint_window(const Rect *damage) {
+static void paint_window(const Rect *damage, int defer_bar) {
     if (!win)
         return;
     if (scrollback < 0 && !trailing_view_allowed())
@@ -1950,13 +1979,14 @@ static void paint_window(const Rect *damage) {
             bar_failures++;
     }
     DRAW_STAMP(bar_start);
-    if (!damage || (history_bar && RectInRgn(&(*history_bar)->contrlRect, win->visRgn)))
+    if ((!defer_bar || full) &&
+        (!damage || (history_bar && RectInRgn(&(*history_bar)->contrlRect, win->visRgn))))
         sync_history_bar(full, live_first);
     paint_ticks += TickCount() - start;
 }
 
 static void draw(void) {
-    paint_window(0);
+    paint_window(0, 0);
 }
 
 static void native_test_line(char *line, int n) {
@@ -2721,6 +2751,23 @@ static ControlHandle dialog_control(DialogPtr d, short item) {
     return (ControlHandle)h;
 }
 /* Password bytes never enter TextEdit, Scrap, shell history or argv. */
+/* Borrowed only during the synchronous service command. The parent cannot
+ * process update events while the module saves a password on a slow Mac. */
+static DialogPtr service_parent;
+static void service_dialog_closed(int applying) {
+    if (service_parent) {
+        SetPort(service_parent);
+        DrawDialog(service_parent);
+        if (applying) {
+            CursHandle watch = GetCursor(watchCursor);
+            if (watch && *watch)
+                SetCursor(*watch);
+        }
+    }
+    SetPort(win);
+    dirty = force_draw = 1;
+}
+
 static char *remote_password;
 static pascal Boolean remote_password_filter(DialogPtr d, EventRecord *ev, short *item) {
     if ((ev->what == keyDown || ev->what == autoKey) && ((DialogPeek)d)->editField == 6) {
@@ -2877,8 +2924,7 @@ static int remote_settings_dialog(ClariceRemoteSettings *settings, int resource,
     }
     remote_password = 0;
     DisposeDialog(d);
-    SetPort(win);
-    dirty = force_draw = 1;
+    service_dialog_closed(item == 1);
     return item == 1 ? 1 : 0;
 }
 
@@ -2972,8 +3018,7 @@ int app_ftp_settings_network(ClariceFTPSettings *settings, unsigned short *prefi
     }
     remote_password = NULL;
     DisposeDialog(d);
-    SetPort(win);
-    dirty = force_draw = 1;
+    service_dialog_closed(item == 1);
     return item == 1;
 }
 
@@ -3015,10 +3060,12 @@ void app_remote_indicator(int transport, int connected) {
     SetWTitle(win, name);
 }
 
+#include "preferences-pages.inc"
+
 static MenuHandle pref_popup_menus[4];
 static int pref_popup_choices[4];
 static int popup_slot(int item) {
-    return item == 5 ? 0 : item == 12 ? 1 : item == 15 ? 2 : 3;
+    return item == prefFont ? 0 : item == prefScroll ? 1 : item == prefKey ? 2 : 3;
 }
 
 static pascal void draw_pref_popup(DialogPtr d, short item) {
@@ -3098,7 +3145,7 @@ static int startup_folder_window(int *mode, char *path) {
     SetControlValue(dialog_control(dialog, 4), selected == PREFS_STARTUP_CUSTOM);
     SelectDialogItemText(dialog, 5, 0, 32767);
     while (item != 2) {
-        ModalDialog(0, &item);
+        ModalDialog(script_dialog_key, &item);
         if (item == 3 || item == 4) {
             selected = item == 3 ? PREFS_STARTUP_HOME : PREFS_STARTUP_CUSTOM;
             SetControlValue(dialog_control(dialog, 3), selected == PREFS_STARTUP_HOME);
@@ -3153,7 +3200,7 @@ static void prompt_window(char *format) {
         while (preset < 3 && strcmp(value, formats[preset]))
             ++preset;
         dialog_text(d, 8, titles[preset]);
-        ModalDialog(0, &item);
+        ModalDialog(script_dialog_key, &item);
         if (item >= 3 && item <= 5)
             dialog_text(d, 6, formats[item - 3]);
         if (item == 1) {
@@ -3171,6 +3218,29 @@ static void prompt_window(char *format) {
     } while (item != 1 && item != 2);
     DisposeDialog(d);
 }
+/* A File menu action bypasses execute(). The previous command has already
+ * unwound, but its interrupt can still make the parser refuse the next line.
+ * Never clear an active script's cancellation when it calls prefs window. */
+static void service_preferences(DialogPtr parent, const char *command) {
+    int was_busy = busy, status = shell_status;
+    if (!was_busy) {
+        cancelled = interrupted = 0;
+        busy = 1;
+    }
+    service_parent = parent;
+    int result = shell_run_unrecorded(command);
+    service_parent = NULL;
+    InitCursor();
+    busy = was_busy;
+    shell_status = status;
+    if (result && !cancelled && !done) {
+        ParamText(
+            (const unsigned char *)"\pService settings failed. Check the terminal for details.", 0,
+            0, 0);
+        StopAlert(151, 0);
+    }
+}
+
 static void preferences_window(void) {
     sync_window_geometry();
     DialogPtr d = GetNewDialog(140, 0, (WindowPtr)-1);
@@ -3205,48 +3275,58 @@ static void preferences_window(void) {
     }
     InsertMenu(fonts, -1);
     InsertMenu(sizes, -1);
-    popup_title(d, 5, fonts, chosen);
-    popup_title(d, 7, sizes, size_choice);
+    popup_title(d, prefFont, fonts, chosen);
+    popup_title(d, prefSize, sizes, size_choice);
     snprintf(b, sizeof b, "%d", columns);
-    dialog_text(d, 9, b);
+    dialog_text(d, prefCols, b);
     snprintf(b, sizeof b, "%d", visible + 1);
-    dialog_text(d, 19, b);
-    SetControlValue(dialog_control(d, 10), inverse);
-    SetControlValue(dialog_control(d, 13), filled);
-    SetControlValue(dialog_control(d, 21), drag_live);
-    popup_title(d, 12, lines, cap);
-    popup_title(d, 15, controls, ctrl);
-    SelectDialogItemText(d, 9, 0, 32767);
+    dialog_text(d, prefRows, b);
+    SetControlValue(dialog_control(d, prefReverse), inverse);
+    SetControlValue(dialog_control(d, prefFill), filled);
+    SetControlValue(dialog_control(d, prefDrag), drag_live);
+    popup_title(d, prefScroll, lines, cap);
+    popup_title(d, prefKey, controls, ctrl);
+    pref_open(d);
     while (item != 2) {
-        ModalDialog(0, &item);
-        if (item == 26) {
+        ModalDialog(pref_key_filter, &item);
+        if (item >= prefTerminal && item <= prefServices) {
+            pref_switch(d, item);
+            if (item == prefShell)
+                pref_shell_summary(d, selected_prompt, selected_startup_mode,
+                                   selected_startup_path);
+            continue;
+        }
+        if (item == prefFTP) {
             if (cli_service_enabled_slot(FTP_SLOT)) {
                 /* Stopping must work even when a second CLX image will not fit. */
                 ClariceFTPSettings request = {0};
                 if (app_ftp_settings(&request) == 1 && cli_service_stop_slot(FTP_SLOT))
                     SysBeep(1);
             } else
-                shell_run("/bin/ftpd --preferences");
+                service_preferences(d, "/bin/ftpd --preferences");
             SetPort(d);
+            pref_server_state(d);
         }
-        if (item == 16 || item == 17) {
-            shell_run(item == 16 ? "/bin/telnetd --preferences" : "/bin/seriald --preferences");
+        if (item == prefTelnet || item == prefSerial) {
+            service_preferences(d, item == prefTelnet ? "/bin/telnetd --preferences"
+                                                      : "/bin/seriald --preferences");
             SetPort(d);
+            pref_server_state(d);
         }
-        if (item == 22) {
-            prompt_window(selected_prompt);
+        if (item == prefEdit || item == prefChange) {
+            if (item == prefEdit)
+                prompt_window(selected_prompt);
+            else
+                startup_folder_window(&selected_startup_mode, selected_startup_path);
             SetPort(d);
+            pref_shell_summary(d, selected_prompt, selected_startup_mode, selected_startup_path);
         }
-        if (item == 20) {
-            startup_folder_window(&selected_startup_mode, selected_startup_path);
-            SetPort(d);
-        }
-        if (item == 10 || item == 13 || item == 21) {
+        if (item == prefReverse || item == prefFill || item == prefDrag) {
             ControlHandle c = dialog_control(d, item);
             SetControlValue(c, !GetControlValue(c));
         }
-        if (item == 5) {
-            int next_chosen = dialog_popup(d, 5, fonts, chosen);
+        if (item == prefFont) {
+            int next_chosen = dialog_popup(d, prefFont, fonts, chosen);
             if (next_chosen == chosen)
                 continue;
             short id;
@@ -3266,36 +3346,38 @@ static void preferences_window(void) {
             InsertMenu(sizes, -1);
             chosen = next_chosen;
             size_choice = next_size;
-            popup_title(d, 5, fonts, chosen);
-            popup_title(d, 7, sizes, size_choice);
+            popup_title(d, prefFont, fonts, chosen);
+            popup_title(d, prefSize, sizes, size_choice);
         }
-        if (item == 7) {
-            size_choice = dialog_popup(d, 7, sizes, size_choice);
-            popup_title(d, 7, sizes, size_choice);
+        if (item == prefSize) {
+            size_choice = dialog_popup(d, prefSize, sizes, size_choice);
+            popup_title(d, prefSize, sizes, size_choice);
         }
-        if (item == 12) {
-            cap = dialog_popup(d, 12, lines, cap);
-            popup_title(d, 12, lines, cap);
+        if (item == prefScroll) {
+            cap = dialog_popup(d, prefScroll, lines, cap);
+            popup_title(d, prefScroll, lines, cap);
         }
-        if (item == 15) {
-            ctrl = dialog_popup(d, 15, controls, ctrl);
-            popup_title(d, 15, controls, ctrl);
+        if (item == prefKey) {
+            ctrl = dialog_popup(d, prefKey, controls, ctrl);
+            popup_title(d, prefKey, controls, ctrl);
         }
         if (item == 1) {
             char cols[256], rows[256];
             short id;
-            dialog_read(d, 9, cols);
-            dialog_read(d, 19, rows);
+            dialog_read(d, prefCols, cols);
+            dialog_read(d, prefRows, rows);
             GetMenuItemText(fonts, chosen, name);
             int n = font_menu_size(sizes, size_choice), count = preference_number(cols),
                 rowcount = preference_number(rows);
             if (!installed_font(name, &id) || n < 6 || n > 24 || count < 1 || rowcount < 1) {
+                pref_switch(d, prefTerminal);
+                SelectDialogItemText(d, count < 1 ? prefCols : prefRows, 0, 32767);
                 StopAlert(141, 0);
                 continue;
             }
-            int want_fill = GetControlValue(dialog_control(d, 13)),
-                dark = GetControlValue(dialog_control(d, 10)),
-                selected_drag_live = GetControlValue(dialog_control(d, 21));
+            int want_fill = GetControlValue(dialog_control(d, prefFill)),
+                dark = GetControlValue(dialog_control(d, prefReverse)),
+                selected_drag_live = GetControlValue(dialog_control(d, prefDrag));
             int change_grid = count != columns || rowcount != visible + 1;
             if (change_grid && want_fill == filled && id == font_id && n == font_size &&
                 same_grid(count, rowcount, cell_w, line_h))
@@ -3319,6 +3401,7 @@ static void preferences_window(void) {
             }
             Ptr storage = prepare_history(history_sizes[cap - 1]);
             if (!storage) {
+                pref_switch(d, prefTerminal);
                 ParamText((const unsigned char *)"\pInsufficient memory for that much scrollback.",
                           0, 0, 0);
                 StopAlert(151, 0);
@@ -3614,6 +3697,7 @@ int app_terminal_position(int row, int col) {
     while (current_line < dest)
         newline();
     char *line = text[current_line & history_mask];
+    line[TERM_LAYOUT] = TERM_POSITIONED;
     size_t n = strlen(line);
     if (n < (size_t)col)
         memset(line + n, ' ', col - n);
@@ -4367,7 +4451,10 @@ static void execute(void) {
     busy = 1;
     cancelled = interrupted = 0;
     dirty = 1;
-    draw();
+    /* Echo Return immediately. Avoid switching the scroll thumb to
+       output mode and straight back for a command with no visible output.
+       Output, damage, a click on the bar or the next prompt will sync it. */
+    paint_window(0, 1);
     activity_command = 1;
     activity_interactive = 0;
     activity_output_tick = TickCount();
@@ -4434,7 +4521,7 @@ static void find_transcript(int again) {
             long r = row;
             int c = x, k = 0;
             while (find_text[k]) {
-                if (c == columns) {
+                if (c == columns || !text[r & history_mask][c]) {
                     if (r == current_line || !wrapped[r & history_mask])
                         break;
                     ++r;
@@ -4455,7 +4542,7 @@ static void find_transcript(int again) {
             dirty = 1;
             draw();
             int begin = (row - drawn_first) * columns + x;
-            int end = begin + k;
+            int end = (r - drawn_first) * columns + c;
             if (begin >= 0 && begin < (visible + 1) * columns) {
                 select_start = select_end = begin;
                 selection_extend(end > (visible + 1) * columns ? (visible + 1) * columns : end);
@@ -4695,7 +4782,7 @@ static void update_window(void) {
     if (!pending) {
         Rect damage = (*win->visRgn)->rgnBBox;
         force_draw = dirty = 1;
-        paint_window(&damage);
+        paint_window(&damage, 0);
     }
     EndUpdate(win);
     if (pending) {
@@ -4755,6 +4842,8 @@ static void handle(EventRecord *ev) {
                         Point p = ev->where;
                         ControlHandle control;
                         GlobalToLocal(&p);
+                        if (busy && history_bar && PtInRect(p, &(*history_bar)->contrlRect))
+                            sync_history_bar(0, -1);
                         short hit = FindControl(p, win, &control);
                         if (hit && control == history_bar) {
                             if (hit == inThumb)
@@ -4774,7 +4863,9 @@ static void handle(EventRecord *ev) {
                                                repeats, retaining the initial click delay. */
                                             if (previous_frames != prepared_scroll_frames)
                                                 repeat = last_paint +
-                                                         (columns <= 66 && visible < 24 ? 2 : 3);
+                                                         (columns <= DEFAULT_COLUMNS && visible < 24
+                                                              ? 2
+                                                              : 3);
                                             else
                                                 repeat = TickCount() + 3;
                                         }
@@ -5034,7 +5125,8 @@ int main(void) {
     DrawMenuBar();
     /* Start at the standard document-frame position; still correct against the
     actual WDEF bounds below (including extensions and nonzero screens). */
-    SetRect(&r, 3, menu_bar_height() + 21, 423, menu_bar_height() + 285);
+    SetRect(&r, 3, menu_bar_height() + 21, 3 + TEXT_LEFT + DEFAULT_COLUMNS * cell_w + 16,
+            menu_bar_height() + 285);
     OffsetRect(&r, qd.screenBits.bounds.left, qd.screenBits.bounds.top);
     win = NewWindow(&win_record, &r, (const unsigned char *)"\pClarice", 1, documentProc,
                     (WindowPtr)-1, 1, 0);

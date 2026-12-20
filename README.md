@@ -14,30 +14,28 @@ The design target is an **8 MHz Macintosh SE, 4 MiB RAM, System 6.0.8 and
 HFS**. Under MultiFinder, Core and the active utility share a 768 KiB
 application partition. With Finder alone, Clarice can use more memory.
 
-[Download v0.9.2](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.9.2) · [Installation](INSTALL.md) · [Command inventory](#command-inventory) · [Build](#build-from-source) · [Porting](#developing-clarice-and-porting-commands) · [Releases](#release-registry)
+[Download v0.9.3](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.9.3) · [Installation](INSTALL.md) · [Command inventory](#command-inventory) · [Build](#build-from-source) · [Porting](#developing-clarice-and-porting-commands) · [Releases](#release-registry)
 
-**Clarice 0.9.2** (build 2026112148) has
-**53 built-in names and 68 standard utilities**. The
-[MacBinary installer](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.9.2/Clarice-2148-Installer.bin)
+**Clarice 0.9.3** (build 2026112166) has
+**60 built-in names and 65 standard utilities**. The
+[MacBinary installer](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.9.3/Clarice-2166-Installer.bin)
 contains the full collection, including `vi`, `macarchive` and the
 FTP, Telnet and serial servers. Services start disabled.
 
-The guided installer offers installation, upgrade or repair and shows
-progress as it checks your files. `rm`, `rmdir` and `mv` protect the active
-Clarice Data folder and its parents. Use `stat` to check both forks of a file
-or `hfspath` to translate a path. Try `lsdrivers` and `ipconfig -v` to see
-which drivers and network services the Macintosh can identify.
+Open **File > Preferences** to switch between Terminal, Shell and Services.
+`cat`, `cp` and `ls` now run inside Clarice. Their usual `/bin` paths
+still work. The installer also includes both MultiFinder archive helpers.
+`macarchive` can decode CRC-checked MacBinary files produced by Retro68.
 
-Version 0.9.2 fixes error −43 when installing from the Basilisk II Unix
-share. If StuffIt hides the MacBinary file, download the
-[StuffIt archive](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.9.2/Clarice-2148-Installer.sit)
+If StuffIt hides the MacBinary file, download the
+[StuffIt archive](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.9.3/Clarice-2166-Installer.sit)
 that expands straight to **Install Clarice**. The [installation guide](INSTALL.md)
 also covers the MacBinary file wrapped in StuffIt. If Expander 3.5.2
 lists a StuffIt archive but does nothing, check its Finder type
 `SIT!` and creator `SITx` on the Macintosh.
 
-If you use `clarice update` from 0.9.0, allow an extra 1 MiB of free space
-and wait through both automatic restarts before quitting.
+Use **Install Clarice** for a complete upgrade. The repository updater
+does not install the archive helpers. Keep the full backup selected.
 
 <p align="center">
   <img src="images/clarice-weather.png" width="512" alt="The Weather folder open in Finder above a dark Clarice window. grep finds rain at 10:00 and 12:00 in the Readings file.">
@@ -103,7 +101,7 @@ address space, runtime and access to the Macintosh filesystem.
 | --- | --- |
 | Shell language | Quoting, pathname and parameter expansion, command substitution, arithmetic, functions, `if`, `case`, loops, groups, `&&`, `\|\|` and here-documents |
 | Environment | `sh file`, `sh -s` and `sh -c` inherit exports. `. file` runs in the current scope and takes an explicit path. Parenthesised groups restore shell state. Execution depth is limited to 16, sourced files to eight levels |
-| Lookup | `type -a` reports matches in resolution order. `which` searches `PATH` for an external command. `command` bypasses functions. `builtin echo` and `/builtin/echo` select the built-in even if `/bin/echo` exists |
+| Lookup | `type -a` reports matches in resolution order. `which` reports the selected command path on `PATH`. `command` bypasses functions. `builtin echo` and `/builtin/echo` select the built-in even if `/bin/echo` exists |
 | Streams | Descriptors 0 through 9 support redirection, duplication and closure. Copies share a file mark. Use `exec 3>log` to keep a redirection in this script or command list. Order matters for `2>&1 >file` versus `>file 2>&1`. Pipes preserve binary data including NUL |
 | Pipeline scope | `read x <file` changes the current shell. `echo value \| read x` leaves the caller's `x` unchanged. `false \| true` returns 0 |
 | Tests | String and signed 32-bit integer comparisons, file types, links, timestamps and HFS identity. Use `test -t FD` for terminal streams. `-r` and `-w` use local HFS metadata and lock flags. Unix permissions are unavailable |
@@ -267,7 +265,65 @@ applications so Finder can register them.
 | StuffIt | v1 stored or LZW, v2 method 13 with a 22-byte header, v5 stored or non-randomised Arsenic |
 | Compact Pro | Flat archives using RLE or LZH with RLE |
 | BinHex 4 | Single-file decoding |
-| MacBinary | II and III decoding, II encoding. A `.sit.bin` has two layers |
+| MacBinary | II, III and CRC-checked Retro68 decoding, II encoding. A `.sit.bin` has two layers |
+
+### Automatic extraction under MultiFinder
+
+`macarchive extract INPUT NEW-FOLDER` uses its own readers under
+Finder alone. Under MultiFinder it can send the decoding work to a separate
+background application. Clarice keeps its 768 KiB partition and owns the
+destination files. The shell waits while other applications can run.
+
+The 0.9.3 installer places the matching applications at `/etc/clarice/ArchiveWorker`
+(512 KiB) and `/etc/clarice/ArchiveWorker1M` (1 MiB). Automatic extraction
+uses only those locations. Keep the directory writable and allow one job
+at a time. Neither helper stays resident between commands.
+
+| Input | Automatic choice |
+| --- | --- |
+| MacBinary, stored or LZW StuffIt, StuffIt 5 | Local reader |
+| Flat Compact Pro with LZH | 512 KiB from 10 KiB expanded, averaging at least 4 KiB per file |
+| Classic StuffIt with method 13 | 512 KiB from 72 KiB expanded, averaging at least 16 KiB per file |
+| BinHex 4 | 512 KiB from 208 KiB encoded |
+| ZIP, gzip, tar and other helper formats | Normally 512 KiB |
+| ShrinkIt (NuFX) | 1 MiB for BZip2 threads over 32 KiB expanded, BZip2 disk images, wrappers or uncertain record sizes. Otherwise 512 KiB |
+
+The size check is bounded. It inspects up to 64 StuffIt headers or one
+4 KiB Compact Pro directory and recognises a BinHex banner in the first
+1 KiB. Small archives in these formats stay local. Unsupported combinations
+can fail. Missing helpers leave the local readers available.
+A missing required helper or a job too large for its partition fails
+without retrying a partially extracted archive.
+
+Interactive extraction shows progress and decoded bytes. Command-period
+cancels. Scripts and redirected commands do not get a progress bar.
+Listing and testing use the local readers unless you specify a helper.
+You can also choose a trusted application explicitly for extraction.
+
+```sh
+macarchive extract tools.zip Tools
+macarchive --worker /etc/clarice/ArchiveWorker list tools.zip
+macarchive --worker /etc/clarice/ArchiveWorker test tools.zip
+macarchive --worker /etc/clarice/ArchiveWorker1M extract disk.shk Disk
+```
+
+The helpers use [MacExtract](src/ports/macarchive/UPSTREAM.md#archiveworker-for-multifinder)
+for single-volume archives. Use the ordinary command for StuffIt 5 and
+encoding. Extract one layer at a time. Encrypted archives, split sets and
+SpaceSaver are unsupported. Extraction refuses unsafe paths, unrepresentable
+names and overwrite conflicts. It does not restore desktop comments, window
+layout or locked state.
+
+Two temporary files beside the helper carry the request and up to 8 KiB
+of decoded data at a time. Clarice stages output on the destination volume.
+The worker bar tracks the current file where its size is known. Completion
+follows the successful rename. If an interrupted job leaves exchange files,
+check for a running helper before moving those files aside.
+
+The standard build includes both applications and their notices. No separate
+download is required. An existing matching helper is kept. If the installer
+reports a different application at either location, preserve it elsewhere
+before retrying. The installer will not replace an unknown copy.
 
 ### gzip transfers
 
@@ -286,6 +342,7 @@ Use `-` or omit the input to read stdin. Decoding checks all concatenated
 members, ignores embedded filenames and rejects trailing junk. Only the
 data fork travels. For both forks and Finder information, create a
 MacBinary file with `macarchive` before compression.
+
 
 ## Terminal and sessions
 
@@ -323,6 +380,11 @@ ones, take precedence. `unset`, `env -u` and `env -i` suppress these
 defaults in their scope. Use `stty size </dev/tty` for the actual
 dimensions regardless of overrides.
 
+A new window defaults to 70 columns and 24 rows in Monaco 9. Saved
+window sizes still take precedence. Local command output wraps at spaces
+when possible. A word wider than the window continues on the next row.
+These display breaks leave the text in pipes, files and transcripts intact.
+
 The local terminal supports command and pathname completion, persistent
 history, word editing, wrapped input, searchable scrollback, selection,
 transcript saving and Macintosh Clipboard text. **File → Save Transcript**
@@ -356,7 +418,7 @@ two Cloudy, one Fog and two Rain observations, then the warmest reading,
 Switch between the light and dark terminals shown here with
 `prefs colours light` and `prefs colours dark`.
 
-After installing 0.9.2, quit Clarice and double-click `Report` in Finder. Clarice opens a single text document in `less`. Press
+After installing 0.9.3, quit Clarice and double-click `Report` in Finder. Clarice opens a single text document in `less`. Press
 `q` to return to the prompt. You can read a script this way without
 running it. If Clarice is already running, use `less Report` or `vi Report`
 from the file's folder.
@@ -390,7 +452,7 @@ passwords. Services start disabled. `telnetd` and `seriald` share one
 remote session slot managed by `remote`. Prefer the modem port for
 serial use. Printer-port interoperability remains uncertain.
 
-In **Preferences → Telnet** or **Preferences → FTP**, enter one IPv4
+In **Preferences → Services → Telnet** or **Preferences → Services → FTP**, enter one IPv4
 address such as `192.0.2.42` or a trusted network such as
 `192.0.2.0/24`. The latter lets any computer on that network try to
 sign in. Use the network address with a prefix from 1 to 32. A /32
@@ -398,7 +460,7 @@ allows one address. Both dialogs require a password. Telnet keeps its
 saved settings across launches but starts disabled. Passwordless Telnet
 requires one explicit address on the command line.
 
-Use **Preferences → FTP** to share an existing folder while you work.
+Use **Preferences → Services → FTP** to share an existing folder while you work.
 Set a temporary password. The login is `clarice`.
 The default control and passive data ports are 2121 and 2122. Transfers
 pause during long foreground commands. Check `remote status` and stop
@@ -429,8 +491,18 @@ older installation can lack a fork receipt even if its version matches.
 The [Core registry](src/shell-builtins.h) counts callable names, including
 punctuation and diagnostics. `/builtin` is a virtual directory.
 
+In 0.9.3, `cat`, `cp` and `ls` run in Core when lookup
+reaches their former location in `/bin` and the file is absent. Existing
+files and earlier entries on `PATH` take precedence. An explicit command
+such as `/bin/cat message` still works. Use `type cat` to identify the
+implementation, `command -v cat` to test availability, or `builtin cat`
+to select the built-in directly. Directory listings, file tests and
+`appinstall check FILE` operate on actual files. Use `checks` to check
+the three built-ins and a sample of the installed CLX tools.
+
 | Interface | Names |
 | --- | --- |
+| File operations | `cat` `cp` `ls` |
 | Shell and scope | `sh` `.` `set` `shift` `env` `export` `unset` `readonly` |
 | Script arguments, execution and cleanup | `getopts` `eval` `exec` `trap` |
 | Flow and predicates | `test` `[` `true` `false` `:` `break` `continue` `return` `exit` |
@@ -449,13 +521,13 @@ binary NUL, with 32-bit integers and no floating-point conversions.
 ### Standard utilities
 
 The [installer manifest](src/standard-commands.inc) names the standard
-CLX commands. The tables identify the main implementation of each.
+CLX commands. Clarice 0.9.3 installs 65 external tools. The
+tables also cover the three file commands now built into Core.
 [Third-party notices](THIRD_PARTY.md) cover the supporting libraries,
 port-specific changes and licences.
 
-Version 0.9.2 adds `uname`, `gestalt`, `date`, `macerr`,
-`hfspath`, `stat`, `gzip`, `gunzip` and `hexdump` to the 59 utilities
-in v0.9.1, bringing the standard collection to 68.
+The three commands moved into Core account for the change from 68
+external tools in 0.9.2 to 65 in 0.9.3. All three remain available.
 
 | Files and devices | Origin | Capabilities and differences |
 | --- | --- | --- |
@@ -529,8 +601,8 @@ Decode it on writable HFS and open **Install Clarice**.
 | Build output | Contents |
 | --- | --- |
 | `work/build/Clarice.bin` | MacBinary application with both forks |
-| `work/distribution/kit/` | Core, managed utilities and notices |
-| `work/distribution/Clarice-release.tar` | USTAR package for the updater |
+| `work/distribution/kit/` | Core, managed utilities, both archive helpers and notices |
+| `work/distribution/Clarice-release.tar` | USTAR package for the updater, excluding the two native archive helpers |
 | `work/install-ux/build/Clarice.bin` | Install Clarice |
 | `work/update-helper/ClariceUpdater.bin` | Recover Clarice |
 
@@ -594,11 +666,11 @@ sh scripts/build-busybox-hexdump.sh
 
 The script verifies the BusyBox archive and downloads it if missing. For an
 offline build with the compiler already present, you can first extract the
-same archive from the [v0.9.2 source package](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.9.2/Clarice-0.9.2-2026112148-Source.tar.gz)
+same archive from the [v0.9.3 source package](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.9.3/Clarice-0.9.3-2026112166-Source.tar.gz)
 in the checkout root.
 
 ```sh
-tar -xzf Clarice-0.9.2-2026112148-Source.tar.gz work/busybox/busybox-1.37.0.tar.bz2
+tar -xzf Clarice-0.9.3-2026112166-Source.tar.gz work/busybox/busybox-1.37.0.tar.bz2
 ```
 
 The full build installs `hexdump` automatically. To check a separate

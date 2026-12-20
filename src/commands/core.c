@@ -12,6 +12,7 @@ extern void *cli_alloc(unsigned long);
 extern void cli_free(void *);
 extern short output_ref, input_ref;
 extern int output_error, script_depth;
+extern int cli_isatty(int);
 extern void emit(const char *, long), say(const char *), errsay(const char *),
     error(const char *, int);
 extern int resolve_ex(const char *, char *, char *, int), resolve(const char *, char *);

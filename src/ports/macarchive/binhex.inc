@@ -24,8 +24,13 @@ static int extract_hqx(FILE *fp, const char *dir) {
         uint32_t left = f.length[k];
         while (!e && left) {
             int want = left < sizeof buffer ? left : sizeof buffer;
-            if (archive_hqx_read(buffer, want) != want)
-                e = paramErr;
+            for (int i = 0; !e && i < want; i += 256) {
+                int count = want - i > 256 ? 256 : want - i;
+                if (archive_hqx_read(buffer + i, count) != count)
+                    e = paramErr;
+                if (!e && i + count < want)
+                    e = poll_input();
+            }
             if (!e)
                 e = write_exact(ref, buffer, want);
             if (!e)

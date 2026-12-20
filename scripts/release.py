@@ -127,6 +127,32 @@ def save(path, data):
     tmp.replace(path)
 
 
+WORKERS = {"ArchiveWorker": b"CaM5", "ArchiveWorker1M": b"CaM1"}
+
+
+def archive_workers(root):
+    """Seal both native applications as installer components, outside the CLX inventory."""
+    records = []
+    for name, creator in WORKERS.items():
+        path = root / "work/archive-worker" / (name + ".bin")
+        raw = path.read_bytes()
+        data, size = struct.unpack_from(">II", raw, 83)
+        if (
+            path.is_symlink()
+            or raw[65:73] != b"APPL" + creator
+            or raw[2:2 + raw[1]] != name.encode("ascii")
+            or data
+            or size < 256
+            or len(raw) != 128 + ((size + 127) // 128) * 128
+            or binascii.crc_hqx(raw[:124], 0) != int.from_bytes(raw[124:126], "big")
+        ):
+            raise ValueError("invalid ArchiveWorker application: " + name)
+        resource = raw[128:128 + size]
+        records.append(dict(name=name, bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+                            resource=size, crc=binascii.crc32(resource[:16] + resource[128:])))
+    return records
+
+
 def begin(root):
     # Move, never erase, the prior build. Failure cannot expose its outputs as
     # products of this invocation. Also invalidates any previously sealed kit.
@@ -268,6 +294,7 @@ def seal(root):
             crc32=f"{binascii.crc32(core.read_bytes()):08x}",
         ),
         commands=records,
+        workers=archive_workers(root),
     )
     release["identity"] = hashlib.sha256(json.dumps(release, sort_keys=True).encode()).hexdigest()
     save(state / "sealed.json", release)
@@ -287,6 +314,8 @@ def verified(root):
         or release["about"] != about_metadata(root)
     ):
         raise ValueError("source/build changed since complete build")
+    if release.get("workers") != archive_workers(root):
+        raise ValueError("ArchiveWorker seal mismatch")
     if [(x["name"], x["image"]) for x in release["commands"]] != entries(root):
         raise ValueError("incomplete command inventory")
     for path, rec in [(root / "work/build/Clarice.bin", release["core"])] + [
@@ -314,6 +343,7 @@ def installer_stamp(root):
     # Keep the same native resource-fork scope as update/fork-crc.h.
     fields = dict(
         build=release["build"],
+        workers_size=sum(worker["resource"] for worker in release["workers"]),
         tools_size=sum(tool["bytes"] for tool in release["commands"]),
         data_size=data_size,
         resource_size=resource_size,
@@ -326,6 +356,9 @@ def installer_stamp(root):
         f"static const uint32_t offline_core_{name} = {value}UL;\n"
         for name, value in fields.items()
     )
+    for key in ("resource", "crc"):
+        values = ", ".join(f"{worker[key]}UL" for worker in release["workers"])
+        text += f"static const uint32_t offline_worker_{key}[] = {{{values}}};\n"
     if not output.exists() or output.read_text() != text:
         temporary = output.with_suffix(".writing")
         temporary.write_text(text)

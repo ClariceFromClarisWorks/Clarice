@@ -220,14 +220,22 @@ static void parent_path(char *s) {
     else if (p)
         *p = 0;
 }
+/* A stream can use its final HFS lookup for an immediate open or create.
+   A zero volume means to use the full path. Never retain this across a yield. */
+typedef struct {
+    short volume;
+    long parent;
+    int resource, missing;
+} StreamTarget;
+
 /* Resolve one component at a time: a link/.. applies to the target's parent.
    No recursion, fixed buffers, at most 16 traversals per operation. */
 static int resolve_full(const char *s, char *native, char *canonical, int follow,
-                        CInfoPBRec *result, int *stream_fork) {
+                        CInfoPBRec *result, StreamTarget *stream) {
     char pending[PATH_CAP], done[PATH_CAP] = "/", part[100], target[PATH_CAP];
     int links = 0, have_info = 0;
-    if (stream_fork)
-        *stream_fork = 0;
+    if (stream)
+        *stream = (StreamTarget){0};
     CInfoPBRec pb;
     if (!*s)
         return bdNamErr; /* An empty operand is not the working directory. */
@@ -288,7 +296,7 @@ static int resolve_full(const char *s, char *native, char *canonical, int follow
             /* Stop before catalog lookup, including for a preexisting HFS
              * file or link of the same name. Only stream opens may use it. */
             /* Informational nodes never provide a stream. */
-            if (*pending || !stream_fork || slot == SLOT_INFO) {
+            if (*pending || !stream || slot == SLOT_INFO) {
                 /* Read-only listing can recognize a reserved final name.
                  * A descendant or failed traversal never identifies a device. */
                 if (!*pending && canonical)
@@ -302,9 +310,17 @@ static int resolve_full(const char *s, char *native, char *canonical, int follow
          * leaf may contain slashes, so split only on the native colon. */
         const char *leaf = have_info ? strrchr(native, ':') : NULL;
         if (leaf && strncmp(done, "/mnt/", 5) && pb.dirInfo.ioDrDirID >= 2 &&
-            pb.dirInfo.ioVRefNum < 0)
-            e = catalog_info(leaf + 1, &pb, pb.dirInfo.ioVRefNum, pb.dirInfo.ioDrDirID);
-        else
+            pb.dirInfo.ioVRefNum < 0) {
+            short volume = pb.dirInfo.ioVRefNum;
+            long parent = pb.dirInfo.ioDrDirID;
+            e = catalog_info(leaf + 1, &pb, volume, parent);
+            if (stream && !*pending && !links &&
+                (e == fnfErr || (!e && !(pb.hFileInfo.ioFlAttrib & 16) && !is_link(&pb)))) {
+                stream->volume = volume;
+                stream->parent = parent;
+                stream->missing = e == fnfErr;
+            }
+        } else
             e = info(native, &pb);
         if (e) {
             have_info = 0;
@@ -317,6 +333,15 @@ static int resolve_full(const char *s, char *native, char *canonical, int follow
                     if (canonical)
                         strcpy(canonical, "/sys");
                     return permErr;
+                }
+                /* Only a non-following caller requesting both the canonical path
+                   and leaf status accepts a missing final component. Globbing
+                   and link tests require a real catalog entry on success. */
+                if (!follow && result && canonical) {
+                    result->hFileInfo.ioResult = fnfErr;
+                    if (canonical)
+                        strcpy(canonical, done);
+                    return 0;
                 }
                 break;
             }
@@ -343,8 +368,8 @@ static int resolve_full(const char *s, char *native, char *canonical, int follow
             /* Recognize the suffix only after a real non-directory lookup.
              * Directories keep their literal children, including ..namedfork.
              * Never expose the underlying native path to a mutating caller. */
-            if (stream_fork && !strcmp(pending, "/..namedfork/rsrc")) {
-                *stream_fork = 1;
+            if (stream && !strcmp(pending, "/..namedfork/rsrc")) {
+                stream->resource = 1;
                 return 0;
             }
             return dirNFErr;
@@ -366,14 +391,17 @@ static int resolve_ex(const char *s, char *native, char *canonical, int follow) 
     return resolve_full(s, native, canonical, follow, 0, 0);
 }
 /* Only a reader can accept a separate fork selector. */
-static int stream_resolve(const char *s, char *native, int *resource) {
-    int fork;
-    int e = resolve_full(s, native, NULL, 1, NULL, &fork);
+static int stream_target(const char *s, char *native, int *resource, StreamTarget *stream) {
+    int e = resolve_full(s, native, NULL, 1, NULL, stream);
     if (!e && resource)
-        *resource = fork;
-    else if (!e && fork)
+        *resource = stream->resource;
+    else if (!e && stream->resource)
         return permErr;
     return e;
+}
+static int stream_resolve(const char *s, char *native, int *resource) {
+    StreamTarget stream;
+    return stream_target(s, native, resource, &stream);
 }
 /* Same-operation metadata only: no retained pathname/catalog cache. */
 static int cli_resolve_info(const char *s, char *native, char *canonical, CInfoPBRec *result) {

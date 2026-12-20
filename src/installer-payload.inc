@@ -1,6 +1,6 @@
 /* Installer-only uncompressed payload staging. The application remains an
  * ordinary MacBinary-wrapped APPL; its data fork is standard USTAR. Reuse the
- * existing offline installer after decoding the two bundled applications.
+ * existing offline installer after decoding the bundled applications.
  * Scratch identities belong to this invocation and never authorize recursive
  * deletion of unrelated files. A reset leaves an identifiable scratch folder. */
 #include "update/install-tar.h"
@@ -61,14 +61,17 @@ static int installer_payload_file(InstallerPayload *p, const char *path, uint32_
                                   long *id) {
     unsigned char header[128];
     const char *leaf = strrchr(path, ':') + 1;
-    int application = !strcmp(leaf, "Clarice") || !strcmp(leaf, "Recover Clarice");
+    int worker = offline_worker_index(leaf);
+    int application = worker >= 0 || !strcmp(leaf, "Clarice") || !strcmp(leaf, "Recover Clarice");
     UpdatePackage package;
     int e = 0;
     if (application) {
         e = recovery_read(p->input, header, sizeof header);
         if (!e)
             e = update_package_kind(header, size, &package,
-                                    !strcmp(leaf, "Clarice") ? "CLRC" : "CLUP");
+                                    worker >= 0                ? offline_creators[worker]
+                                    : !strcmp(leaf, "Clarice") ? "CLRC"
+                                                               : "CLUP");
     }
     if (e)
         return e;
@@ -78,7 +81,9 @@ static int installer_payload_file(InstallerPayload *p, const char *path, uint32_
                               application                   ? 'APPL'
                               : strstr(path, ":Utilities:") ? 'CLX1'
                                                             : 'TEXT',
-                              application && !strcmp(leaf, "Recover Clarice") ? 'CLUP' : 'CLRC');
+                              worker >= 0 ? offline_worker_creator(worker)
+                              : application && !strcmp(leaf, "Recover Clarice") ? 'CLUP'
+                                                                                : 'CLRC');
     if (e)
         return e;
     CInfoPBRec cat;

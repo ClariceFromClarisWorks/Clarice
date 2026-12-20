@@ -30,6 +30,9 @@ for name, image in entries:
         dict(name=name, image=image, bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
     )
 shutil.copyfile(root / "work/build/Clarice.bin", out / "Clarice.bin")
+for worker in sealed["workers"]:
+    name = worker["name"] + ".bin"
+    shutil.copyfile(root / "work/archive-worker" / name, out / name)
 (out / "Read Me.txt").write_bytes(
     (root / "INSTALL.md")
     .read_text()
@@ -52,6 +55,9 @@ for name, source in {
     "libtelnet-COPYING.txt": "src/commands/vendor/libtelnet/COPYING",
     "libtelnet-AUTHORS.txt": "src/commands/vendor/libtelnet/AUTHORS",
     "fastpbkdf2-LICENSE.txt": "src/commands/remote/vendor/fastpbkdf2/LICENSE",
+    "MacExtract-LICENSE.txt": "src/vendor/macextract/LICENSE",
+    "MacExtract-NOTICE.txt": "src/vendor/macextract/NOTICE",
+    "MacExtract-zlib.txt": "src/vendor/macextract/third_party/zlib/LICENSE",
     "MacArchive-Notices.txt": "work/macarchive/package/NOTICES.txt",
     "pico-LICENSE.txt": "src/commands/vendor/picohttpparser/LICENSE",
     "mactcp-LICENSE.txt": "src/commands/vendor/mactcp/LICENSE",

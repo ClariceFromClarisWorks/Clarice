@@ -45,6 +45,14 @@ static int recovery_restore_flush(void *v) {
 static int recovery_target(const RecoveryHeader *h, const char *name, char target[256]) {
     if (!strcmp(name, "@core"))
         return recovery_core_target(h, target);
+    if (recovery_worker(name)) {
+        if (strlen(h->root) + strlen("etc:clarice:") + strlen(name) > 256)
+            return bdNamErr;
+        strcpy(target, h->root);
+        strcat(target, "etc:clarice:");
+        strcat(target, name + 1);
+        return 0;
+    }
     const char *middle = !strcmp(name, "@catalog") ? "etc:clarice:installed.catalog" : "bin:";
     if (strlen(h->root) + strlen(middle) + strlen(name) + 1 > 256)
         return bdNamErr;
@@ -65,9 +73,21 @@ static int recovery_restore_absent(const RecoveryHeader *h, const RecoveryFile *
         return 0;
     if (e)
         return e;
-    if (c.hFileInfo.ioFlAttrib & 17 || c.hFileInfo.ioFlFndrInfo.fdCreator != 'CLRC')
+    if (c.hFileInfo.ioFlAttrib & 17)
         return paramErr;
-    if (!strcmp(f->name, "@catalog")) {
+    if (recovery_worker(f->name)) {
+        uint32_t crc;
+        if (c.hFileInfo.ioFlFndrInfo.fdType != 'APPL' ||
+            c.hFileInfo.ioFlFndrInfo.fdCreator !=
+                (!strcmp(f->name, "@ArchiveWorker") ? 'CaM5' : 'CaM1') ||
+            c.hFileInfo.ioFlLgLen || (uint32_t)c.hFileInfo.ioFlRLgLen != f->resource)
+            return paramErr;
+        e = recovery_fork(target, 0, 1, f->resource, &crc, 1);
+        if (!e && crc != f->resource_crc)
+            return paramErr;
+    } else if (c.hFileInfo.ioFlFndrInfo.fdCreator != 'CLRC')
+        return paramErr;
+    else if (!strcmp(f->name, "@catalog")) {
         short ref;
         e = update_open(target, 0, 0, &ref);
         if (e)

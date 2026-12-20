@@ -34,3 +34,30 @@ under the [MIT licence](peeler.LICENSE). The method 13 and Compact Pro
 adaptations retain the decoder tables and streaming algorithms. Clarice
 supplies bounded input, per-fork allocation, CRC checks, cancellation and
 HFS staging. No Peeler code is used for StuffIt 5 or by the updater.
+
+## ArchiveWorker for MultiFinder
+
+The decoder in this separate Macintosh application is adapted from
+[uzTools/MacExtract v0.48.0](https://github.com/uzTools/MacExtract/tree/fd7eac44cd1abdf09d8311228a1a13ec146e5c98),
+commit `fd7eac44cd1abdf09d8311228a1a13ec146e5c98`.
+Copyright (C) 2026 by the MacExtract authors. The original engine is
+[0BSD](../../vendor/macextract/LICENSE). See the upstream
+[provenance and exceptions](../../vendor/macextract/NOTICE).
+The unmodified inflate subset of zlib 1.3.1 by Jean-loup Gailly and Mark Adler
+retains the [zlib licence](../../vendor/macextract/third_party/zlib/LICENSE).
+Preserve both licence files, the upstream NOTICE and the original source headers.
+
+Clarice supplies the application, request and reply handling, cooperative
+event processing, progress, cancellation and HFS output. The engine is
+compiled directly for 68000 without MacExtract's user interface or overlays.
+The selected format table in `unc_formats.h` omits SpaceSaver and StuffIt 5.
+The classic reader in `fmt_sit.c` omits its call to the Arsenic decoder and
+`unc_crypt.c` omits the StuffIt 5 key routine. The final blank line was removed from
+`fmt_dd_probe.c` and `unc_implode.c`. The original Clarice StuffIt 5 implementation remains on the standard command path. The helper contains
+neither Aladdin's SpaceSaver dictionary nor Apple's floppy and folder art.
+The upstream NOTICE covers the original project, including material omitted
+here. Clarice's own code remains GPL-2.0-only.
+
+Both helper sizes limit the allocation in
+`fmt_nufx_bz2.c` to the maximum RLE representation of the declared NuFX
+thread length. The BZip2 level ceiling and output checks still apply.

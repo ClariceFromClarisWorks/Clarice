@@ -35,6 +35,9 @@ upstream endorsement. Add a row and display annotation when adding a component.
 | Unicode Character Database | Unicode 15.0.0 data used by the sbase rune tables, with reproduction inputs and terms detailed below. | Unicode Character Database; Unicode, Inc. |
 | fastpbkdf2, Telnet and serial services | Joseph Birr-Pixton; CC0-1.0 and source provenance below. | fastpbkdf2 - Telnet and serial services; Joseph Birr-Pixton |
 | macarchive, archive tool | Robert Leslie's hfsutils and the UC Regents' Berkeley compress decoder; source terms below. | macarchive - archive tool; hfsutils - Robert Leslie; Berkeley compress - UC Regents |
+| ArchiveWorker and ArchiveWorker1M | MacExtract v0.48.0 by the MacExtract authors (0BSD), with zlib 1.3.1 by Jean-loup Gailly and Mark Adler. See the archive notices below. | ArchiveWorker and ArchiveWorker1M; MacExtract authors; zlib - Jean-loup Gailly and Mark Adler |
+| Peeler archive decoders | Method 13 and Compact Pro code by pappadf (MIT). | Peeler - pappadf |
+| MacRoman character mapping | ICU 75.1 mapping data from the Unicode Consortium. See the licence below. | MacRoman mapping - ICU, Unicode, Inc. |
 
 The generated awk parser includes the Free Software Foundation's GNU Bison 2.3
 skeleton, GPL-2.0-or-later with its parser-output exception. The grammar,
@@ -100,6 +103,15 @@ redistributions. [Selected sources and adaptations](src/ports/macarchive/UPSTREA
 The macarchive command also uses adapted Peeler method 13 and
 Compact Pro code by pappadf, copyright 2026, under the
 [MIT licence](src/ports/macarchive/peeler.LICENSE). Retain its notice with the package.
+
+Both standard MultiFinder ArchiveWorker applications use the [MacExtract v0.48.0
+engine](src/ports/macarchive/UPSTREAM.md#archiveworker-for-multifinder)
+by the MacExtract authors under [0BSD](src/vendor/macextract/LICENSE)
+and zlib 1.3.1 by Jean-loup Gailly and Mark Adler under the
+[zlib licence](src/vendor/macextract/third_party/zlib/LICENSE). The
+[upstream notice](src/vendor/macextract/NOTICE) records provenance and
+exclusions. The helper omits the SpaceSaver dictionary and Apple art.
+Keep the helper's notices and matching source with any redistribution.
 
 The macroman command uses the round-trip entries in ICU 75.1’s
 `macos-0_2-10.2.ucm` and the existing sbase rune routines. Clarice restores

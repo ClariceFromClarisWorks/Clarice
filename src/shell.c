@@ -36,8 +36,11 @@ static short self_update_resources;
 static short output_ref = -1, input_ref = -1, error_ref = -3, history_ref = -1;
 static int script_depth;
 static int output_error, history_enabled = 1;
-static char home_path[PATH_CAP];
-static char root_path[PATH_CAP], unix_cwd[PATH_CAP] = "/";
+#include "update/locations.h"
+/* One native installation root also supplies the shell temporary
+   directory. Its size follows the native HFS path in the location record. */
+static char root_path[sizeof(((InstallLocations *)0)->data)];
+static char unix_cwd[PATH_CAP] = "/";
 #include "shell-env.inc"
 static unsigned long history_count;
 static int builtin_help(const char *);
@@ -202,8 +205,10 @@ static int open_path(const char *s, short perm, short *ref) {
     return resource ? HOpenRF(0, 0, n, fsRdPerm, ref) : HOpen(0, 0, n, perm, ref);
 }
 #define dispatch_legacy 0
-/* Accept CLX1 native commands and explicitly supported shell scripts. */
-static int program_kind_at(const char *path, short volume, long parent, unsigned char *name) {
+/* Only execution requests a reference. On a CLX match the caller owns
+   the rewound file. Failed seeks fall back to opening it in the loader. */
+static int probe_program(const char *path, short volume, long parent, unsigned char *name,
+                         short *selected_ref) {
     short ref;
     char head[96];
     long n = sizeof head - 1;
@@ -211,11 +216,16 @@ static int program_kind_at(const char *path, short volume, long parent, unsigned
     if (e)
         return 0;
     e = FSRead(ref, &n, head);
+    int clx = (!e || e == eofErr) && n >= 4 && !memcmp(head, "CLX1", 4);
+    if (clx && selected_ref && !SetFPos(ref, fsFromStart, 0)) {
+        *selected_ref = ref;
+        return 2;
+    }
     FSClose(ref);
     if (e && e != eofErr)
         return 0;
     head[n] = 0;
-    if (n >= 4 && !memcmp(head, "CLX1", 4))
+    if (clx)
         return 2;
     if (memchr(head, 0, n))
         return 0;
@@ -230,17 +240,28 @@ static int program_kind_at(const char *path, short volume, long parent, unsigned
     return len >= 3 && !strcmp(path + len - 3, ".sh");
 }
 
-static int program_kind_native(const char *path, const char *native) {
+static int program_kind_at(const char *path, short volume, long parent, unsigned char *name) {
+    return probe_program(path, volume, parent, name, NULL);
+}
+static int program_kind_native(const char *path, const char *native, const CInfoPBRec *entry,
+                               short *selected_ref) {
     unsigned char name[256];
+    /* The resolver has just inspected this exact leaf, including any
+       final link traversal. No parent survives the open. */
+    if (entry && entry->hFileInfo.ioVRefNum < 0 && entry->hFileInfo.ioFlParID >= 2) {
+        pstr(name, strrchr(native, ':') + 1);
+        return probe_program(path, entry->hFileInfo.ioVRefNum, entry->hFileInfo.ioFlParID, name,
+                             selected_ref);
+    }
     pstr(name, native);
-    return program_kind_at(path, 0, 0, name);
+    return probe_program(path, 0, 0, name, selected_ref);
 }
 /* Reuse the resolved path while choosing an executable; no resident cache. */
 static int program_kind(const char *path) {
     char native[PATH_CAP];
     if (resolve(path, native))
         return 0;
-    return program_kind_native(path, native);
+    return program_kind_native(path, native, NULL, NULL);
 }
 
 static int path_entry(const char **cursor, char *out) {
@@ -271,10 +292,57 @@ static int repeated_directory(const char *path, const char *last) {
     return 0;
 }
 
+enum { PROGRAM_BUILTIN = 3 };
+
+/* A resident tool occupies its old PATH position only if its catalog entry
+ * is absent. Never bypass a replacement, broken link, or unreadable file.
+ * Keep this fallback local to command selection, not general file access. */
+static int select_program(char *path, int *kind, char *native, short *selected_ref) {
+    CInfoPBRec pb;
+    /* Resolve the parent of a relative or dotted spelling normally. The
+       final leaf must itself be missing, even if a symlink is dangling. */
+    const char *leaf = strrchr(path, !strncmp(path, "native:", 7) ? ':' : '/');
+    int direct = leaf && leaf - path == 4 && !strncasecmp(path, "/bin/", 5);
+    if (leaf) {
+        for (int i = 0; builtins[i].name[0]; i++) {
+            const char *name = builtins[i].name;
+            if (builtins[i].rank != BUILTIN_PATH || !same_name(leaf + 1, name))
+                continue;
+            int absent;
+            if (direct)
+                absent = !native_path(path, native) && info(native, &pb) == fnfErr;
+            else {
+                char canonical[PATH_CAP];
+                absent = !resolve_full(path, native, canonical, 0, &pb, NULL) &&
+                         pb.hFileInfo.ioResult == fnfErr && !strncasecmp(canonical, "/bin/", 5) &&
+                         same_name(canonical + 5, name);
+            }
+            if (absent) {
+                strcpy(path, "/bin/");
+                strcpy(path + 5, name);
+                if (kind)
+                    *kind = PROGRAM_BUILTIN;
+                return 1;
+            }
+            break;
+        }
+    }
+    if (cli_resolve_info(path, native, 0, &pb))
+        return 0;
+    if (pb.hFileInfo.ioFlAttrib & 16)
+        return -1;
+    int k =
+        dispatch_legacy ? program_kind(path) : program_kind_native(path, native, &pb, selected_ref);
+    if (!k)
+        return -1;
+    if (kind)
+        *kind = k;
+    return 1;
+}
+
 /* Share the execution search with queries that need to continue past one hit. */
 static int next_program(const char **cursor, const char *name, char *out, int *kind, char *native,
-                        int *rejected, const char *start) {
-    CInfoPBRec pb;
+                        int *rejected, const char *start, short *selected_ref) {
     while (*cursor) {
         const char *last = *cursor;
         if (!path_entry(cursor, out))
@@ -286,45 +354,33 @@ static int next_program(const char **cursor, const char *name, char *out, int *k
         size_t n = strlen(out);
         if (n + strlen(name) + 2 >= PATH_CAP)
             continue;
-        strcat(out, "/");
+        if (out[n - 1] != '/')
+            strcat(out, "/");
         strcat(out, name);
-        if (cli_resolve_info(out, native, 0, &pb))
-            continue;
-        if (!(pb.hFileInfo.ioFlAttrib & 16)) {
-            int k = dispatch_legacy ? program_kind(out) : program_kind_native(out, native);
-            if (k) {
-                if (kind)
-                    *kind = k;
-                return 1;
-            }
-        }
-        *rejected = 1;
+        int found = select_program(out, kind, native, selected_ref);
+        if (found > 0)
+            return 1;
+        if (found < 0)
+            *rejected = 1;
     }
     return 0;
 }
 
-static int command_path_native(const char *name, char *out, int *kind, char *native) {
-    CInfoPBRec pb;
+static int command_path_native(const char *name, char *out, int *kind, char *native,
+                               short *selected_ref) {
     int rejected = 0;
     if (strchr(name, '/') || !strncmp(name, "native:", 7)) {
         if (strlen(name) >= PATH_CAP)
             return -1;
         strcpy(out, name);
-        if (cli_resolve_info(out, native, 0, &pb))
-            return 0;
-        if (!(pb.hFileInfo.ioFlAttrib & 16)) {
-            int k = dispatch_legacy ? program_kind(out) : program_kind_native(out, native);
-            if (k) {
-                if (kind)
-                    *kind = k;
-                return 1;
-            }
-        }
+        int found = select_program(out, kind, native, selected_ref);
+        if (found >= 0)
+            return found;
         errsay("command is not an executable command\n");
         return -1;
     }
     const char *p = env_get("PATH");
-    if (next_program(&p, name, out, kind, native, &rejected, NULL))
+    if (next_program(&p, name, out, kind, native, &rejected, NULL, selected_ref))
         return 1;
     if (rejected)
         errsay("PATH command found, but it is not an executable command\n");
@@ -333,7 +389,7 @@ static int command_path_native(const char *name, char *out, int *kind, char *nat
 /* Resolution metadata belongs to this selection only, never to a cache. */
 static int command_path(const char *name, char *out, int *kind) {
     char native[PATH_CAP];
-    return command_path_native(name, out, kind, native);
+    return command_path_native(name, out, kind, native, NULL);
 }
 
 static int stream_input_open(const char *path, short *ref, int *borrowed) {
@@ -364,7 +420,8 @@ static int stream_input_open(const char *path, short *ref, int *borrowed) {
 static int redirect(const char *s, int append, int exclusive, int *borrowed) {
     char p[PATH_CAP];
     unsigned char n[256];
-    int e = stream_resolve(s, p, NULL);
+    StreamTarget target;
+    int e = stream_target(s, p, NULL, &target);
     if (e)
         return e;
     int slot = device_slot(p);
@@ -378,20 +435,17 @@ static int redirect(const char *s, int append, int exclusive, int *borrowed) {
     }
     if (slot >= 0)
         return serial_stream_open(slot, 1, &output_ref);
-    pstr(n, p);
-    /* HCreate decides exclusivity in one catalog operation. Never open an
-       existing file for writing after a failed noclobber create. */
-    if (exclusive) {
-        e = HCreate(0, 0, n, 'CLRC', 'TEXT');
-        if (!e)
-            e = HOpen(0, 0, n, fsWrPerm, &output_ref);
-        return e;
-    }
-    e = HOpen(0, 0, n, fsWrPerm, &output_ref);
+    /* No yield since the final lookup. Let HCreate arbitrate a new
+       entry even if a concurrent writer took the name in the meantime. */
+    pstr(n, target.volume ? strrchr(p, ':') + 1 : p);
+    e = exclusive || target.missing ? fnfErr
+                                    : HOpen(target.volume, target.parent, n, fsWrPerm, &output_ref);
     if (e == fnfErr) {
-        e = HCreate(0, 0, n, 'CLRC', 'TEXT');
+        e = HCreate(target.volume, target.parent, n, 'CLRC', 'TEXT');
         if (!e)
-            e = HOpen(0, 0, n, fsWrPerm, &output_ref);
+            e = HOpen(target.volume, target.parent, n, fsWrPerm, &output_ref);
+        if (exclusive)
+            return e;
     }
     if (e) {
         output_ref = -1;
@@ -590,10 +644,8 @@ int shell_install_init(const char *core, const char *data) {
     int e = locations_write(&p);
     if (!e)
         e = namespace_install();
-    if (!e) {
+    if (!e)
         strcpy(shell_cwd, root_path);
-        strcpy(home_path, root_path);
-    }
     return e;
 }
 #endif
@@ -633,7 +685,6 @@ int shell_init(void) {
             return e;
     }
     strcpy(shell_cwd, root_path);
-    strcpy(home_path, root_path);
     migrate_reports();
     env_set("PATH=/bin:/usr/bin");
     shell_state_path(path, "clarice.history", "Clarice History");
@@ -1057,16 +1108,24 @@ static int creator_application(long creator, char *path) {
 /* Never execute a command from the caller's PATH or run a script in their
    working directory. Exercise the parser and read the standard tool headers. */
 static int installation_checks(void) {
-    static const char *tools[] = {"/bin/ls", "/bin/cat", "/bin/grep"};
+    static const char *tools[] = {"/bin/ls",   "/bin/cat", "/bin/cp",
+                                  "/bin/grep", "/bin/wc",  "/bin/mv"};
     int status = selftest();
     if (status == 130)
         return status;
     for (unsigned i = 0; i < sizeof tools / sizeof tools[0]; i++) {
         if (app_yield())
             return 130;
-        int readable = program_kind(tools[i]) == 2;
+        int kind;
+        char path[PATH_CAP];
+        int resident = i < 3;
+        int readable =
+            command_path(tools[i], path, &kind) > 0 && kind == (resident ? PROGRAM_BUILTIN : 2);
         say(tools[i]);
-        say(readable ? " header OK\n" : " missing or invalid header\n");
+        if (resident)
+            say(readable ? " builtin OK\n" : " missing or shadowed builtin\n");
+        else
+            say(readable ? " header OK\n" : " missing or invalid header\n");
         if (!readable)
             status = 1;
     }
@@ -1367,6 +1426,9 @@ static int history_list(void) {
     return 0;
 }
 
+static int resident_cat(int, char **);
+static int ls_command(int, char **);
+static int resident_cp(int, char **);
 static int run_args(int argc, char **av) {
     int i, status = 0;
     if (!argc)
@@ -1491,6 +1553,12 @@ static int run_args(int argc, char **av) {
     else if (!strcmp(av[0], "appinstall"))
         status = argc == 2 && !strcmp(av[1], "--help") ? builtin_help("appinstall")
                                                        : appinstall_command(argc, av);
+    else if (!strcmp(av[0], "cat"))
+        status = resident_cat(argc, av);
+    else if (!strcmp(av[0], "ls"))
+        status = ls_command(argc, av);
+    else if (!strcmp(av[0], "cp"))
+        status = resident_cp(argc, av);
     else if (!strcmp(av[0], "pwd")) {
         say(unix_cwd);
         say("\n");
@@ -1610,7 +1678,8 @@ static int run_args(int argc, char **av) {
         command_install_hint(av[0]);
         status = 127;
     }
-    if (output_error)
+    /* A closed diagnostic stream must not mask a utility's usage status. */
+    if (output_error && status != 130 && (!status || builtin_rank(av[0]) != BUILTIN_PATH))
         status = 1;
     shell_status = status;
     return status;
@@ -1648,3 +1717,16 @@ static void complete_functions(Completion *c) {
 #include "offline-install.inc"
 #include "offline-uninstall.inc"
 #endif
+
+#include "commands/created.c"
+#include "commands/decimal.c"
+#define CLARICE_TOOL "cat"
+#define clarice_main resident_cat
+#include "commands/core.c"
+#undef clarice_main
+#undef CLARICE_TOOL
+
+#define CLARICE_TOOL "cp"
+#define CLARICE_RESIDENT_CP 1
+#define clarice_main resident_cp
+#include "commands/files.c"

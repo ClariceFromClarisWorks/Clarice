@@ -1,5 +1,27 @@
 #include "reflow.h"
 #include <string.h>
+
+/* Called only on overflow into a cleared row. A write can end mid-word,
+   so look behind in history instead of buffering or scanning every byte.
+   Keep the separator on the old row for copy, search and transcripts. */
+int terminal_carry(char *previous, char *next, int width, char incoming) {
+    int split = width;
+    if (previous[TERM_LAYOUT] != TERM_PROSE || incoming == ' ' || previous[width - 1] == ' ')
+        return 0;
+    while (split && previous[split - 1] != ' ')
+        --split;
+    if (!split)
+        return 0;
+    int count = width - split;
+    /* The carried word has no separator. Move and clear it in one pass. */
+    char *from = previous + split;
+    for (int i = 0; i < count; ++i) {
+        *next++ = *from;
+        *from++ = 0;
+    }
+    return count;
+}
+
 static void advance(TerminalReflow *out, int soft) {
     out->wraps[out->end & out->mask] = (unsigned char)soft;
     out->end++;
@@ -24,8 +46,14 @@ void terminal_reflow(TerminalReflow *out, const char lines[TERM_ROWS][TERM_COLS]
         /* A source row contains no hard breaks. Copy through the next wrap in
      one span, preserving the original deferred wrap at exact-width endings. */
         for (int i = 0; i < n;) {
-            if (out->column == width)
+            if (out->column == width) {
+                char *full = out->lines[out->end & out->mask];
                 advance(out, 1);
+                out->column = terminal_carry(full, out->lines[out->end & out->mask], width, s[i]);
+            }
+            /* Joining a space-free span must not hide a preceding separator. */
+            if (s[TERM_LAYOUT])
+                out->lines[out->end & out->mask][TERM_LAYOUT] = s[TERM_LAYOUT];
             int span = width - out->column;
             if (span > n - i)
                 span = n - i;

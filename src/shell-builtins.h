@@ -1,8 +1,9 @@
+#pragma once
 /* A compact shared registry, also used by ls. No runtime directory or handles.
  * Special commands retain prefix assignments. Early commands also precede functions. */
-enum { BUILTIN_NORMAL = 1, BUILTIN_EARLY, BUILTIN_SPECIAL };
+enum { BUILTIN_NORMAL = 1, BUILTIN_PATH, BUILTIN_EARLY, BUILTIN_SPECIAL };
 static const struct {
-    char name[12];
+    const char *name;
     unsigned char rank;
 } builtins[] = {
     {".", BUILTIN_SPECIAL},
@@ -12,6 +13,7 @@ static const struct {
     {"appinstall", BUILTIN_NORMAL},
     {"break", BUILTIN_SPECIAL},
     {"builtin", BUILTIN_EARLY},
+    {"cat", BUILTIN_PATH},
     {"cd", BUILTIN_NORMAL},
     {"checks", BUILTIN_NORMAL},
     {"choose", BUILTIN_NORMAL},
@@ -20,6 +22,7 @@ static const struct {
     {"command", BUILTIN_EARLY},
     {"confirm", BUILTIN_NORMAL},
     {"continue", BUILTIN_SPECIAL},
+    {"cp", BUILTIN_PATH},
     {"echo", BUILTIN_NORMAL},
     {"eject", BUILTIN_NORMAL},
     {"env", BUILTIN_EARLY},
@@ -31,6 +34,7 @@ static const struct {
     {"getopts", BUILTIN_EARLY},
     {"help", BUILTIN_NORMAL},
     {"history", BUILTIN_NORMAL},
+    {"ls", BUILTIN_PATH},
     {"open", BUILTIN_NORMAL},
     {"pbcopy", BUILTIN_NORMAL},
     {"pbpaste", BUILTIN_NORMAL},

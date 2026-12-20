@@ -1,0 +1,948 @@
+MacExtract — a universal unarchiver for Classic Mac OS formats
+0BSD (see LICENSE): everything this project wrote itself, the maintainer's
+decision of 2026-11-08 (DECISIONS.md, *the code we wrote*), facts read in
+somebody else's code included: a layout, an offset or a rule is not theirs to
+license, only its expression is (btoa and MAR, below). No file holds code
+transcribed from the references below since 2026-12-13, when the last
+one, src/sit14.c, was written from Aladdin's own decoder. The exceptions:
+third_party/zlib is zlib's; src/ss_dict.h holds Aladdin's bytes,
+mac/macextract_floppy_icon.r Apple's floppy outline and
+mac/macextract_folder_icon.r Apple's folder outline (all three below).
+The application and the CLI link zlib, so a binary carries its licence
+too.
+
+WHAT IS STILL SOMEBODY ELSE'S, IN FULL
+-------------------------------------
+
+Nothing in the engine, since 2026-12-14: no file under `src/` holds a fact
+or code read only in XADMaster, libxad or macutils. Each fact is the
+format's own, from its writer's or reader's code or specification, or
+measured here (below, and DECISIONS.md 2026-12-14, *the tolerances only
+XADMaster had*). The last went that day: the rule `.dl`'s first line was
+found by, macutils' hexbin.c, gave way to SUMacC's own writer, tohex,
+which writes the resource fork's 16-byte header whole on the first line
+(reference/sumacc, cmd/tohex.c and fromhex.c, etc/fromhex.c and
+fromhex.p; Bill Croft, SUMEX, Stanford). No code of SUMacC's or
+BinHex's is in this project; hexbin, tohex and fromhex are built from
+reference/ only to grade against.
+
+This list is the inventory, and since 2026-09-27 it is the only one.
+`tools/check_provenance.py` keeps it honest on every `ci.sh` run: a file
+under `src/` that mentions XADMaster, libxad or macutils must be
+classified as carrying something, and named here, or as historical. A
+file that gains a citation fails the check.
+
+Everything else this engine does that these references also do is
+written from a published description or measured here; the rest of
+this file is which, and when.
+
+The references this project's decoders were written from; none is
+transcribed any more:
+
+  * XADMaster — the engine of The Unarchiver, by Dag Ågren (MacPaw).
+    https://github.com/MacPaw/XADMaster — LGPL-2.1.
+    StuffIt (classic + SIT5), Compact Pro, PackIt and related handles
+    were used as the primary reference. PackIt is none of it any more,
+    container, ciphers or resync (below). Nor ARC since 2026-12-14
+    (`src/fmt_arc.c`): its method numbers, run filter and CRC are
+    ARC 5.21q's own reader's (reference/arc), the methods it does not
+    know deark's, ArcMac's header ArcMac's own specification
+    (reference/notes/ArcMac.DOC), and a name loses its trailing spaces
+    and dots as it does on DOS, measured with PAK 2.51 under DOSBox. Nor DiskDoubler's per-method rules since 2026-12-14
+    (`src/fmt_dd.c`): each is DiskDoubler 3.1.2's own code, read and
+    run here (docs/formats/diskdoubler-splay-stac.md; the XOR's gate,
+    docs/formats/diskdoubler-container.md), or measured on files
+    DiskDoubler wrote; and `DDAR`'s 0x20 flag, libxad's and macutils'
+    reading, is not read, as DD Expand 3.7.7 does not. Nor LZH's OS/2
+    0x7f header, whose creation date is LHA for OS/2 2.08's own source's
+    (header.tex and header.c, in the source.lzh its distribution
+    carries).
+    NOT BinHex, MacBinary, AppleSingle/AppleDouble, zip, tar or gzip:
+    since 2026-09-19 each of those container parsers cites the public
+    document its facts are written in instead (the "CONTAINER FORMAT
+    SPECIFICATIONS" section below). The four things no public document
+    supported, marked as XADMaster's where they were made, are gone
+    since 2026-12-14: the MacBinary CRC-16/0xA001 fallback and
+    nonzero-date test and the byte-swapped AppleSingle header were
+    dropped (a MacBinary I header is taken on its length), and
+    DiskDoubler's stored header CRC of zero is DiskDoubler 3.1.2's own
+    header check (`src/fmt_dd_probe.c`). Since then no fact in the engine
+    is read in XADMaster or libxad. Not the StuffIt split header since
+    2026-11-22 (`src/fmt_sitseg.c`, `src/fmt_sitseg_probe.c`): Aladdin
+    never published it, and every offset is measured off twelve sets
+    StuffIt cut, its B0 56 magic a per-set value since 2026-10-24. The engine has no detect-only
+    signature at all since 2026-10-18, when every format it named
+    without extracting went (DECISIONS.md 2026-10-18, *the formats it
+    only named*). The DiskDoubler probe's headers are not XADMaster's
+    or macutils' since 2026-10-23 — magic, sizes and every CRC
+    position are measured in `docs/formats/diskdoubler-container.md`,
+    and only the zero-CRC rule above is borrowed — and since 2026-09-21
+    the Now Compress probe cites `docs/formats/now-compress.md`, where
+    the file header, the entry record and the byte-sum checksum it
+    tests are measured off nine archives.
+    Nor the part names of a spanned zip (NAME.zNN, NAME.zip last) or
+    a plain split (NAME.NNN) since 2026-11-22: `src/unc_segment.c`
+    cites Info-ZIP Zip 3.0's manual and what Zip 3.0 and 7-Zip 25.01
+    wrote here. Nor Mac OS X's AppleDouble sidecars since 2026-11-22:
+    `src/unc_sidecar.c` takes the "._" names, the header test and the
+    empty Finder info from Apple's copyfile.c, "__MACOSX/" from
+    libarchive's zip reader and the Finder's own zips, and the Spotlight
+    comment's attribute name from Howard Oakley's published description
+    (Eclectic Light, 2020 and 2023); its property list is read from
+    Apple's CoreFoundation (CFBinaryPList.c, ForFoundationOnly.h; APSL
+    2.0), from which no code is copied.
+    Arsenic (StuffIt method 15) no longer: since 2026-09-19
+    `src/sit_arsenic.c` is written from Matthew T. Russotto's public
+    description of the format (reference/notes/arsenic_russotto.md),
+    with a move-to-front in the two-level shape of bzip2's (Julian
+    Seward, BSD-style licence), written from the idea. Nor LZH's
+    static methods: since 2026-09-19 `src/fmt_lzh.c`'s decoders for
+    -lh4- .. -lh7- and for LArc's -lz5-/-lzs- are written from lhasa
+    (below). **Nor that file's header walk, since 2026-09-22**: it is
+    `reference/lha/header.doc.euc` — Masaru Oki's `header.doc`, LHa for
+    UNIX, 2 March 1992, which gives levels 0, 1 and 2 field by field
+    with the extended-header types, the OS IDs and the method IDs —
+    plus lhasa for the four things it does not cover, and
+    `docs/formats/lzh-header.md` says which came from which. A reader
+    written from those alone walks 156 archives and 191 entries with no
+    disagreement (`tools/derive_lzh.py`). One rule is still
+    XADLZHParser.m's and has no specimen anywhere on this machine: that
+    a NUL inside a level 0/1 name field ends the name. Nor the LZW decoder: since 2026-09-19
+    `src/unc_lzw.c` is written from deark's `src/fmtutil-lzw.c` (below)
+    and Welch's algorithm, and neither `LZW.c` nor
+    `XADCompressHandle.m` is a source of it. Nor the canonical
+    code-length Huffman codes in `src/unc_huffman.c`, which follow
+    RFC 1951 section 3.2.2 and puff.c (below) rather than
+    XADPrefixCode.m. Nor, since 2026-09-20, the bit-serialized TREE in
+    that same file, nor the fact that DiskDoubler method 4 and PackIt
+    write the same one: those are
+    `docs/formats/serialized-huffman-tree.md`, this project's own
+    description, derived from the three formats' output by experiment
+    and reproducible with `tools/derive_huffman_tree.py`. StuffIt
+    method 8 went the same way that day —
+    `docs/formats/stuffit-method-8-mw.md`, Miller and Wegman's
+    dictionary rule with the parameters measured off all four method-8
+    forks in the corpus (`tools/derive_stuffit8.py`); its table restart,
+    end-of-stream code and 15-bit ceiling followed on 2026-11-22,
+    measured off a fork StuffIt Deluxe 2.0.1 wrote and off what StuffIt
+    Expander 4.0.2 does with streams built to reach them
+    (`tools/vmac/mwexp.py`). And ARC's
+    member header, its RLE90 filter and its methods 4, 8 and 9 are
+    `docs/formats/arc-container-and-coders.md` since the same day,
+    derived from archives ARC 5.21q wrote to order
+    (`tools/derive_arc.py`); methods 5/6/7 and 10 followed on
+    2026-12-13, from SEA's and PAK's own readers (above). LZH's
+    `-lh2-` and `-lh3-` (`src/unc_lzdyn.c`), transcribed whole from
+    libxad's clients/LhA.c until 2026-12-13, are written since from
+    `docs/formats/lzh-lh2-lh3.md`, read in LHa for UNIX 1.14i-ac's own
+    reader (`dhuf.c`, Yoshizaki's, and `shuf.c`): facts, and no code of
+    LHa's is in this project. StuffIt's method 14 (`src/sit14.c`),
+    transcribed whole from libxad's clients/StuffIt.c until the same
+    day, is written from `docs/formats/stuffit-method-14.md`, read in
+    the 68000 code of Aladdin Expander 5.5 Installer's own decoder, out
+    of a RAM image of the installer running: facts, and no code of
+    Aladdin's or libxad's is in this project. And
+    **Compact Pro** is
+    `docs/formats/compact-pro.md` since the same day — the format's
+    own published description, three pages of The Unarchiver's format
+    wiki, plus the six corrections it needs; a reader written from
+    those alone reads every Compact Pro fork in the corpus, 536 of
+    them (`tools/derive_cpt.py`), so neither XADCompactProParser.m nor
+    XADCompactProLZHHandle.m nor macutils' cpt.c is a source of
+    `src/fmt_cpt.c` any longer. Nor of `src/fmt_sit.c`'s container,
+    its method 13 or `src/sit13_tables.h`: that wiki documents method
+    13 in full, tables included, and
+    `docs/formats/stuffit-method-13.md` carries the two corrections it
+    needs — 897 forks across 103 archives read from the page alone
+    (`tools/derive_sit13.py`), and the tables compared array by array
+    against XADStuffIt13Handle.m's before `gen_sit13_tables.py` was
+    pointed at the page instead. **Since 2026-09-22 `src/fmt_sit.c`
+    owes XADCompressHandle.m and `macunpack/sit.c` nothing at all,
+    and XADStuffItParser.m nothing on the plain path** — method 6 was
+    the last of it. **Its ENCRYPTED fork's key layout** — sixteen bytes
+    of key material at the end of the fork — was XADStuffItParser.m's
+    (`decryptHandleForEntryWithDictionary`) until 2026-09-27, when the
+    three archives StuffIt Deluxe 3.5.1 wrote itself were shown to stop
+    decoding if the sixteen bytes are read anywhere else. This
+    paragraph read "nothing at all" from 2026-09-22 to 2026-09-27.
+    Method 8's last rules left libxad on 2026-11-22 (above).
+    Its fixed code book stopped being macutils' on 2026-09-21 —
+    `src/sit6_tables.h` carried 1,028 bytes of tables derived from
+    `code6[258]` and `sit_dosplit`, and it is now the thirteen
+    (count, length) pairs and the assignment rule
+    `reference/deark/modules/stuffit.c` states (MIT), which reproduce
+    macunpack's tree over every one of the 8,192 bit paths of depth 13
+    (`tools/check_sit6_tree.py`). Its **framing** — the segment
+    header, the stored-segment rule and the PackBits tail — followed
+    on 2026-09-22: `docs/formats/stuffit-method-6.md` describes all
+    three against that same MIT file and `fmtutil-rle.c`'s PackBits
+    codec, with the three places this engine is stricter than either
+    reference measured rather than transcribed, and a reader written
+    from the note alone reads all 11 method-6 forks in the corpus
+    (`tools/derive_sit6.py`). And the RLE90 filter is
+    `reference/notes/rle90_theunarchiver.md`, the format's own
+    published description, which states every rule
+    `unc_internal.h`'s shared filter implements — including the
+    `0x90 0x01` case it calls open and this project settled by
+    measurement. And **DiskDoubler's
+    coders** since 2026-09-21: the same wiki documents methods 6 and 9
+    (`ADn`) and method 10 (`DDn`), and
+    `docs/formats/diskdoubler-dd.md` carries the six corrections they
+    need — including method 10's second form, which the page names and
+    does not describe — so a reader written from those pages alone
+    reads all 39 DD and AD forks in the corpus
+    (`tools/derive_dd.py`); and its methods 2, 5 and 7 since 2026-11-09,
+    from DiskDoubler's own decoders (*DiskDoubler 3.1.2*, below).
+    `src/fmt_dd.c`'s CONTAINERS left this row on
+    2026-09-22 for `docs/formats/diskdoubler-container.md`, this
+    project's own measured description — the wiki names three container
+    pages and none of the three exists, so DiskDoubler 3.7, 4.0 and
+    Pro 4.1 were run here and `tools/derive_ddc.py` makes 643 assertions
+    against the oracle over 91 fixtures with 0 disagreements, the folder
+    records among them (measured against archives 3.7's Combine command
+    wrote). What is still XADMaster's is in the inventory above: the
+    per-method rules, and the `DDAR`
+    `0x20` raw-fork shape (macutils' `macunpack/dd.h` beside it), which
+    no specimen here reaches — it is also what names which forks use
+    method 10's second form.
+    And **the StuffIt 5 container** since 2026-09-22:
+    `reference/notes/sit5_specs_theunarchiver.md` is that same wiki's
+    `StuffIt5Format` page, which this project's own
+    `reference/notes/StuffIt.md` had named in its *Sources* list all
+    along, and `docs/formats/stuffit5-container.md` carries the one
+    correction it needs — its archive-header table gives offset 84
+    twice. A reader written from the page alone reads all 31 StuffIt 5
+    fixtures, 525 entries, agreeing with the oracle on every path and
+    both fork lengths (`tools/derive_sit5.py`). The ENCRYPTED
+    archive, which that page does not describe and no corpus archive
+    exercises, was XADStuffIt5Parser.m's until 2026-09-27; where the
+    hash sits and the MD5-of-MD5 that grades a password are measured
+    since against archives Aladdin's own writers encrypted, and the
+    key, MD5(password)[:5], since 2026-11-09 against the CRCs of every
+    fork they wrote (`tools/derive_sit5crypt.py --macextract`). What is
+    left of it is the inventory's `src/fmt_sit5.c` row.
+    **Now Compress is a different case.** The FORMAT is described by
+    this project — `docs/formats/now-compress.md`, measured off Now
+    Compress 5.0.1 under emulation, with a reader written from that
+    note alone decoding every block of both corpus archives
+    (`tools/derive_now.py`) — because no published description of it
+    exists anywhere. Its coders in `src/fmt_now.c` were **rewritten
+    from that note on 2026-09-21**, the M12 transcription of
+    XADNowCompressParser.m and XADNowCompressHandle.m having stood
+    until then. **Nothing in that file rests on the reference any
+    more**: the last two things that did — the offset-delta search and
+    the code-length escape past 15, neither of which the encoder will
+    produce on request — were measured against the format's own decoder
+    the same day, by changing the field and handing the file back to
+    Now Compress (`tools/mutate_now.py`).
+    Files that cite XADMaster carry a
+    "Source: reference/XADMaster/<file>" comment.
+
+  * libxad, by Dirk Stöcker (1998-2005), the Amiga library XADMaster
+    takes its older formats from — LGPL-2.1-or-later. Fetched from
+    https://github.com/ashang/libxad, a one-commit copy of its
+    SourceForge CVS tree, since the project page no longer serves
+    files. Where XADMaster restates a libxad rule (DiskDoubler's DDAR
+    records, clients/DiskDoubler.c), the files here credit libxad, with
+    a "Source: reference/libxad/<file>" comment. -lh2- and -lh3-
+    (clients/LhA.c) and StuffIt method 14 (clients/StuffIt.c) were
+    transcribed from it until 2026-12-13 (above).
+    Compared function by function on 2026-11-06: the seventeen -lh2-
+    and -lh3- functions, SIT14_ReadTree, SIT14_Update and SITMW_out are
+    identical to XADMaster's copies, SIT_14 and SIT_mw differ by one
+    line XADMaster comments out, and XADMaster's LhA_Decrunch is
+    libxad's with the other methods' cases removed. Credited for the history only: moving a citation from
+    XADMaster to libxad does not move the licence, which is the same.
+
+  * macutils 2.0b3, by Dik T. Winter et al. (descended from Allan G.
+    Weber's unsit and D. J. Perry's unstuffit) — late-80s C. Its README
+    states that every algorithm in it is implemented from publicly
+    available software, that use and redistribution are explicitly
+    allowed, and that "for some parts of it the GNU software license
+    does apply".
+    Used as a secondary reference for the oldest formats. **Not
+    `src/fmt_sit.c` since 2026-09-22**: that file's method 6, "fixed
+    Huffman", was transcribed from `macunpack/sit.c` because XADMaster
+    recognizes the method and refuses it, and it is
+    `docs/formats/stuffit-method-6.md`'s now — deark implements the
+    method under MIT, which the claim that macutils was the only
+    reference for it had missed for four weeks (BLOCKERS.md).
+    **Not `src/fmt_packit.c`'s container since 2026-09-21**: PackIt is
+    published too, in appendices B and C of R. Scott McGinnis's 1986
+    unPACKIT manual, and `docs/formats/packit.md` carries the four
+    corrections they need — a reader written from those appendices
+    alone reads all 38 forks of the corpus's PackIt archives
+    (`tools/derive_packit.py`). What that file still owed macutils was
+    that the two CRCs the appendix names are CRC-16/XMODEM, and the
+    resync for an entry it cannot decode; the two ciphers were
+    XADMaster's. **Neither since 2026-10-05**: `Packit III 1.3` ships
+    inside the corpus fixture `packit.pit_.bin`, which makes the
+    generation that wrote every `PMa5` and `PMa6` block the reference for
+    both — witnessed at 32 offsets in its `CODE` 1 and then EXECUTED
+    under `qemu-m68k` (`tools/derive_pitcrypt.py`). That file owes
+    neither reference anything now.
+    **And not hexbin.c's second-document scan since 2026-10-06**:
+    DeHQX 2.0.1 documents it (below), and DeHQX is Peter Lewis's, whose
+    BinHex 4.0 Definition that file is transcribed from.
+    **And not `src/fmt_uu.c` since 2026-10-06**: the MU layout is
+    UUTool's own, stated in UUTool's own manual and written out of
+    literals its `DATA` 0 holds whole, and `mu_convert()`'s transform
+    is mpack's `uudecodeline()` (below) with UUTool's `HEXA` 128 table
+    for the pad character — all of it checked by `tools/derive_mu.py`
+    against three versions of the application and two wild specimens.
+    The claim that only hexbin read the layout had stood since M13
+    while the application itself sat in the corpus as
+    `fixtures/uu-tool-24.hqx` (BLOCKERS.md).
+    A build of `macunpack` is also the second oracle for the
+    differential test suite (TESTING.md) — test-time only, not linked
+    into anything shipped.
+
+  * LZHUF, by Haruyasu Yoshizaki (1988) with comments by Haruhiko
+    Okumura (1989) — the published program, LZHUF.C, as distributed in
+    http://cd.textfiles.com/rbbsv3n1/pac4/okumura.zip. It carries no
+    copyright notice and no licence text; its terms of use are
+    reconstructed (Russell Marks, 2001, via deark's readme-lzhuf.txt)
+    as "use, distribute, and modify this program freely". Since
+    2026-09-19 `src/unc_lzah.c` — the -lh1- coder shared by StuffIt
+    method 5, LZH -lh1- and ARC 7.x Trimmed (and DART's "best" until
+    that format left the engine on 2026-09-25) — follows
+    that program's tree machinery (freq/son/prnt, reconst, update,
+    the 256-entry distance lookup derived from the 64 code lengths)
+    rather than XADMaster's transcription of it; the modes and
+    everything around the tree are this project's. Its window preload, spaces, is LHa for UNIX's
+    (`slide.c`) and what StuffIt Expander 4.0.2 does, since 2026-11-22;
+    until then it was XADLZHDynamicHandle.m's `resetLZSSHandle`
+    pattern, which is LArc's -lz5- preload. The
+    change was made for speed and heap, not licence.
+
+  * deark, by Jason Summers — https://github.com/jsummers/deark, MIT.
+    Two ARC methods in `src/fmt_arc.c` follow deark rather than
+    XADMaster: 0x0b ("Distilled"), whose reading comes from deark's
+    `src/fmtutil-lzh.c`, and 0x0a as ARC 7.x means it ("Trimmed"),
+    whose parameters — a stop code, match lengths 3..59 and a
+    zero-filled window — come from `foreign/lzhuf.h`'s
+    `is_arc_trimmed` branch, with the dialect test that tells Trimmed
+    from PAK's Crushed taken from `modules/arc.c`. The first is
+    followed instead of XADMaster's because XADMaster's is wrong
+    about one thing and the CRC PAK stored says so: the 8 KB window
+    starts full of spaces (BLOCKERS.md). No code was copied — the file
+    states the facts it took and cites them — and deark's own
+    documentation of the format (entropymine.wordpress.com,
+    "ARC/PAK's Distilled compression scheme") is cited alongside it.
+    Since 2026-09-19 deark is also the source of `src/unc_lzw.c`, the
+    Unix compress(1) LZW decoder: `src/fmtutil-lzw.c` documents the
+    stream — the clear code, where the code width grows, and the rule
+    that codes are written eight at a time at one width, so a width
+    change mid-group leaves padding to discard. The algorithm is
+    Welch's. Again no code was copied, and `LZW.c` and
+    `XADCompressHandle.m` are no longer sources of that file. The
+    same file's `delzw_process_unixcompress_3byteheader` is what
+    `src/fmt_exo.c` cites for the `.Z` header the decoder sits behind
+    — the magic, the maximum code width in the mode byte's low five
+    bits, and bit 7 for the clear code.
+    **And since 2026-10-08 the same file's `DE_LZWFMT_ZIPSHRINK` paths
+    are the source of zip method 1, Shrink, in `src/unc_shrink.c`
+    (`src/unc_lzw.c` until 2026-10-11, moved unchanged)** — the
+    escape code and its two commands in `delzw_process_code`,
+    `delzw_partial_clear`, `delzw_find_first_free_entry`, and the two
+    cases `delzw_process_data_code` and `delzw_emit_code` handle for a
+    code whose slot is free. No code was copied. XADMaster's
+    `XADZipShrinkHandle.m` is NOT a source: it performs the partial
+    clear as a full one, and `unar` fails every entry that has one.
+    **And since 2026-10-11 `foreign/ozunreduce.h` (Jason Summers,
+    2019, written from APPNOTE.TXT, and offered under MIT OR as public
+    domain, at the user's choice) is the implementation zip methods 2
+    to 5, Reduce, in `src/unc_reduce.c` were read beside.** The rules
+    are APPNOTE.TXT 5.2's — the follower sets read from 255 down to 0,
+    B(N), the second stage's states around the escape byte 144, and the
+    zeros before the start of the output — and where `ozur` and 5.2
+    differ, on a copy longer than its distance, the file follows 5.2.
+    No code was copied; the file's terms would permit it either way.
+    XADMaster names the four methods (`XADZipParser.m`) and has no
+    decoder for them, so `unar` refuses every such entry.
+    `tools/synth_reduce.py`, the encoder behind a fixture and a fuzz
+    seed, is written from 5.2 alone.
+    **And since 2026-10-07 `reference/deark/src/fmtutil-lzh.c` is the
+    reference implementation `src/fmt_exo.c`'s Implode decoder (zip
+    method 6) was read beside** — `implode_read_a_tree`,
+    `implode_read_trees` and `decompress_implode_internal`. That file
+    is MIT like the rest of deark's `src/`, and outside the `foreign/`
+    tree whose own licence terms the row above is about. No code was
+    copied: every rule is in APPNOTE.TXT 5.3, which the file cites
+    section by section at the fields, and the reference is what each
+    reading was checked against — including the one thing the
+    specification does not spell out, that a tree must be fully
+    populated, which deark's own comment states in prose.
+    **Its fourth parameter is implemented since 2026-10-08**: PKZIP
+    1.01 and 1.02 took the minimum match length from the DICTIONARY
+    SIZE, which no specification states, so the reading is
+    `fmtutil_decompress_zip_implode`'s `params->mml_bug` branch and
+    nothing else — and the two flag combinations where it is
+    observable are `reference/deark/modules/zip.c`'s
+    `could_have_mml_bug`, which `src/fmt_exo.c` cites at the predicate.
+    The archive-wide policy settled from the first bug-capable entry is
+    that file's `d->mml_bug_policy` as well. deark decides by decoding
+    the entry twice and keeping whichever pass reproduces the stored
+    CRC-32; this engine cannot keep a pass, because it streams each
+    fork to the sink as it decodes, so it decodes with no output and
+    keeps the ANSWER (FORMATS.md, *Implode*; DECISIONS.md 2026-10-08,
+    *the second attempt that had nowhere to go*).
+    A build of deark is also the oracle for that method in the test
+    suite (TESTING.md, tools/build_deark.sh): test-time only, never
+    linked into anything shipped.
+    **Since 2026-09-27 it is the source of `src/fmt_packit_probe.c`**,
+    which was an XADMaster parser's until that day: PackIt's
+    recogniser (`modules/packit.c`). `src/fmt_sit_probe.c` is not
+    deark's and needs nobody: it is the StuffIt wiki's own magic
+    table. deark's `modules/packit.c` is also where `src/fmt_packit.c`
+    gets its two CRC-16/XMODEMs, which were macutils' until the same
+    day. (It was also the source of the StuffIt X, RAR, 7-Zip, xz,
+    bzip2, Cabinet, Zoo, ARJ, cpio, ar and lzip signatures the engine
+    named until 2026-10-18; that code is gone, and the same modules
+    now grade tools/run_foreign.py's specimens of those formats, which
+    the engine must NOT recognise — test-time only.)
+    **And since 2026-10-05 `dbuf_find_line` in `src/deark-dbuf.c` is
+    what `src/fmt_uu.c` and `src/unc_internal.h` cite for the line
+    rule** — CR alone, LF alone and CR+LF each end a line, and a last
+    line with no terminator is still a line — with
+    `modules/xfer.c`'s own uudecode for the blank line a CRLF leaves
+    behind. Both were macutils' `hexbin/readline.c` until then,
+    because the 2026-09-27 sweep that asked deark about those files'
+    other rules never asked it about this one.
+
+  * mpack/munpack 1.6, by John G. Myers — Copyright (c) 1993, 1994
+    Carnegie Mellon University. Permissive: "Permission to use, copy,
+    modify, distribute, and sell this software and its documentation
+    for any purpose is hereby granted without fee, provided that the
+    above copyright notice appear in all copies and that both that
+    copyright notice and this permission notice appear in supporting
+    documentation, and that the name of Carnegie Mellon University not
+    be used in advertising or publicity pertaining to distribution of
+    the software without specific, written prior permission."
+    `src/fmt_mime.c` is transcribed from `decode.c` (the header and
+    parameter rules, parseEncoding, from64, fromqp, the order a
+    filename is looked for in, and handleUuencode's test for a document
+    pasted into a text part), `part.c` (the boundary rule), and
+    `macfile.c` (the applefile entry ids); `src/fmt_mimeseg.c` from
+    `handlePartial` (the message/partial parameters, their checks, and
+    the reassembly); `src/fmt_b64.c` follows the same from64 alongside
+    deark; and `src/fmt_uu_priv.h` takes from `uudecode.c`'s state
+    machine the one fact UUTool's own encode tables cannot state — that
+    the value ZERO is spelled ' ' OR '`', the two ways encoders write
+    it, which is what the uu alphabet has to admit (BLOCKERS.md, the
+    narrowing of 2026-10-06). Where this project deviates it is
+    recorded and reproduced (DECISIONS.md 2026-08-26). A build of
+    munpack is also the second oracle for those formats in the test
+    suite (TESTING.md, tools/build_mpack.sh), with one line of the
+    copy's `md5.h` changed so that its MD5 is MD5 on a 64-bit host:
+    test-time only, never linked into anything shipped.
+
+  * AppleLink Package Translator 3.0.3 (Aladdin Systems, Inc.,
+    1990-1992). No public specification of the AppleLink `.pkg`
+    container exists and no other implementation of it does either —
+    `unar`, deark and macunpack have never heard of it — so
+    `src/fmt_sqp.c` and `src/fmt_sqp_probe.c` were written from the
+    format's own 68k reader and writer, read out of the `'Othe' 1`
+    resource of the translator that ships in the StuffIt Deluxe 3.0.7
+    installer. That resource carries 148 MacsBug symbols, so every
+    routine cited in those files is named by the binary itself:
+    `ReadFileAndBuildLinkedList`, `DoSqForward`, `RdHFSDirectory`,
+    `CalculateFolderSize`, `DoWork`, `Decompress`, `GetCode`,
+    `Compress`, `PutCode`. No code was copied; every citation is an
+    address in a binary this project does not redistribute, and
+    `tools/derive_sqp.py --witness` checks twenty-nine byte patterns in
+    it at the offsets they are claimed to sit at. The CODEC it names is
+    Unix `compress`'s LZW, which this engine already carried for `.Z`,
+    ARC and DiskDoubler and which is credited above; the container and
+    the two directories are the part that is read out of Aladdin's
+    binary. The installer is fetched, never committed
+    (tools/vmac/README.md, *The AppleLink package expander*).
+
+  * Aladdin Private File 2.0 (Aladdin Systems, Inc., 1996-1997), and
+    the `PFEngine` of Aladdin's StuffIt Engine SDK 5.1.2. No public
+    specification of the `.pf` format exists and no other
+    implementation of it does either, so `src/fmt_pf.c` and
+    `src/fmt_pf_probe.c` were written from the format's own 68k writer
+    — `CODE` 4 of `PF Encrypt™`, whose MacsBug symbols name every
+    routine cited (`CCrypt::MakeHeader`, `MakeFileInfo`, `MakeFooter`,
+    `Encrypt`, `MD5`, `RC4::SetKey`, `RC4::Crypt`, `ACLCRC32`) — and
+    the acceptance tests of PFEngine's `Eng ` 10009, then graded on
+    three files that writer produced under emulation. No code was
+    copied; every citation is an address in a binary this project does
+    not redistribute. The ciphers it names are MD5 and RC4, which this
+    engine already carried for StuffIt 5, with their sources below.
+    The application is fetched, never committed (tools/vmac/README.md,
+    *Making a Private File*).
+
+  * StuffIt Engine 3.5.2 (Aladdin Systems, Inc., 1990-94), the extension
+    StuffIt Deluxe 3.5.1 installs. StuffIt classic's password code in
+    `src/unc_crypt.c` — the key schedule, the fold of the password into
+    the archive key, the `'MKey'` check and the file key and IV — is
+    written from `docs/formats/stuffit-des-key.md`, which was read out
+    of the engine's `CCOD` -2013 (the reader) and -2045 (the writer) and
+    established by EXECUTING their routines under `qemu-m68k`
+    (`tools/sitdes/`), as Packit III's were. No code was copied; every
+    citation is an address in a binary this project does not
+    redistribute, and `tools/sitdes/run_sitdes.py` checks the bytes at
+    the offsets cited and grades the engine against that code. The
+    extension is in the emulator cache, never committed.
+
+  * ARC 5.21q — SEA's ARC 5.21 (Thom Henderson, System Enhancement
+    Associates, 1985-87) in Howard Chu's UNIX port, GPL since 2003;
+    Debian's `arc_5.21q.orig.tar.gz`, `reference/arc/`
+    (`tools/fetch_references.sh`), and the `arc` binary
+    `tools/get_arc.sh` installs. ARC's garble in `src/unc_crypt.c` and
+    `src/fmt_arc.c` — the password, upper-cased, XORed over each
+    member's packed bytes from its first character again at every
+    member — is that source's `codebuf()`, `setcode()` and
+    `upper(arg[1])`, measured against the binary's own `g` output by
+    `tools/derive_arc.py --garble`
+    (`docs/formats/arc-container-and-coders.md`, *The garble*). Facts
+    only; no code of it is in this project.
+
+  * DiskDoubler 3.1.2 (Salient Software, 1991), its `DiskDoubler™ App`
+    off the distribution floppy. `src/fmt_dd.c`'s methods 2 and 5 (the
+    splay-tree code) and 7 (Stac LZS) are written from
+    `docs/formats/diskdoubler-splay-stac.md`, which was read out of the
+    application's `CODE` 11 — its two software decoders, @0x221e and
+    @0x34e2 — and established by EXECUTING them under `qemu-m68k`
+    (`tools/ddcode/`), and from the published algorithms: Douglas W.
+    Jones, "Application of splay trees to data compression", CACM 31(8),
+    1988, with his `minunsplay.c` ("may be used or copied for any
+    purpose"; `reference/notes/splay_jones_minunsplay.c`), and RFC 1974
+    section 2.5.5 (Friend and Simpson, 1996), which repeats ANSI
+    X3.241-1994's Stac LZS grammar (`reference/notes/rfc1974.txt`). No
+    code was copied; every citation is an address in a binary this
+    project does not redistribute, and `tools/ddcode/run_ddcode.py`
+    checks the bytes at the offsets cited and grades the engine against
+    that code. The floppy is in the emulator cache, never committed.
+
+  * Alysis SuperDisk! / Disk Expander (Alysis Software Corporation,
+    1991-1992). No public specification of this format exists and no
+    other implementation of it does either, so `src/fmt_superdisk.c`
+    was written from the format's own 68k decoders, read out of the two
+    self-extracting archives in the test corpus: the container walk and
+    methods 1-9 from the self-extractor's `CODE 2`, method 11 from the
+    "SuperDisk! Add-In Module" one of them carries, and the method
+    table from the `Cmpr` resources of the Disk Expander extension that
+    method 11 unpacks. No code was copied; every routine cited in that
+    file is an address in a binary this project does not redistribute.
+    The archives themselves are fetched by URL, never committed
+    (fixtures/SOURCES.md).
+
+  * UUTool, by Bernie Wieser (Octavian Micro Development, 1990-1994),
+    freeware. UUTool is the program that defined the "MU" shape of a
+    uuencoded posting — the data fork, then an optional ` .rsrc`
+    section, then a ` .finfo` section — and until 2026-10-06
+    `src/fmt_uu.c` cited macutils' reader of it for want of anything
+    else. It states the layout itself, three ways: in its own manual
+    ("The data fork of a file is the first part in the encoded text
+    file ... This is followed by the resource fork, and finally finder
+    information"), in the section headers its `DATA` 0 holds as whole
+    literals, and in the two 64-byte encode tables it carries as
+    `HEXA` 128 "PC" and `HEXA` 129 "UNIX". No code was copied; every
+    citation in that file is a resource in a binary this project does
+    not redistribute, and `tools/derive_mu.py` checks each of them
+    where it is claimed to sit, in 2.0.4, 2.3.2 and 2.4. The second
+    one of those tables is also why the engine read nothing UUTool
+    wrote by default until that day (DECISIONS.md 2026-10-06, *the
+    alphabet nothing here had seen*). 2.4 is the corpus fixture
+    `uu-tool-24.hqx`; the two earlier versions are fetched from
+    Macintosh Garden and never committed. UUParser 1.72 (corpus
+    fixture `uu-parser-172.hqx`) carries both tables as well, which is
+    what makes the reading two implementations rather than one.
+
+  * The cryptographic primitives five of the encryption schemes need —
+    DES, MD5, RC4, SHA-1 and AES — cite the documents that define them,
+    since 2026-09-23: RFC 3174 sections 5 and 6.1 for SHA-1, RFC 2104
+    for HMAC's 0x36/0x5C pads, RFC 2898 section 5.2 for PBKDF2,
+    `reference/notes/arcfour_draft.txt` for RC4's key schedule, and
+    APPNOTE.TXT section 6.1 for the traditional zip cipher, whose three
+    key constants, `update_keys` and `decrypt_byte` it writes out in
+    full. WinZip's AES parameters — 1,000 iterations, a salt half the
+    key's length, the last two bytes as the verifier — are its own
+    published AE-1/AE-2 specification; only the CTR counter's
+    endianness and start value are not in it, and those rest on the
+    fixtures that decrypt. AES itself followed on 2026-09-26, when
+    FIPS 197 was fetched (`reference/notes/fips197.pdf`): the key
+    expansion is section 5.2 and its Fig. 11, the round is section 5.1,
+    `xtime` is section 4.2.1 and the merged SubBytes/ShiftRows is the
+    standard's own property in section 5.3.5. Brian Gladman's
+    `Crypto/aeskey.c` and `aescrypt.c` had been cited for the key
+    expansion since 2026-08-23 and are cited for nothing now: **no code
+    of theirs is present here and none was copied.** They state the
+    same standard in a shape this file does not share — 32-bit words,
+    one function per key size, macro-unrolled, Rcon as a table, the
+    schedule as a running four-word state — where this one is Fig. 11's
+    array written a byte at a time (DECISIONS.md 2026-09-26, *the AES
+    that was never Gladman's*). The tables are precomputed
+    by `tools/gen_crypt_tables.py` because this engine may not have
+    global mutable state, and the generator checks the AES S box against
+    its own definition rather than trusting any copy.
+    **Nothing in `src/crypt_tables.h` is derived from XADMaster since
+    2026-09-23.** DES's tables — IP, IP^-1, PC-1, PC-2, the shift
+    schedule, the eight selection functions and P — are read out of FIPS
+    46-3 itself (`reference/notes/fips46-3.pdf`); `Crypto/des.c`, which
+    had supplied them, is also the only one of those files that states
+    no licence of its own. MD5's three are RFC 1321's, out of the 64
+    round calls of the RFC's own reference implementation
+    (`reference/notes/rfc1321.txt`), with the RFC's literal constants
+    asserted to equal its definition of them as the integer part of
+    4294967296*abs(sin(i)). The AES S box is BUILT from FIPS 197
+    section 5.1.1's definition rather than extracted from
+    `Crypto/aestab.c`. Those two
+    files and `XADStuffItDESHandle.m` are still read by the generator,
+    but only to agree: nothing is emitted from them. Each swap left the
+    header byte for byte identical, and the first added two checks the
+    old route had no way to make — the published IP^-1 against the one
+    derived from IP, and the published IP against the prose
+    reconstruction `des.c`'s comment had supplied.
+    Each is graded in `tests/unit_formats.c` against an implementation
+    that is not ours — python's hashlib and hmac, and `openssl enc`.
+    Since 2026-09-19 StuffIt's "StuffItDES" is not a second cipher: it
+    is standard DES's round function (FIPS 46-3) with no initial or
+    final permutation, so the second S-box table and the second round
+    function are gone (`tools/fit_sitdes.py`). Since 2026-11-09
+    `XADStuffItDESHandle.m` is the source of nothing: the key schedule
+    and the derivation of the per-file key are StuffIt Engine 3.5.2's
+    (below).
+
+  * Compact Pro (Bill Goodman, 1990-1995). Its ENCRYPTION is the one
+    scheme in this project that no reference implementation reads and
+    no publication describes; The Unarchiver's own format notes say
+    "the algorithm for this is unknown". `src/unc_crypt.c` implements
+    it from the format's own 68k code, read out of Compact Pro 1.51's
+    `CODE` 3 — the key derivation, the 64-bit CRC table, the seed and
+    both the encrypt and decrypt loops, each cited by address in that
+    file. No code was copied; every routine named there is an offset in
+    a binary this project does not redistribute (the container and its
+    two compression methods left XADMaster and macutils on 2026-09-20
+    for `docs/formats/compact-pro.md`, the format's own published
+    description, as above — only this ENCRYPTION is read off the
+    application, because no publication describes it).
+
+  * btoa 5.2.1, by Paul Rutter, Joe Orost and Stefan Parmark (1996) —
+    and this one is a REFERENCE ONLY, deliberately, because its terms
+    are not ours. Its README says btoa "is in the public domain. You
+    may use it, give it away, and make improvements, as long as the
+    names of the developers are mentioned and you don't use it to earn
+    money. It may NOT be used commercially without my permission."
+    That is a non-commercial restriction, and Debian shipped it in
+    `non-free` for exactly that reason; it is incompatible with both of this
+    project's licences, under which somebody may charge for what they
+    do with MacExtract.
+
+    So `src/fmt_btoa.c` implements the FORMAT — the two headers, the
+    base-85 alphabet, the `z` and `y` escapes, the three checksum
+    recurrences, the per-line check and the padding rule — and is not a
+    copy of `atob.c`'s code: no function, buffer or control structure is
+    carried over, and the file says which routines were read for which
+    fact. Format facts are not the developers' to license; their
+    implementation is, and it is not here. `reference/btoa` is fetched
+    by `tools/fetch_references.sh`, never committed, never linked into
+    anything, and used as a test-time oracle (`tests/harness/run_btoa.py`
+    compiles it and decodes what it encodes). The names are mentioned,
+    here and in the source. DECISIONS.md 2026-08-23 (btoa's licence).
+
+  * yEnc TZ 1.13, by David Phillip Oster and Tony Nelson (2002-2004) —
+    a REFERENCE ONLY: its decoder, `YEncDecode.c`, is GNU sharutils'
+    uudecode by way of yydecode, under the GNU General Public License.
+    `src/fmt_yenc.c` implements the FORMAT from Jürgen Helbing's yEnc
+    draft 1.3, which is in the public domain, and cites the routine of
+    yEnc TZ it read for each way that program reads a file (where a
+    marker may stand, how a keyword and the name are found); no function,
+    buffer or control structure is carried over. `reference/yenctz` is
+    fetched by `tools/fetch_references.sh`, never committed and never
+    linked into anything.
+
+  * ShrinkIt / NuFX: `src/fmt_nufx.c` implements the format as NufxLib
+    3.1.0 and NuLib2 3.1.0 (Andy McFadden, 2000-2017, BSD) read it, which
+    are the reference implementation and the oracle, and are run only in
+    `tools/sandbox.py`'s box (`tests/harness/run_shrinkit.py`); and
+    `src/fmt_nufx_bz2.c` decodes bzip2 as libbz2 1.0.8 (Julian Seward,
+    1996-2019, BSD-style) does. Each rule is cited by routine; the
+    code is written here, and none is copied. CiderPress II 1.2.0 (Andy
+    McFadden, Apache License 2.0) is a REFERENCE for two facts only: how a
+    ProDOS file type becomes an HFS type and creator, and where NuFX's
+    option list keeps them. `reference/nulib2`, `reference/bzip2` and
+    `reference/ciderpress2` are fetched by `tools/fetch_references.sh`,
+    never committed and never linked into anything shipped.
+
+  * MAR, by Hampa Hug — mac-utils (2011-2021) and mar 0.2.0 (2011-2019),
+    http://www.hampa.ch/pub/pce/misc/ — and this one is a REFERENCE ONLY
+    as well, because both are released under the GNU General Public
+    License version 2 alone, with no "or later", which cannot be relicensed
+    under either of this project's licences.
+
+    So `src/fmt_mar.c`, `src/fmt_mar_probe.c` and `src/fmt_mar_priv.h`
+    implement the FORMAT — the 128-byte record, its three ids and its field
+    offsets, the CRC's polynomial and parameters, the block and its
+    padding, and which Finder flags the author's expander clears — and are
+    not a copy of his code: no function, buffer or control structure is
+    carried over, and the files say which of his files was read for which
+    fact. The CRC is computed four bits at a time from a table derived from
+    the polynomial, where his is bit by bit and table-driven by turns.
+    `tools/synth_mar.py` writes what mar 0.2.0's LZW encoder writes, from
+    a description of its behaviour (when the code width grows, when the
+    table is cleared, that nothing is padded) and not from its code; it
+    generates test inputs and is in neither the engine nor `dist/`.
+    `reference/mar` is fetched by
+    `tools/fetch_references.sh`, never committed and never linked into
+    anything. Since 2026-11-03, at the maintainer's request, its two
+    WRITERS are run as test tools — mac-utils' `mar -c`, built into
+    `build/mar-hampa` by `tools/mar_unix.py`, and mar 0.2.0 on an emulated
+    Macintosh by `tools/vmac/marenc.py` — and only their OUTPUT is kept, in
+    the specimen cache, never committed. DECISIONS.md 2026-11-03 (*the
+    archive that carries its own CRCs*).
+
+  * Apple Backup's disk format, as described by Doug Brown —
+    https://www.downtowndougbrown.com/2013/06/legacy-apple-backup-file-format-on-floppy-disks/
+    (2013) — is what `src/fmt_abk.c`, `src/fmt_abk_probe.c`,
+    `src/fmt_abkset.c` and `src/fmt_abk_priv.h` are written from; facts,
+    0BSD here. Two readers written from the same description are run as
+    TEST ORACLES ONLY, and only inside `tools/sandbox.py`'s box (no network,
+    no home directory, no repository; `tests/harness/run_abk.py`): Sidney S.M.'s
+    `unbak.py` (a GitHub gist, no licence stated) and Em Adespoton's Kaitai
+    Struct description with the Python parser compiled from it (MIT), with
+    the Kaitai Struct runtime it imports (kaitaistruct 0.10, MIT).
+    siddhartha77's Apple Backup Extractor (no licence stated) was read for
+    its facts — the validity bit, ioFlAttrib, an item's start disk — and no
+    code of it is here. All are in `reference/applebackup`, fetched by
+    `tools/fetch_references.sh`, never committed and linked into nothing.
+    DECISIONS.md 2026-11-10 (*the backup on floppies*).
+
+  * The LZ4 frame and block formats and xxHash-32, by Yann Collet —
+    https://github.com/lz4/lz4 (doc/, v1.10.0) and
+    https://github.com/Cyan4973/xxHash (doc/xxhash_spec.md, v0.8.2). The
+    three specifications, whose notices permit copying and distribution
+    for any purpose, are what `src/fmt_lz4.c` is written from; no code of
+    either library is in it. `reference/notes` holds them, fetched by
+    `tools/fetch_references.sh`. `tools/synth_lz4.py` calls the system's
+    liblz4 (BSD-2-Clause) through ctypes to write test frames; it is
+    linked into nothing that ships. DECISIONS.md 2026-11-04 (*the frame
+    mar 0.2.0 reads*).
+
+  * The Apple Installer Tome, as documented by danifunker/rusty-backup
+    (issue 109, `tome-support.zip` v2, 2026-11-07, MIT), whose InstaCompOne
+    tables began as maximumspatium's ResDecompress (MIT). Its write-up,
+    `docs/installer_tome.md`, is what `src/fmt_tome.c` and its probe are
+    written from: the container, the record, the blocks, both codecs'
+    tables and limits — format facts, not code. The zip's Rust and Python
+    decoders are not in this project, were not copied and were not run.
+    `reference/notes/installer_tome.md` is fetched by
+    `tools/fetch_references.sh`. DECISIONS.md 2026-11-10 (*the archive the
+    Installer reads*).
+
+  * lhasa 0.4.0, by Simon Howard — https://github.com/fragglet/lhasa,
+    ISC licence. Since 2026-09-19 `src/fmt_lzh.c`'s decoders follow it
+    rather than XADMaster: `lh_new_decoder.c` and `tree_decode.c` for
+    -lh4- .. -lh7- (the block structure, the three code tables and the
+    offset encoding), `lh5_decoder.c` and `lh7_decoder.c` for the
+    alphabet and field widths, `lz5_decoder.c` and `lzs_decoder.c` for
+    LArc's two methods with their window preloads. The canonical-code
+    table and the bit reader those feed are this project's own, as is
+    the window sizing and MacLHA's MacBinary split. The change was made
+    for speed. `src/fmt_lzh.c` holds no XADMaster code: its
+    header walk left on 2026-09-22 for LHa's own `header.doc` and for
+    lhasa.
+    lhasa is also read for the header levels and used at test time as a
+    second decoder (`tests/harness/run_lzh.py`); it is not committed
+    (`tools/fetch_references.sh` fetches it) and not linked into
+    anything shipped. Its ~160 test archives are the specimens that put
+    the format in scope; seven are fixtures, fetched by URL and never
+    committed, like every other fixture (fixtures/SOURCES.md).
+
+  * LHa for UNIX 1.14i (Yoshizaki, Tagawa, Oki, Watazaki, Okamoto,
+    1989-2000) — a REFERENCE ONLY for `src/fmt_lzh.c` and
+    `src/unc_lzah.c`, read as the original statement of the header
+    levels, of LArc's two methods and of the static Huffman stage; the
+    file comments say which fact came from which, and three of them
+    were settled by neither reference but by an archive (DECISIONS.md
+    2026-08-23, LZH). Not committed, and compiled at test time as an
+    ENCODER only.
+
+  * "Stuffit Method 15 compression format" by Matthew T. Russotto —
+    the only public specification of the StuffIt 5 "Arsenic"
+    (BWT + MTF + arithmetic coding) method, and of that method ONLY:
+    it describes no part of the SIT5 container, which OPEN_ITEMS.md and
+    `src/fmt_sit5.c` both claimed it did until 2026-09-22
+    (BLOCKERS.md, withdrawn claims).
+    http://www.russotto.net/arseniccomp.html
+
+  * "StuffIt5Format", The Unarchiver's format wiki — the published
+    description of the StuffIt 5 CONTAINER, which `src/fmt_sit5.c`
+    follows since 2026-09-22 (`docs/formats/stuffit5-container.md` has
+    the one correction it needs). Fetched by
+    `tools/fetch_references.sh` into
+    `reference/notes/sit5_specs_theunarchiver.md`, alongside the other
+    pages of the same wiki this project reads.
+
+  * RFC 1951 (DEFLATE, L. Peter Deutsch, 1996) and puff.c (Mark Adler,
+    zlib licence) — REFERENCES ONLY, for the canonical code-length
+    Huffman codes in `src/unc_huffman.c`. Section 3.2.2 defines the
+    code shape and gives the assignment; puff.c's `construct()` and
+    `decode()` are the build and the walk, and its contract that an
+    INCOMPLETE code set is a legal outcome rather than an error is what
+    Compact Pro relies on. No code was copied, neither is committed
+    (`tools/fetch_references.sh` fetches them) and neither is linked
+    into anything shipped. The bit-serialized Huffman TREE in the same
+    file is a different thing, and has had no PUBLIC description at any
+    point; what it has since 2026-09-20 is one of this project's own,
+    `docs/formats/serialized-huffman-tree.md`, measured from the
+    formats rather than read out of anybody's program.
+
+CONTAINER FORMAT SPECIFICATIONS
+
+These are REFERENCES ONLY and none of them is a licence obligation. Each
+documents a container — a header, an entry table, a directory — rather
+than a compression method, and each replaced a citation of XADMaster's
+reading of the same fact (DECISIONS.md 2026-09-19, *the facts that were
+somebody else's to state*). None is committed;
+`tools/fetch_references.sh` fetches them into `reference/notes/`, and
+the file that uses one names the section a fact is in.
+
+  * "BinHex 4.0 Definition", Peter N Lewis, August 1991, and RFC 1741
+    (Faltstrom, Crocker & Fair, 1994), Appendix A — for
+    `src/fmt_binhex.c`. Both are needed. The RFC's rendering of the
+    64-character alphabet carries a stray space and is 65 characters
+    long, so it cannot on its own say what the alphabet is; Lewis's
+    document is also the only one that states the CRC and the rule
+    that a run count of zero means a literal 0x90.
+
+  * DeHQX 2.0.1's own documentation (Peter N Lewis, 1991-1993,
+    freeware) — for `src/fmt_binhex.c`'s two rules about text that has
+    been MAILED, since 2026-10-06. Its *How It Works* states the scan
+    for a second document in one input ("When it comes to the end of
+    the HQX source, if [sic] checks for the terminating colon, and then
+    continues scanning the file for the next '(This file...'") and the
+    part separator a cut posting resumes at ("a line beginning with
+    '--- end of part' ... a line consisting only of '---'"), which is
+    the one line shape BinHex's own alphabet cannot reject. It is the
+    same author as the Definition above. Not in `reference/notes/`
+    because it is not published as a document: it ships beside the
+    application inside the corpus fixture `dehqx-201.hqx`, and
+    `tools/derive_dehqx.py` reads it out of there with this project's
+    own CLI and checks all four sentences it relies on.
+
+  * HQXer 1.1 (John Stiles, 1994, shareware) — for the one thing
+    `src/fmt_binhex.c` takes from a second implementation rather than
+    from the prose beside it: **the resume line of a cut posting is a
+    PREFIX.** DeHQX's documentation says "a line consisting only of
+    '---'"; HQXer's gap loop reads three characters, compares each with
+    '-', and on three hits discards the rest of the line and resumes
+    (`CODE` 2 +0x1baa). Taking the prose literally lost everything after
+    a cut whose resume line read `--- part 2 ---`. Like DeHQX it is not
+    published as source: it is the corpus fixture `hqxer-11.hqx`, and
+    `tools/derive_hqxgarbage.py` reads the branch out of it at the
+    offsets it claims, with this project's own CLI. The same tool
+    records what HQXer does NOT state — it skips a bad CHARACTER and
+    never a line — and the same of the twelve other readers asked,
+    including Yves Lempereur's own BinHex 5.0 and DeHQX's binary. None
+    of the fourteen judges a line except HQXEngine below, which is
+    where the rule went.
+
+  * StuffIt's own `HQXEngine`, Aladdin's StuffIt Engine SDK 5.1.2 (April
+    1999), resource `Eng ` 10000 — for `src/fmt_binhex.c`'s **skip of a
+    line that cannot be data**, the rule this project transcribed from
+    macutils' `hexbin` and cited to it until 2026-10-07. HQXEngine is
+    the decoder behind StuffIt Expander 5.x and it states the same rule
+    in code: a line is read into an 80-byte buffer, judged whole, and on
+    a refusal the buffer is rewound and the next line read (`Eng ` 10000
+    +0x4ab0, +0x4a30, +0x4b1c). Not published as source and not a
+    corpus fixture: it is four layers inside `sdk512.hqx` — a `.sit`,
+    then an Installer whose DATA FORK is itself a `.sit`, then
+    `Individual Engines/HQXEngine.rsrc` — and
+    `tools/derive_hqxgarbage.py --engine` opens every layer with this
+    project's own CLI and checks 29 witnesses at the offsets it claims.
+    Thirteen other readers were asked for this rule first and none
+    states it; what they do instead is recorded in the same tool, as is
+    the agreement of Aladdin's other four 5.x decoders — the full
+    `StuffIt Engine™` ships this module unchanged, StuffIt Expander 5.5
+    is it recompiled, and the two PowerPC builds are the same code.
+
+  * The MacBinary II Standard (revised 7/24/87) and the MacBinary III
+    Standard Proposal (December 1996) — for `src/fmt_macbinary.c`: the
+    128-byte header, the fork padding, the CRC over bytes 0..123, the
+    'mBIN' signature, and the tests a reader is told to apply when
+    there is no checksum to lean on.
+
+  * RFC 1740 (Faltstrom, Crocker & Fair, 1994), appendices A and B —
+    for `src/fmt_applesingle.c`: the magic numbers, the version, the
+    filler, the entry descriptors, the predefined entry ids, and the
+    epoch entry 8's dates are counted from.
+
+  * RFC 1952 (Deutsch, 1996) — gzip, for `src/fmt_exo.c`.
+
+  * PKWARE's APPNOTE.TXT 6.3.10, the .ZIP File Format Specification —
+    for `src/fmt_exo.c` and `src/fmt_zipseg.c`: the central directory
+    and end-of-central-directory records, the Zip64 records and extra
+    field, the general purpose bit flag, method 99, and section 8's
+    account of splitting and spanning. WinZip's AES specification,
+    which APPENDIX E of that document names as the published layout of
+    the 0x9901 extra field, is fetched beside it.
+    **Since 2026-10-01 it is also the source of the three ZipIt extra
+    fields** — 4.6.4's `0x2605` with its FnLen and FileName, 4.6.5's
+    `0x2705` and 4.6.6's `0x2805` — and **since 2026-10-07 of the
+    whole of Imploding, section 5.3**: the two flag bits that state the
+    dictionary size and the tree count, the three alphabets and their
+    sizes, the minimum match length the literal tree's presence sets,
+    the run-length form a tree is stored in, the construction that
+    turns bit lengths into Shannon-Fano codes, and the token stream.
+    `tools/synth_implode.py` writes the method from the same section,
+    because nothing on this machine else does.
+
+  * POSIX.1-2017 (The Open Group Base Specifications Issue 7), the
+    `pax` utility page, "ustar Interchange Format" — for
+    `src/fmt_exo.c`: the 512-octet header block, the octal fields, the
+    checksum rule and the typeflag values. Pre-POSIX v7 tar predates
+    it and has no specification at all; how that is recognised here is
+    this project's own and says so at the line.
+
+DATA THAT IS NOT OURS AND IS SHIPPED ANYWAY
+
+  * `src/ss_dict.h` contains 9,679 bytes that are
+    **Copyright (c) 1993 Aladdin Systems, Inc.** — the `PrAm` -4048
+    resource of StuffIt SpaceSaver, and the four bytes of `PrAm` -4047
+    beside it. They are not code and no algorithm was copied: they are
+    the table SpaceSaver's LZSS starts its window with, so a compressed
+    file cannot be decoded to the right bytes without exactly these.
+    The same header carries **eighteen more bytes of theirs** (added
+    2026-08-25): the tail of the `CMod 4` resource, which is the string
+    every unfilled entry of method 2's dictionary points at, so a
+    method 2 fork that names one cannot be decoded without it either.
+  * `mac/macextract_floppy_icon.r`, the icon the 800K and 1440K
+    floppies carry (added 2026-12-03, the maintainer's call), is drawn
+    on **Apple Computer's generic floppy icon**: the outline, shutter
+    and shading of System 7.5.5's `-3998` family, copied pixel for
+    pixel. The device on its label and the label's colours are ours.
+    It is not linked into the application; only the HFS floppies in
+    dist/ carry it.
+  * `mac/macextract_folder_icon.r`, the icon of the "MacExtract" folder
+    in dist/MacExtract.sit (added 2026-12-06, the maintainer's call), is
+    drawn on **Apple Computer's generic folder icon**: System 7.5.5's
+    `-3999` family, copied pixel for pixel outside the device on its
+    front, which is ours. It is not linked into the application; only
+    dist/MacExtract.sit carries it.
+
+    Everything else in this repository is either ours (0BSD), zlib's,
+    CC0, or fetched rather than committed. These are the exceptions,
+    they are marked as such, and they are not covered by this
+    project's licence.
+
+The `DDA2` entry that carries no file header of its own — DiskDoubler
+Pro's form for a file it could not compress — and the whole of the
+`SPLT` split container (src/fmt_ddseg.c), neither of which any other
+reader implements, were derived from the specimens in Stephan Sokolow's
+`ssokolow/diskdoubler-test-files`, released under CC0 and published
+beside the original files they were made from. No code was involved:
+the layout is read off the records, and the originals are what grade
+the result (tools/run_ddtf.py). Like every other archive here, those
+files are fetched, never committed.
+
+Thanks to the maintainers of fileformats.archiveteam.org for format
+documentation, to the Info-Mac and Macintosh Garden archives for
+the historical software that forms the test corpus, to Stephan
+Sokolow for buying DiskDoubler on eBay and publishing what it wrote,
+and to Andy McFadden for publishing DART images beside the disks they
+were made from — which is what an oracle for that format looks like
+when no second reader exists.

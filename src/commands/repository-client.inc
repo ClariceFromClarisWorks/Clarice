@@ -305,7 +305,7 @@ static int repo_finish(void) {
         } else if (!e)
             e = update_verify_candidate(own, &p);
         if (!e)
-            e = repo_recovery_cleanup(&p, own);
+            e = repo_recovery_cleanup(&p, own, build);
         if (!e)
             e = cli_native_delete(planpath);
         if (!e)
@@ -313,7 +313,7 @@ static int repo_finish(void) {
     } else if (e == fnfErr) {
         e = core.size == REPO_CORE_FORKS ? repo_verify_forks(own, &core) : 0;
         if (!e)
-            e = repo_recovery_cleanup(0, own);
+            e = repo_recovery_cleanup(0, own, build);
     }
     if (e)
         return e;
@@ -756,7 +756,7 @@ int clarice_main(int argc, char **argv) {
         r.version = current;
         e = core && core->known && core->installed.version == current ? 0 : repo_catalog(0, &r);
         if (!e)
-            e = repo_recovery_cleanup(0, own);
+            e = repo_recovery_cleanup(0, own, current);
         if (!e)
             e = repo_marker(0);
         if (!e)

@@ -6,7 +6,7 @@
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
-extern int output_error;
+extern int output_error, cli_isatty(int);
 extern void say(const char *), errsay(const char *);
 
 #include "driver-name.h"
@@ -88,7 +88,9 @@ static void show_mapping(enum Listing mode, int ref, const char *name, const cha
     snprintf(line, sizeof line, "%s %-10s %-6s %-10s %s", unit, name, state, function, device);
     say(line);
     if (*volume && !output_error) {
-        say(strlen(line) + 2 + strlen(volume) > 66 ? "\n    " : "  ");
+        /* Keep redirected reports independent of the local window. */
+        size_t width = cli_isatty(1) ? app_columns() : 66;
+        say(strlen(line) + 2 + strlen(volume) > width ? "\n    " : "  ");
         if (!output_error)
             say(volume);
     }

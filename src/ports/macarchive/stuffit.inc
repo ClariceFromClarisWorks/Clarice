@@ -68,8 +68,13 @@ static int extract_sit_fork(FILE *fp, const char *path, int fork, unsigned metho
         if (m) {
             if (n > 1024)
                 n = 1024;
-            if (m13_output(m, buffer, n) != n || m->br.error)
-                e = m->br.error ? m->br.error : paramErr;
+            for (int i = 0; !e && i < n; i += 128) {
+                int count = n - i > 128 ? 128 : n - i;
+                if (m13_output(m, buffer + i, count) != count || m->br.error)
+                    e = m->br.error ? m->br.error : paramErr;
+                if (!e && i + count < n)
+                    e = poll_input();
+            }
         } else if (decoder) {
             if (archive_lzw_read(decoder, buffer, n) != n)
                 e = paramErr;

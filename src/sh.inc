@@ -513,15 +513,29 @@ static int sh_finish_traps(int rc) {
 static unsigned long sh_temp_serial;
 static int sh_temp(short *ref, unsigned char *name) {
     char path[PATH_CAP];
-    int e, i;
-    for (i = 0; i < 100; i++) {
-        snprintf(path, sizeof path, "%.220stmp:clarice-pipe-%lu", home_path, ++sh_temp_serial);
-        pstr(name, path);
-        e = HCreate(0, 0, name, 'CLRC', 'TEXT');
+    CInfoPBRec folder;
+    short volume = 0;
+    long parent = 0;
+    /* Keep the complete path for cleanup after the producer yields.
+       Only the immediate create and open share this directory lookup. */
+    int prefix = snprintf(path, sizeof path, "%.220stmp", root_path);
+    if (prefix < 0 || prefix > 223)
+        return bdNamErr;
+    if (!info(path, &folder) && (folder.hFileInfo.ioFlAttrib & 16) &&
+        folder.dirInfo.ioVRefNum < 0 && folder.dirInfo.ioDrDirID >= 2) {
+        volume = folder.dirInfo.ioVRefNum;
+        parent = folder.dirInfo.ioDrDirID;
+    }
+    for (int i = 0; i < 100; i++) {
+        snprintf(path + prefix, sizeof path - prefix, ":clarice-pipe-%lu", ++sh_temp_serial);
+        pstr(name, volume ? path + prefix + 1 : path);
+        int e = HCreate(volume, parent, name, 'CLRC', 'TEXT');
         if (!e) {
-            e = HOpen(0, 0, name, fsRdWrPerm, ref);
+            e = HOpen(volume, parent, name, fsRdWrPerm, ref);
             if (e)
-                HDelete(0, 0, name);
+                HDelete(volume, parent, name);
+            else if (volume)
+                pstr(name, path);
             return e;
         }
         if (e != dupFNErr)
@@ -1832,7 +1846,7 @@ static void identify(const char *name, const char *kind) {
 
 static int describe(const char *name, int all, int external, int brief) {
     char path[PATH_CAP], native[256];
-    int found = 0;
+    int found = 0, selected;
     if (!external) {
         struct sh_env *alias = env_find(sh_aliases, name);
         if (alias) {
@@ -1843,6 +1857,8 @@ static int describe(const char *name, int all, int external, int brief) {
         }
         int explicit_name = !strncmp(name, "/builtin/", 9);
         int rank = builtin_rank(explicit_name ? name + 9 : name);
+        if (!explicit_name && rank == BUILTIN_PATH)
+            rank = 0;
         int function = !explicit_name && function_named(name);
         const char *kind = shell_kind(name, rank, function);
         if (kind) {
@@ -1862,21 +1878,21 @@ static int describe(const char *name, int all, int external, int brief) {
             return 127;
     }
     if (!all || strchr(name, '/') || !strncmp(name, "native:", 7)) {
-        if (command_path(name, path, 0) > 0) {
+        if (command_path(name, path, &selected) > 0) {
             if (external || brief) {
                 say(path);
                 say("\n");
             } else
-                identify(name, path);
+                identify(name, selected == PROGRAM_BUILTIN ? "a shell builtin" : path);
             found = 1;
         }
     } else {
         const char *start = env_get("PATH"), *p = start;
         int rejected = 0;
-        while (next_program(&p, name, path, NULL, native, &rejected, start)) {
+        while (next_program(&p, name, path, &selected, native, &rejected, start, NULL)) {
             if (app_yield())
                 return 130;
-            identify(name, path);
+            identify(name, selected == PROGRAM_BUILTIN ? "a shell builtin" : path);
             found = 1;
         }
     }
@@ -1919,14 +1935,17 @@ static int shell_topic(const char *name) {
     if (!strncmp(name, "/builtin/", 9))
         return builtin_rank(name + 9) ? builtin_help(name + 9) : sh_fail("unknown builtin");
     int rank = builtin_rank(name), function = function_named(name);
-    if (rank && (rank >= BUILTIN_EARLY || !function))
+    if (rank && rank != BUILTIN_PATH && (rank >= BUILTIN_EARLY || !function))
         return builtin_help(name);
     if (function || sh_reserved(name))
         return describe(name, 0, 0, 0);
     if (!strcmp(name, "paths") || !strcmp(name, "diagnostics"))
         return builtin_help(name);
     char path[PATH_CAP];
-    if (command_path(name, path, 0) > 0) {
+    int kind;
+    if (command_path(name, path, &kind) > 0) {
+        if (kind == PROGRAM_BUILTIN)
+            return builtin_help(path + 5);
         if (!strncmp(path, "/bin/", 5))
             for (int i = 0; standard_commands[i]; i++)
                 if (same_name(path + 5, standard_commands[i])) {
@@ -2425,13 +2444,21 @@ static int sh_selected(struct sh_args *a, int rank, int forced) {
     /* Native HFS paths are bounded to 255 bytes by resolve_full. */
     char candidate[PATH_CAP], selected_native[256];
     int kind = 0;
-    int found = command_path_native(v[0], candidate, &kind, selected_native);
+    short selected_ref = -1;
+    int found = command_path_native(v[0], candidate, &kind, selected_native, &selected_ref);
+    if (found > 0 && kind == PROGRAM_BUILTIN) {
+        char *saved = v[0];
+        v[0] = candidate + 5;
+        int rc = run_args(n, v);
+        v[0] = saved;
+        return rc;
+    }
     if (found > 0 && dispatch_legacy)
         kind = program_kind(candidate);
     if (found < 0)
         return 126;
     if (found) {
-        if (session_io || serial_service_image) {
+        if (session_io || service_images[1]) {
             /* Preserve restrictions on the requested name and on the actual
              * catalog target selected through a link or alternate spelling. */
             const char *requested = strrchr(candidate, '/');
@@ -2440,6 +2467,8 @@ static int sh_selected(struct sh_args *a, int rank, int forced) {
             if ((!remote || !(n == 2 && !strcmp(v[1], "--help"))) &&
                 (local_input_required(requested ? requested + 1 : candidate, remote) ||
                  local_input_required(target ? target + 1 : selected_native, remote))) {
+                if (selected_ref >= 0)
+                    FSClose(selected_ref);
                 errsay(
                     remote
                         ? "command currently requires local input ownership\n"
@@ -2448,7 +2477,7 @@ static int sh_selected(struct sh_args *a, int rank, int forced) {
             }
         }
         shell_commands++;
-        return kind == 2 ? module_load_selected(candidate, n, v, selected_native)
+        return kind == 2 ? module_load_selected(candidate, n, v, selected_native, selected_ref)
                          : sh_file(candidate, n, v, 0, 0);
     }
     if (!strcmp(v[0], "chmod")) {
@@ -2491,6 +2520,8 @@ static int sh_dispatch(struct sh_args *args) {
             continue;
         }
         int rank = builtin_rank(name);
+        if (!forced && rank == BUILTIN_PATH)
+            rank = 0;
         if (forced && !rank) {
             errsay("builtin: no such builtin: ");
             errsay(name);

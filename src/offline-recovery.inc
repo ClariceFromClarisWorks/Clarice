@@ -25,7 +25,8 @@ static int offline_helper_check(const char *path) {
     return e;
 }
 
-static int offline_recovery(const char *origin, const char *media, uint32_t build) {
+static int offline_recovery(const char *origin, const char *media, uint32_t build,
+                            unsigned missing) {
     RecoveryRotation rotation;
     const char *names[] = {RECOVERY_CURRENT, RECOVERY_PENDING, RECOVERY_RETIRED};
     if (strlen(root_path) + 12 + strlen(RECOVERY_PENDING) + 1 > 256)
@@ -95,7 +96,8 @@ static int offline_recovery(const char *origin, const char *media, uint32_t buil
     s.header.origin_id = cat.hFileInfo.ioDirID;
     s.header.origin_modified = cat.hFileInfo.ioFlMdDat;
     /* Catalog names are deduplicated while reading; grow only if necessary. */
-    unsigned cap = RELEASE_COUNT + 5;
+    /* A pre-builtin catalog can still contain all three former tools. */
+    unsigned cap = RELEASE_COUNT + 5 + OFFLINE_WORKERS + (build < BUILTIN_RETIREMENT_BUILD ? 3 : 0);
     s.files = (RecoveryFile *)NewPtr(cap * sizeof *s.files);
     if (!s.files)
         return memFullErr;
@@ -156,7 +158,8 @@ static int offline_recovery(const char *origin, const char *media, uint32_t buil
                     break;
                 }
             }
-            if (build >= COMMAND_RETIREMENT_BUILD && retired_index(record.name) < RETIRED_COUNT)
+            unsigned retired = retired_index(record.name);
+            if (retired < RETIRED_COUNT && build >= retirement_build(retired))
                 continue;
             unsigned i = 3;
             for (; i < s.header.count; i++)
@@ -211,15 +214,16 @@ static int offline_recovery(const char *origin, const char *media, uint32_t buil
             CInfoPBRec c;
             e = info(path, &c);
             int keep = e == fnfErr;
+            const RetiredImage *image =
+                retired_stock(retired, s.files[i].data, s.files[i].data_crc);
             if (!e)
                 keep = (c.hFileInfo.ioFlAttrib & 17) || c.hFileInfo.ioFlRLgLen ||
                        !retired_stock_finder((const unsigned char *)&c.hFileInfo.ioFlFndrInfo,
                                              (const unsigned char *)&c.hFileInfo.ioFlXFndrInfo) ||
-                       (uint32_t)c.hFileInfo.ioFlLgLen != s.files[i].data ||
-                       !retired_stock(retired, s.files[i].data, s.files[i].data_crc);
+                       (uint32_t)c.hFileInfo.ioFlLgLen != s.files[i].data || !image;
             if (!e && !keep) {
                 int matches;
-                e = retired_data_matches(path, NULL, retired, s.files[i].data, &matches);
+                e = retired_data_matches(path, NULL, image, &matches);
                 keep = !e && !matches;
             }
             if (keep) {
@@ -307,6 +311,20 @@ static int offline_recovery(const char *origin, const char *media, uint32_t buil
                 }
             }
         }
+    }
+    for (unsigned i = 0; !e && i < OFFLINE_WORKERS; i++) {
+        if (!(missing & (1U << i)))
+            continue;
+        if (s.header.count >= cap) {
+            e = memFullErr;
+            break;
+        }
+        RecoveryFile *worker = &s.files[s.header.count++];
+        strcpy(worker->name, "@");
+        strcat(worker->name, offline_workers_names[i]);
+        worker->resource = offline_worker_resource[i];
+        worker->resource_crc = offline_worker_crc[i];
+        worker->checksum_policy = 1;
     }
     if (!e)
         e = recovery_prepare(&rotation, &s, helper, 0);

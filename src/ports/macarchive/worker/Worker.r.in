@@ -1,0 +1,10 @@
+#include "Types.r"
+/* The caller selects the decoder partition before launch. Do not let
+ * MultiFinder shrink a large job to the ordinary partition. */
+resource 'SIZE' (-1) {
+    reserved, acceptSuspendResumeEvents, reserved, canBackground,
+    needsActivateOnFGSwitch, onlyBackground, dontGetFrontClicks,
+    ignoreChildDiedEvents, is32BitCompatible, notHighLevelEventAware,
+    onlyLocalHLEvents, notStationeryAware, dontUseTextEditServices,
+    reserved, reserved, reserved, @kib@ * 1024, @kib@ * 1024
+};

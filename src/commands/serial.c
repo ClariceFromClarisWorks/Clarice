@@ -37,6 +37,7 @@ int clarice_main(int argc, char **argv) {
     char bytes[256], tx[64];
     ParamBlockRec write_pb;
     const char *reason = "driver I/O";
+    unsigned receive_errors = 0;
     static const char reply[] = "CLARICE-PONG";
     memset(&write_pb, 0, sizeof write_pb);
     if (argc == 2 && !strcmp(argv[1], "--help"))
@@ -130,8 +131,8 @@ int clarice_main(int argc, char **argv) {
         if (e)
             goto end;
         if (status.cumErrs) {
-            reason = "receive overrun/framing/parity error; data lost";
-            e = ioErr;
+            /* cumErrs is a mask from the driver, not a File Manager error. */
+            receive_errors = status.cumErrs;
             goto end;
         }
         /* Only request bytes already buffered: never block the UI waiting for input. */
@@ -270,6 +271,21 @@ end:
             e = cleanup;
             reason = "close output";
         }
+    }
+    if (receive_errors) {
+        const char *cause = receive_errors == hwOverrunErr   ? "hardware overrun"
+                            : receive_errors == swOverrunErr ? "buffer overrun"
+                            : receive_errors == framingErr   ? "framing error"
+                            : receive_errors == parityErr    ? "parity error"
+                                                             : "receive errors";
+        char msg[128];
+        snprintf(msg, sizeof msg, "serial: %s (flags %u), data lost. %s\n", cause, receive_errors,
+                 (receive_errors & (hwOverrunErr | swOverrunErr))
+                     ? "Pace the sender or reduce baud."
+                     : "Check speed and 8N1 settings.");
+        cli_write(2, msg, strlen(msg));
+        if (!e)
+            return 1;
     }
     if (e == userCanceledErr)
         return 130;

@@ -33,8 +33,13 @@ static int cpt_fork(FILE *fp, const char *path, unsigned fork, uint32_t packed, 
         cp_rle_init(&r, cpt_byte, &s);
     while (!e && length) {
         unsigned n = length > 1024 ? 1024 : length;
-        if (cp_rle_read(&r, buffer, n) != (int)n)
-            e = paramErr;
+        for (unsigned i = 0; !e && i < n; i += 128) {
+            unsigned count = n - i > 128 ? 128 : n - i;
+            if (cp_rle_read(&r, buffer + i, count) != (int)count)
+                e = paramErr;
+            if (!e && i + count < n)
+                e = poll_input();
+        }
         if (!e) {
             update_crc32_bytes(crc, buffer, n);
             e = write_exact(ref, buffer, n);

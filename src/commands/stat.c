@@ -187,7 +187,7 @@ int clarice_main(int argc, char **argv) {
                "  Bytes\tdata resource data-alloc resource-alloc\n"
                "  Finder\ttype creator flags (hex) locked\n"
                "  Dates\tcreated modified backup (local seconds since 1904)\n"
-               "Example: stat -f resource /bin/ls\n");
+               "Example: stat -f resource /bin/wc\n");
     int i = 1, selected = COUNT, status = 0;
     if (i < argc && !strcmp(argv[i], "-f")) {
         if (++i == argc)

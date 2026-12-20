@@ -44,7 +44,11 @@ target_compile_options(
             -Wno-misleading-indentation
             -ffunction-sections
             -fdata-sections)
-set_target_properties(Clarice PROPERTIES LINK_FLAGS "-Wl,-gc-sections -Wl,--mac-single")
+# Keep symbols in the companion ELF. Inline MacsBug names would occupy
+# application heap for the entire session in this single-segment build.
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/lean.ld"
+    "SECTIONS { /DISCARD/ : { *(.text.*.macsbug) } } INSERT BEFORE .text;\n")
+set_target_properties(Clarice PROPERTIES LINK_FLAGS "-Wl,-gc-sections -Wl,--mac-single -Wl,--wrap=fiprintf -Wl,-T,${CMAKE_CURRENT_BINARY_DIR}/lean.ld")
 
 target_sources(
     Clarice

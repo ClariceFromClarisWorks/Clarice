@@ -1009,8 +1009,11 @@ static int ls_command(int argc, char **av) {
     if (legend) {
         if (!detail)
             detail = 1;
-        say("FLG: kind (d directory, l link, c device, - file), L locked, I invisible.\n"
-            "DATA/RESOURCE: logical fork sizes; blank for directories.\n"
+        if (cli_isatty(1) && app_columns() < 73)
+            say("FLG: d directory, l link, c device, - file, L locked, I invisible.\n");
+        else
+            say("FLG: kind (d directory, l link, c device, - file), L locked, I invisible.\n");
+        say("DATA/RESOURCE: logical fork sizes; blank for directories.\n"
             "TYPE/CREA: Macintosh type/creator; '.' marks nonprintable bytes.\n"
             "CREATED: HFS creation date/time. NAME: encoded filename.\n");
         if (human)

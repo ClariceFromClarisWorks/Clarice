@@ -10,7 +10,7 @@ unset CLARICE_BUILD_COMMANDS
 docker run --rm --pull never --platform linux/amd64 --network none -v "$ROOT:/src" "$IMAGE" sh -ec '
 # Compile the shared traversal once per installed name. Constant dispatch
 # keeps file recognition out of find and expression parsing out of du.
-for name in files cp mv touch rmdir mkdir rm ln readlink hfsattrib inspect find du file misc \
+for name in files mv touch rmdir mkdir rm ln readlink hfsattrib inspect find du file misc \
     free lsadb lsdrivers uname gestalt date macerr hfspath stat lsscsi; do
     source=$name
     flags=-ffunction-sections
@@ -19,7 +19,7 @@ for name in files cp mv touch rmdir mkdir rm ln readlink hfsattrib inspect find 
             source=identify
             flags="-DCLARICE_TOOL=\"$name\""
             ;;
-        cp|mv|touch|rmdir|mkdir|rm|ln|readlink|hfsattrib)
+        mv|touch|rmdir|mkdir|rm|ln|readlink|hfsattrib)
             source=files
             flags="-DCLARICE_TOOL=\"$name\""
             ;;
@@ -51,7 +51,7 @@ for name in created decimal; do
 done
 # Retain core.clx for developer probes. The fixed tool dispatch drops unused
 # functions at compile time. Keep local calls together to avoid CLX relocations.
-for name in core ls df cat lsblk mount; do
+for name in core df lsblk mount; do
     tool=""
     if [ "$name" != core ]; then
         tool="-DCLARICE_TOOL=\"$name\""
@@ -63,12 +63,12 @@ for name in core ls df cat lsblk mount; do
         /src/work/build/created.o /src/work/build/decimal.o -o /src/work/build/$name.o
 done
 '
-for name in core ls df cat lsblk mount; do
+for name in core df lsblk mount; do
     python3 "$ROOT/scripts/pack-command.py" "$ROOT/work/build/$name.o" \
         "$ROOT/work/build/$name.clx" --runtime 1.10
 done
 python3 "$ROOT/scripts/pack-command.py" "$ROOT/work/build/serial.o" "$ROOT/work/build/serial.clx" --runtime 1.0
-for name in files cp mv touch rmdir mkdir rm ln readlink hfsattrib lsadb lsdrivers \
+for name in files mv touch rmdir mkdir rm ln readlink hfsattrib lsadb lsdrivers \
     uname gestalt date macerr hfspath stat lsscsi; do
     python3 "$ROOT/scripts/pack-command.py" "$ROOT/work/build/$name.o" "$ROOT/work/build/$name.clx" --runtime 1.10
 done
@@ -91,7 +91,7 @@ sh "$ROOT/scripts/build-ftp.sh"
 sh "$ROOT/scripts/build-ftp.sh" --server
 sh "$ROOT/scripts/build-telnet.sh"
 sh "$ROOT/scripts/build-telnetd.sh"
-sh "$ROOT/scripts/build-macarchive.sh"
+sh "$ROOT/scripts/build-macarchive.sh" --with-worker
 sh "$ROOT/scripts/build-rsrc.sh"
 sh "$ROOT/scripts/build-busybox-strings.sh"
 sh "$ROOT/scripts/build-busybox-hexdump.sh"

@@ -13,7 +13,7 @@ static pascal OSErr module_kill_io(short ref) {
 extern unsigned long asm_fnv1a(unsigned long, const unsigned char *, unsigned long);
 /* CLX1: bounded, relocatable native commands, independently loaded per run. */
 #include "heap-admission.h"
-/* Loader-owned headers, NewPtr blocks and validated relocation sites are even.
+/* Loader-owned headers, locked images and validated relocation sites are even.
    68000 move.l needs word alignment, not four-byte alignment. */
 static unsigned long clx_u32(const unsigned char *p) {
 #ifdef __m68k__
@@ -66,6 +66,12 @@ static int module_fprintf(FILE *stream, const char *format, ...) {
 
 #ifdef __NEWLIB__
 #include <sys/reent.h>
+
+#ifdef __m68k__
+/* The only fiprintf consumers in this core are newlib assertions.
+   Keep assertions enabled and use the existing full stream formatter. */
+int __wrap_fiprintf(FILE *, const char *, ...) __attribute__((alias("module_fprintf")));
+#endif
 
 /* Only the foreground CLX entry can retry. Native string conversions
    finish synchronously and CLX never receives a raw dtoa result. */
@@ -217,19 +223,25 @@ static void install_remember(const unsigned char *bytes, unsigned long length) {
     }
 }
 #endif
-/* Full verification uses bounded reads, never an executable allocation.
-   Separate stack frame: ordinary command launches do not reserve this buffer. */
-static __attribute__((noinline)) int
-module_verify_payload(short ref, unsigned long size, unsigned long nr, unsigned long ni,
-                      unsigned long expected, unsigned long *metadata_hash, const char **reason) {
-    unsigned char block[2048] __attribute__((aligned(2)));
+/* Full verification and low-memory admission share a single read of the
+ * original bytes. Only the latter retains an image and checked patches. */
+enum { MODULE_CHUNK = 2048 };
+struct compact_load {
+    unsigned char *image, *patches;
+    void **imports;
+};
+
+static int module_stream_payload(short ref, unsigned long size, unsigned long nr, unsigned long ni,
+                                 unsigned long expected, unsigned long *metadata_hash,
+                                 const char **reason, unsigned char *block,
+                                 struct compact_load *load) {
     unsigned long checksum = 2166136261UL, previous = 0;
     long length;
     int e;
     if (metadata_hash)
         *metadata_hash = 2166136261UL;
     for (unsigned long left = size; left;) {
-        length = left > sizeof block ? sizeof block : left;
+        length = left > MODULE_CHUNK ? MODULE_CHUNK : left;
         long want = length;
         e = FSRead(ref, &length, block);
         if (e || length != want) {
@@ -239,6 +251,8 @@ module_verify_payload(short ref, unsigned long size, unsigned long nr, unsigned 
         install_remember(block, length);
 #endif
         checksum = clx_hash(checksum, block, length);
+        if (load)
+            memcpy(load->image + (size - left), block, length);
         left -= length;
         if (module_poll()) {
             return userCanceledErr;
@@ -246,8 +260,8 @@ module_verify_payload(short ref, unsigned long size, unsigned long nr, unsigned 
     }
     for (unsigned long i = 0; i < nr;) {
         unsigned long count = nr - i;
-        if (count > sizeof block / 12)
-            count = sizeof block / 12;
+        if (count > MODULE_CHUNK / 12)
+            count = MODULE_CHUNK / 12;
         length = count * 12;
         long want = length;
         e = FSRead(ref, &length, block);
@@ -274,6 +288,11 @@ module_verify_payload(short ref, unsigned long size, unsigned long nr, unsigned 
                     return paramErr;
             } else
                 return paramErr;
+            if (load) {
+                /* The checked offset is even. Tag imports in its spare bit. */
+                clx_put32(load->patches + i * 8, at | (kind - 1));
+                clx_put32(load->patches + i * 8 + 4, target);
+            }
         }
         if (module_poll()) {
             return userCanceledErr;
@@ -281,8 +300,8 @@ module_verify_payload(short ref, unsigned long size, unsigned long nr, unsigned 
     }
     for (unsigned long i = 0; i < ni;) {
         unsigned long count = ni - i;
-        if (count > sizeof block / 64)
-            count = sizeof block / 64;
+        if (count > MODULE_CHUNK / 64)
+            count = MODULE_CHUNK / 64;
         length = count * 64;
         long want = length;
         e = FSRead(ref, &length, block);
@@ -299,10 +318,13 @@ module_verify_payload(short ref, unsigned long size, unsigned long nr, unsigned 
             char *name = (char *)block + j * 64;
             if (!memchr(name, 0, 64) || !*name)
                 return paramErr;
-            if (!clx_import(name)) {
+            void *symbol = clx_import(name);
+            if (!symbol) {
                 *reason = "incompatible runtime imports";
                 return paramErr;
             }
+            if (load)
+                load->imports[i] = symbol;
         }
         if (module_poll()) {
             return userCanceledErr;
@@ -315,12 +337,20 @@ module_verify_payload(short ref, unsigned long size, unsigned long nr, unsigned 
     return 0;
 }
 
+/* Keep verification scratch off the ordinary command launch stack. */
+static __attribute__((noinline)) int
+module_verify_payload(short ref, unsigned long size, unsigned long nr, unsigned long ni,
+                      unsigned long expected, unsigned long *metadata_hash, const char **reason) {
+    unsigned char block[MODULE_CHUNK] __attribute__((aligned(2)));
+    return module_stream_payload(ref, size, nr, ni, expected, metadata_hash, reason, block, NULL);
+}
+
 /* Image and relocation metadata have distinct lifetimes. Validate the complete
  * relocation/import description before applying image writes; cancellation and
  * failure must converge on cleanup without publishing a partly loaded module. */
 static int module_load_selected_source(const char *path, int argc, char **argv, int execute,
                                        unsigned char *embedded, long embedded_size,
-                                       const char *selected_native) {
+                                       const char *selected_native, short ref) {
     unsigned long started = TickCount(), phase = started;
     module_poll_ticks = 0;
     if (execute) {
@@ -328,11 +358,10 @@ static int module_load_selected_source(const char *path, int argc, char **argv, 
         module_read_ticks = module_validate_ticks = module_import_ticks = module_reloc_ticks =
             module_prepare_ticks = 0;
     }
-    short ref = -1;
     unsigned char header[48] __attribute__((aligned(2))) = {0};
     long length = 32, total = 0;
     unsigned char *file = 0, *meta = 0;
-    Handle metadata = NULL;
+    Handle image = NULL, metadata = NULL;
     int status = 126, executed = 0;
     char **command_argv = 0;
     unsigned long reading = 0, validation = 0, imports_time = 0, relocations = 0, preparation = 0;
@@ -375,7 +404,7 @@ static int module_load_selected_source(const char *path, int argc, char **argv, 
             e = 0;
         } else
             e = resolve(path, native);
-        if (!e) {
+        if (!e && ref < 0) {
             pstr(pn, native);
             e = HOpen(0, 0, pn, fsRdPerm, &ref);
         }
@@ -498,24 +527,52 @@ static int module_load_selected_source(const char *path, int argc, char **argv, 
     /* Reserve the same recovery space as command allocations. The Memory
        Manager determines whether the individual blocks fit. */
     unsigned long extra = nr * 12 + ni * 64;
+    unsigned long packed = nr * 8 + MODULE_CHUNK;
+    int compact = 0;
     if (!embedded && !native_heap_room(size + (extra ? extra : 1), 32768L, 1)) {
-        e = memFullErr;
-        reason = "insufficient loader recovery memory";
-        goto close;
+        /* Only pay for streaming when normal admission would refuse. Keep
+         * scratch in the same locked handle and leave the reserve intact. */
+        if (!execute || packed >= extra || !native_heap_room(size + packed, 32768L, 1)) {
+            e = memFullErr;
+            reason = "insufficient loader recovery memory";
+            goto close;
+        }
+        compact = 1;
+        fast = 0;
+        extra = packed;
     }
-    file = embedded ? embedded + header_size : (unsigned char *)NewPtr(size);
+    /* Keep small images low so a resident service leaves one large free
+       block. For images over 64 KiB, avoid long low-heap compaction by
+       locking a suitable hole before deriving any pointers. */
+    if (embedded)
+        file = embedded + header_size;
+    else if (size <= 65536UL)
+        file = (unsigned char *)NewPtr(size);
+    else {
+        image = NewHandle(size);
+        if (image) {
+            HLock(image);
+            if (MemError() == noErr)
+                file = (unsigned char *)*image;
+        }
+    }
     if (!file) {
         e = memFullErr;
         reason = "insufficient application memory";
         goto close;
     }
-    /* NewPtr can spend many ticks making room low in a fragmented zone.
-       Let the Memory Manager choose a hole for temporary relocation data.
-       Lock it across reads and yields. The executable remains fixed. */
     if (embedded)
         meta = file + size;
     else {
         metadata = NewHandle(extra ? extra : 1);
+        /* FreeMem can cover the full table without a large enough hole for
+         * it. Retry once before reading, with the image already allocated. */
+        if (!metadata && execute && packed < extra && MemError() == memFullErr &&
+            native_heap_room(packed, 32768L, 0)) {
+            metadata = NewHandle(packed);
+            compact = 1;
+            fast = 0;
+        }
         if (metadata) {
             HLock(metadata);
             if (MemError() == noErr)
@@ -529,6 +586,36 @@ static int module_load_selected_source(const char *path, int argc, char **argv, 
     }
     preparation += TickCount() - phase;
     phase = TickCount();
+
+    void *imports[128];
+    if (compact) {
+        struct compact_load load = {file, meta, imports};
+        unsigned long *hash = eligible && !matched ? &metadata_hash : NULL;
+        e = module_stream_payload(ref, size, nr, ni, clx_u32(header + 24), hash, &reason,
+                                  meta + nr * 8, &load);
+        if (e) {
+            if (e == userCanceledErr)
+                status = 130;
+            goto close;
+        }
+        /* Streaming verification includes reading and resolving imports. */
+        payload_time = TickCount() - phase;
+        validation += payload_time;
+        phase = TickCount();
+        for (unsigned long i = 0; i < nr; i++) {
+            const unsigned char *patch = meta + i * 8;
+            unsigned long tagged = clx_u32(patch);
+            unsigned char *site = file + (tagged & ~1UL);
+            unsigned long target = clx_u32(patch + 4);
+            if (tagged & 1)
+                clx_put32(site, (unsigned long)imports[target] + clx_u32(site));
+            else
+                clx_put32(site, (unsigned long)file + target);
+        }
+        relocations += TickCount() - phase;
+        phase = TickCount();
+        goto verified;
+    }
 
     if (!embedded) {
         length = size;
@@ -595,7 +682,6 @@ static int module_load_selected_source(const char *path, int argc, char **argv, 
     phase = TickCount();
 
     unsigned char *records = meta, *names = records + nr * 12;
-    void *imports[128];
     for (unsigned long i = 0; i < ni; i++) {
         char *name = (char *)names + i * 64;
         if (!memchr(name, 0, 64) || !*name)
@@ -713,7 +799,7 @@ verified:
     module_reloc_ticks = relocations;
     module_prepare_ticks = preparation;
 
-    service_loading = !shell_session_active();
+    service_loading = !embedded && !shell_session_active();
     service_registered = 0;
     /* Cancellation can longjmp out of a stream callback. Keep recovery
        inhibited until that command returns to its caller. */
@@ -726,13 +812,10 @@ verified:
     module_formatting = saved_formatting;
     service_loading = 0;
     if (service_registered) { /* Registration succeeds only after native setup completes. */
-        if (service_registered == FTP_SLOT + 1)
-            ftp_service_image = (Ptr)file;
-        else if (service_registered == 2)
-            serial_service_image = (Ptr)file;
-        else
-            service_image = (Ptr)file;
-        file = 0;
+        service_images[service_registered - 1] = (Ptr)file;
+        service_handles[service_registered - 1] = image;
+        file = NULL;
+        image = NULL;
         service_registered = 0;
     }
 close:
@@ -751,7 +834,9 @@ close:
     }
     if (metadata)
         DisposeHandle(metadata);
-    if (file && !embedded)
+    if (image)
+        DisposeHandle(image);
+    else if (file && !embedded)
         DisposePtr((Ptr)file);
     if (status == 126 && e != memFullErr && !executed && !embedded && !borrowed &&
         !resolve(path, native)) {
@@ -784,11 +869,13 @@ close:
    Keep legacy internal callers and embedded loading on their existing path. */
 static int module_load_source(const char *path, int argc, char **argv, int execute,
                               unsigned char *embedded, long embedded_size) {
-    return module_load_selected_source(path, argc, argv, execute, embedded, embedded_size, 0);
+    return module_load_selected_source(path, argc, argv, execute, embedded, embedded_size, 0, -1);
 }
 
-static int module_load_selected(const char *path, int argc, char **argv, const char *native) {
-    return module_load_selected_source(path, argc, argv, 1, 0, 0, native);
+/* Consume the selected read reference, if any, even when validation fails. */
+static int module_load_selected(const char *path, int argc, char **argv, const char *native,
+                                short ref) {
+    return module_load_selected_source(path, argc, argv, 1, 0, 0, native, ref);
 }
 
 static int module_load(const char *path, int argc, char **argv, int execute) {

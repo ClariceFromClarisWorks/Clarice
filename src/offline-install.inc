@@ -5,12 +5,13 @@
 #define UPDATE_VERIFY_POLL() (app_yield()?userCanceledErr:0)
 #include "update/verify.h"
 #define RECOVERY_POLL() (app_yield()?userCanceledErr:0)
+#include "offline-core-stamp.h"
+#include "offline-workers.inc"
 #include "offline-recovery.inc"
 #include "update/recovery-restore.h"
 #include "installer-payload.inc"
 #include "offline-maintenance.inc"
 #include "offline-backup.inc"
-#include "offline-core-stamp.h"
 /* All transaction callbacks refer to this one plan. Probe/verify/rename/flush
  * are separate so an interruption can be distinguished from a completed rename.
  * A failed flush must not discard the marker or the recoverable original. */
@@ -292,6 +293,10 @@ static int offline_install_directory(char target[256], int repair, const char *c
             errsay("Core does not match the sealed installer kit. No managed files changed.\n");
         return e;
     }
+    app_install_progress("Checking archive helpers", 1, steps);
+    e = offline_workers(media, NULL, 0);
+    if (e)
+        return e;
     if (full_backup) {
         app_install_progress("Saving full Clarice backup", 1, steps);
         e = offline_full_backup(core, data);
@@ -371,6 +376,10 @@ static int offline_install_directory(char target[256], int repair, const char *c
         errsay("Use the original kit to resume this installation.\n");
         return e;
     }
+    unsigned missing = 0;
+    e = offline_workers(media, &missing, 0);
+    if (e)
+        return e;
     OfflineTool tools[RELEASE_COUNT];
     memset(tools, 0, sizeof tools);
     uint32_t catalog_core;
@@ -396,7 +405,7 @@ static int offline_install_directory(char target[256], int repair, const char *c
         if (e)
             return e;
         if (finished) {
-            if (changes)
+            if (changes || missing)
                 return paramErr;
             return 0;
         }
@@ -405,7 +414,7 @@ static int offline_install_directory(char target[256], int repair, const char *c
         errsay("Installed Core does not match its catalog. Use existing recovery first.\n");
         return paramErr;
     }
-    if (present && !copy && !migrating && !changes) {
+    if (present && !copy && !migrating && !changes && !missing) {
         /* Adopt exact legacy files into the catalog; do not rotate recovery. */
         e = offline_tools_install(kit, manifest, tools, repair);
         return e ? e : offline_ready(target, installed, NULL);
@@ -418,7 +427,7 @@ static int offline_install_directory(char target[256], int repair, const char *c
             media[n - 1] = 0;
         if (!repair) {
             app_install_progress("Saving rollback files", 1, steps);
-            e = offline_recovery(origin, media, installed);
+            e = offline_recovery(origin, media, installed, missing);
             if (e)
                 return e;
         }
@@ -451,6 +460,12 @@ static int offline_install_directory(char target[256], int repair, const char *c
         if (n < 0)
             return n;
         e = offline_marker(marker);
+        if (e)
+            return e;
+    }
+    if (missing) {
+        app_install_progress("Installing archive helpers", 1, steps);
+        e = offline_workers(media, &missing, 1);
         if (e)
             return e;
     }
@@ -606,6 +621,7 @@ int shell_install_details(const char *core, const char *data, InstallDetails *de
             1024;
     else if (details->installed < offline_core_build)
         details->minimum_kib += (offline_core_data_size + offline_core_resource_size + 1023) / 1024;
+    details->minimum_kib += (offline_core_workers_size + 1023) / 1024;
     return details->minimum_kib > details->available_kib ? dskFulErr : 0;
 }
 

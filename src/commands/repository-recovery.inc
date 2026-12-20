@@ -288,7 +288,7 @@ static int repo_recovery_root(const char *own, char target[256]) {
 /* Only identities explicitly captured by this managed transaction qualify.
    Legacy .clx/.previous/.cu archives and unrelated historical builds stay put. */
 #include "repository-retirement.inc"
-static int repo_recovery_cleanup(const UpdatePlan *plan, const char *running) {
+static int repo_recovery_cleanup(const UpdatePlan *plan, const char *running, uint32_t build) {
     RecoverySnapshot s;
     RecoveryRotation r;
     int e = repo_recovery_load(&s, &r);
@@ -298,7 +298,7 @@ static int repo_recovery_cleanup(const UpdatePlan *plan, const char *running) {
         return e;
     e = recovery_verify(r.path[0], &s);
     if (!e)
-        e = repo_retire_development(&s, r.path[0]);
+        e = repo_retire_commands(&s, r.path[0], build);
     if (!e)
         e = recovery_retire_tool(&s, "hfsattr", "hfsattrib", repo_recovery_validate);
     if (!e)

@@ -999,6 +999,9 @@ static int recovery_prepare(RecoveryRotation *rotation, RecoverySnapshot *s, con
     for (uint32_t i = 0; !e && i < s->header.count; i++) {
         char source[256], dest[256];
         RecoveryFile *f = &s->files[i];
+        /* The installer only adds records for previously absent workers. */
+        if (recovery_worker(f->name))
+            continue;
         if (!strcmp(f->name, "@core"))
             strcpy(source, s->header.origin);
         else if (!strcmp(f->name, "@helper"))

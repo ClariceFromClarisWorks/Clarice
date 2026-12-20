@@ -1,6 +1,9 @@
 /* Two remote shell transports and an independent file service. */
 static ClariceService service, serial_service, ftp_service;
-static Ptr service_image, serial_service_image, ftp_service_image;
+/* Every live slot owns its image. Large images additionally carry
+   the locked handle that must release the storage after stop succeeds. */
+static Ptr service_images[3];
+static Handle service_handles[3];
 static int (*service_status[3])(void);
 static int service_loading, service_registered, service_polling, ftp_stopping;
 /* Some MacTCP stacks accept two passive opens on the same port. Reject
@@ -8,15 +11,16 @@ static int service_loading, service_registered, service_polling, ftp_stopping;
 static unsigned short telnet_port, ftp_port, ftp_data_port;
 int cli_service_ports(int slot, unsigned short control, unsigned short passive) {
     if (slot == FTP_SLOT) {
-        if (ftp_service_image ||
-            (service_image && (!telnet_port || telnet_port == control || telnet_port == passive)))
+        if (service_images[FTP_SLOT] ||
+            (service_images[0] &&
+             (!telnet_port || telnet_port == control || telnet_port == passive)))
             return -1;
         ftp_port = control;
         ftp_data_port = passive;
     } else if (slot == 0) {
-        if (ftp_service_image && (ftp_port == control || ftp_data_port == control))
+        if (service_images[FTP_SLOT] && (ftp_port == control || ftp_data_port == control))
             return -1;
-        if (!service_image)
+        if (!service_images[0])
             telnet_port = control;
     } else
         return -1;
@@ -44,7 +48,7 @@ int cli_service_register_status_slot(int slot, const ClariceService *s, int (*st
 }
 
 int shell_ftp_status(void) {
-    return ftp_service_image && service_status[FTP_SLOT] ? service_status[FTP_SLOT]() : 0;
+    return service_images[FTP_SLOT] && service_status[FTP_SLOT] ? service_status[FTP_SLOT]() : 0;
 }
 
 static void shell_service_status(int slot) {
@@ -76,13 +80,13 @@ void shell_service_poll(int execute) {
     if (service_polling)
         return;
     service_polling = 1;
-    if (service_image)
+    if (service_images[0])
         service.poll(execute);
-    if (serial_service_image)
+    if (service_images[1])
         serial_service.poll(execute);
     /* Only touch the export between commands. A local command must
      * never re-enter a file operation through app_yield. */
-    if (ftp_service_image && execute && !ftp_stopping)
+    if (service_images[FTP_SLOT] && execute && !ftp_stopping)
         ftp_service.poll(0);
     service_polling = 0;
     if (ftp_stopping && execute)
@@ -92,9 +96,7 @@ void shell_service_poll(int execute) {
 int cli_service_stop_slot(int slot) {
     if (slot < 0 || slot > FTP_SLOT)
         return -1;
-    Ptr *image = slot == FTP_SLOT ? &ftp_service_image
-                 : slot           ? &serial_service_image
-                                  : &service_image;
+    Ptr *image = &service_images[slot];
     ClariceService *s = slot == FTP_SLOT ? &ftp_service : slot ? &serial_service : &service;
     if (!*image)
         return 0;
@@ -111,7 +113,11 @@ int cli_service_stop_slot(int slot) {
         telnet_port = 0;
     else if (slot == FTP_SLOT)
         ftp_port = ftp_data_port = 0;
-    DisposePtr(*image);
+    if (service_handles[slot]) {
+        DisposeHandle(service_handles[slot]);
+        service_handles[slot] = NULL;
+    } else
+        DisposePtr(*image);
     *image = 0;
     memset(s, 0, sizeof *s);
     service_status[slot] = 0;
@@ -129,10 +135,7 @@ int cli_service_stop(void) {
 }
 
 int cli_service_enabled_slot(int slot) {
-    return slot == FTP_SLOT ? ftp_service_image != 0
-           : slot == 0      ? service_image != 0
-           : slot == 1      ? serial_service_image != 0
-                            : 0;
+    return slot >= 0 && slot <= FTP_SLOT && service_images[slot] != NULL;
 }
 
 int cli_service_enabled(void) {

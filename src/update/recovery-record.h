@@ -30,9 +30,14 @@ static void recovery_put32(unsigned char *p, uint32_t n) {
     p[2] = n >> 8;
     p[3] = n;
 }
+/* Absence records for newly installed native helpers. Only these exact
+ * names may resolve outside bin. Existing matching copies stay in place. */
+static int recovery_worker(const char *name) {
+    return !strcmp(name, "@ArchiveWorker") || !strcmp(name, "@ArchiveWorker1M");
+}
 static int recovery_name(const char *s) {
     return !strcmp(s, "@core") || !strcmp(s, "@catalog") || !strcmp(s, "@helper") ||
-           repo_word(s, 0);
+           recovery_worker(s) || repo_word(s, 0);
 }
 static int recovery_header_valid(const RecoveryHeader *h) {
     size_t n = strlen(h->root);
@@ -83,6 +88,9 @@ static int recovery_file_encode(const RecoveryFile *f, unsigned char *b) {
     if (!memchr(f->name, 0, sizeof f->name) || !recovery_name(f->name) ||
         (!f->id && (!strcmp(f->name, "@core") || !strcmp(f->name, "@helper"))) ||
         f->data > 0x7fffffffUL || f->resource > 0x7fffffffUL || f->checksum_policy > 2)
+        return -50;
+    if (recovery_worker(f->name) &&
+        (f->id || f->data || f->resource < 256 || f->checksum_policy != 1))
         return -50;
     memset(b, 0, RECOVERY_ENTRY);
     memcpy(b, f->name, strlen(f->name));

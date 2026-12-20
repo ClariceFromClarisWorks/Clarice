@@ -369,9 +369,12 @@ static void complete_directory(const char *dir, Completion *c, int command) {
             continue;
         }
         if (link || command > 1) {
-            memcpy(full, dir, dir_length);
-            full[dir_length] = '/';
-            memcpy(full + dir_length + 1, candidate, length + 1);
+            /* Match the execution lookup when PATH already ends in a slash. */
+            size_t end = dir_length;
+            memcpy(full, dir, end);
+            if (!end || full[end - 1] != '/')
+                full[end++] = '/';
+            memcpy(full + end, candidate, length + 1);
         }
         if (command) {
             if (folder || builtin_rank(candidate) || function_named(candidate) ||
@@ -404,6 +407,14 @@ static void complete_commands(Completion *c, int include_path) {
         if (i && !(i % COMPLETION_SCAN_BATCH) && completion_poll(c)) {
             c->stop = 2;
             return;
+        }
+        /* A PATH tool is always available through /builtin, but offer
+           the bare name only when it can actually be selected. */
+        if (include_path && builtins[i].rank == BUILTIN_PATH && !function_named(builtins[i].name)) {
+            char selected[PATH_CAP];
+            if (!completion_prefix(builtins[i].name, c->prefix) ||
+                command_path(builtins[i].name, selected, NULL) != 1)
+                continue;
         }
         completion_item(c, builtins[i].name);
     }

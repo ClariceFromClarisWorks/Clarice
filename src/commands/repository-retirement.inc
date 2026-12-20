@@ -36,8 +36,9 @@ static int repo_retirement_receipts(const char *path, RetiredReceipt last[RETIRE
     return e ? e : close;
 }
 
-static int repo_retire_development(const RecoverySnapshot *s, const char *dir) {
-    if (s->header.build >= COMMAND_RETIREMENT_BUILD)
+static int repo_retire_commands(const RecoverySnapshot *s, const char *dir,
+                                uint32_t running_build) {
+    if (s->header.build >= BUILTIN_RETIREMENT_BUILD)
         return 0;
     RetiredReceipt last[RETIRED_COUNT] = {{0}}, live[RETIRED_COUNT] = {{0}};
     RepoRecord retired[RETIRED_COUNT];
@@ -63,6 +64,10 @@ static int repo_retire_development(const RecoverySnapshot *s, const char *dir) {
     if (e)
         return e;
     for (unsigned i = 0; i < RETIRED_COUNT; ++i) {
+        /* Delete only after crossing this command's migration boundary. */
+        uint32_t boundary = retirement_build(i);
+        if (s->header.build >= boundary || running_build < boundary)
+            continue;
         const char *name = retired_commands[i];
         char path[256];
         if (strlen(s->header.root) + strlen(name) + 5 > sizeof path)
@@ -70,9 +75,9 @@ static int repo_retire_development(const RecoverySnapshot *s, const char *dir) {
         strcpy(path, s->header.root);
         strcat(path, "bin:");
         strcat(path, name);
-        if (live[i].version == COMMAND_RETIREMENT_BUILD && live[i].size == 0 && live[i].crc == 0)
+        if (live[i].version == boundary && live[i].size == 0 && live[i].crc == 0)
             continue;
-        int catalogued = last[i].version && last[i].version < COMMAND_RETIREMENT_BUILD &&
+        int catalogued = last[i].version && last[i].version < boundary &&
                          live[i].version == last[i].version && live[i].size == last[i].size &&
                          live[i].crc == last[i].crc;
         if (catalogued) {
@@ -81,7 +86,7 @@ static int repo_retire_development(const RecoverySnapshot *s, const char *dir) {
             RepoRecord *r = &retired[count++];
             memset(r, 0, sizeof *r);
             strcpy(r->name, name);
-            r->version = COMMAND_RETIREMENT_BUILD;
+            r->version = boundary;
         }
         CInfoPBRec c;
         e = update_info(path, &c);
@@ -95,15 +100,15 @@ static int repo_retire_development(const RecoverySnapshot *s, const char *dir) {
                 f = &s->files[j];
                 break;
             }
-        int stock = f && f->id && f->source_id && catalogued &&
-                    retired_stock(i, last[i].size, last[i].crc) && f->data == last[i].size &&
+        const RetiredImage *image = retired_stock(i, last[i].size, last[i].crc);
+        int stock = f && f->id && f->source_id && catalogued && image && f->data == last[i].size &&
                     f->data_crc == last[i].crc && !f->resource &&
                     retired_stock_finder(f->finder, f->extra) && !(c.hFileInfo.ioFlAttrib & 17) &&
                     (uint32_t)c.hFileInfo.ioDirID == f->source_id;
         if (stock) {
             e = recovery_member(dir, name, pathbuf);
             if (!e)
-                e = retired_data_matches(path, pathbuf, i, f->data, &stock);
+                e = retired_data_matches(path, pathbuf, image, &stock);
             if (e)
                 return e;
         }

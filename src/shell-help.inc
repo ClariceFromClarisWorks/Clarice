@@ -324,3 +324,309 @@ HELP_PAGE(
     "  clarice update [-y] [--check] [--source PATH_OR_HTTP_URL]\n"
     "Use --check to preview and -y to accept. Use a mounted path or trusted private HTTP. CRC-32 does not authenticate downloads.\n\n"
     "Example:\n  clarice update --check\n")
+
+HELP_PAGE(
+    "alias", 156,
+    "Usage: alias [NAME[=VALUE] ...]\nUse an identifier. Quote values containing spaces.\n"
+    "Expand unquoted command names once, starting with the next parsed input.\n"
+    "New sh scripts start without aliases. Example: alias ll='ls -l'\n")
+
+HELP_PAGE(
+    "unalias", 157,
+    "Usage: unalias NAME ... | unalias -a\nRemove named aliases or all aliases.\n")
+
+HELP_PAGE(
+    "type", 158,
+    "Usage: type [-a] NAME ...\nShow the effective command, or all matches in search order.\n")
+
+HELP_PAGE(
+    "which", 159,
+    "Usage: which NAME ...\nPrint the first executable path. The /bin paths for cat, cp and ls can select builtins.\n")
+
+HELP_PAGE(
+    "builtin", 160,
+    "Usage: builtin NAME [args ...] or /builtin/NAME [args ...]\nSelect the exact shell builtin, bypassing functions and PATH.\n")
+
+HELP_PAGE(
+    "appinstall", 161,
+    "Usage: appinstall setup DIRECTORY\n"
+    "       appinstall install FILE NAME\n"
+    "       appinstall check FILE\n"
+    "       appinstall replace FILE NAME\n"
+    "       appinstall repair NAME DIRECTORY\n"
+    "       appinstall recover NAME\n"
+    "\n"
+    "Install or verify commands in /bin. NAME uses 1 to 20 letters, digits, _ or -.\n"
+    "\n"
+    "Actions:\n"
+    "  setup\tInstall the offline standard collection.\n"
+    "  install\tInstall one file. Like setup, keep existing files, even if damaged.\n"
+    "  check\tVerify a file without executing it.\n"
+    "  replace\tReplace explicitly, retaining a backup.\n"
+    "  repair\tReplace with DIRECTORY/NAME.\n"
+    "  recover\tRestore .clx-NAME.old.\n"
+    "Backups keep both forks. Replacement preserves Finder metadata; the new CLX is data-only.\n"
+    "Existing .old/.new files block replacement. Inspect and move them first.\n"
+    "CLX_VERIFY=strict verifies on each launch. The installed mode uses receipts.\n"
+    "\n"
+    "Exit status: 0 success, 1 install error, 2 usage, 126 bad CLX, 130 cancelled.\n")
+
+HELP_PAGE(
+    "open", 162,
+    "Usage: open [--] file | open -a application document\n"
+    "\n"
+    "Launch a Macintosh APPL by path from the local terminal. Quote spaces.\n"
+    "With MultiFinder, switch back to the same shell. With Finder alone, Clarice quits; reopen it from Finder.\n"
+    "For documents, use Finder records on mounted disks. Choose an application with -a if missing or ambiguous.\n"
+    "\n"
+    "Exit status: 0 launch accepted, 1 launch error, 2 usage, 130 cancelled. A failed transfer after quit is reported by alert.\n")
+
+HELP_PAGE(
+    "umount", 163,
+    "Usage: umount [--] /mnt/VOLUME | /dev/drive.N | native:VOLUME:\n"
+    "\n"
+    "Unmount one mounted HFS volume. Leave the disk inserted.\n"
+    "Use mount or df to check the current volume and drive.\n"
+    "Close open files and leave the volume first. The System, Clarice, and active or saved shell directories are protected.\n"
+    "\n"
+    "Example:\n"
+    "  umount /mnt/Untitled\n"
+    "\n"
+    "Exit status: 0 unmounted, 1 refusal or error, 2 usage, 130 cancelled before unmount.\n")
+
+HELP_PAGE(
+    "eject", 164,
+    "Usage: eject [--] /mnt/VOLUME | native:VOLUME:\n"
+    "\n"
+    "Unmount and eject one standard Apple HFS floppy.\n"
+    "Close all files and leave the disk first. No force option.\n"
+    "Other drives and whole SCSI targets are refused. If ejection fails after unmount, check the disk before continuing.\n"
+    "\n"
+    "Example:\n"
+    "  eject /mnt/Untitled\n"
+    "\n"
+    "Exit status: 0 native eject succeeded, 1 refusal or error, 2 usage, 130 cancelled before unmount.\n")
+
+HELP_PAGE(
+    "cd", 165,
+    "Usage: cd [directory]\n"
+    "\n"
+    "Change shell directory; the default is HOME. Mounted volumes are under /mnt.\n"
+    "Use ls /builtin to list built-in commands. You cannot cd there.\n")
+
+HELP_PAGE(
+    "pwd", 166,
+    "Usage: pwd\n"
+    "\n"
+    "Print the full current shell path.\n")
+
+HELP_PAGE(
+    "echo", 167,
+    "Usage: echo [word ...]\n"
+    "\n"
+    "Print arguments separated by spaces and a newline; no option processing.\n")
+
+HELP_PAGE(
+    "printf", 168,
+    "Usage: printf [--] format [argument ...]\n"
+    "\n"
+    "Format arguments to stdout. Repeat the format while arguments remain.\n"
+    "Conversions: %s %b %c %d %i %u %o %x %X and %%.\n"
+    "Use numbers or * for width and precision. Integer flags - + space 0 #.\n"
+    "Each * takes a decimal argument. Negative width left-aligns; negative precision is omitted.\n"
+    "Integers are 32-bit. No floating conversions. Example: printf '%*.*s' 6 3 abcde\n"
+    "Missing arguments give empty strings or zero. Numbers accept base prefixes and a quoted character.\n"
+    "%b decodes escapes; its " HELP_BACKSLASH "c stops all output.\n"
+    "Escapes: " HELP_BACKSLASH "a " HELP_BACKSLASH "b " HELP_BACKSLASH "f " HELP_BACKSLASH "n " HELP_BACKSLASH "r " HELP_BACKSLASH "t " HELP_BACKSLASH "v " HELP_BACKSLASH HELP_BACKSLASH " and octal. Binary NUL is preserved.\n"
+    "\n"
+    "Example:\n"
+    "  printf '%s" HELP_BACKSLASH "n' \"$@\"\n"
+    "\n"
+    "Exit status: 0 success, 1 bad number/output error, 2 bad format, 130 cancelled.\n")
+
+HELP_PAGE(
+    "true", 169,
+    "Usage: true [argument ...]\n"
+    "\n"
+    "Return success.\n")
+
+HELP_PAGE(
+    "false", 170,
+    "Usage: false [argument ...]\n"
+    "\n"
+    "Return status 1.\n")
+
+HELP_PAGE(
+    ":", 171,
+    "Usage: : [argument ...]\n"
+    "\n"
+    "No operation; return success.\n")
+
+HELP_PAGE(
+    "break", 172,
+    "Usage: break\n"
+    "\n"
+    "Leave the current loop; numeric levels unsupported.\n")
+
+HELP_PAGE(
+    "continue", 173,
+    "Usage: continue\n"
+    "\n"
+    "Start the next iteration; numeric levels unsupported.\n")
+
+HELP_PAGE(
+    "history", 174,
+    "Usage: history [on|off|clear]\n"
+    "\n"
+    "List up to 128 local commands. Use Up and Down to recall them.\n"
+    "  off\tStop recording. Previously saved lines remain visible.\n"
+    "  on\tResume recording.\n"
+    "  clear\tErase the saved local list in /etc/clarice/clarice.history.\n"
+    "Remote line recall is separate. Use the scrollbar for terminal output.\n")
+
+HELP_PAGE(
+    "prefs", 175,
+    "Usage: prefs [setting [value]]\n"
+    "\n"
+    "Show or change terminal preferences. With no arguments, show settings.\n"
+    "Settings:\n"
+    "  window\tOpen Preferences.\n"
+    "  fonts\tList installed fonts.\n"
+    "  font NAME\tSelect a font; quote names with spaces.\n"
+    "  size N\tSet 6 to 24 points.\n"
+    "  colours dark|light\tApply a theme immediately.\n"
+    "  fill\tToggle full-screen.\n"
+    "  control KEY\tChoose control, option (default) or command as the Control substitute.\n"
+    "  scrollback N\tRetain 32, 64, 128 (default), 256 or 512 lines. Reducing it discards older lines.\n"
+    "  drag live|release\tRedraw text during scrollbar dragging (default), or on release.\n"
+    "  columns N, rows N\tSet a positive grid size, clamped to the screen and font.\n"
+    "  startup home|PATH\tChoose /home (default) or an existing absolute startup folder.\n"
+    "Startup paths use /path or native:Volume:Folder: spelling, up to 255 bytes; quote spaces.\n"
+    "The folder is selected at the next local launch, before /etc/profile; a profile cd wins.\n"
+    "HOME, child scripts and supplementary Telnet/serial shells are unchanged.\n"
+    "Changes persist in /etc/clarice/clarice.conf.\n"
+    "Physical Control always works. In Command mode, add Option for shortcut conflicts. Command-period cancels locally.\n"
+    "\n"
+    "Exit status: 0 success, 1 apply/save failure, 2 invalid setting.\n")
+
+HELP_PAGE(
+    "status", 176,
+    "Usage: status [-h]\n"
+    "       status runtime\n"
+    "\n"
+    "Show terminal and application metrics.\n"
+    "\n"
+    "Options:\n"
+    "  -h\tAccepted for compatibility. Sizes are readable by default.\n"
+    "  runtime\tReport timing, memory and loader phases for the last CLX command.\n"
+    "Heap and largest free block refer to Clarice's partition. No machine-wide RAM, CPU usage or Unix process statistics.\n"
+    "\n"
+    "Exit status: 0 success, 2 invalid arguments.\n")
+
+HELP_PAGE(
+    "clear", 177,
+    "Usage: clear\n"
+    "\n"
+    "Clear the terminal display.\n")
+
+HELP_PAGE(
+    "selftest", 178,
+    "Usage: selftest\n\n"
+    "Check text searches, drawing, parsing and command completion locally. "
+    "Run 10,000 searches and print the time in ticks.\n"
+    "Exit status: 0 passed, 1 failed, 2 usage, 130 cancelled.\n")
+
+HELP_PAGE(
+    "checks", 179,
+    "Usage: checks\n\n"
+    "Run selftest, check the /bin paths for the ls, cat and cp builtins and read the file signatures of grep, wc and mv in /bin. "
+    "Runs locally without executing the tools or writing test files.\n"
+    "Exit status: 0 passed, 1 failed, 2 usage, 130 cancelled.\n")
+
+HELP_PAGE(
+    "scrollbench", 180,
+    "Usage: scrollbench [quick|native|cached]\n\n"
+    "Test local scrolling. This replaces the visible transcript. Use Monaco 9.\n"
+    "  quick\tRun a shorter sample of the full test.\n"
+    "  native, cached\tCompare each view with a full redraw. Use 80 columns.\n"
+    "Show results and save a new report in /tmp only if absent. Existing reports are kept.\n"
+    "Exit status: 0 passed, 1 failed, 2 usage or display, 130 cancelled.\n")
+
+HELP_PAGE(
+    "pbcopy", 181,
+    "Usage: pbcopy\n\nRead local MacRoman text from standard input. End keyboard input with Ctrl+D on an empty line.\n\nExample:\n  ls | pbcopy\n")
+
+HELP_PAGE(
+    "pbpaste", 182,
+    "Usage: pbpaste\n\nWrite local clipboard text with Unix line endings.\n\nExample:\n  pbpaste | sort\n")
+
+HELP_PAGE(
+    "paths", 183,
+    "Clarice paths\n"
+    "  /home\tYour files and default startup folder.\n"
+    "  /bin\tInstalled commands.\n"
+    "  /etc\tConfiguration and startup scripts.\n"
+    "  /sys\tRead-only mac, clarice and volumes facts. Use absolute paths.\n"
+    "  /tmp\tTemporary files.\n"
+    "  /mnt\tVolumes mounted in Finder.\n"
+    "  FILE/..namedfork/rsrc\tRead raw resource bytes. Input only.\n"
+    "Use df or ls /mnt to find disk names. Quote spaces.\n"
+    "  ls '/mnt/My Disk'\n"
+    "  ls 'native:My Disk:'\n"
+    "Unix paths spell a literal HFS slash as %2F and percent as %25.\n")
+
+HELP_PAGE(
+    "diagnostics", 184,
+    "Diagnostics\n"
+    "  status\tShow terminal and memory details.\n"
+    "  status runtime\tShow the last utility's memory and timing.\n"
+    "  selftest\tTest searches, drawing and parsing.\n"
+    "  checks\tRun selftest and check builtin paths and tool headers.\n"
+    "  scrollbench\tReplace the displayed text and save a new report in /tmp if absent.\n"
+    "Use help NAME to read about a test without starting it.\n")
+
+HELP_PAGE(
+    "help", 185,
+    "Usage: help [name]\n"
+    "       help --help\n\n"
+    "Use help NAME for a built-in or installed tool. Try help echo. "
+    "Some commands treat --help as data or an operand.\n"
+    "For a long page, try help ls | more. Press Space to continue or q to quit.\n"
+    "See help builtins, help commands, help paths or help diagnostics.\n\n"
+    "Exit status: 0 success, 1 unknown topic, 2 too many arguments.\n")
+
+HELP_PAGE(
+    "remote", 186,
+    "Usage: remote status\n"
+    "       remote off\n\n"
+    "Use remote status to check Telnet, serial and FTP. All start disabled. "
+    "Use Preferences to control one service.\n"
+    "remote off requests a stop for ALL THREE services. It may be refused during a session "
+    "or deferred while a transfer closes. Check remote status again.\n"
+    "One remote shell and one executing shell command at a time. Local input stays editable.\n\n"
+    "Exit status: 0 success, 1 stop pending or refused, 2 usage.\n")
+
+HELP_PAGE(
+    NULL, 187,
+    "Use help NAME for options. Try help ls | more.\n"
+    "Files    ls cp mv rm mkdir rmdir touch ln find\n"
+    "         readlink file du df mktemp hfsattrib stat\n"
+    "Paths    cd pwd basename dirname hfspath\n"
+    "Text     cat grep sed awk sort cut tr wc uniq\n"
+    "         head tail tee more less vi macroman\n"
+    "Binary   cmp cksum dd od hexdump strings split rsrc gzip gunzip\n"
+    "Mac      open umount eject macarchive prefs\n"
+    "         clear pbcopy pbpaste tty stty reset tput\n"
+    "Network  ipconfig ping wget ftp telnet telnetd\n"
+    "         ftpd remote serial seriald kermit\n"
+    "Storage  mount lsblk lsscsi lsdrivers lsadb\n"
+    "System   clarice appinstall free sleep printenv\n"
+    "         uname gestalt date macerr\n"
+    "Shell    help history alias unalias env time command type which\n"
+    "         builtin echo printf export unset set shift read sh . test [\n"
+    "         getopts readonly trap exec eval true false :\n"
+    "         break continue return exit\n"
+    "Dialogs  confirm prompt choose\n"
+    "Tests    system-info status selftest checks scrollbench\n"
+    "help NAME | more   help commands | more\n"
+    "help builtins      help paths   help diagnostics\n")

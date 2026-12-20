@@ -8,35 +8,52 @@ resource 'SIZE' (-1) {
 };
 
 resource 'DLOG' (140) {
-    {36, 29, 308, 483}, dBoxProc, visible, noGoAway, 0x0, 140, "Preferences", 0
+    {42, 32, 310, 480}, dBoxProc, invisible, noGoAway, 0x0, 140, "Preferences", 0
 };
+/* Page ranges match preferences-pages.inc. Keep each page contiguous. */
 resource 'DITL' (140) {{
-    {238, 356, 260, 438}, Button { enabled, "OK" };
-    {238, 262, 260, 344}, Button { enabled, "Cancel" };
-    {8, 16, 26, 172}, StaticText { disabled, "Terminal" };
-    {36, 16, 54, 74}, StaticText { disabled, "Font:" };
-    {34, 80, 56, 218}, UserItem { enabled };
-    {66, 16, 84, 74}, StaticText { disabled, "Size:" };
-    {64, 80, 86, 154}, UserItem { enabled };
-    {100, 16, 118, 92}, StaticText { disabled, "Columns:" };
-    {100, 94, 118, 130}, EditText { enabled, "66" };
-    {131, 16, 149, 218}, CheckBox { enabled, "Reverse colours" };
-    {66, 236, 84, 334}, StaticText { disabled, "Scrollback:" };
-    {64, 334, 86, 438}, UserItem { enabled };
-    {159, 16, 177, 218}, CheckBox { enabled, "Fill screen" };
-    {36, 236, 54, 334}, StaticText { disabled, "Control key:" };
-    {34, 334, 56, 438}, UserItem { enabled };
-    {202, 236, 224, 331}, Button { enabled, "Telnet..." };
-    {202, 16, 224, 218}, Button { enabled, "Serial server..." };
-    {100, 138, 118, 180}, StaticText { disabled, "Rows:" };
-    {100, 184, 118, 220}, EditText { enabled, "24" };
-    {157, 236, 179, 438}, Button { enabled, "Startup folder..." };
-    {100, 236, 118, 438}, CheckBox { enabled, "Redraw while dragging" };
-    {129, 236, 151, 438}, Button { enabled, "Prompt..." };
-    {8, 236, 26, 438}, StaticText { disabled, "Input and startup" };
-    {181, 16, 199, 218}, StaticText { disabled, "Serial" };
-    {181, 236, 199, 438}, StaticText { disabled, "Networking" };
-    {202, 342, 224, 438}, Button { enabled, "FTP..." }
+    {231, 350, 253, 432}, Button { enabled, "OK" };
+    {231, 256, 253, 338}, Button { enabled, "Cancel" };
+    {14, 14, 79, 104}, UserItem { enabled };
+    {80, 14, 145, 104}, UserItem { enabled };
+    {146, 14, 211, 104}, UserItem { enabled };
+    {12, 122, 32, 428}, UserItem { disabled };
+    /* Terminal, 7-20 */
+    {43, 122, 61, 210}, StaticText {disabled, "Font:"};
+    {40, 212, 62, 428}, UserItem { enabled };
+    {75, 122, 93, 210}, StaticText {disabled, "Size:"};
+    {72, 212, 94, 300}, UserItem { enabled };
+    {76, 312, 94, 428}, StaticText {disabled, "points"};
+    {107, 122, 125, 209}, StaticText {disabled, "Columns:"};
+    {107, 215, 125, 260}, EditText {enabled, "70"};
+    {107, 305, 125, 366}, StaticText {disabled, "Rows:"};
+    {107, 380, 125, 425}, EditText {enabled, "24"};
+    {142, 122, 160, 210}, StaticText {disabled, "Scrollback:"};
+    {139, 212, 161, 355}, UserItem {enabled};
+    {172, 122, 190, 278}, CheckBox { enabled, "Reverse colours" };
+    {172, 292, 190, 430}, CheckBox { enabled, "Fill screen" };
+    {196, 122, 214, 432}, CheckBox { enabled, "Redraw while dragging" };
+    /* Shell, 21-29 */
+    {45, 122, 63, 240}, StaticText {disabled, "Control key:"};
+    {42, 256, 64, 428}, UserItem {enabled};
+    {83, 122, 101, 184}, StaticText {disabled, "Prompt:"};
+    {80, 312, 102, 428}, Button {enabled, "Edit..."};
+    {122, 122, 140, 249}, StaticText {disabled, "Startup folder:"};
+    {119, 312, 141, 428}, Button {enabled, "Change..."};
+    {153, 122, 173, 428}, StaticText {disabled, "/home"};
+    {183, 122, 215, 428}, StaticText {disabled, "The startup folder takes effect the next time you open Clarice."};
+    {83, 187, 101, 305}, StaticText {disabled, ""};
+    /* Services, 30-39 */
+    {47, 122, 65, 220}, StaticText {disabled, "Telnet"};
+    {47, 246, 65, 304}, StaticText {disabled, "Off"};
+    {44, 312, 66, 428}, Button {enabled, "Settings..."};
+    {86, 122, 104, 220}, StaticText {disabled, "Serial"};
+    {86, 246, 104, 304}, StaticText {disabled, "Off"};
+    {83, 312, 105, 428}, Button {enabled, "Settings..."};
+    {125, 122, 143, 220}, StaticText {disabled, "FTP"};
+    {125, 246, 143, 304}, StaticText {disabled, "Off"};
+    {122, 312, 144, 428}, Button {enabled, "Settings..."};
+    {169, 122, 211, 428}, StaticText {disabled, "Server changes take effect immediately. Cancel here leaves them in place."}
 }};
 resource 'ALRT' (141) {
     {100, 65, 220, 445},

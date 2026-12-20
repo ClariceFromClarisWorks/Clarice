@@ -61,30 +61,36 @@ static int encode_macbinary(const char *src, const char *stage, const CInfoPBRec
     return close_ref(out, e);
 }
 
-static int extract_macbinary(FILE *fp, uint32_t total, const char *dir) {
-    Entry f = {0};
-    unsigned char h[128];
-    char path[256];
-    int e = read_exact(fp, h, sizeof h);
-    if (e)
-        return e;
-    if (h[0] || h[74] || h[82] || (h[122] != 129 && h[122] != 130) || h[123] != 129 ||
-        (h[122] == 130 && memcmp(h + 102, "mBIN", 4)) || word(h + 124) != update_crc(h, 124))
+/* Retro68 leaves both version bytes zero, but supplies a header CRC.
+ * Never retry a damaged header as an unchecked MacBinary I archive. */
+static int macbinary_layout(const unsigned char *h, uint32_t total, Entry *f, uint32_t lengths[4],
+                            unsigned pads[4]) {
+    int classic = !h[122] && !h[123];
+    int third = h[122] == 130 && h[123] == 129;
+    if (total < 128 || h[0] || h[74] || h[82] ||
+        (!classic && !third && (h[122] != 129 || h[123] != 129)) ||
+        third != !memcmp(h + 102, "mBIN", 4) || word(h + 124) != update_crc(h, 124))
         return paramErr;
-    e = file_name(f.name, h + 2, h[1]);
+    if (classic) {
+        for (unsigned i = 99; i < 122; i++)
+            if (h[i])
+                return paramErr;
+        if (h[126] || h[127])
+            return paramErr;
+    }
+    int e = file_name(f->name, h + 2, h[1]);
     if (e)
         return e;
-    memcpy(f.finder, h + 65, 8);
-    f.flags = (h[73] << 8) | h[101];
-    f.length[0] = update_be32(h + 83);
-    f.length[1] = update_be32(h + 87);
-    f.created = update_be32(h + 91);
-    f.modified = update_be32(h + 95);
-    /* Offsets are checked by subtraction against the actual HFS data fork.
-     * Some encoders omit the final padding. Intermediate sections still align. */
-    uint32_t remaining = total - 128,
-             lengths[] = {word(h + 120), f.length[0], f.length[1], word(h + 99)};
-    unsigned pads[4];
+    memcpy(f->finder, h + 65, 8);
+    f->flags = (h[73] << 8) | h[101];
+    f->created = update_be32(h + 91);
+    f->modified = update_be32(h + 95);
+    lengths[0] = word(h + 120);
+    lengths[1] = f->length[0] = update_be32(h + 83);
+    lengths[2] = f->length[1] = update_be32(h + 87);
+    lengths[3] = word(h + 99);
+    /* Some encoders omit final padding. Intermediate sections must align. */
+    uint32_t remaining = total - 128;
     for (unsigned i = 0; i < 4; ++i) {
         if (lengths[i] > remaining)
             return paramErr;
@@ -94,8 +100,20 @@ static int extract_macbinary(FILE *fp, uint32_t total, const char *dir) {
             return paramErr;
         remaining -= pads[i];
     }
-    if (remaining)
-        return paramErr;
+    return remaining ? paramErr : 0;
+}
+
+static int extract_macbinary(FILE *fp, uint32_t total, const char *dir) {
+    Entry f = {0};
+    unsigned char h[128];
+    char path[256];
+    uint32_t lengths[4];
+    unsigned pads[4];
+    int e = read_exact(fp, h, sizeof h);
+    if (!e)
+        e = macbinary_layout(h, total, &f, lengths, pads);
+    if (e)
+        return e;
     if (!dir)
         return list_member("", f.name);
     e = output_file(dir, &f, path);

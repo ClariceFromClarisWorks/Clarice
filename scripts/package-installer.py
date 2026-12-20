@@ -26,6 +26,7 @@ def create(installer, files, target):
         raise ValueError('Expected an unpacked native CLIN installer with empty data fork')
     payload = {name: value for name, value in files.items() if name != 'Install Clarice.bin'}
     required = {'Clarice.bin', 'Recover Clarice.bin', 'Release', 'Start Here.txt', 'Third Party.txt'}
+    required.update({"ArchiveWorker.bin", "ArchiveWorker1M.bin"})
     if not required <= payload.keys() or not any(n.startswith('Utilities/') for n in payload):
         raise ValueError('Incomplete installer payload')
     directories = set()
@@ -100,6 +101,11 @@ if __name__ == '__main__':
     seal = release.verified(root)
     kit = root / 'work/distribution/kit'
     files = {p.relative_to(kit).as_posix(): p.read_bytes() for p in kit.rglob('*') if p.is_file()}
+    import hashlib
+    for worker in seal['workers']:
+        name = worker['name'] + '.bin'
+        if hashlib.sha256(files[name]).hexdigest() != worker['sha256']:
+            raise ValueError('Installer worker differs from seal: ' + name)
     files['Recover Clarice.bin'] = (root / 'work/update-helper/ClariceUpdater.bin').read_bytes()
     files['Start Here.txt'] = (
         'Decode the Installer.bin as MacBinary, quit Clarice and open Install Clarice.\r'

@@ -111,7 +111,8 @@ static int cli_file_open(const char *path, const char *mode) {
             return e == 1 ? VSTREAM_TAG - ref : port_errno(e);
     }
     int resource = 0;
-    e = stream_resolve(path, p, mode[0] == 'r' && !update ? &resource : NULL);
+    StreamTarget target;
+    e = stream_target(path, p, mode[0] == 'r' && !update ? &resource : NULL, &target);
     if (e)
         return port_errno(e);
     int slot = device_slot(p);
@@ -137,6 +138,11 @@ static int cli_file_open(const char *path, const char *mode) {
         }
         e = serial_stream_open(slot, writing, &ref);
         return e ? port_errno(e) : VSTREAM_TAG - ref;
+    }
+    if (target.volume && mode[0] == 'r' && !update && !resource) {
+        pstr(name, strrchr(p, ':') + 1);
+        e = HOpen(target.volume, target.parent, name, fsRdPerm, &ref);
+        return e ? port_errno(e) : ref;
     }
     pstr(name, p);
     short permission = strchr(mode, '+') ? fsRdWrPerm : mode[0] == 'r' ? fsRdPerm : fsWrPerm;
