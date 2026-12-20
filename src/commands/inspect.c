@@ -2,6 +2,7 @@
 #include "mac-files.h"
 #include "../help-output.h"
 #include "file-content.h"
+#include "finder-code.h"
 #include <errno.h>
 static int maxdepth = 2147483647, print_depth = 2147483647, all, summarize, human, unit = 512,
            brief;
@@ -253,23 +254,6 @@ static int walk(const char *path, int depth, int du, unsigned long long *total) 
     }
     return status == 130 ? 130 : output_error ? 1 : status;
 }
-static void code4(unsigned long value, char text[17]) {
-    static const char hex[] = "0123456789ABCDEF";
-    unsigned used = 0;
-    for (unsigned i = 0; i < 4; i++) {
-        unsigned char c = value >> (24 - 8 * i);
-        if (c >= 32 && c < 127 && c != '\'' && c != '\\')
-            text[used++] = c;
-        else {
-            text[used++] = '\\';
-            text[used++] = 'x';
-            text[used++] = hex[c >> 4];
-            text[used++] = hex[c & 15];
-        }
-    }
-    text[used] = 0;
-}
-
 static int describe_content(const char *native, const CInfoPBRec *info, FileContent *content) {
     if (info->hFileInfo.ioFlLgLen < 0 || info->hFileInfo.ioFlRLgLen < 0)
         return paramErr;
@@ -384,6 +368,11 @@ static int usage(const char *name, int fd) {
             "  -empty\tFolder with no entries or regular file with two empty forks.\n"
             "  -path PATTERN\tMatch the printed pathname.\n"
             "  -type f|d|l\tf regular file, d directory, l Clarice link.\n"
+            "  -ftype CODE\tFinder type, exactly four bytes (case matters).\n"
+            "  -creator CODE\tFinder creator, same rules. Quote spaces.\n"
+            "  -hasrsrc\tFile with a nonempty resource fork.\n"
+            "  -invisible\tFinder-invisible file or folder, independent of dots.\n"
+            "  -locked\tFile with its HFS lock bit set.\n"
             "  -maxdepth N\tLimit descent. Traversal uses available memory.\n"
             "  -print\tPrint matches (default). In boolean expressions only reached -print "
             "actions print.\n"
@@ -392,6 +381,7 @@ static int usage(const char *name, int fd) {
             "Use a shell loop for commands. No -exec.\n"
             "\n"
             "Example:\n"
+            "  find . -ftype TEXT -creator ttxt\n"
             "  find . '(' -name '*.c' -o -name '*.h' ')'\n";
     else if (!strcmp(name, "du"))
         text = "Usage: du [-ashk] [-d depth] [--] [path ...]\n"

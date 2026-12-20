@@ -105,7 +105,13 @@ static int cli_file_open(const char *path, const char *mode) {
             return -1;
         }
     }
-    e = stream_resolve(path, p, NULL);
+    if (!strncmp(path, "/sys", 4) && mode[0] == 'r' && !update) {
+        e = sys_input(path, &ref);
+        if (e)
+            return e == 1 ? VSTREAM_TAG - ref : port_errno(e);
+    }
+    int resource = 0;
+    e = stream_resolve(path, p, mode[0] == 'r' && !update ? &resource : NULL);
     if (e)
         return port_errno(e);
     int slot = device_slot(p);
@@ -134,6 +140,10 @@ static int cli_file_open(const char *path, const char *mode) {
     }
     pstr(name, p);
     short permission = strchr(mode, '+') ? fsRdWrPerm : mode[0] == 'r' ? fsRdPerm : fsWrPerm;
+    if (resource) {
+        e = HOpenRF(0, 0, name, fsRdPerm, &ref);
+        return e ? port_errno(e) : ref;
+    }
     if (mode[0] == 'x') {
         e = HCreate(0, 0, name, 'CLRC', 'TEXT');
         if (e == dupFNErr) {
@@ -180,6 +190,8 @@ static long cli_file_read(int ref, void *buf, unsigned long count) {
         return result;
     }
     int code = vstream_code(ref);
+    if (code >= SYS_FIRST)
+        return sys_read(code, buf, count);
     if (code >= SERIAL_STREAM_FIRST)
         return serial_stream_read(code, buf, count);
     if (code)
@@ -199,6 +211,10 @@ static long cli_file_write(int ref, const void *buf, unsigned long count) {
         return result;
     }
     int code = vstream_code(ref);
+    if (code >= SYS_FIRST) {
+        errno = EBADF;
+        return -1;
+    }
     if (code >= SERIAL_STREAM_FIRST)
         return serial_stream_write(code, buf, count);
     if (code)
@@ -225,7 +241,10 @@ static int cli_file_close(int ref) {
     if (ref & ALIAS_REF)
         return 0;
     int code = vstream_code(ref);
-    int e = code >= SERIAL_STREAM_FIRST ? serial_stream_close(code) : code ? 0 : FSClose(ref);
+    int e = code >= SYS_FIRST             ? sys_close(code)
+            : code >= SERIAL_STREAM_FIRST ? serial_stream_close(code)
+            : code                        ? 0
+                                          : FSClose(ref);
     return e ? port_errno(e) : 0;
 }
 /* newlib retains FILE records for reuse. Allocate that bounded pool before any

@@ -69,6 +69,52 @@ static int clarice_identity(int details) {
     return output_error ? 1 : 0;
 }
 
+#include "stack-info.h"
+
+static const char *application_switching(void) {
+    /* System 6 Finder can have Gestalt but no OS attributes selector.
+       In that case check the MultiFinder dispatch trap without calling it. */
+    int32_t attributes, version;
+    int gestalt = GetOSTrapAddress(0xA1AD) != GetToolTrapAddress(0xA89F);
+    int switching = gestalt && !Gestalt('os  ', &attributes)
+                        ? (attributes & 2) != 0
+                        : GetToolTrapAddress(0xA88F) != GetToolTrapAddress(0xA89F);
+    if (!switching)
+        return "Finder only";
+    if (gestalt && !Gestalt('sysv', &version) && version >= 0x0700)
+        return "Process Manager";
+    return "MultiFinder";
+}
+
+/* A shareable report uses the running Core identity and excludes the paths
+ * printed by clarice info. The welcome screen never runs these extra queries. */
+static int system_info(int argc, char **av) {
+    if (argc == 2 && !strcmp(av[1], "--help"))
+        return builtin_help("system-info");
+    if (argc != 1) {
+        errsay("Usage: system-info\n");
+        return 2;
+    }
+    if (clarice_identity(0))
+        return 1;
+    app_hardware_summary(say);
+    if (output_error)
+        return 1;
+
+    say("Application switching: ");
+    say(application_switching());
+    say("\n");
+
+    Stack stack = stack_info();
+    if (stack.ot >= 0 && (stack.ot & TCP_PRESENT))
+        say("Network: Open Transport TCP present\n");
+    else if (stack.mac >= 0)
+        say("Network: MacTCP API registered\n");
+    else
+        say("Network: unknown\n");
+    return output_error ? 1 : 0;
+}
+
 /* The six file operations share the original Core implementation. Load the
  * repository resource only for its catalog reader or for update itself. */
 static int clarice_command(int argc, char **av) {

@@ -1,4 +1,4 @@
-# Optional hexdump command
+# Standard hexdump command
 
 This port combines BusyBox 1.37.0 with the Clarice runtime under
 [GPL-2.0-only](../../../LICENSE). Keep the per-file notices. When distributing
@@ -12,7 +12,10 @@ The upstream tree in `work/busybox/busybox-1.37.0` contains LICENSE and
 AUTHORS. The [adapter](../../../scripts/prepare-busybox-hexdump.py) generates
 marked copies of `util-linux/hexdump.c`, `libbb/dump.c` and `include/dump.h`.
 It restricts formats, adapts offsets and word conversion to the 68000, and
-uses [Clarice input](input.inc). Both C files carry GPL v2 or later notices.
+uses [Clarice input](input.inc). For complete rows in the default and single
+`-C` formats, [Clarice row formatting](rows.h) replaces individual conversions.
+BusyBox handles partial rows, other formats and the final offset. Both upstream
+C files carry GPL v2 or later notices.
 The build also links Manuel Novoa III's unmodified `libbb/skip_whitespace.c`
 (GPL v2 or later), Gregory Pietsch's public-domain newlib getopt and
 [Clarice's port adapters](../../../THIRD_PARTY.md).

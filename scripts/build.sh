@@ -10,10 +10,15 @@ unset CLARICE_BUILD_COMMANDS
 docker run --rm --pull never --platform linux/amd64 --network none -v "$ROOT:/src" "$IMAGE" sh -ec '
 # Compile the shared traversal once per installed name. Constant dispatch
 # keeps file recognition out of find and expression parsing out of du.
-for name in files cp mv touch rmdir mkdir rm ln readlink hfsattrib inspect find du file misc free lsadb lsdrivers lsscsi; do
+for name in files cp mv touch rmdir mkdir rm ln readlink hfsattrib inspect find du file misc \
+    free lsadb lsdrivers uname gestalt date macerr hfspath stat lsscsi; do
     source=$name
     flags=-ffunction-sections
     case "$name" in
+        uname|gestalt)
+            source=identify
+            flags="-DCLARICE_TOOL=\"$name\""
+            ;;
         cp|mv|touch|rmdir|mkdir|rm|ln|readlink|hfsattrib)
             source=files
             flags="-DCLARICE_TOOL=\"$name\""
@@ -63,7 +68,8 @@ for name in core ls df cat lsblk mount; do
         "$ROOT/work/build/$name.clx" --runtime 1.10
 done
 python3 "$ROOT/scripts/pack-command.py" "$ROOT/work/build/serial.o" "$ROOT/work/build/serial.clx" --runtime 1.0
-for name in files cp mv touch rmdir mkdir rm ln readlink hfsattrib lsadb lsdrivers lsscsi; do
+for name in files cp mv touch rmdir mkdir rm ln readlink hfsattrib lsadb lsdrivers \
+    uname gestalt date macerr hfspath stat lsscsi; do
     python3 "$ROOT/scripts/pack-command.py" "$ROOT/work/build/$name.o" "$ROOT/work/build/$name.clx" --runtime 1.10
 done
 for name in inspect find du file misc; do
@@ -88,6 +94,10 @@ sh "$ROOT/scripts/build-telnetd.sh"
 sh "$ROOT/scripts/build-macarchive.sh"
 sh "$ROOT/scripts/build-rsrc.sh"
 sh "$ROOT/scripts/build-busybox-strings.sh"
+sh "$ROOT/scripts/build-busybox-hexdump.sh"
+sh "$ROOT/scripts/build-gzip.sh"
+cp "$ROOT/work/busybox-hexdump/hexdump.clx" "$ROOT/work/gzip/gzip.clx" \
+    "$ROOT/work/gzip/gunzip.clx" "$ROOT/work/build/"
 cp "$ROOT/work/rsrc/rsrc.clx" "$ROOT/work/busybox-strings/strings.clx" "$ROOT/work/build/"
 for name in ipconfig ping wget; do cp "$ROOT/work/network/$name.clx" "$ROOT/work/build/$name.clx"; done
 cp "$ROOT/work/ftp/ftp.clx" "$ROOT/work/ftp/ftpd.clx" "$ROOT/work/telnet/telnet.clx" \

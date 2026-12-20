@@ -112,6 +112,12 @@ HELP_PAGE(
     "Options: -C -e -f -u -x. See help set.\n"
     "\n"
     "Example: sh -es -- Friday < plan\n"
+    "There is no process ID. $$ expands to an empty string. Use mktemp for a new temporary file and stop on failure.\n"
+    "  tmp=$(mktemp /tmp/report.XXXXXX) || exit 1\n"
+    "  echo ready >\"$tmp\"\n"
+    "  cat \"$tmp\"\n"
+    "  rm \"$tmp\"\n"
+    "\n"
     "Use help . to run a file in the current environment.\n"
     "Pipelines run in sequence using /tmp. Execution is limited to 16 levels and nested sources to eight, including the original input. No background jobs or Bash syntax.\n"
     "\n"
@@ -265,3 +271,56 @@ HELP_PAGE(
     "Exit the script or remote session, or quit Clarice at the local interactive prompt.\n"
     "Default status is the last command's; accept one signed decimal status in the native 32-bit int range.\n"
     "Invalid/extra operands return 2 without exiting.\n")
+
+HELP_PAGE("system-info", 151,
+          "Usage: system-info\n"
+          "\n"
+          "Show the running Clarice build, hardware, System, application switching and network registration. "
+          "Omit disk paths, computer names and addresses. No network driver is opened. "
+          "Unknown means that the System could not confirm the value.\n"
+          "\n"
+          "Example: system-info > report\n"
+          "Status 0 report written, 1 output error, 2 usage.\n")
+
+HELP_PAGE("confirm", 152,
+          "Usage: confirm MESSAGE\n"
+          "\n"
+          "Ask for approval. OK returns success without printing text.\n"
+          "Use a local foreground terminal and a one-line message of 1 to 80 bytes.\n"
+          "Status 0 accepted, 1 cancelled, 2 unavailable or error.\n")
+
+HELP_PAGE("prompt", 153,
+          "Usage: prompt MESSAGE\n"
+          "\n"
+          "Read one visible line, up to 255 bytes. Never use for passwords. Prints the line on success.\n"
+          "Use a local foreground terminal and a one-line message of 1 to 80 bytes.\n"
+          "Status 0 accepted, 1 cancelled, 2 unavailable or error.\n")
+
+HELP_PAGE("choose", 154,
+          "Usage: choose [MESSAGE]\n"
+          "\n"
+          "Open the Macintosh file picker. Print an absolute Clarice path on success. Quote the result when using it.\n"
+          "Use a local foreground terminal and a one-line message of 1 to 80 bytes.\n"
+          "Status 0 accepted, 1 cancelled, 2 unavailable or error.\n")
+
+HELP_PAGE(
+    "clarice", 155,
+    "Usage: clarice COMMAND [ARGUMENTS]\n\n"
+    "Inspect this installation or manage commands in /bin.\n"
+    "Use Install Clarice for offline upgrades, repair or removal.\n\n"
+    "Inspection:\n"
+    "  --version\tShow the installed build.\n"
+    "  info\tShow hardware and free application memory.\n"
+    "  list\tList recorded versions.\n"
+    "  verify\tCheck tool data forks and both Core forks when recorded. Missing checksums or mismatches return 1.\n\n"
+    "Commands:\n"
+    "  check FILE\tCheck a CLX without running it.\n"
+    "  install FILE NAME\tKeep existing files.\n"
+    "  replace FILE NAME\tKeep a backup of the old command.\n"
+    "  repair NAME DIRECTORY\tReplace from the named directory.\n"
+    "  recover NAME\tRestore the manual backup.\n"
+    "  setup DIRECTORY\tInstall missing tools. See help appinstall.\n\n"
+    "Updates:\n"
+    "  clarice update [-y] [--check] [--source PATH_OR_HTTP_URL]\n"
+    "Use --check to preview and -y to accept. Use a mounted path or trusted private HTTP. CRC-32 does not authenticate downloads.\n\n"
+    "Example:\n  clarice update --check\n")

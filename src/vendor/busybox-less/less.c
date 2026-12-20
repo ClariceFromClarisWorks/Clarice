@@ -1,3 +1,6 @@
+/* Clarice modified this BusyBox file on 2026-11-27 for Macintosh paging,
+ * stream input and terminal geometry, and on 2026-11-29 to use less_main.
+ */
 /* vi: set sw=4 ts=4: */
 /*
  * Mini less implementation for busybox

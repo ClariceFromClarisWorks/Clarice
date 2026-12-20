@@ -77,39 +77,48 @@ static void address(unsigned long n, char mode) {
 }
 
 static void od_line(unsigned char *buf, int n, unsigned long at, char addr, char type, int width) {
-    char b[32];
+    /* The widest row has 16 signed bytes, each with a space and four
+       columns. Keep the address separate and send the fields in one write. */
+    char row[16 * 5 + 1], *p = row;
     address(at, addr);
     for (int i = 0; i < n; i += width) {
         unsigned v = buf[i];
         if (width == 2)
             v = (v << 8) | (i + 1 < n ? buf[i + 1] : 0);
+        *p++ = ' ';
+        if (type == 'd' || type == 'u') {
+            if (type == 'd') {
+                int signed_v = width == 1 ? (signed char)v : (short)v;
+                snprintf(p, sizeof row - (p - row), width == 1 ? "%4d" : "%6d", signed_v);
+            } else
+                snprintf(p, sizeof row - (p - row), width == 1 ? "%3u" : "%5u", v);
+            p += (width == 1 ? 3 : 5) + (type == 'd');
+            continue;
+        }
         if (type == 'c') {
-            unsigned char c = v;
-            const char *escape = c == 0      ? "\\0"
-                                 : c == '\n' ? "\\n"
-                                 : c == '\r' ? "\\r"
-                                 : c == '\t' ? "\\t"
-                                 : c == '\b' ? "\\b"
-                                 : c == '\f' ? "\\f"
+            const char *escape = v == 0     ? "\\0"
+                                 : v == '\n' ? "\\n"
+                                 : v == '\r' ? "\\r"
+                                 : v == '\t' ? "\\t"
+                                 : v == '\b' ? "\\b"
+                                 : v == '\f' ? "\\f"
                                              : NULL;
-            if (escape)
-                snprintf(b, sizeof b, " %3s", escape);
-            else if (c >= 32 && c < 127)
-                snprintf(b, sizeof b, " %3c", c);
-            else
-                snprintf(b, sizeof b, " %03o", c);
-        } else if (type == 'd') {
-            int signed_v = width == 1 ? (signed char)v : (short)v;
-            snprintf(b, sizeof b, width == 1 ? " %4d" : " %6d", signed_v);
-        } else
-            snprintf(b, sizeof b,
-                     type == 'x'   ? (width == 1 ? " %02x" : " %04x")
-                     : type == 'u' ? (width == 1 ? " %3u" : " %5u")
-                                   : (width == 1 ? " %03o" : " %06o"),
-                     v);
-        say(b);
+            if (escape || (v >= 32 && v < 127)) {
+                *p++ = ' ';
+                *p++ = escape ? escape[0] : ' ';
+                *p++ = escape ? escape[1] : (char)v;
+                continue;
+            }
+        }
+        /* Nonprinting characters use the same three octal digits as -b. */
+        int shift = type == 'x' ? 4 : 3;
+        char *first = p;
+        p += width * (type == 'x' ? 2 : 3);
+        for (char *q = p; q != first; v >>= shift)
+            *--q = "0123456789abcdef"[v & ((1U << shift) - 1)];
     }
-    say("\n");
+    *p++ = '\n';
+    emit(row, p - row);
 }
 
 static int usage(const char *name, int fd) {

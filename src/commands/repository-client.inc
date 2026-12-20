@@ -66,6 +66,7 @@ static int repo_catalog_many(RepoItem *list, const RepoRecord *append, unsigned 
     RepoReader r;
     memset(&r, 0, sizeof r);
     char native[PATH_CAP], canonical[PATH_CAP], line[256];
+    int keep_core = 0;
     int e = checked(REPO_CATALOG, native, canonical, 0);
     if (e)
         return e;
@@ -102,6 +103,12 @@ static int repo_catalog_many(RepoItem *list, const RepoRecord *append, unsigned 
             RepoRecord rec;
             e = repo_record(line, &rec, 1);
             if (!e) {
+                /* A retry after catalog flush must be idempotent. A no-copy
+                   repair must not erase a previously verified reference. */
+                if (rec.core && count == 1 && append->core)
+                    keep_core =
+                        rec.version == append->version && rec.size == REPO_CORE_FORKS &&
+                        (!append->size || (append->size == rec.size && append->crc == rec.crc));
                 RepoItem *item = repo_find(list, &rec);
                 if (item) {
                     item->installed = rec;
@@ -119,7 +126,7 @@ static int repo_catalog_many(RepoItem *list, const RepoRecord *append, unsigned 
         e = SetEOF(r.ref, r.complete);
         if (!e)
             e = SetFPos(r.ref, fsFromStart, r.complete);
-        for (unsigned i = 0; !e && i < count; i++) {
+        for (unsigned i = 0; !e && !keep_core && i < count; i++) {
             e = repo_line(&append[i], line, sizeof line);
             if (!e)
                 e = io_write(r.ref, line, strlen(line));
@@ -166,6 +173,37 @@ static int repo_marker(const char *text) {
 }
 #include "repository-recovery.inc"
 #include "repository-registration.inc"
+/* The application resource file belongs to the Resource Manager. Read
+   independent file references and recheck HFS identity after all yields. */
+static int repo_verify_forks(const char *path, const RepoRecord *core) {
+    CInfoPBRec a, b;
+    int e = update_info(path, &a);
+    if (e)
+        return e;
+    if (isdir(&a) || a.hFileInfo.ioFlFndrInfo.fdType != 'APPL' ||
+        a.hFileInfo.ioFlFndrInfo.fdCreator != 'CLRC' || a.hFileInfo.ioFlLgLen < 0 ||
+        a.hFileInfo.ioFlRLgLen < 256)
+        return paramErr;
+    uint32_t data, resource;
+    e = update_hash_fork(path, 0, &data, a.hFileInfo.ioFlLgLen);
+    if (!e)
+        e = update_hash_fork(path, 1, &resource, a.hFileInfo.ioFlRLgLen);
+    if (!e)
+        e = update_info(path, &b);
+    if (e)
+        return e;
+    if (isdir(&b) || a.hFileInfo.ioVRefNum != b.hFileInfo.ioVRefNum ||
+        a.hFileInfo.ioDirID != b.hFileInfo.ioDirID ||
+        a.hFileInfo.ioFlMdDat != b.hFileInfo.ioFlMdDat ||
+        a.hFileInfo.ioFlLgLen != b.hFileInfo.ioFlLgLen ||
+        a.hFileInfo.ioFlRLgLen != b.hFileInfo.ioFlRLgLen ||
+        b.hFileInfo.ioFlFndrInfo.fdType != 'APPL' || b.hFileInfo.ioFlFndrInfo.fdCreator != 'CLRC')
+        return paramErr;
+    uint32_t actual = repo_core_receipt(core->version, a.hFileInfo.ioFlLgLen, data,
+                                        a.hFileInfo.ioFlRLgLen, resource);
+    return actual == core->crc ? 0 : paramErr;
+}
+
 static int repo_finish(void) {
     char text[768], own[256];
     int e = read_text(REPO_MARKER, text, sizeof text);
@@ -207,6 +245,8 @@ static int repo_finish(void) {
         errsay("Core update has not relaunched yet; update remains incomplete.\n");
         return 0;
     }
+    if (core.size == REPO_CORE_FORKS && !bound)
+        return paramErr;
     /* A manual relaunch after the helper installed Core but before it removed
     its plan can finish safely too. Validate the exact candidate and retained
     original before deleting only that consumed plan. */
@@ -234,6 +274,12 @@ static int repo_finish(void) {
         if (!e)
             e = update_plan_decode(bytes, &p);
         if (!e && (p.build != build || strcmp(p.target, own)))
+            e = paramErr;
+        /* The plan already requires a full candidate readback. Bind the
+           receipt to that exact check before consuming recovery state. */
+        if (!e && core.size == REPO_CORE_FORKS &&
+            core.crc !=
+                repo_core_receipt(build, p.data_size, p.data_crc, p.resource_size, p.resource_crc))
             e = paramErr;
         CInfoPBRec previous;
         if (!e) {
@@ -264,8 +310,11 @@ static int repo_finish(void) {
             e = cli_native_delete(planpath);
         if (!e)
             e = update_flush(planpath);
-    } else if (e == fnfErr)
-        e = repo_recovery_cleanup(0, own);
+    } else if (e == fnfErr) {
+        e = core.size == REPO_CORE_FORKS ? repo_verify_forks(own, &core) : 0;
+        if (!e)
+            e = repo_recovery_cleanup(0, own);
+    }
     if (e)
         return e;
     e = repo_catalog(0, &core);
@@ -316,9 +365,17 @@ static const char *repo_local_file(const RepoRecord *r, const char *root, int *e
         e = update_application_path(path);
         if (!e)
             e = update_stamp(path, &build, &system);
-        if (!e)
-            return build == r->version ? "unverifiable (build matches, no installed fork checksums)"
-                                       : "changed (Core build mismatch)";
+        if (!e && build != r->version)
+            return "changed (Core build mismatch)";
+        if (!e && r->size != REPO_CORE_FORKS)
+            return "unverifiable (build matches, no installed fork checksums)";
+        if (!e) {
+            e = repo_verify_forks(path, r);
+            if (!e)
+                return NULL;
+            if (e == paramErr)
+                return "changed (Core forks or Finder identity)";
+        }
     } else {
         if (strlen(root) + 4 + strlen(r->name) >= sizeof path)
             e = bdNamErr;
@@ -355,7 +412,7 @@ static int repo_inspect(int verify) {
     if (!e && verify)
         e = resolve("/", root);
     if (!e)
-        say(verify ? "Checking installed catalog (tool data forks only)\n"
+        say(verify ? "Checking Core and managed tool data forks\n"
                    : "Recorded versions (contents not checked)\n");
     for (RepoItem *i = items; !e && i && !output_error; i = i->next) {
         const RepoRecord *r = &i->installed;

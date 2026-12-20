@@ -32,6 +32,11 @@ static unsigned loss_percent(unsigned sent, unsigned received) {
     }
     return loss;
 }
+static int ping_usage(void) {
+    errsay("usage: ping [-c COUNT] [-W SECONDS] HOST\n");
+    return 2;
+}
+
 int clarice_main(int argc, char **argv) {
     unsigned count = 0, timeout = 2;
     const char *host = 0;
@@ -57,19 +62,17 @@ int clarice_main(int argc, char **argv) {
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "-c") && i + 1 < argc) {
             if (!positive(argv[++i], 65535, &count))
-                return 2;
+                return ping_usage();
         } else if (!strcmp(argv[i], "-W") && i + 1 < argc) {
             if (!positive(argv[++i], 60, &timeout))
-                return 2;
+                return ping_usage();
         } else if (!host && argv[i][0] != '-')
             host = argv[i];
         else
-            return 2;
+            return ping_usage();
     }
-    if (!host) {
-        errsay("usage: ping [-c COUNT] [-W SECONDS] HOST\n");
-        return 2;
-    }
+    if (!host)
+        return ping_usage();
     unsigned long address;
     int e = NetResolve(host, &address, app_yield, 1800);
     if (e) {
@@ -82,10 +85,16 @@ int clarice_main(int argc, char **argv) {
     int cancelled = 0;
     for (; !count || sent < count;) {
         unsigned long ticks = 0, start = TickCount();
-        e = NetEcho(address, timeout, app_yield, &ticks);
-        ++sent;
+        int submitted;
+        e = NetEcho(address, timeout, app_yield, &ticks, &submitted);
+        if (submitted)
+            ++sent;
         if (e == userCanceledErr) {
             cancelled = 1;
+            break;
+        }
+        if (!submitted) {
+            error("ping: echo", e);
             break;
         }
         if (!e) {
@@ -117,5 +126,5 @@ int clarice_main(int argc, char **argv) {
     snprintf(line, sizeof line, "%u transmitted, %u received, %u%% packet loss\n", sent, received,
              loss);
     say(line);
-    return cancelled ? 130 : output_error || received != sent;
+    return cancelled ? 130 : output_error || e || received != sent;
 }

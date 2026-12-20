@@ -314,6 +314,7 @@ def installer_stamp(root):
     # Keep the same native resource-fork scope as update/fork-crc.h.
     fields = dict(
         build=release["build"],
+        tools_size=sum(tool["bytes"] for tool in release["commands"]),
         data_size=data_size,
         resource_size=resource_size,
         data_crc=binascii.crc32(data),

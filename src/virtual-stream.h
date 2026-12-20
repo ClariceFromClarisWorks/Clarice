@@ -5,7 +5,8 @@
 #include <errno.h>
 #include <string.h>
 #define VSTREAM_TAG 65536
-#define VSTREAM_LAST 15
+#define SYS_FIRST 16
+#define VSTREAM_LAST 31
 static int vstream_code(int ref) {
     int code = ref >= -VSTREAM_LAST && ref <= -5                             ? -ref
                : ref >= VSTREAM_TAG + 5 && ref <= VSTREAM_TAG + VSTREAM_LAST ? ref - VSTREAM_TAG

@@ -1,3 +1,6 @@
+/* Clarice modified this BusyBox file on 2026-11-28 to route polling
+ * and reads through its Macintosh keyboard input functions.
+ */
 /* vi: set sw=4 ts=4: */
 /*
  * Utility routines.

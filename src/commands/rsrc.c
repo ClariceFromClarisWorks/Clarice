@@ -150,6 +150,58 @@ static int write_all(const void *bytes, unsigned long length) {
     return 0;
 }
 
+/* A row needs only a signed resource ID and an unpadded byte count.
+   Build the digits backwards without a general formatting pass. */
+static char *decimal(char *p, long value) {
+    char digits[10], *end = digits + sizeof digits, *first = end;
+    unsigned long n = (unsigned long)value;
+    if (value < 0) {
+        *p++ = '-';
+        n = 0UL - n;
+    }
+    do {
+        *--first = '0' + n % 10;
+        n /= 10;
+    } while (n);
+    while (first != end)
+        *p++ = *first++;
+    return p;
+}
+
+static int write_entry(uint32_t type, short id, const unsigned char *name, long size) {
+    unsigned char bytes[4] = {type >> 24, type >> 16, type >> 8, type};
+    char row[1088], *p = escaped(row, bytes, 4);
+    *p++ = '\t';
+    p = decimal(p, id);
+    *p++ = '\t';
+    p = escaped(p, name + 1, name[0]);
+    *p++ = '\t';
+    p = decimal(p, size);
+    *p++ = '\n';
+    return write_all(row, (unsigned long)(p - row));
+}
+
+/* validate_map checked every offset, name, payload and duplicate before
+   transferring this scratch copy. Never interpret a persisted handle. */
+static int list_legacy(const unsigned char *map, uint32_t count) {
+    const unsigned char *types = map + be16(map + 24);
+    const unsigned char *names = map + be16(map + 26);
+    for (uint32_t i = 0; i < count; i++) {
+        const unsigned char *type = types + 2 + 8 * i;
+        const unsigned char *entry = types + be16(type + 6);
+        uint32_t resources = (uint32_t)be16(type + 4) + 1;
+        for (uint32_t j = 0; j < resources; j++, entry += 12) {
+            unsigned offset = be16(entry + 2);
+            const unsigned char *name =
+                offset == 0xffff ? (const unsigned char *)"" : names + offset;
+            int e = write_entry(be32(type), (short)be16(entry), name, (long)be32(entry + 8));
+            if (e)
+                return e;
+        }
+    }
+    return 0;
+}
+
 static int list_resources(short ref, const ResourceState *state, const ResourceMap *map) {
     int e = resource_select(ref);
     short types = 0;
@@ -183,17 +235,27 @@ static int list_resources(short ref, const ResourceState *state, const ResourceM
             e = resource_info(ref, state, type, (short)j, 0, &id, name, &size);
             if (e)
                 break;
-            unsigned char bytes[4] = {type >> 24, type >> 16, type >> 8, type};
-            char row[1088], *p = escaped(row, bytes, 4);
-            p += sprintf(p, "\t%d\t", (int)id);
-            p = escaped(p, name + 1, name[0]);
-            p += sprintf(p, "\t%ld\n", size);
-            e = write_all(row, (unsigned long)(p - row));
+            e = write_entry(type, id, name, size);
             total++;
         }
     }
     if (!e && total != map->resources)
         e = RSRC_MALFORMED;
+    return e;
+}
+
+static int write_payload(short ref, const ResourceMap *map) {
+    int e = 0;
+    uint32_t offset = map->selected_offset, remaining = map->selected_length;
+    unsigned char buffer[1024];
+    while (!e && remaining) {
+        uint32_t n = remaining > sizeof buffer ? sizeof buffer : remaining;
+        e = read_at(ref, offset, buffer, n);
+        if (!e)
+            e = write_all(buffer, n);
+        offset += n;
+        remaining -= n;
+    }
     return e;
 }
 
@@ -209,17 +271,7 @@ static int extract_resource(short ref, const ResourceState *state, const Resourc
         return RSRC_MALFORMED;
     /* The native file reference is also a File Manager access path. Its mark
        may be moved after metadata lookup; CloseResFile alone owns its close. */
-    uint32_t offset = map->selected_offset, remaining = map->selected_length;
-    unsigned char buffer[1024];
-    while (!e && remaining) {
-        uint32_t n = remaining > sizeof buffer ? sizeof buffer : remaining;
-        e = read_at(ref, offset, buffer, n);
-        if (!e)
-            e = write_all(buffer, n);
-        offset += n;
-        remaining -= n;
-    }
-    return e;
+    return write_payload(ref, map);
 }
 
 static int hex_value(unsigned c) {
@@ -321,6 +373,7 @@ int clarice_main(int argc, char **argv) {
     CInfoPBRec before;
     FCBPBRec identity;
     ResourceMap map;
+    unsigned char *legacy = NULL;
     short raw = -1, ref = -1;
     int e = resolve_ex(argv[argc - 1], native, canonical, 1);
     if (!e)
@@ -343,11 +396,24 @@ int clarice_main(int argc, char **argv) {
     if (!e && length)
         e = other_owner(&identity, raw);
     if (!e)
-        e = validate_map(raw, length, type, id, extract, &map);
+        e = validate_map(raw, length, type, id, extract, &map, &legacy);
     if (!e)
         e = unchanged(native, &before, &identity);
     if (!e && length)
         e = other_owner(&identity, raw);
+    if (legacy) {
+        if (!e && !extract)
+            e = list_legacy(legacy, map.types);
+        cli_free(legacy);
+        if (!e && extract)
+            e = map.selected ? write_payload(raw, &map) : resNotFound;
+        if (!e)
+            e = unchanged(native, &before, &identity);
+        int closed = cli_native_close(raw);
+        if (!e)
+            e = closed;
+        return e ? failure(e) : 0;
+    }
     /* No handoff between the final identity/ownership proof and native open. */
     if (raw >= 0) {
         int closed = cli_native_close(raw);

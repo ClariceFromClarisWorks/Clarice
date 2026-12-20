@@ -136,6 +136,25 @@ static void complete_directory(const char *dir, Completion *c, int command) {
     size_t dir_length = strlen(dir);
     if (c->stop)
         return;
+    if (!strncmp(dir, "/sys", 4)) {
+        SysNode node;
+        int kind = sys_lookup(dir, &node);
+        if (kind) {
+            if (command || kind < 0 || kind == SYS_VALUE)
+                return;
+            for (int i = c->mode == 3 && c->resume > 0 ? c->resume - 1 : 0; !c->stop; i++) {
+                int type;
+                e = sys_child(kind, i, candidate, &type);
+                if (e)
+                    break;
+                if (type != SYS_VALUE)
+                    strcat(candidate, "/");
+                c->next_index = i + 2;
+                completion_item(c, candidate);
+            }
+            return;
+        }
+    }
     if (builtin_directory(dir)) {
         if (!command) {
             int i = c->mode == 3 && c->resume > 0 ? c->resume - 1 : 0;
@@ -208,15 +227,19 @@ static void complete_directory(const char *dir, Completion *c, int command) {
         c->resume = 1; /* A fresh scan already covers the portion before the old cursor. */
     if (c->mode != 2) {
         c->devices = serial_directory(native);
-        c->root = !strcmp(canonical, "/");
+        c->root = !strcmp(canonical, "/") ? (sys_available() ? 2 : 1) : 0;
     }
     /* The synthetic entry occupies the first slot for root completion. */
     if (c->root && !command) {
         if (index == 1) {
             c->next_index = 2;
             completion_item(c, "builtin/");
-        } else
-            index--;
+        }
+        if (c->root == 2 && index <= 2 && !c->stop) {
+            c->next_index = 3;
+            completion_item(c, "sys/");
+        }
+        index = index > c->root ? index - c->root : 1;
     }
     if (c->devices && c->mode != 2 && !command)
         c->devices |= adb_devices(NULL) | sound_device() | slot_devices();
@@ -372,7 +395,7 @@ static void complete_directory(const char *dir, Completion *c, int command) {
             if (folder)
                 strcat(candidate, "/");
         }
-        c->next_index = index + (c->root && !command) + slots;
+        c->next_index = index + (command ? 0 : c->root) + slots;
         completion_item(c, candidate);
     }
 }

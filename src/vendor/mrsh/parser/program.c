@@ -380,7 +380,7 @@ static int separator(struct mrsh_parser *parser) {
 static struct mrsh_and_or_list *and_or(struct mrsh_parser *parser);
 
 static bool expect_here_document(struct mrsh_parser *parser,
-	struct mrsh_io_redirect *redir, const char *delim);
+	struct mrsh_io_redirect *redir, const char *delim, bool leave_newline);
 
 static struct mrsh_command_list *term(struct mrsh_parser *parser) {
 	struct mrsh_and_or_list *and_or_list = and_or(parser);
@@ -406,7 +406,7 @@ static struct mrsh_command_list *term(struct mrsh_parser *parser) {
 			struct mrsh_io_redirect *redir = parser->here_documents.data[i];
 
 			char *delim = mrsh_word_str(redir->name);
-			bool ok=delim&&expect_here_document(parser,redir,delim);
+			bool ok = delim && expect_here_document(parser, redir, delim, false);
 			if(!delim)parser_oom(parser);
 			free(delim);
 			if (!ok) {
@@ -1248,7 +1248,7 @@ static bool is_word_quoted(struct mrsh_word *word) {
 }
 
 static bool expect_here_document(struct mrsh_parser *parser,
-		struct mrsh_io_redirect *redir, const char *delim) {
+		struct mrsh_io_redirect *redir, const char *delim, bool leave_newline) {
 	bool trim_tabs = redir->op == MRSH_IO_DLESSDASH;
 	bool expand_lines = !is_word_quoted(redir->name);
 
@@ -1275,8 +1275,9 @@ static bool expect_here_document(struct mrsh_parser *parser,
 		}
 
 		if (strcmp(line, delim) == 0) {
-			/* Leave this newline for mrsh_parse_line when streaming. */
-			if (!parser->reader && parser_peek_char(parser) == '\n') {
+			/* Only a top-level line needs the delimiter newline. A nested
+			 * term must advance to the next command or closing keyword. */
+			if (!leave_newline && parser_peek_char(parser) == '\n') {
 				parser_read_char(parser);
 			}
 			break;
@@ -1342,7 +1343,7 @@ static bool complete_command(struct mrsh_parser *parser,
 			}
 
 			char *delim = mrsh_word_str(redir->name);
-			bool ok=delim&&expect_here_document(parser,redir,delim);
+			bool ok = delim && expect_here_document(parser, redir, delim, parser->line_mode);
 			if(!delim)parser_oom(parser);
 			free(delim);
 			if (!ok) {
@@ -1398,6 +1399,7 @@ static struct mrsh_program *program(struct mrsh_parser *parser) {
 
 struct mrsh_program *mrsh_parse_line(struct mrsh_parser *parser) {
 	if(!parser)return NULL;
+	parser->line_mode = true;
 	parser_begin(parser);
 
 	if (eof(parser)) {
@@ -1446,6 +1448,7 @@ error:
 
 struct mrsh_program *mrsh_parse_program(struct mrsh_parser *parser) {
 	if(!parser)return NULL;
+	parser->line_mode = false;
 	parser_begin(parser);
 	struct mrsh_program *p=program(parser);
 	if(mrsh_parser_error(parser,NULL)){mrsh_program_destroy(p);parser->here_documents.len=0;return NULL;}return p;

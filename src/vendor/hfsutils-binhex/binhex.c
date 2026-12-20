@@ -1,3 +1,6 @@
+/* Clarice modified this hfsutils file on 2026-12-07 to read a caller-owned
+ * stream, reset decoder state and reject incomplete run-length sequences.
+ */
 /*
  * hfsutils - tools for reading and writing Macintosh HFS volumes
  * Copyright (C) 1996-1998 Robert Leslie

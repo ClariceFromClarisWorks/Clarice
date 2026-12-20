@@ -54,19 +54,17 @@ extern unsigned long sys6_memtop(void);
 static WindowPtr win;
 static WindowRecord win_record;
 /* Logical history is separate from the pixels/model of the last presentation. */
-static char default_text[ROWS][COLS] __attribute__((aligned(2)));
-static char (*text)[COLS] = default_text;
+static char (*text)[COLS];
 static unsigned history_mask = ROWS - 1;
 extern long asm_copy_printable(char *, const char *, long);
 extern void asm_clear_terminal_row(char *);
 _Static_assert(COLS == 132, "assembly terminal-row clear must match COLS");
-static unsigned char default_wraps[ROWS];
-static unsigned char *wrapped = default_wraps;
+static unsigned char *wrapped;
 static char last_screen[40][COLS] __attribute__((aligned(2)));
 extern long asm_terminal_row_changed(const char *, const char *);
 
 static unsigned char *frame_pixels, *glyph_cache;
-static int retained = 128;
+static int retained = ROWS;
 static GrafPort frame_port, prompt_port;
 static unsigned char prompt_pixels[STRIDE * 64] __attribute__((aligned(2)));
 /* Matched real listings favour native for everyday commands without a resident
@@ -410,14 +408,15 @@ static void pstr(unsigned char *p, const char *s) {
     memcpy(p + 1, s, n);
 }
 
-/* The default ring stays in static storage. Prepare a larger ring before
-   changing geometry, but commit it only after any reflow succeeds. */
+/* Each ring owns its rows and wrap flags in one block. Prepare a replacement
+   before reflow and keep the existing history until the change succeeds. */
 static const int history_sizes[] = {32, 64, 128, 256, 512};
 
 static Ptr prepare_history(int limit) {
-    if (limit <= ROWS)
-        return (Ptr)default_text;
-    if ((unsigned)limit == history_mask + 1)
+    /* Preserve the original minimum capacity for reflow and scroll tests. */
+    if (limit < ROWS)
+        limit = ROWS;
+    if (text && (unsigned)limit == history_mask + 1)
         return (Ptr)text;
     return NewPtrClear((long)limit * (COLS + 1));
 }
@@ -428,14 +427,12 @@ static void accept_history(Ptr storage, int limit) {
         oldest_line = current_line - limit + 1;
     if (storage != (Ptr)text) {
         char (*next)[COLS] = (char (*)[COLS])storage;
-        unsigned char *flags =
-            storage == (Ptr)default_text ? default_wraps : (unsigned char *)(next + limit);
+        unsigned char *flags = (unsigned char *)(next + mask + 1);
         for (long i = oldest_line; i <= current_line; ++i) {
             memcpy(next[i & mask], text[i & history_mask], COLS);
             flags[i & mask] = wrapped[i & history_mask];
         }
-        if (text != default_text)
-            DisposePtr((Ptr)text);
+        DisposePtr((Ptr)text);
         text = next;
         wrapped = flags;
         history_mask = mask;
@@ -2638,6 +2635,84 @@ static void dialog_read(DialogPtr d, short item, char *s) {
     s[p[0]] = 0;
 }
 
+static pascal Boolean script_dialog_key(DialogPtr dialog, EventRecord *event, short *item) {
+    (void)dialog;
+    if (event->what != keyDown)
+        return 0;
+    unsigned char key = event->message & 255;
+    if (key == 27 || (key == '.' && (event->modifiers & cmdKey)))
+        *item = 2;
+    else if (key == 13 || key == 3)
+        *item = 1;
+    else
+        return 0;
+    return 1;
+}
+
+int app_script_dialog(int kind, const char *message, char text[256], short *directory,
+                      unsigned char name[32]) {
+    /* Only the local Return-key path sets activity_command. A startup script,
+       background window or remote session must never stop for a local click. */
+    if (!activity_command || shell_session_active() || background || FrontWindow() != win ||
+        cancelled || done)
+        return 2;
+    activity_hide();
+    InitCursor();
+    int status = 1;
+    if (kind == SCRIPT_CHOOSE) {
+        SFReply reply = {0};
+        Point where = {58, 68};
+        Str255 title, label;
+        /* SFGetFile ignores its prompt argument. Keep the request visible
+           in our own title bar without contaminating redirected output. */
+        GetWTitle(win, title);
+        pstr(label, message);
+        SetWTitle(win, label);
+        SFGetFile(where, (const unsigned char *)"\p", NULL, -1, NULL, NULL, &reply);
+        SetWTitle(win, title);
+        if (reply.good) {
+            if (reply.fName[0] <= 31) {
+                *directory = reply.vRefNum;
+                memcpy(name, reply.fName, reply.fName[0] + 1);
+                status = 0;
+            } else
+                status = 2;
+        }
+    } else {
+        DialogPtr d = GetNewDialog(kind == SCRIPT_PROMPT ? 150 : 149, NULL, (WindowPtr)-1L);
+        if (!d) {
+            SetPort(win);
+            return 2;
+        }
+        dialog_text(d, 3, message);
+        if (kind == SCRIPT_PROMPT)
+            SelectDialogItemText(d, 4, 0, 32767);
+        short item;
+        do {
+            ModalDialog(script_dialog_key, &item);
+            if (item == 1 && kind == SCRIPT_PROMPT) {
+                TEHandle field = ((DialogPeek)d)->textH;
+                if (!field || (unsigned)(*field)->teLength > 255) {
+                    SysBeep(1);
+                    item = 0;
+                } else {
+                    unsigned length = (*field)->teLength;
+                    dialog_read(d, 4, text);
+                    if (strlen(text) != length || strpbrk(text, "\r\n")) {
+                        SysBeep(1);
+                        item = 0;
+                    }
+                }
+            }
+        } while (item != 1 && item != 2);
+        status = item == 1 ? 0 : 1;
+        DisposeDialog(d);
+    }
+    SetPort(win);
+    dirty = force_draw = 1;
+    return status;
+}
+
 static ControlHandle dialog_control(DialogPtr d, short item) {
     short type;
     Handle h;
@@ -3283,7 +3358,7 @@ static void preferences_window(void) {
             if (want_fill && !filled)
                 set_fill_window();
             if (!font_layout()) {
-                if (storage != (Ptr)default_text && storage != (Ptr)text)
+                if (storage != (Ptr)text)
                     DisposePtr(storage);
                 filled = was_filled;
                 normal_bounds = saved;
@@ -4917,6 +4992,15 @@ int main(void) {
     SetApplLimit(LMGetApplLimit() - 65536);
     MaxApplZone();
     MoreMasters();
+    /* Allocate before any terminal output. A larger scrollback can then give
+       back the entire default ring instead of stranding 16.6 KiB under MultiFinder. */
+    text = (char (*)[COLS])prepare_history(retained);
+    if (!text) {
+        ParamText((const unsigned char *)"\pInsufficient memory for terminal history.", 0, 0, 0);
+        StopAlert(151, 0);
+        return 1;
+    }
+    wrapped = (unsigned char *)(text + retained);
     SysEnvirons(1, &system_info);
     m = NewMenu(128, (const unsigned char *)"\p\024");
     AppendMenu(m, (const unsigned char *)"\pAbout Clarice;(-");
@@ -5034,7 +5118,9 @@ int main(void) {
             /* An interrupted update can return to the shell with its
              * marker intact. Leave that installation alone. */
             CInfoPBRec marker;
-            registration_safe = shell_run("clarice update --finish") == 0 &&
+            /* Keep automatic finalisation out of recall. The same command
+             * entered at the prompt still belongs in history. */
+            registration_safe = shell_run_unrecorded("clarice update --finish") == 0 &&
                                 update_info(pending, &marker) == fnfErr;
         }
     }
@@ -5087,8 +5173,7 @@ int main(void) {
     history_cache_dispose();
     glyph_planes_dispose();
     history_shutdown();
-    if (text != default_text)
-        DisposePtr((Ptr)text);
+    DisposePtr((Ptr)text);
     if (tall_bar_pixels)
         DisposePtr(tall_bar_pixels);
     if (history_bar)

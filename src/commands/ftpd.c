@@ -1327,14 +1327,18 @@ int clarice_main(int argc, char **argv) {
             server.allowed = NetParseIP(argv[++i]);
         else if ((!strcmp(arg, "--port") || !strcmp(arg, "--data-port")) && i + 1 < argc) {
             unsigned long port;
-            if (!ftp_decimal(argv[++i], 65535, &port) || !port)
+            if (!ftp_decimal(argv[++i], 65535, &port) || !port) {
+                errsay("ftpd: expected a port from 1 to 65535.\n");
                 return 2;
+            }
             if (!strcmp(arg, "--port"))
                 server.port = port;
             else
                 server.passive_port = port;
-        } else
+        } else {
+            errsay("ftpd: invalid or incomplete option. See ftpd --help.\n");
             return 2;
+        }
     }
     if (i + 1 != argc || !server.allowed || !password_input || cli_isatty(0) ||
         server.port == server.passive_port || (server.replace_enabled && !server.write_enabled)) {

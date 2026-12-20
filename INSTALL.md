@@ -1,6 +1,6 @@
 # Install Clarice
 
-Public build 2026112112 (0.9.1) includes Clarice, 59 standard utilities and the
+Clarice 0.9.2 (build 2026112148) includes Clarice, 68 standard utilities and the
 recovery helper. The single installer contains everything you need.
 
 ## What you need
@@ -11,30 +11,55 @@ temporary files and a backup. Under MultiFinder, Clarice requests a
 768 KiB application partition. Finder alone can give it more memory.
 
 A clean install worked in Snow with a 32 MiB startup disk and a separate
-32 MiB transfer disk. Smaller disks may work. Allow about 2.7 MiB each
-for the download and decoded installer. The installer needs space on its
-own writable disk for a temporary folder beside it. An upgrade also needs
-space on the startup disk for a copy of your existing installation and data.
+32 MiB transfer disk. Smaller disks may work. Allow about 2.9 MiB for the
+MacBinary file and another 2.9 MiB for the decoded installer. Allow
+additional space for any compressed download.
+
+When you run the installer on HFS, it creates a temporary folder
+beside itself. On the Basilisk II Unix share, it uses the selected
+Core disk for temporary files. Allow about 3 MiB for the unpacked kit,
+plus space for the installed files and any backup. If the shared folder
+loses Macintosh resource forks, transfer the original download onto HFS
+and decode it there.
 
 ## Install or upgrade
 
-1. From the [0.9.1 release](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.9.1),
-   download **Clarice-2112-Installer.bin** and **SHA256SUMS.txt**.
-   Compare the installer's SHA-256 with the entry for that filename.
-   If the Mac has a MacBinary II decoder, transfer the .bin file in
-   binary mode. Otherwise, follow the [HFS image example](#decode-while-copying-to-an-hfs-image)
-   below and continue at step 3.
-2. In an empty folder on the Macintosh, decode the file with a
-   MacBinary II decoder. This gives you **Install Clarice**.
-   There is no StuffIt archive to expand.
+1. Choose one download from the [0.9.2 release](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.9.2).
+   Transfer it in binary mode to an empty folder on a writable HFS disk.
+
+   - **Clarice-2148-Installer.bin** is the direct MacBinary II download.
+   - **Clarice-2148-Installer.bin.sit** wraps that file in a StuffIt
+     archive. Choose **File > Expand** in StuffIt Expander.
+   - For classic Expander without a MacBinary decoder, use
+     **Clarice-2148-Installer.sit**. It expands to **Install Clarice**.
+
+2. If **Install Clarice** has appeared, continue to step 3. If you see
+   the `.bin` file, decode it as MacBinary II. If the Mac has no decoder,
+   follow the [HFS image example](#decode-while-copying-to-an-hfs-image)
+   below with the direct download.
 3. Quit Clarice. Open **Install Clarice** and check the locations.
    Normally Clarice goes at the top of the startup disk and Clarice
    Data goes in the System Folder. Both must be on the same HFS disk.
-4. Keep the full backup selected for an upgrade. Choose
-   **Install/Upgrade** after checking the destinations. A clean install
-   can start immediately. Confirm any prompts that appear. Leave the
-   Mac running until Clarice confirms completion. Allow several
-   minutes on an SE. Clarice opens automatically after installation.
+4. Follow the guided installer. Allow several minutes on a Macintosh SE.
+   Leave the Mac running until installation completes.
+
+### Guided installation
+
+- **Install** sets up Clarice and all standard tools. Use **Change...**
+  to choose different folders when available.
+- **Upgrade** shows the installed and new builds. It keeps the existing
+  locations. **Repair** appears only with a matching build and restores
+  missing or changed standard tools.
+- Keep **Back up all Clarice files first** selected. If you clear it,
+  choose **Go Back** to restore the default or click **Skip Backup** to
+  proceed without a full copy. Pressing Return goes back.
+
+The installer checks available space before copying. A full backup may
+need more room, depending on your files. Moving stripes mean work is
+underway. The tool count shows how many standard tools have been checked.
+Choose **Cancel**, press Command-period or press Escape to stop at a safe
+point. Cancellation is disabled during final activation. Keep completed
+files and recovery copies, then run the same installer again to continue.
 
 If decoding reports a checksum error, conflict or unsupported format,
 stop and try a verified copy in a new folder. Do not reset the Mac
@@ -50,7 +75,7 @@ Use a new folder and stop on errors.
 ```sh
 hmount Exchange.hda
 hmkdir :Setup
-hcopy -m Clarice-2112-Installer.bin :Setup:
+hcopy -m Clarice-2148-Installer.bin :Setup:
 hls -l :Setup
 humount
 ```
@@ -93,15 +118,17 @@ clarice verify
 help commands
 ```
 
-For the public 0.9.1 installer, check for build **2026112112**.
-For a development kit, compare with its supplied build number. Finder
+Check for build **2026112148** in Clarice 0.9.2. Finder
 can keep showing older icons after an upgrade. Use **About Clarice** or
 `clarice --version` to identify the application.
 
 `clarice list` shows recorded versions. `clarice verify` checks the size
-and CRC of each managed tool's data fork. The application record has a
-build number but no installed fork checksums. This incomplete check
-returns 1 even when all tools match. Read the individual results before
+and CRC of each managed tool's data fork. When this installer copies
+Clarice it records a check for both application forks. Verification
+also checks the build, Finder type and creator. System-owned resource
+header bytes are excluded after the layout check. A retained application
+can lack a receipt. An incomplete check or mismatch returns 1 even when
+all tools match. Read the individual results before
 deciding whether to repair. On a small screen, use
 `clarice verify > Check` with a new filename, then `less Check`. Press
 `q` to quit. Save Transcript keeps only the retained scrollback.
@@ -153,5 +180,7 @@ a repair. For rollback, use **Recover Clarice** with the matching
 files in **etc:clarice:Recovery Previous** inside Clarice Data.
 Keep the helper with its own files. Never mix recovery generations.
 
-**Uninstall** removes the application by default. Removing Clarice
-Data needs a separate confirmation and deletes user files.
+Choose **Remove...**, check the paths and click **Remove** to confirm.
+By default this removes only the application. Leave the data option unchecked
+to keep your documents, preferences and recovery files. Selecting it
+also deletes Clarice Data, including `/home`.

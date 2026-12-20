@@ -62,6 +62,7 @@ struct mrsh_parser {
 
 	struct mrsh_array here_documents;
 	bool continuation_line;
+	bool line_mode; // mrsh_parse_line also accepts buffered input
 
 	mrsh_parser_alias_func alias;
 	void *alias_user_data;

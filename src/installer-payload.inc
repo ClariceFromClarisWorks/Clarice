@@ -8,7 +8,13 @@ typedef struct {
     long offset, id;
 } InstallerMember;
 typedef struct {
+    long offset;
+    uint32_t size;
+} InstallerTool;
+
+typedef struct {
     short input;
+    InstallerTool tools[RELEASE_COUNT];
     unsigned count;
     long root_id;
     char folder[256];
@@ -113,10 +119,17 @@ static int installer_payload_close(InstallerPayload *p) {
     int e = 0;
     CInfoPBRec cat;
     if (p->root_id) {
-        e = info(p->folder, &cat);
-        if (!e && cat.dirInfo.ioDrDirID != p->root_id)
-            e = paramErr;
-        for (unsigned i = p->count; !e && i; i--) {
+        app_install_progress("Clearing temporary files", 0, 0);
+        for (unsigned i = p->count;; i--) {
+            /* Cancellation stops the install, not its cleanup. Let Finder run
+               between deletions, then recheck the root before using a path.
+               Keep each identity check and its deletion together. */
+            (void)app_yield();
+            e = info(p->folder, &cat);
+            if (!e && cat.dirInfo.ioDrDirID != p->root_id)
+                e = paramErr;
+            if (e || !i)
+                break;
             InstallerMember *m = p->members + i - 1;
             char path[256];
             uint32_t size;
@@ -129,12 +142,14 @@ static int installer_payload_close(InstallerPayload *p) {
                 if (!e)
                     e = cli_native_delete(path);
             }
+            if (e)
+                break;
         }
         if (!e)
             e = cli_native_delete(p->folder);
         /* Commit the final directory removals before Launch can transfer out
          * of the installer. Closing file forks alone does not flush HFS catalog
-         * changes on the source volume. */
+         * changes on the scratch volume. */
         if (!e)
             e = command_flush(p->folder);
     }
@@ -148,7 +163,51 @@ static int installer_payload_close(InstallerPayload *p) {
     return e;
 }
 
-static int installer_payload_open(InstallerPayload *p) {
+static int installer_payload_volume(const char *path, int *native, int *locked) {
+    short volume;
+    int e = update_volume(path, &volume);
+    if (e)
+        return e;
+    HParamBlockRec pb = {0};
+    pb.volumeParam.ioVRefNum = volume;
+    e = PBHGetVInfoSync(&pb);
+    if (e)
+        return e;
+    *native = !pb.volumeParam.ioVFSID && pb.volumeParam.ioVSigWord == 0x4244;
+    *locked = pb.volumeParam.ioVAtrb & 0x8080;
+    return 0;
+}
+
+/* Replace the installer path with a parent for the private scratch folder.
+ * A shared filesystem can advertise an HFS signature yet fail to create
+ * forked files. Read the installer there, but unpack on the Core disk. */
+static int installer_payload_parent(char path[256], const char *core) {
+    int native, locked;
+    int e = installer_payload_volume(path, &native, &locked);
+    if (e)
+        return e;
+    if (native) {
+        char *leaf = strrchr(path, ':');
+        if (!leaf || leaf - path + 31 > 255)
+            return bdNamErr;
+        leaf[1] = 0;
+        return 0;
+    }
+    e = installer_payload_volume(core, &native, &locked);
+    if (e)
+        return e;
+    if (!native || locked) {
+        errsay("Installer: Select a writable HFS disk for Core.\n");
+        return locked ? wPrErr : paramErr;
+    }
+    /* update_volume validated an unambiguous volume name and its colon. */
+    size_t length = strchr(core, ':') - core + 1;
+    memcpy(path, core, length);
+    path[length] = 0;
+    return 0;
+}
+
+static int installer_payload_open(InstallerPayload *p, const char *core) {
     memset(p, 0, sizeof *p);
     p->input = -1;
     char own[256];
@@ -166,10 +225,9 @@ static int installer_payload_open(InstallerPayload *p) {
     p->members = (InstallerMember *)NewPtrClear(256 * sizeof *p->members);
     if (!p->members)
         return memFullErr;
-    char *leaf = strrchr(own, ':');
-    if (!leaf || leaf - own + 31 > 255)
-        return bdNamErr;
-    *++leaf = 0;
+    e = installer_payload_parent(own, core);
+    if (e)
+        return e;
     for (unsigned attempt = 0; attempt < 100; attempt++) {
         char name[32];
         snprintf(name, sizeof name, "Clarice Kit %08lx-%u", TickCount(), attempt);
@@ -186,6 +244,8 @@ static int installer_payload_open(InstallerPayload *p) {
         return e;
     p->root_id = cat.dirInfo.ioDrDirID;
     long offset = 0;
+    int utilities = 0;
+    unsigned indexed = 0;
     while (!e && offset <= bytes - 512) {
         char path[256];
         uint32_t size;
@@ -193,7 +253,7 @@ static int installer_payload_open(InstallerPayload *p) {
         e = installer_payload_path(p, offset, path, &size, &directory);
         if (e == 1) {
             /* Require the second end block and zero-only remaining padding. */
-            if (offset > bytes - 1024 || !p->count)
+            if (offset > bytes - 1024 || !p->count || indexed != RELEASE_COUNT)
                 return paramErr;
             unsigned char block[512];
             for (offset += 512; offset < bytes; offset += 512) {
@@ -208,12 +268,34 @@ static int installer_payload_open(InstallerPayload *p) {
         }
         if (e)
             return e;
-        if (p->count == 256 || size > (uint32_t)(bytes - offset - 512))
+        if (p->count + indexed >= 256 || size > (uint32_t)(bytes - offset - 512))
             return paramErr;
+        app_install_progress("Unpacking the installer", 0, 0);
+        /* Tools have one data fork. Keep their checked ranges in the open
+         * kit instead of creating and deleting a second HFS copy. Only real
+         * scratch files belong to the cleanup list. */
+        const char *relative = path + strlen(p->folder) + 1;
+        if (!strncasecmp(relative, "Utilities:", 10)) {
+            if (!utilities || directory || strncmp(relative, "Utilities:", 10))
+                return paramErr;
+            unsigned i = 0;
+            while (i < RELEASE_COUNT && strcmp(relative + 10, release_names[i]))
+                i++;
+            if (i == RELEASE_COUNT || p->tools[i].offset || size < 36 || size > 368688UL)
+                return paramErr;
+            p->tools[i].offset = offset + 512;
+            p->tools[i].size = size;
+            indexed++;
+            offset += 512 + ((size + 511) & ~511UL);
+            if (app_yield())
+                return userCanceledErr;
+            continue;
+        }
         InstallerMember *member = p->members + p->count++;
         member->offset = offset;
-        app_install_progress("Preparing uncompressed installer files", p->count, 256);
         if (directory) {
+            if (!strcmp(relative, "Utilities"))
+                utilities = 1;
             e = cli_native_mkdir(path);
             if (!e)
                 e = info(path, &cat);

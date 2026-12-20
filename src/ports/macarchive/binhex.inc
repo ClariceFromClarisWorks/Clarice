@@ -18,7 +18,7 @@ static int extract_hqx(FILE *fp, const char *dir) {
         e = output_file(dir, &f, path);
     for (unsigned k = 0; !e && k < 2; ++k) {
         short ref;
-        e = cli_native_open(path, k, 1, &ref);
+        e = open_output_fork(path, k, &ref);
         if (e)
             break;
         uint32_t left = f.length[k];
@@ -32,7 +32,7 @@ static int extract_hqx(FILE *fp, const char *dir) {
                 e = poll_input();
             left -= want;
         }
-        e = close_ref(ref, e);
+        e = close_output_fork(ref, e);
         if (!e && archive_hqx_crc())
             e = paramErr;
     }

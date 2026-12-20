@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build the optional hexdump CLX without changing the managed command set.
+# Build the standard hexdump CLX, also used by the porting example.
 set -eu
 cd "$(dirname "$0")/.."
 python3 scripts/prepare-busybox-source.py

@@ -93,6 +93,7 @@ static const char *env_get(const char *key) {
 static int shell_relocate_cwd(const char *, const char *, int);
 #include "update/locations-native.h"
 #include "namespace.inc"
+#include "sys-directory.h"
 /* PBGetCatInfo takes the volume as input. Pass a parent only for a leaf
  * under the directory resolved in this same synchronous lookup. */
 static int catalog_info(const char *path, CInfoPBRec *pb, short vol, long parent) {
@@ -189,11 +190,16 @@ int shell_startup_directory(const char *path, char *canonical, size_t capacity, 
 static int open_path(const char *s, short perm, short *ref) {
     char p[PATH_CAP];
     unsigned char n[256];
-    int e = resolve(s, p);
+    /* Native readers such as od need a real File Manager reference.
+     * Never hand them a virtual stream or map a write to the data fork. */
+    int resource = 0;
+    int e = perm == fsRdPerm ? stream_resolve(s, p, &resource) : resolve(s, p);
     if (e)
         return e;
+    if (device_slot(p) >= 0)
+        return permErr;
     pstr(n, p);
-    return HOpen(0, 0, n, perm, ref);
+    return resource ? HOpenRF(0, 0, n, fsRdPerm, ref) : HOpen(0, 0, n, perm, ref);
 }
 #define dispatch_legacy 0
 /* Accept CLX1 native commands and explicitly supported shell scripts. */
@@ -333,7 +339,11 @@ static int command_path(const char *name, char *out, int *kind) {
 static int stream_input_open(const char *path, short *ref, int *borrowed) {
     char native[PATH_CAP];
     unsigned char name[256];
-    int e = stream_resolve(path, native, NULL);
+    int resource;
+    int e;
+    if (!strncmp(path, "/sys", 4) && (e = sys_input(path, ref)) != 0)
+        return e == 1 ? 0 : e;
+    e = stream_resolve(path, native, &resource);
     if (e)
         return e;
     int slot = device_slot(native);
@@ -348,7 +358,7 @@ static int stream_input_open(const char *path, short *ref, int *borrowed) {
     if (slot >= 0)
         return serial_stream_open(slot, 0, ref);
     pstr(name, native);
-    return HOpen(0, 0, name, fsRdPerm, ref);
+    return resource ? HOpenRF(0, 0, name, fsRdPerm, ref) : HOpen(0, 0, name, fsRdPerm, ref);
 }
 
 static int redirect(const char *s, int append, int exclusive, int *borrowed) {
@@ -397,11 +407,15 @@ static int redirect(const char *s, int append, int exclusive, int *borrowed) {
 /* Fixed-slot disk ring: 128 x 1028 byte records + header. A record is committed by writing its sequence last. */
 #define HISTORY_SLOTS 128
 #define HISTORY_SLOT (LINE_CAP+4)
+static long history_offset(unsigned long seq) {
+    return 8 + (long)((seq - 1) % HISTORY_SLOTS) * HISTORY_SLOT;
+}
+
 static int hist_record(unsigned long seq, char *out, int writing) {
     unsigned long stored = 0;
     long n;
     OSErr e;
-    long pos = 8 + (long)((seq - 1) % HISTORY_SLOTS) * HISTORY_SLOT;
+    long pos = history_offset(seq);
     e = writing ? 0 : SetFPos(history_ref, fsFromStart, pos);
     if (e)
         return e;
@@ -864,6 +878,7 @@ int shell_save_transcript(short wdref, const unsigned char *name, const char *by
 #include "service.inc"
 #include "module.inc"
 #include "self-update.inc"
+#include "sys-stream.inc"
 
 /* MultiFinder can inspect a newly installed application while it is
  * running and clear hasBundle without registering the document types.
@@ -1113,30 +1128,38 @@ static void terminal_restore(void) {
     }
 }
 
-/* Pass a literal absolute path to the installed viewer. A document name
- * may contain shell syntax and even a text script is always opened as data. */
-void shell_view_document(short wdref, const unsigned char *name) {
+/* Resolve a Standard File or Finder selection to the same HFS file.
+ * The caller owns the working directory. Never follow a shadowing link. */
+static int selected_document(short wdref, const unsigned char *name, char *argument, int viewer) {
     WDPBRec wd = {0};
     CInfoPBRec file;
-    char path[256], argument[PATH_CAP], resolved[PATH_CAP];
+    char path[256], resolved[PATH_CAP];
     short volume;
     wd.ioVRefNum = wdref;
     if (!name[0] || name[0] > 31 || memchr(name + 1, ':', name[0]) ||
         memchr(name + 1, 0, name[0]) || PBGetWDInfoSync(&wd) ||
         locations_directory(wd.ioWDVRefNum, wd.ioWDDirID, path))
-        goto invalid;
+        return 0;
     size_t prefix = strlen(path);
     if (prefix + name[0] >= sizeof path)
-        goto invalid;
+        return 0;
     memcpy(path + prefix, name + 1, name[0]);
     path[prefix + name[0]] = 0;
     /* Refuse shadowed HFS names such as dev:zero. The viewer must
      * resolve the same ordinary file on the Finder-selected volume. */
     if (cli_native_volume(path, &volume) || volume != wd.ioWDVRefNum ||
         unix_from_native(path, argument) || cli_resolve_info(argument, resolved, NULL, &file) ||
-        strcmp(resolved, path) || (file.hFileInfo.ioFlAttrib & 16) ||
-        file.hFileInfo.ioFlFndrInfo.fdType != 'TEXT' ||
-        file.hFileInfo.ioFlFndrInfo.fdCreator != 'CLRC')
+        strcmp(resolved, path) || (file.hFileInfo.ioFlAttrib & 16))
+        return 0;
+    return !viewer || (file.hFileInfo.ioFlFndrInfo.fdType == 'TEXT' &&
+                       file.hFileInfo.ioFlFndrInfo.fdCreator == 'CLRC');
+}
+
+/* Pass a literal absolute path to the installed viewer. A document name
+ * may contain shell syntax and even a text script is always opened as data. */
+void shell_view_document(short wdref, const unsigned char *name) {
+    char argument[PATH_CAP];
+    if (!selected_document(wdref, name, argument, 1))
         goto invalid;
     char *args[] = {"less", argument, NULL};
     output_error = 0;
@@ -1146,6 +1169,43 @@ void shell_view_document(short wdref, const unsigned char *name) {
     return;
 invalid:
     term_puts("Cannot open the selected Clarice text file.\n");
+}
+
+static int script_dialog_command(int argc, char **av) {
+    if (argc == 2 && !strcmp(av[1], "--help"))
+        return builtin_help(av[0]);
+    int kind = !strcmp(av[0], "choose")   ? SCRIPT_CHOOSE
+               : !strcmp(av[0], "prompt") ? SCRIPT_PROMPT
+                                          : SCRIPT_CONFIRM;
+    if (argc != 2 && !(kind == SCRIPT_CHOOSE && argc == 1)) {
+        errsay("Expected one message. Use --help for details.\n");
+        return 2;
+    }
+    const char *message = argc == 2 ? av[1] : "Choose a file";
+    if (!*message || strlen(message) > 80 || strpbrk(message, "\r\n")) {
+        errsay("Use a single line of 1 to 80 bytes.\n");
+        return 2;
+    }
+    if (session_io || !cli_isatty(0)) {
+        errsay("A local terminal with interactive input is required.\n");
+        return 2;
+    }
+    short directory;
+    unsigned char name[32];
+    char answer[PATH_CAP];
+    int rc = app_script_dialog(kind, message, answer, &directory, name);
+    if (rc == 2)
+        errsay("The local foreground dialog is unavailable.\n");
+    if (rc || kind == SCRIPT_CONFIRM)
+        return rc;
+    if (kind == SCRIPT_CHOOSE &&
+        (!selected_document(directory, name, answer, 0) || strpbrk(answer, "\r\n"))) {
+        errsay("choose: cannot represent the selected file safely\n");
+        return 2;
+    }
+    say(answer);
+    say("\n");
+    return output_error ? 2 : 0;
 }
 
 static int terminal_stty(int argc, char **av) {
@@ -1220,8 +1280,10 @@ static int terminal_query(int argc, char **av) {
     if (!strcmp(av[0], "tput"))
         return terminal_output(argc, av);
     if (!strcmp(av[0], "reset")) {
-        if (argc != 1)
+        if (argc != 1) {
+            errsay("Usage: reset\n");
             return 2;
+        }
         return !cli_isatty(0) || terminal_set(0);
     }
     if (size ? argc < 2 : argc != 1 && !silent) {
@@ -1260,16 +1322,65 @@ static int terminal_query(int argc, char **av) {
     return 0;
 }
 
+static int history_list(void) {
+    /* Read one entire slot at its absolute position. The ring can wrap
+       and the newest write may be incomplete, so validate every sequence. */
+    struct {
+        unsigned long seq;
+        char line[LINE_CAP];
+    } slot;
+    ParamBlockRec pb = {0};
+    pb.ioParam.ioRefNum = history_ref;
+    pb.ioParam.ioBuffer = (Ptr)&slot;
+    long end = 0;
+    if (history_ref < 0)
+        return 0;
+    int known_length = !GetEOF(history_ref, &end);
+    enum { prefix = 124 };
+    for (int i = HISTORY_SLOTS; i >= 1; i--) {
+        if ((unsigned long)i > history_count)
+            continue;
+        unsigned long seq = history_count - (unsigned long)i + 1;
+        pb.ioParam.ioPosMode = fsFromStart;
+        pb.ioParam.ioPosOffset = history_offset(seq);
+        /* Local history is committed only between commands. Check the full
+           slot against EOF before reading just its sequence and first text.
+           Read the rest only when the prefix has no terminator. */
+        if (known_length && pb.ioParam.ioPosOffset + HISTORY_SLOT > end)
+            continue;
+        /* If the length query failed, retain the original full-slot read. */
+        pb.ioParam.ioReqCount = known_length ? 4 + prefix : HISTORY_SLOT;
+        if (PBReadSync(&pb) || pb.ioParam.ioActCount != pb.ioParam.ioReqCount || slot.seq != seq)
+            continue;
+        if (known_length && !memchr(slot.line, 0, prefix)) {
+            long length = LINE_CAP - prefix;
+            if (FSRead(history_ref, &length, slot.line + prefix) || length != LINE_CAP - prefix)
+                continue;
+        }
+        slot.line[LINE_CAP - 1] = 0;
+        long n = asm_length(slot.line);
+        slot.line[n] = '\n';
+        emit(slot.line, n + 1);
+        if (app_yield())
+            return 130;
+    }
+    return 0;
+}
+
 static int run_args(int argc, char **av) {
     int i, status = 0;
     if (!argc)
         return 0;
     shell_commands++;
     if (argc == 2 && !strcmp(av[1], "--help") &&
-        (!strcmp(av[0], "history") || !strcmp(av[0], "remote")))
+        (!strcmp(av[0], "history") || !strcmp(av[0], "remote") || !strcmp(av[0], "pwd") ||
+         !strcmp(av[0], "clear") || !strcmp(av[0], "prefs")))
         status = builtin_help(av[0]);
-    else if (!strcmp(av[0], "scrollbench") || !strcmp(av[0], "checks") ||
-             !strcmp(av[0], "selftest"))
+    else if (argc != 1 && (!strcmp(av[0], "pwd") || !strcmp(av[0], "clear"))) {
+        errsay(!strcmp(av[0], "pwd") ? "Usage: pwd\n" : "Usage: clear\n");
+        return 2;
+    } else if (!strcmp(av[0], "scrollbench") || !strcmp(av[0], "checks") ||
+               !strcmp(av[0], "selftest"))
         status = diagnostic_command(argc, av);
     else if (session_io && (!strcmp(av[0], "prefs") || (!strcmp(av[0], "status") && argc < 2))) {
         errsay("command requires the local graphical terminal\n");
@@ -1371,6 +1482,10 @@ static int run_args(int argc, char **av) {
         status = terminal_query(argc, av);
     else if (!strcmp(av[0], "help"))
         status = help_command(argc, av);
+    else if (!strcmp(av[0], "confirm") || !strcmp(av[0], "prompt") || !strcmp(av[0], "choose"))
+        status = script_dialog_command(argc, av);
+    else if (!strcmp(av[0], "system-info"))
+        status = system_info(argc, av);
     else if (!strcmp(av[0], "clarice"))
         status = clarice_command(argc, av);
     else if (!strcmp(av[0], "appinstall"))
@@ -1380,12 +1495,27 @@ static int run_args(int argc, char **av) {
         say(unix_cwd);
         say("\n");
     } else if (!strcmp(av[0], "echo")) {
+        /* Combine short words and their separators. Send long arguments
+           directly, without copying or imposing a limit on the line. */
+        char line[96];
+        size_t used = 0;
         for (i = 1; i < argc; i++) {
-            if (i > 1)
-                say(" ");
-            say(av[i]);
+            size_t n = asm_length(av[i]);
+            if (used + n + 1 > sizeof line) {
+                emit(line, used);
+                used = 0;
+            }
+            if (n >= sizeof line)
+                emit(av[i], n);
+            else {
+                memcpy(line + used, av[i], n);
+                used += n;
+            }
+            line[used++] = i + 1 < argc ? ' ' : '\n';
         }
-        say("\n");
+        if (argc == 1)
+            line[used++] = '\n';
+        emit(line, used);
     } else if (!strcmp(av[0], "cd")) {
         if (argc > 2) {
             errsay("usage: cd [directory]\n");
@@ -1393,9 +1523,13 @@ static int run_args(int argc, char **av) {
         }
         char path[PATH_CAP], canonical[PATH_CAP];
         const char *to = argc > 1 ? av[1] : env_get("HOME");
+        canonical[0] = 0;
         int e = resolve_directory(to, path, canonical);
         if (e) {
-            error("cd", e);
+            if (e == permErr && builtin_directory(canonical))
+                errsay("cd: /builtin lists built-in commands. Use ls /builtin.\n");
+            else
+                error("cd", e);
             status = 1;
         } else
             apply_directory(path, canonical);
@@ -1430,16 +1564,7 @@ static int run_args(int argc, char **av) {
             else
                 status = 1;
         } else {
-            char line[LINE_CAP];
-            for (i = HISTORY_SLOTS; i >= 1; i--)
-                if (history_get(i, line)) {
-                    say(line);
-                    say("\n");
-                    if (app_yield()) {
-                        status = 130;
-                        break;
-                    }
-                }
+            status = history_list();
         }
     } else if (!strcmp(av[0], "clear")) {
         if (session_io)
@@ -1472,9 +1597,11 @@ static int run_args(int argc, char **av) {
             status = 2;
         } else
             app_metrics(argc == 2);
-    } else if (!strcmp(av[0], "prefs"))
+    } else if (!strcmp(av[0], "prefs")) {
         status = app_preferences(argc, av);
-    else if (!strcmp(av[0], "exit"))
+        if (status == 2 && argc == 3 && !strcmp(av[1], "scrollback"))
+            errsay("Usage: prefs scrollback 32|64|128|256|512\n");
+    } else if (!strcmp(av[0], "exit"))
         app_quit();
     else {
         say("command not found: ");

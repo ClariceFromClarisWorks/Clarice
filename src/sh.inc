@@ -2,6 +2,7 @@
  * licensed, copyright 2018 emersion. This adapter is original project code.
  * Adapter storage grows on demand; parser/stack safeguards remain explicit. */
 #include <mrsh/parser.h>
+#include <mrsh/buffer.h>
 #include <mrsh/arithm.h>
 #include <limits.h>
 #define SH_DEPTH 16
@@ -75,7 +76,10 @@ static int sh_functions_clone(struct sh_function *src, struct sh_function **out)
 static int sh_array(struct mrsh_array *a);
 static int sh_command(struct mrsh_command *cmd);
 static int sh_command_body(struct mrsh_command *cmd);
-static int sh_source(const char *source);
+static int sh_source_input(const char *source, struct mrsh_buffer *file);
+static int sh_source(const char *source) {
+    return sh_source_input(source, NULL);
+}
 static int sh_fail(const char *s) {
     errsay("sh: ");
     errsay(s);
@@ -363,11 +367,12 @@ static int sh_fd_pop(struct sh_fd_frame *f, int rc) {
         }
         *link = p->next;
         int code = vstream_code(p->ref);
-        if (code >= SERIAL_STREAM_FIRST && app_yield())
+        if (code >= SERIAL_STREAM_FIRST && code < SYS_FIRST && app_yield())
             rc = 130;
-        int e = code >= SERIAL_STREAM_FIRST ? serial_stream_close(code)
-                : code                      ? 0
-                                            : FSClose(p->ref);
+        int e = code >= SYS_FIRST             ? sys_close(code)
+                : code >= SERIAL_STREAM_FIRST ? serial_stream_close(code)
+                : code                        ? 0
+                                              : FSClose(p->ref);
         if (p->name[0] && HDelete(0, 0, p->name))
             e = 1;
         free(p);
@@ -1135,6 +1140,10 @@ static int sh_glob_component(struct sh_args *out, const char *prefix, const char
 }
 
 static int sh_glob(struct sh_args *a, char *s, unsigned char *mode) {
+    /* A lone '[' cannot start a bracket expression. Scanning the current
+       directory here made each [ ... ] test proportional to its size. */
+    if (s[0] == '[' && !s[1])
+        return sh_arg(a, s);
     size_t pos = 0, first = 0;
     while (s[pos] && (mode[pos] == 1 || !strchr("*?[", s[pos]))) {
         if (s[pos++] == '/')
@@ -1479,6 +1488,17 @@ static int sh_test(int n, char **v) {
             !strcmp(v[0], "-w")) {
             char p[PATH_CAP];
             CInfoPBRec pb;
+            if (!strncmp(v[1], "/sys", 4)) {
+                SysNode node;
+                int kind = sys_lookup(v[1], &node);
+                if (kind) {
+                    char op = v[0][1];
+                    result =
+                        kind < 0 || !(op == 'e' || op == 'r' || (op == 'd' && kind != SYS_VALUE) ||
+                                      ((op == 'f' || op == 's') && kind == SYS_VALUE));
+                    break;
+                }
+            }
             /* Only -e and -c can match virtual streams. Other tests reuse the
              * final catalog lookup already performed while resolving the path. */
             if (v[0][1] == 'e' || v[0][1] == 'c') {
@@ -1542,11 +1562,17 @@ static void sh_child_scope(void) {
 
 static void sh_quote_value(const char *s) {
     say("'");
-    for (; *s; s++) {
-        if (*s == '\'')
+    /* Preserve shell quoting without a separate write for every ordinary byte. */
+    while (*s) {
+        const char *start = s;
+        while (*s && *s != '\'')
+            s++;
+        if (s != start)
+            emit(start, s - start);
+        if (*s) {
             say("'\\''");
-        else
-            emit(s, 1);
+            s++;
+        }
     }
     say("'");
 }
@@ -1683,7 +1709,11 @@ static int sh_file(const char *path, int argc, char **argv, int dot, unsigned op
     if (!rc) {
         script_depth++;
         sh_flow = 0;
-        rc = sh_source(text);
+        /* The parser can take this file's allocation on its final pass.
+         * If it never reads the buffer, the caller still owns the bytes. */
+        struct mrsh_buffer file = {text, (size_t)n + 1, (size_t)n + 1};
+        rc = sh_source_input(text, &file);
+        text = file.data;
         if (!dot)
             rc = sh_finish_traps(rc);
         script_depth--;
@@ -1717,9 +1747,8 @@ static int sh_reserved(const char *name) {
 }
 
 /* Use the existing name/value nodes, on a private list that is never exported. */
-static const char *sh_alias_value(const char *name, void *unused) {
-    (void)unused;
-    struct sh_env *e = env_find(sh_aliases, name);
+static const char *sh_alias_value(const char *name, void *aliases) {
+    struct sh_env *e = env_find(aliases, name);
     return e ? e->value : NULL;
 }
 
@@ -2621,6 +2650,7 @@ static int sh_simple(struct mrsh_simple_command *c, struct mrsh_command *compoun
     struct sh_saved *saved = 0;
     unsigned long substitutions_before = sh_substitutions;
     output_error = 0;
+    pending_write_error = 0;
     if (c->name)
         rc = sh_expand(c->name, a);
     for (i = 0; !rc && i < c->arguments.len; i++) {
@@ -2729,8 +2759,15 @@ static int sh_simple(struct mrsh_simple_command *c, struct mrsh_command *compoun
         if (!strcmp(name, "set") || !strcmp(name, "exit") || !strcmp(name, "exec"))
             sh_stop_script(rc);
     }
-    if (output_error && !rc)
-        rc = 1;
+    if (output_error) {
+        /* Report before restoring stderr. A nested command or the tool
+         * itself may already have supplied a diagnostic. */
+        if (pending_write_error && error_ref != output_ref)
+            error("write", pending_write_error);
+        pending_write_error = 0;
+        if (!rc)
+            rc = 1;
+    }
     if (c->io_redirects.len) {
         if (persist && !rc)
             files.mask = 0;
@@ -3075,50 +3112,76 @@ static long sh_input(int ref, char *data, size_t size) {
     return used;
 }
 
-static int sh_source(const char *source) {
-    struct mrsh_parser *parser;
-    struct mrsh_program *program;
-    int rc;
-    size_t n = source ? strlen(source) : 0;
-    if (sh_depth >= SH_DEPTH || sh_source_depth >= 8)
-        return sh_fail("source nesting limit");
-    if (!native_heap_room(0, 16384L, 1))
-        return sh_fail("insufficient parser working memory");
-    sh_source_depth++;
-    parser =
-        source ? mrsh_parser_with_data(source, n) : mrsh_parser_with_reader(input_ref, sh_input);
+static int sh_parse_source(const char *source, size_t n, int by_line, int check_only,
+                           struct sh_env *aliases, struct mrsh_buffer *file) {
+    int buffered_lines = by_line && source;
+    struct mrsh_parser *parser = file     ? mrsh_parser_with_buffer(file)
+                                 : source ? mrsh_parser_with_data(source, n)
+                                          : mrsh_parser_with_reader(input_ref, sh_input);
     if (parser && (!source || n >= 256))
         mrsh_parser_set_cancel(parser, sh_parse_cancel);
-    rc = 0;
+    int rc = 0;
+    unsigned lines = 0;
     /* A here-document may end a buffered program. Continue parsing until EOF.
      * On a stream, leave following records available to commands like read. */
     while (!sh_flow) {
+        /* A fresh command list per line resets mrsh's list-length poll. */
+        if (buffered_lines && !(++lines & 7) && sh_parse_cancel())
+            break;
+        struct sh_env *active = buffered_lines ? aliases : sh_aliases;
         if (parser)
-            mrsh_parser_set_alias_func(parser, sh_aliases ? sh_alias_value : NULL, NULL);
-        program = source ? mrsh_parse_program(parser) : mrsh_parse_line(parser);
+            mrsh_parser_set_alias_func(parser, active ? sh_alias_value : NULL, active);
+        struct mrsh_program *program =
+            by_line ? mrsh_parse_line(parser) : mrsh_parse_program(parser);
         if (mrsh_parser_error(parser, 0)) {
             rc = sh_flow == 4 ? sh_flow_status : sh_fail(mrsh_parser_error(parser, 0));
             mrsh_program_destroy(program);
             break;
         }
         if (!program) {
-            if (!source && mrsh_parser_eof(parser))
+            if (by_line && mrsh_parser_eof(parser))
                 break;
             rc = sh_fail("parser allocation failed");
             break;
         }
         int empty = !program->body.len;
-        if (!empty)
+        if (!empty && !check_only)
             rc = sh_run_lists(&program->body, program->body.len >= 32);
         mrsh_program_destroy(program);
         if (mrsh_parser_eof(parser))
             break;
-        if (empty && source) {
+        if (empty && !by_line) {
             rc = sh_fail("unconsumed source");
             break;
         }
     }
     mrsh_parser_destroy(parser);
+    return rc;
+}
+
+static int sh_source_input(const char *source, struct mrsh_buffer *file) {
+    size_t n = file ? file->len - 1 : source ? strlen(source) : 0;
+    int rc;
+    if (sh_depth >= SH_DEPTH || sh_source_depth >= 8)
+        return sh_fail("source nesting limit");
+    if (!native_heap_room(0, 16384L, 1))
+        return sh_fail("insufficient parser working memory");
+    sh_source_depth++;
+    if (n >= 1024 && strchr(source, '\n')) {
+        /* Keep only one complete command (including any compound body) live
+         * during CLX admission. Check syntax before effects, using the same
+         * initial aliases on both passes even if the script redefines them. */
+        struct sh_env *aliases;
+        if (env_clone(sh_aliases, &aliases))
+            rc = sh_no_memory();
+        else {
+            rc = sh_parse_source(source, n, 1, 1, aliases, NULL);
+            if (!rc && !sh_flow)
+                rc = sh_parse_source(source, n, 1, 0, aliases, file);
+            env_free(aliases);
+        }
+    } else
+        rc = sh_parse_source(source, n, !source, 0, NULL, file);
     sh_source_depth--;
     if (sh_flow == 3 || sh_flow == 4)
         rc = sh_flow_status;
@@ -3126,8 +3189,12 @@ static int sh_source(const char *source) {
 }
 
 int shell_run(const char *source) {
-    int rc;
     history_add(source);
+    return shell_run_unrecorded(source);
+}
+
+int shell_run_unrecorded(const char *source) {
+    int rc;
     sh_flow = 0;
     output_error = 0;
     /* Persistent redirections end at the next interactive prompt. */

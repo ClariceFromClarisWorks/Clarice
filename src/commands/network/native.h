@@ -10,6 +10,7 @@ OSErr NetResolve(const char *name, unsigned long *address, NetPoll poll, unsigne
 /* Adapter error, not a native Mac OS error: callback claimed success but
    its echoed bytes or timestamps did not describe our request. */
 #define NET_ECHO_INVALID (-32700)
-OSErr NetEcho(unsigned long address, unsigned short seconds, NetPoll poll, unsigned long *ticks);
+OSErr NetEcho(unsigned long address, unsigned short seconds, NetPoll poll, unsigned long *ticks,
+              int *submitted);
 void NetFormatIP(unsigned long address, char text[16]);
 #endif

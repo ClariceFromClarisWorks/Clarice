@@ -37,7 +37,7 @@ typedef struct ForkSource {
 
 static Owned *owned;
 static unsigned char buffer[4096];
-static int cancelled;
+static int cancelled, test_only, macbinary_input;
 static uint32_t archive_size, archive_read;
 extern int cli_isatty(int), script_depth;
 
@@ -48,7 +48,7 @@ static int archive_progress_columns(void) {
 static void archive_progress_row(const char *row, int finish) {
     char line[140];
     char *bar;
-    const char *prefix = app_columns() >= 40 ? "Extract " : "";
+    const char *prefix = app_columns() >= 40 ? (test_only ? "Testing " : "Extract ") : "";
     snprintf(line, sizeof line, "%s%s", prefix, row);
     bar = strchr(line, '[');
     if (!finish && bar) {
@@ -133,7 +133,20 @@ static int read_exact(FILE *fp, void *p, unsigned n) {
     return fread(p, 1, n, fp) == n ? 0 : (cancelled ? userCanceledErr : ioErr);
 }
 
+/* Testing uses the extraction decoders and their length and CRC checks.
+ * Only the destination operations are suppressed. The source always owns
+ * a real file reference, including during Compact Pro and Arsenic replay. */
+static int open_output_fork(const char *path, int fork, short *ref) {
+    if (test_only) {
+        *ref = -1;
+        return 0;
+    }
+    return cli_native_open(path, fork, 1, ref);
+}
+
 static int write_exact(short ref, const void *p, unsigned n) {
+    if (test_only)
+        return 0;
     long written = n;
     int e = cli_native_write(ref, p, &written);
     return e ? e : (written == (long)n ? 0 : ioErr);
@@ -142,6 +155,10 @@ static int write_exact(short ref, const void *p, unsigned n) {
 static int close_ref(short ref, int e) {
     int result = cli_native_close(ref);
     return e ? e : result;
+}
+
+static int close_output_fork(short ref, int error) {
+    return test_only ? error : close_ref(ref, error);
 }
 
 static uint16_t word(const unsigned char *p) {
@@ -173,6 +190,8 @@ static int child(char path[256], const char *name) {
 }
 
 static int create_owned(const char *path, int folder, uint32_t type, uint32_t creator) {
+    if (test_only)
+        return 0;
     Owned *f = cli_alloc(sizeof *f + strlen(path) + 1);
     if (!f)
         return memFullErr;
@@ -243,6 +262,8 @@ static int stage_at(const char *dest, char stage[256], int folder) {
 }
 
 static int metadata(const char *path, const Entry *f) {
+    if (test_only)
+        return 0;
     CInfoPBRec c;
     int e = info(path, &c);
     if (e)
@@ -334,9 +355,10 @@ static int read_archive(const char *path, uint32_t size, const char *directory, 
         }
     } else if (first == 1)
         error = extract_cpt(file, &input, directory);
-    else if (!first)
+    else if (!first) {
+        macbinary_input = 1;
         error = extract_macbinary(file, size, directory);
-    else
+    } else
         error = extract_hqx(file, directory);
 
     if (input.error)
@@ -349,52 +371,68 @@ static int read_archive(const char *path, uint32_t size, const char *directory, 
 int clarice_main(int argc, char **argv) {
     if (argc == 2 && !strcmp(argv[1], "--help"))
         return help_output(
-            1, "Usage: macarchive list INPUT\n"
-               "       macarchive extract INPUT NEW-FOLDER\n"
-               "       macarchive encode FILE NEW.bin\n"
-               "\n"
-               "List names, extract both forks or encode one file as MacBinary II.\n"
-               "The destination must be new. Command-period cancels.\n"
-               "\n"
-               "Input formats:\n"
-               "  StuffIt\tv1 stored/LZW, v2 method 13, v5 stored or non-randomized Arsenic.\n"
-               "  Compact Pro\tFlat archives with RLE or LZH and RLE.\n"
-               "  BinHex\tVersion 4.\n"
-               "  MacBinary\tII or III. Only the header has a checksum.\n"
-               "\n"
-               "Use unencrypted single volumes. Extract a .sit.bin twice.\n"
-               "Listing reads headers, not payload checksums. Check the exit status even if names "
-               "appeared before an error.\n"
-               "\n"
-               "Example:\n"
-               "  macarchive list tools.sit\n"
-               "  macarchive extract tools.sit Tools\n"
-               "\n"
-               "Exit status: 0 success, 1 file or format error, 2 usage, 130 cancelled.\n");
+            1,
+            "Usage: macarchive list INPUT\n"
+            "       macarchive test INPUT\n"
+            "       macarchive extract INPUT NEW-FOLDER\n"
+            "       macarchive encode FILE NEW.bin\n"
+            "\n"
+            "List names, extract both forks or encode one file as MacBinary II.\n"
+            "The destination must be new. Command-period cancels.\n"
+            "\n"
+            "Input formats:\n"
+            "  StuffIt\tv1 stored/LZW, v2 method 13, v5 stored or non-randomized Arsenic.\n"
+            "  Compact Pro\tFlat archives with RLE or LZH and RLE.\n"
+            "  BinHex\tVersion 4.\n"
+            "  MacBinary\tII or III. Only the header has a checksum.\n"
+            "\n"
+            "Use unencrypted single volumes. Extract a .sit.bin twice.\n"
+            "Test decodes both forks without writing files and checks available CRCs. It cannot "
+            "check destination conflicts. Listing reads only headers. Check status even if names "
+            "appeared before an error.\n"
+            "\n"
+            "Example:\n"
+            "  macarchive test tools.sit\n"
+            "  macarchive extract tools.sit Tools\n"
+            "\n"
+            "Exit status: 0 success, 1 file or format error, 2 usage, 130 cancelled.\n");
 
     int listing = argc == 3 && !strcmp(argv[1], "list");
+    test_only = argc == 3 && !strcmp(argv[1], "test");
     int encode = argc == 4 && !strcmp(argv[1], "encode");
     int extract = argc == 4 && !strcmp(argv[1], "extract");
-    if (!listing && !encode && !extract) {
+    int writing = encode || extract;
+    if (!listing && !test_only && !writing) {
         errsay("Use macarchive --help.\n");
         return 2;
     }
 
     char src[PATH_CAP], dest[PATH_CAP], canonical[PATH_CAP], stage[256];
     int error_code = resolve(argv[2], src);
-    if (!error_code && !listing)
+    if (!error_code && writing)
         error_code = checked(argv[3], dest, canonical, 0);
     CInfoPBRec catalog;
     if (!error_code)
         error_code = info(src, &catalog);
-    if (!error_code && (isdir(&catalog) || (!listing && strlen(dest) > 255)))
+    if (!error_code && (isdir(&catalog) || (writing && strlen(dest) > 255)))
         error_code = paramErr;
 
     archive_size = 0;
     archive_read = 0;
     if (!error_code && listing)
         error_code = read_archive(src, catalog.hFileInfo.ioFlLgLen, NULL, 1);
-    if (!listing) {
+    int bad_archive = 0;
+    if (!error_code && test_only) {
+        progress_begin();
+        archive_size = catalog.hFileInfo.ioFlLgLen;
+        /* NULL selects the header-only list path. An empty root retains
+           all member name and hierarchy validation without a staging path. */
+        error_code = read_archive(src, archive_size, "", 0);
+        bad_archive = error_code == paramErr;
+        if (!error_code)
+            error_code = poll_input();
+    }
+    if (writing) {
         uint32_t stage_id = 0;
         if (!error_code)
             error_code = stage_at(dest, stage, extract);
@@ -419,7 +457,17 @@ int clarice_main(int argc, char **argv) {
     }
     if (archive_size && progress_shown)
         progress_update(archive_read, archive_size, 1, error_code ? -1 : 1);
-    if (error_code)
+    if (!error_code && test_only) {
+        const char *result = macbinary_input
+                                 ? "MacBinary header and lengths OK. Forks have no checksum.\n"
+                                 : "Archive data and checksums OK.\n";
+        size_t length = strlen(result);
+        if (cli_write(1, result, length) != (long)length)
+            error_code = ioErr;
+    }
+    if (bad_archive)
+        errsay("macarchive: damaged or unsupported archive\n");
+    else if (error_code)
         error("macarchive", error_code);
     return cancelled ? 130 : error_code ? 1 : 0;
 }

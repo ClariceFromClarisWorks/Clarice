@@ -195,6 +195,25 @@ resource 'DITL' (148) {{
     {96, 16, 157, 404}, StaticText {disabled, "Anyone in range can try to sign in. Use a trusted network. Telnet and FTP send passwords and data without encryption."}
 }};
 
+resource 'DLOG' (149) {
+    {86, 48, 220, 464}, dBoxProc, visible, noGoAway, 0x0, 149, "Confirm", 0
+};
+resource 'DITL' (149) {{
+    {96, 318, 118, 400}, Button {enabled, "OK"};
+    {96, 216, 118, 298}, Button {enabled, "Cancel"};
+    {14, 16, 86, 400}, StaticText {disabled, ""}
+}};
+
+resource 'DLOG' (150) {
+    {76, 48, 243, 464}, dBoxProc, visible, noGoAway, 0x0, 150, "Prompt", 0
+};
+resource 'DITL' (150) {{
+    {129, 318, 151, 400}, Button {enabled, "OK"};
+    {129, 216, 151, 298}, Button {enabled, "Cancel"};
+    {14, 16, 86, 400}, StaticText {disabled, ""};
+    {92, 18, 111, 398}, EditText {enabled, ""}
+}};
+
 /* Keep a literal backslash in printf examples through Rez expansion. */
 #define HELP_BACKSLASH $"5C"
 #define HELP_PAGE(name, id, content) data 'CLhp' (id, purgeable) { content $"00" };

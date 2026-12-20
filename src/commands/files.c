@@ -1,11 +1,13 @@
 /* Clarice HFS file utilities. Algorithms reside in this loadable command image. */
 #include "mac-files.h"
+#include "finder-code.h"
 #include "../help-output.h"
 #include "file-progress.h"
 #include "resource-map.h"
 static int recursive, preserve, force, parents, nocreate;
 static int overwrite, update_only;
 extern long cli_read(int, void *, unsigned long);
+extern int cli_resolve_info(const char *, char *, char *, CInfoPBRec *);
 static unsigned long sequence;
 static int fail(const char *what, int e) {
     if (progress_shown) {
@@ -23,14 +25,6 @@ static void four(unsigned long value, char out[5]) {
     }
     out[4] = 0;
 }
-static int code(const char *s, unsigned long *n) {
-    if (strlen(s) != 4)
-        return 0;
-    *n = 0;
-    for (int i = 0; i < 4; i++)
-        *n = (*n << 8) | (unsigned char)s[i];
-    return 1;
-}
 static int onoff(const char *s) {
     return !strcmp(s, "on") ? 1 : !strcmp(s, "off") ? 0 : -1;
 }
@@ -45,11 +39,11 @@ static int attr(int argc, char **av) {
         if (i + 1 >= argc)
             return 2;
         if (!strcmp(av[i], "--type")) {
-            has_type = code(av[++i], &type);
+            has_type = parse_finder_code(av[++i], &type);
             if (!has_type)
                 return 2;
         } else if (!strcmp(av[i], "--creator")) {
-            has_creator = code(av[++i], &creator);
+            has_creator = parse_finder_code(av[++i], &creator);
             if (!has_creator)
                 return 2;
         } else if (!strcmp(av[i], "--locked")) {
@@ -73,7 +67,7 @@ static int attr(int argc, char **av) {
         char t[5];
         memcpy(t, av[2], 4);
         t[4] = 0;
-        if (!code(t, &type) || !code(av[2] + 5, &creator))
+        if (!parse_finder_code(t, &type) || !parse_finder_code(av[2] + 5, &creator))
             return 2;
         has_type = has_creator = 1;
         argc = 2;
@@ -182,6 +176,44 @@ typedef struct RemoveFrame {
 enum { FILE_SKIPPED = 1 };
 static int confirm_file(const char *, const char *);
 
+/* A mounted spelling can reach / or a folder containing it. Walk up from
+   the active root before touching the operand, never down through its files.
+   Directory IDs are unique only within a volume. */
+static int check_directory_removal(const CInfoPBRec *folder) {
+    char path[PATH_CAP];
+    CInfoPBRec root;
+    int e = cli_resolve_info("/", path, NULL, &root);
+    if (e)
+        return e;
+    short volume = root.dirInfo.ioVRefNum;
+    if (!isdir(&root) || !volume || !folder->dirInfo.ioVRefNum)
+        return dirNFErr;
+    if (volume != folder->dirInfo.ioVRefNum)
+        return 0;
+    /* Even one-byte HFS names consume two bytes per level in a native path. */
+    for (int depth = 0; depth < 128; depth++) {
+        long id = root.dirInfo.ioDrDirID;
+        if (id == folder->dirInfo.ioDrDirID) {
+            errsay("Protected: active Clarice Data folder or its parent.\n");
+            return fBsyErr;
+        }
+        long parent = root.dirInfo.ioDrParID;
+        if (parent == 2)
+            return 0;
+        if (parent < 2 || parent == id)
+            return dirNFErr;
+        memset(&root, 0, sizeof root);
+        root.dirInfo.ioNamePtr = (unsigned char *)path;
+        root.dirInfo.ioVRefNum = volume;
+        root.dirInfo.ioDrDirID = parent;
+        root.dirInfo.ioFDirIndex = -1;
+        e = PBGetCatInfoSync(&root);
+        if (e)
+            return e;
+    }
+    return dirNFErr;
+}
+
 /* The Finder can replace an entry while we wait for the answer.
    A confirmation belongs only to the original volume and catalog ID. */
 static int confirm_remove(const char *action, const char *path, short volume, long id) {
@@ -245,6 +277,9 @@ static int remove_one(const char *path, int depth, int onlydir) {
         if ((e == fnfErr || e == dirNFErr) && force)
             e = 0;
         else if (!e) {
+            /* Check before prompting or descending. -f only excuses a missing operand. */
+            if (!top && isdir(&pb) && (e = check_directory_removal(&pb)))
+                break;
             int descend = isdir(&pb) && recursive && !onlydir;
             if (!onlydir && overwrite == 'i' && (descend || !isdir(&pb))) {
                 e = confirm_remove(descend ? "descend into" : "remove", native,
@@ -381,7 +416,15 @@ static int temporary_sibling(const char *destination, char *out) {
     for (int i = 0; i < 32; i++) {
         snprintf(out + prefix, PATH_CAP - prefix, "Clv tmp %08lx %04lx", cli_ticks(),
                  ++sequence & 65535);
-        int e = cli_native_create(out, 0, 0);
+        /* The stage receives the source Finder information after both forks
+           close. Create the empty entry without setting throwaway codes. */
+        unsigned char name[256];
+        size_t length = strlen(out);
+        name[0] = length;
+        memcpy(name + 1, out, length);
+        HParamBlockRec create = {0};
+        create.fileParam.ioNamePtr = name;
+        int e = PBHCreateSync(&create);
         if (!e)
             return 0;
         if (e != dupFNErr)
@@ -440,6 +483,8 @@ static int copy_file(const char *src, const char *dst, CInfoPBRec *source, int a
         file_progress_show(0);
     }
     CInfoPBRec target, meta;
+    short stage_volume = 0;
+    long parent = 0;
     char temp[PATH_CAP], backup[PATH_CAP];
     int exists = 0, e = absent ? fnfErr : info(dst, &target);
     if (!e) {
@@ -507,6 +552,8 @@ static int copy_file(const char *src, const char *dst, CInfoPBRec *source, int a
                 meta.hFileInfo.ioFlFndrInfo.fdFldr = 0;
             }
         }
+        stage_volume = meta.hFileInfo.ioVRefNum;
+        parent = meta.hFileInfo.ioFlParID;
         e = cli_native_set(temp, &meta);
     }
     if (e) {
@@ -533,7 +580,28 @@ static int copy_file(const char *src, const char *dst, CInfoPBRec *source, int a
             return e;
         }
     }
-    e = cli_native_rename(temp, dst);
+    /* Both leaves belong to the stage's freshly inspected parent.
+       No yield between metadata and this non-replacing rename. */
+    if (exists || stage_volume >= 0 || parent < 2)
+        e = cli_native_rename(temp, dst);
+    else {
+        const char *a = strrchr(temp, ':') + 1, *b = strrchr(dst, ':') + 1;
+        unsigned char from[32], to[32];
+        if (!*b || strlen(a) > 31 || strlen(b) > 31)
+            e = bdNamErr;
+        else {
+            from[0] = strlen(a);
+            memcpy(from + 1, a, from[0]);
+            to[0] = strlen(b);
+            memcpy(to + 1, b, to[0]);
+            HParamBlockRec rename = {0};
+            rename.fileParam.ioVRefNum = stage_volume;
+            rename.fileParam.ioDirID = parent;
+            rename.fileParam.ioNamePtr = from;
+            rename.ioParam.ioMisc = (Ptr)to;
+            e = PBHRenameSync(&rename);
+        }
+    }
     if (e) {
         if (exists) {
             int restore = cli_native_rename(backup, dst);
@@ -648,7 +716,7 @@ static int verify_fork(const char *src, const char *dst, int resource, long leng
        after the sequential reads, so a seek cannot skip any content. */
     if (!e && check_map) {
         ResourceMap map;
-        e = validate_map(a, length, 0, 0, 0, &map);
+        e = validate_map(a, length, 0, 0, 0, &map, NULL);
         if (e == userCanceledErr)
             e = 130;
         else if (e == RSRC_MALFORMED || e == RSRC_UNSUPPORTED)
@@ -884,7 +952,6 @@ static int move_folder(const char *src, const char *dst, const char *sc, const c
     return e;
 }
 
-extern int cli_resolve_info(const char *, char *, char *, CInfoPBRec *);
 static int transfer(int argc, char **av, int start, int moving) {
     if (argc - start < 2)
         return 2;
@@ -963,6 +1030,8 @@ static int transfer(int argc, char **av, int start, int moving) {
             CInfoPBRec dest;
             int target_error = info(native, &dest);
             e = info(src, &pb);
+            if (!e && isdir(&pb))
+                e = check_directory_removal(&pb);
             /* A known undeletable source must not commit a replacement first. */
             if (!e && (pb.hFileInfo.ioFlAttrib & 1))
                 e = fLckdErr;
@@ -1331,7 +1400,6 @@ static int files_main(int argc, char **av) {
     if (reference) {
         char path[PATH_CAP];
         CInfoPBRec ref;
-        extern int cli_resolve_info(const char *, char *, char *, CInfoPBRec *);
         int e = cli_resolve_info(reference, path, NULL, &ref);
         if (e)
             return fail(reference, e);
@@ -1348,7 +1416,6 @@ static int files_main(int argc, char **av) {
             e = remove_one(av[i], 0, !strcmp(name, "rmdir"));
         else if (!strcmp(name, "readlink")) {
             if (canonical_mode == 'e') {
-                extern int cli_resolve_info(const char *, char *, char *, CInfoPBRec *);
                 e = cli_resolve_info(av[i], native, target, &pb);
             } else if (canonical_mode)
                 e = resolve_ex(av[i], native, target, 1);

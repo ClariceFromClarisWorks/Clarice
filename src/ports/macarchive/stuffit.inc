@@ -39,7 +39,7 @@ static int extract_sit_fork(FILE *fp, const char *path, int fork, unsigned metho
         return 0;
     }
     short ref;
-    int e = cli_native_open(path, fork, 1, &ref);
+    int e = open_output_fork(path, fork, &ref);
     if (e)
         return e;
     ForkSource s = {fp, packed, 0};
@@ -101,7 +101,7 @@ static int extract_sit_fork(FILE *fp, const char *path, int fork, unsigned metho
         e = ioErr;
     if (!e && crc != expected)
         e = paramErr;
-    return close_ref(ref, e);
+    return close_output_fork(ref, e);
 }
 
 static int extract_sit(FILE *fp, uint32_t total, const char *dir, const unsigned char prefix[4]) {

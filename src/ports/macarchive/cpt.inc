@@ -20,13 +20,13 @@ static int cpt_fork(FILE *fp, const char *path, unsigned fork, uint32_t packed, 
     cp_lzh_t *lz = NULL;
     ForkSource s = {fp, packed, 0};
     short ref;
-    int e = cli_native_open(path, fork, 1, &ref);
+    int e = open_output_fork(path, fork, &ref);
     if (e)
         return e;
     if (lzh) {
         lz = cli_alloc(sizeof *lz);
         if (!lz)
-            return close_ref(ref, memFullErr);
+            return close_output_fork(ref, memFullErr);
         cp_lzh_init(lz, cpt_byte, &s);
         cp_rle_init(&r, cp_lzh_adapter, lz);
     } else
@@ -49,7 +49,7 @@ static int cpt_fork(FILE *fp, const char *path, unsigned fork, uint32_t packed, 
         e = skip(fp, s.left);
     if (lz)
         cli_free(lz);
-    return close_ref(ref, e);
+    return close_output_fork(ref, e);
 }
 
 static int cpt_directory(FILE *fp, Input *index, uint32_t offset, const char *dir) {

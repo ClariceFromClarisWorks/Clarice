@@ -169,7 +169,9 @@ extern void net_echo_callback(NetICMPBlock *reply);
 __asm__(".text\n.align 2\n.globl net_echo_callback\nnet_echo_callback:\n"
         "movem.l %d0-%d2/%a0-%a2,-(%sp)\nmove.l 28(%sp),-(%sp)\n"
         "jsr net_echo_result\naddq.l #4,%sp\nmovem.l (%sp)+,%d0-%d2/%a0-%a2\nrts\n");
-OSErr NetEcho(unsigned long address, unsigned short seconds, NetPoll poll, unsigned long *ticks) {
+OSErr NetEcho(unsigned long address, unsigned short seconds, NetPoll poll, unsigned long *ticks,
+              int *submitted) {
+    *submitted = 0;
     NetIPBlock p;
     Echo reply;
     static uint32_t sequence;
@@ -208,6 +210,8 @@ OSErr NetEcho(unsigned long address, unsigned short seconds, NetPoll poll, unsig
     e = p.ioResult;
     if (e)
         return cancelled ? userCanceledErr : e;
+    /* A queued control can still fail before the driver accepts the echo. */
+    *submitted = 1;
     while (!reply.done) {
         if (poll && poll())
             cancelled = 1;

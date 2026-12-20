@@ -98,7 +98,39 @@ int upstream_main(int argc, char *argv[]) {
         }
         if (putc(ch, out) == EOF)
             eprintf("split: write %s:", name);
-        if ((bytes || ch == '\n') && ++count == size) {
+        if (bytes || ch == '\n')
+            count++;
+#if defined(__NEWLIB__) || defined(__APPLE__)
+        /* As in head, consume only bytes already buffered by stdio. Stop at
+           the chunk boundary so a failed exclusive create cannot lose output
+           from the preceding chunk. getc retains refill and EOF handling. */
+        if (count < size && in->_r > 0) {
+            const unsigned char *start = in->_p;
+            long take = in->_r;
+            if (bytes) {
+                if (take > size - count)
+                    take = size - count;
+                count += take;
+            } else {
+                const unsigned char *p = start, *end = start + take;
+                while (p < end) {
+                    const unsigned char *lf = memchr(p, '\n', end - p);
+                    if (!lf)
+                        break;
+                    p = lf + 1;
+                    if (++count == size) {
+                        take = p - start;
+                        break;
+                    }
+                }
+            }
+            if (fwrite(start, 1, take, out) != (size_t)take)
+                eprintf("split: write %s:", name);
+            in->_p += take;
+            in->_r -= take;
+        }
+#endif
+        if (count == size) {
             if (fshut(out, name)) {
                 status = 1;
                 out = NULL;

@@ -1223,8 +1223,11 @@ int clarice_main(int argc, char **argv) {
                            "Use remote off to stop all services.\n\n"
                            "Example:\n  seriald --preferences\n");
     }
-    if (argc != 1 && (argc != 2 || strcmp(argv[1], "--preferences")))
+    if (argc != 1 && (argc != 2 || strcmp(argv[1], "--preferences"))) {
+        const char *usage = "Usage: seriald [--preferences]\n";
+        cli_write(2, usage, strlen(usage));
         return 2;
+    }
 #endif
     if (argc == 2 && !strcmp(argv[1], "--preferences")) {
         int rc = configure();

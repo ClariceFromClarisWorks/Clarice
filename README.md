@@ -14,17 +14,29 @@ The design target is an **8 MHz Macintosh SE, 4 MiB RAM, System 6.0.8 and
 HFS**. Under MultiFinder, Core and the active utility share a 768 KiB
 application partition. With Finder alone, Clarice can use more memory.
 
-[Download v0.9.1](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.9.1) · [Installation](INSTALL.md) · [Command inventory](#command-inventory) · [Build](#build-from-source) · [Porting](#developing-clarice-and-porting-commands) · [Releases](#release-registry)
+[Download v0.9.2](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.9.2) · [Installation](INSTALL.md) · [Command inventory](#command-inventory) · [Build](#build-from-source) · [Porting](#developing-clarice-and-porting-commands) · [Releases](#release-registry)
 
-**Clarice 0.9.1** ([build 2026112112](#release-registry)) has
-**53 built-in names and 59 standard utilities**. The
-[MacBinary installer](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.9.1/Clarice-2112-Installer.bin)
+**Clarice 0.9.2** (build 2026112148) has
+**53 built-in names and 68 standard utilities**. The
+[MacBinary installer](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.9.2/Clarice-2148-Installer.bin)
 contains the full collection, including `vi`, `macarchive` and the
 FTP, Telnet and serial servers. Services start disabled.
 
-This patch adds a Finder text viewer, a clearer verification summary and
-a worked example for porting an optional command. If you use
-`clarice update` from 0.9.0, allow an extra 1 MiB of free space
+The guided installer offers installation, upgrade or repair and shows
+progress as it checks your files. `rm`, `rmdir` and `mv` protect the active
+Clarice Data folder and its parents. Use `stat` to check both forks of a file
+or `hfspath` to translate a path. Try `lsdrivers` and `ipconfig -v` to see
+which drivers and network services the Macintosh can identify.
+
+Version 0.9.2 fixes error −43 when installing from the Basilisk II Unix
+share. If StuffIt hides the MacBinary file, download the
+[StuffIt archive](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.9.2/Clarice-2148-Installer.sit)
+that expands straight to **Install Clarice**. The [installation guide](INSTALL.md)
+also covers the MacBinary file wrapped in StuffIt. If Expander 3.5.2
+lists a StuffIt archive but does nothing, check its Finder type
+`SIT!` and creator `SITx` on the Macintosh.
+
+If you use `clarice update` from 0.9.0, allow an extra 1 MiB of free space
 and wait through both automatic restarts before quitting.
 
 <p align="center">
@@ -116,12 +128,62 @@ command at a time. A `read` in that script can consume the next record.
 limits. `exec` accepts redirections only. Each command supports up to 16
 redirections including eight here-documents. Use `help NAME` for examples.
 
+Clarice has no process ID. `$$` expands to an empty string, so a name
+like `report.$$` would be the same on every run. Use `mktemp` to create a
+new file and stop if creation fails. Quote the path and remove it after use.
+
+```sh
+tmp=$(mktemp /tmp/report.XXXXXX) || exit 1
+echo ready >"$tmp"
+cat "$tmp"
+rm "$tmp"
+```
+
+### Macintosh dialogs in scripts
+
+In a script run from the local Clarice window, ask before choosing a file
+and quote the returned path so spaces stay intact.
+
+```sh
+confirm "Check an archive?" || exit 1
+archive=$(choose "Choose an archive") || exit 1
+macarchive test "$archive"
+```
+
+`prompt "Report name"` prints one visible line of text. Never use it for
+passwords. Each dialog returns 0 for OK, 1 for Cancel and 2 for an error.
+Cancel produces no output. Dialogs need interactive input in the foreground.
+They are unavailable during startup, over a remote session or with redirected
+input.
+
 ## HFS and the Unix namespace
 
 [Clarice paths](src/namespace.inc) map to native HFS catalog entries.
 `/home`, `/bin`, `/etc` and `/tmp` are directories in **Clarice Data**.
 `/mnt` exposes the volumes mounted in Finder, including the startup disk.
 Scripts can reach files outside Clarice Data through `/mnt`.
+
+To read a file’s resource fork as raw bytes, append `/..namedfork/rsrc`.
+Try `cksum MyApp/..namedfork/rsrc` or `wc -c <MyApp/..namedfork/rsrc`.
+This input-only form includes the system header. Ordinary reads still use
+the data fork. Use `rsrc` to inspect individual resources. A real folder
+named `..namedfork` inside a directory keeps its ordinary HFS meaning.
+
+### System facts
+
+Use `ls /sys/mac`, `ls /sys/clarice` and `ls /sys/volumes` to discover
+read-only values. For example, `cat /sys/mac/model` prints the model and
+`cat /sys/clarice/heap-largest` shows the largest free heap block at open.
+Try `cat "/sys/volumes/Macintosh HD/free"` with your own volume name.
+
+Use absolute paths. The requested partition comes from the application’s
+SIZE resource. The actual partition can be unavailable. Volume labels use
+the same escapes as `/mnt`. Drive numbers can change when media changes.
+A real `sys` entry in Clarice Data takes precedence over this view.
+
+You can browse and copy the active **Clarice Data** folder through `/mnt`.
+`rm`, `rmdir` and `mv` refuse to remove, move or rename that folder or
+any folder containing it. Files inside it remain editable and deletable.
 
 <p align="center">
   <img src="images/clarice-hfs.png" width="512" alt="The light terminal shows separate listings for the Clarice application at the root of Macintosh HD and the contents of /mnt/Archive/Weather.">
@@ -141,6 +203,12 @@ In this screenshot, the application (`APPL`) has 514,644 bytes in its
 resource fork and an empty data fork. The `Readings` document (`TEXT`)
 has 339 bytes in its data fork and an empty resource fork. Both carry
 the Finder creator code `CLRC`, which identifies Clarice.
+
+Try `find /home -ftype TEXT -creator CLRC` to find Clarice text files.
+Finder codes are case-sensitive. Quote codes containing spaces.
+Use `-hasrsrc` for nonempty resource forks, `-locked` for locked files
+and `-invisible` for files or folders hidden by Finder. A leading dot
+alone does not set that flag.
 
 | Unix concept | Macintosh semantics |
 | --- | --- |
@@ -168,6 +236,11 @@ information in MacBinary II for a byte-stream transfer.
   operation. Whole SCSI targets are unsupported. A failed eject can leave
   unmounted media in the drive. After reinsertion, check `mount` before
   accessing the disk. A write-protected floppy may fail to reappear.
+- `lsdrivers` now shows driver functions, open state, devices and
+  volume labels. One driver can appear on several lines. `unknown`
+  means the records could not confirm a mapping. Use `lsdrivers -v`
+  for signed references and device paths. For scripts that expect the
+  former four columns, use `lsdrivers --raw`.
 - `lsscsi` reports driver registrations passively. An unlisted ID may
   still be occupied. `lsscsi --inquiry ID` actively addresses one target
   (0–6). **Save work first. An unresponsive target can freeze the Mac
@@ -179,9 +252,13 @@ information in MacBinary II for a byte-stream transfer.
 
 ### Archive formats
 
-`macarchive` lists and extracts single-volume, unencrypted archives to a
-new destination. A partial listing can precede an error. MacBinary checks
-cover the header only. System 6 can update reserved resource-header bytes
+Use `macarchive list INPUT` to see names. A partial listing can precede
+an error. Use `macarchive test INPUT` to decode both forks and check
+available checksums without extracting files. MacBinary protects only its
+header, so damaged payload bytes can go undetected. A successful test
+cannot predict destination conflicts or available disk space.
+Use `macarchive extract INPUT NEW-FOLDER` for a single unencrypted volume.
+System 6 can update reserved resource-header bytes
 on extraction, and Clarice clears the Finder initialisation bit on new
 applications so Finder can register them.
 
@@ -191,6 +268,24 @@ applications so Finder can register them.
 | Compact Pro | Flat archives using RLE or LZH with RLE |
 | BinHex 4 | Single-file decoding |
 | MacBinary | II and III decoding, II encoding. A `.sit.bin` has two layers |
+
+### gzip transfers
+
+The installer includes both `gzip` and `gunzip`. Use
+`gunzip` or `gzip -d` to decompress a stream.
+
+```sh
+gzip -o notes.gz notes
+gzip -t notes.gz
+gunzip -o copy notes.gz
+```
+
+These commands keep the input. Use `-o` for a new destination. Without
+it, output goes to stdout and a later error can leave partial output.
+Use `-` or omit the input to read stdin. Decoding checks all concatenated
+members, ignores embedded filenames and rejects trailing junk. Only the
+data fork travels. For both forks and Finder information, create a
+MacBinary file with `macarchive` before compression.
 
 ## Terminal and sessions
 
@@ -261,7 +356,7 @@ two Cloudy, one Fog and two Rain observations, then the warmest reading,
 Switch between the light and dark terminals shown here with
 `prefs colours light` and `prefs colours dark`.
 
-After installing 0.9.1, quit Clarice and double-click `Report` in Finder. Clarice opens a single text document in `less`. Press
+After installing 0.9.2, quit Clarice and double-click `Report` in Finder. Clarice opens a single text document in `less`. Press
 `q` to return to the prompt. You can read a script this way without
 running it. If Clarice is already running, use `less Report` or `vi Report`
 from the file's folder.
@@ -274,6 +369,12 @@ quits the application. MultiFinder schedules Macintosh applications,
 including Clarice, cooperatively.
 
 ## Networking and serial
+
+Use `ipconfig` for the IPv4 address and mask. Add `-v` to see which
+stack answers through `.IPP` and which Ethernet driver is open. The
+MacTCP API version can differ from the control panel version. A loaded
+copy of Open Transport or an open link driver alone cannot establish
+the route taken by traffic. Unconfirmed providers appear as `unknown`.
 
 | Interface | Scope and limits |
 | --- | --- |
@@ -312,9 +413,16 @@ built-ins treat `--help` as an ordinary argument. For commands outside the
 standard set, `help NAME` shows the resolved path without running the
 program. If you trust the program, try that path with `--help`.
 
+For a support request, run `system-info`. It reports the running build,
+Macintosh hardware, System, application switching and network registration
+without opening a connection or including paths, hostnames or IP addresses.
+Use `ipconfig -v` separately for connection details.
+
 `clarice list` reports recorded versions. `clarice verify` checks the
-managed utilities' data forks. It returns 1 for an incomplete check when
-Core fork checksums are missing, even if all utility checks pass.
+managed utilities' data forks. For a Core copied by the current offline
+installer it also checks the application build, Finder type and creator,
+and both forks. A mismatch or an incomplete check returns 1. A retained
+older installation can lack a fork receipt even if its version matches.
 
 ### Shell built-ins
 
@@ -329,9 +437,10 @@ punctuation and diagnostics. `/builtin` is a virtual directory.
 | Standard I/O | `read` `printf` `echo` |
 | Lookup and aliases | `help` `type` `which` `command` `builtin` `alias` `unalias` |
 | Directory and terminal | `cd` `pwd` `history` `clear` `prefs` `tty` `stty` `tput` `reset` |
+| Macintosh dialogs | `confirm` `prompt` `choose` |
 | Finder, Clipboard and media | `open` `pbcopy` `pbpaste` `umount` `eject` |
 | Installation and services | `clarice` `appinstall` `remote` |
-| Timing and diagnostics | `time` `status` `checks` `selftest` `scrollbench` |
+| Timing and diagnostics | `system-info` `time` `status` `checks` `selftest` `scrollbench` |
 
 `echo` has no option processing. `printf` supports integer formatting and
 binary NUL, with 32-bit integers and no floating-point conversions.
@@ -344,19 +453,28 @@ CLX commands. The tables identify the main implementation of each.
 [Third-party notices](THIRD_PARTY.md) cover the supporting libraries,
 port-specific changes and licences.
 
+Version 0.9.2 adds `uname`, `gestalt`, `date`, `macerr`,
+`hfspath`, `stat`, `gzip`, `gunzip` and `hexdump` to the 59 utilities
+in v0.9.1, bringing the standard collection to 68.
+
 | Files and devices | Origin | Capabilities and differences |
 | --- | --- | --- |
 | `ls` `file` | Clarice | HFS catalog data, fork lengths and Finder metadata. `file` supplements them with a 512-byte signature sample |
-| `find` | Clarice | Paths, names, ages, sizes, grouping and depth controls. No `-exec` or `-print0` |
+| `find` | Clarice | Paths, names, ages, sizes, grouping and depth controls. Filter by Finder type, creator, lock, invisibility and nonempty resource fork. No `-exec` or `-print0` |
 | `cp` `mv` `rm` | Clarice | Recursive copy and removal, cross-volume moves, interactive replacement or deletion |
 | `mkdir` `rmdir` `touch` | Clarice | Parent creation, empty-directory removal, file creation and modification-time updates |
 | `ln` `readlink` | Clarice | Symbolic links only. `readlink -f` permits a missing final component, `-e` requires the full path |
 | `basename` `dirname` `mktemp` | sbase | Single-path operations and exclusive temporary creation. HFS provides no mode-based privacy |
 | `hfsattrib` `rsrc` | Clarice | Type, creator, lock and invisibility flags. Read-only resource inspection and extraction on closed files, excluding compressed and system resources |
-| `macarchive` | Clarice, hfsutils and Berkeley compress | Classic archive extraction and MacBinary encoding |
+| `macarchive` | Clarice, hfsutils and Berkeley compress | Classic archive testing, extraction and MacBinary encoding |
 | `df` `du` | Clarice | Mounted volume capacity and allocated fork space. `du` excludes catalog overhead |
 | `mount` `lsblk` `lsscsi` | Clarice | Mounted volumes, logical drives and SCSI registrations. Device relationships depend on driver information |
 | `lsadb` `lsdrivers` | Clarice | ADB addresses and handlers, driver records and NuBus slots where available |
+| `uname` `gestalt` | Clarice | `uname -a` shows Mac OS, installed System release, model and CPU. `gestalt mach`, `proc`, `fpu`, `ram` or `sysv` reads one raw numeric value when available |
+| `stat` | Clarice | Inspect HFS metadata. `stat -f resource FILE` prints resource bytes. Dates are local Macintosh seconds, `-` means unavailable |
+| `hfspath` | Clarice | Convert one existing path to HFS, or use `hfspath -r "Disk:Folder:File"` to convert back. Quote the result when using it |
+| `macerr` | Clarice | Look up signed Macintosh result codes, for example `macerr -43 -108`. Unknown codes go to standard error |
+| `date` | Clarice | Local clock, read only. Use `date +%Y%m%d-%H%M%S` for filenames and `%%` for a percent sign |
 
 | Text and binary data | Origin | Capabilities and differences |
 | --- | --- | --- |
@@ -370,8 +488,10 @@ port-specific changes and licences.
 | `cat` `more` | Clarice | Byte concatenation and forward paging with bounded scrollback |
 | `less` | BusyBox 1.37.0, OpenBSD regex | Local search and backward paging. Retained lines consume application memory |
 | `vi` | BusyBox 1.37.0 | HFS-aware saves, undo, recovery, literal search and substitution. No regex substitution, shell filters or `.exrc` |
-| `macroman` | Clarice | Strict conversion between System 6 MacRoman and UTF-8. Line endings are preserved |
+| `macroman` | Clarice | Strict conversion between System 6 MacRoman and UTF-8. Line endings are preserved unless you select `--mac` (CR), `--unix` (LF) or `--dos` (CRLF). These also work alone |
 | `strings` | BusyBox 1.37.0 | Printable ASCII runs and offsets in a data fork |
+| `hexdump` | BusyBox 1.37.0 | Hexadecimal words or a byte and ASCII view with `-C` |
+| `gzip`, `gunzip` | Clarice with zlib 1.4 | Compress, verify and decompress data forks and streams |
 | `od` | Clarice | Bytes and big-endian 16-bit words |
 | `cmp` `cksum` | sbase | Byte comparison and POSIX CRC with data-fork length |
 | `dd` `split` | sbase | Block I/O with signed 32-bit file offsets. Splitting by lines or bytes refuses existing part names |
@@ -390,7 +510,7 @@ port-specific changes and licences.
 ## Build from source
 
 Use a fresh checkout, Docker with Linux/AMD64 support, Python 3, a POSIX shell,
-`patch`, and Internet access to fetch the checksum-pinned BusyBox source archive.
+`patch`, and Internet access to fetch the checksum-pinned BusyBox and zlib archives.
 No Macintosh ROM, System software or Apple driver image is needed to compile.
 
 ```sh
@@ -431,12 +551,12 @@ process to consume its output while it runs will need a different approach.
 | Trace a shell command | [shell.c](src/shell.c) includes [sh.inc](src/sh.inc) for execution and [streams.inc](src/streams.inc) for input and output |
 | Work with Macintosh files | [namespace.inc](src/namespace.inc) resolves paths. [files.c](src/commands/files.c) shows how to copy both HFS forks and Finder metadata. |
 | Understand the CLX format | [pack-command.py](scripts/pack-command.py) creates the image. [module.inc](src/module.inc) validates, relocates and runs it. |
-| Adapt an existing Unix utility | Follow the [optional hexdump port](src/ports/busybox-hexdump/entry.c) and its [build script](scripts/build-busybox-hexdump.sh) |
+| Adapt an existing Unix utility | Follow the [hexdump port](src/ports/busybox-hexdump/entry.c) and its [build script](scripts/build-busybox-hexdump.sh) |
 | Call the Macintosh Toolbox from a command | See the [resource inspector](src/commands/rsrc.c) and its [build script](scripts/build-rsrc.sh) |
 
 ### Worked example — porting hexdump
 
-The optional `hexdump` command displays the bytes in a file's data fork or
+The standard `hexdump` command displays the bytes in a file's data fork or
 a pipeline. It builds separately and takes no space in a standard install.
 The port uses BusyBox 1.37.0 and the included
 [hexdump build script](scripts/build-busybox-hexdump.sh).
@@ -450,7 +570,11 @@ The port uses BusyBox 1.37.0 and the included
    handles help and gives the option parser a private copy of the arguments.
    The [reader](src/ports/busybox-hexdump/input.inc) buffers 512 bytes,
    seeks in named files and reads through skipped bytes on standard input.
-   It limits each read to the remaining `-n` count. Look in the
+   It limits each read to the remaining `-n` count. The [row formatter](src/ports/busybox-hexdump/rows.h)
+   writes a complete line at once for the common formats. Partial rows and
+   combined options still use BusyBox. When porting a similar tool, compare
+   terminal and redirected output separately. Check exact bytes, short reads,
+   cancellation and write failures before keeping a faster path. Look in the
    [port runtime](src/ports/runtime.c) for Unix I/O calls and the
    [BusyBox adapters](src/ports/busybox-tools/platform.c) for helpers
    such as `open_or_warn_stdin`.
@@ -462,7 +586,7 @@ The port uses BusyBox 1.37.0 and the included
    target Mac as installed versions can differ.
 
 Run the first two lines of [Build from source](#build-from-source) to fetch
-the compiler. In the checkout root, run just the optional build.
+the compiler. To rebuild just this command, run the following in the checkout root.
 
 ```sh
 sh scripts/build-busybox-hexdump.sh
@@ -470,21 +594,22 @@ sh scripts/build-busybox-hexdump.sh
 
 The script verifies the BusyBox archive and downloads it if missing. For an
 offline build with the compiler already present, you can first extract the
-same archive from the [v0.9.1 source package](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.9.1/Clarice-0.9.1-2026112112-Source.tar.gz)
+same archive from the [v0.9.2 source package](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.9.2/Clarice-0.9.2-2026112148-Source.tar.gz)
 in the checkout root.
 
 ```sh
-tar -xzf Clarice-0.9.1-2026112112-Source.tar.gz work/busybox/busybox-1.37.0.tar.bz2
+tar -xzf Clarice-0.9.2-2026112148-Source.tar.gz work/busybox/busybox-1.37.0.tar.bz2
 ```
 
-Transfer `work/busybox-hexdump/hexdump.clx` in binary mode to
-`/tmp/hexdump.clx` on a test Mac. Use an unused command name. At the
-Clarice prompt, check the file and continue only if the check succeeds.
+The full build installs `hexdump` automatically. To check a separate
+build, transfer `work/busybox-hexdump/hexdump.clx` in binary mode to
+`/tmp/hexdump.clx` on a test Mac and run `clarice check /tmp/hexdump.clx`.
+For a modified port, follow the installation steps below with a fresh
+name to keep the standard command intact.
+
+Try the installed version at the Clarice prompt.
 
 ```sh
-cd /tmp
-clarice check hexdump.clx
-clarice install hexdump.clx hexdump
 which hexdump
 hexdump --help
 hexdump -n 16 /bin/strings
@@ -582,7 +707,7 @@ downloads some of those inputs during a build. See [licence terms](LICENSE).
 
 ## Release registry
 
-The product revision identifies the build source. The published tag resolves to the release commit, which can also include packaging, notices and documentation. Each checksum link opens the list of downloads and their SHA-256 digests. Where the link shows a digest prefix, its title gives the full SHA-256 of the list itself.
+The product revision identifies the build source. The published tag resolves to the release commit, which can also include packaging, notices and documentation. Each earlier checksum link opens the list of downloads and their SHA-256 digests. Where the link shows a digest prefix, its title gives the full SHA-256 of the list itself.
 
 | Published version | Internal build | Product source | Release commit | Package SHA-256 |
 | --- | --- | --- | --- | --- |

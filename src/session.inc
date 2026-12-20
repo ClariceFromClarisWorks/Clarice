@@ -7,7 +7,7 @@ typedef struct {
     ClariceSessionWire wire;
     CompletionState *completion;
     int closed, status, flow, flow_status, depth, source_depth, loop, functions_active;
-    int substatus, script_depth, output_error, history_enabled;
+    int substatus, script_depth, output_error, pending_write_error, history_enabled;
     unsigned long substitutions, commands, history_count;
     short input, output, error, history;
 } ShellSession;
@@ -36,6 +36,7 @@ static void session_capture(ShellSession *s) {
     s->substitutions = sh_substitutions;
     s->script_depth = script_depth;
     s->output_error = output_error;
+    s->pending_write_error = pending_write_error;
     s->files = sh_files;
     s->input = input_ref;
     s->output = output_ref;
@@ -68,6 +69,7 @@ static void session_activate(const ShellSession *s) {
     sh_substitutions = s->substitutions;
     script_depth = s->script_depth;
     output_error = s->output_error;
+    pending_write_error = s->pending_write_error;
     sh_files = s->files;
     input_ref = s->input;
     output_ref = s->output;

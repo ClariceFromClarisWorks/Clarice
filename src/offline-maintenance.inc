@@ -7,6 +7,8 @@
 typedef struct {
     uint32_t version, size, crc;
     int known, needed;
+    short input;
+    long offset;
 } OfflineTool;
 static uint32_t offline_manifest_crc;
 /* Reuse the existing marker grammar unchanged. Bind interrupted work to the
@@ -153,7 +155,7 @@ static int offline_manifest(const char *media, unsigned char *bytes) {
     }
     return e;
 }
-static int offline_tool_check(const char *path, uint32_t size, uint32_t expected) {
+static int offline_tool_metadata(const char *path, uint32_t size) {
     CInfoPBRec c;
     int e = info(path, &c);
     if (e)
@@ -161,6 +163,12 @@ static int offline_tool_check(const char *path, uint32_t size, uint32_t expected
     if (c.hFileInfo.ioFlAttrib & 16 || c.hFileInfo.ioFlRLgLen ||
         c.hFileInfo.ioFlFndrInfo.fdType != 'CLX1' || c.hFileInfo.ioFlFndrInfo.fdCreator != 'CLRC')
         return paramErr;
+    return c.hFileInfo.ioFlLgLen == size ? 0 : paramErr;
+}
+static int offline_tool_check(const char *path, uint32_t size, uint32_t expected) {
+    int e = offline_tool_metadata(path, size);
+    if (e)
+        return e;
     uint32_t crc;
     e = update_hash_fork(path, 0, &crc, size);
     return e ? e : crc == expected ? 0 : paramErr;
@@ -211,10 +219,16 @@ static int offline_tools_plan(const char *kit, const unsigned char *manifest, Of
                 return paramErr;
             }
         }
-        e = recovery_join(kit, name, source);
         uint32_t hash;
-        if (!e)
-            e = update_hash_fork(source, 0, &hash, size);
+        if (tools[i].offset) {
+            e = SetFPos(tools[i].input, fsFromStart, tools[i].offset);
+            if (!e)
+                e = update_hash_range(tools[i].input, 0, &hash, size);
+        } else {
+            e = recovery_join(kit, name, source);
+            if (!e)
+                e = update_hash_fork(source, 0, &hash, size);
+        }
         if (e || hash != crc)
             return e ? e : paramErr;
         tools[i].needed = 1;
@@ -232,15 +246,32 @@ static int offline_tools_install(const char *kit, const unsigned char *manifest,
         return e;
     uint32_t build = update_be32(manifest + 8);
     for (unsigned i = 0; i < RELEASE_COUNT && !e; i++) {
-        app_install_progress(release_names[i], i + 2, RELEASE_COUNT + 4);
+        app_install_tool(release_names[i], i, RELEASE_COUNT);
         char source[264], native[256], dest[PATH_CAP], stage[PATH_CAP], backup[PATH_CAP];
         const unsigned char *row = manifest + 56 + i * 32;
         e = recovery_join(kit, release_names[i], native);
         if (e)
             break;
         snprintf(source, sizeof source, "native:%s", native);
-        if (tools[i].needed)
+        int crc_checked = 0;
+        if (tools[i].needed) {
+            /* Only this synchronous replacement owns the optional image.
+             * Leave room for recovery and stream normally if it cannot fit. */
+            unsigned long length = update_be32(row + 24);
+            install_image.length = length;
+            if (tools[i].offset) {
+                install_image.source = source;
+                install_image.input = tools[i].input;
+                install_image.offset = tools[i].offset;
+                install_image.expected_crc = update_be32(row + 28);
+            }
+            if (length >= 36 && length <= 368688L && native_heap_room(length, 32768L, 0))
+                install_image.bytes = (unsigned char *)NewPtr(length);
             e = command_install_resume(source, release_names[i], !repair);
+            crc_checked = install_image.crc_checked;
+            cli_free(install_image.bytes);
+            memset(&install_image, 0, sizeof install_image);
+        }
         if (e)
             break;
         e = command_paths(release_names[i], dest, stage, backup);
@@ -271,11 +302,17 @@ static int offline_tools_install(const char *kit, const unsigned char *manifest,
             record.version = build;
             record.size = update_be32(row + 24);
             record.crc = update_be32(row + 28);
-            e = offline_tool_check(dest, record.size, record.crc);
+            /* No event yield separates the verified final read from this
+             * metadata check. Repair, resume and unbuffered copies still
+             * require the independent CRC pass. */
+            e = crc_checked ? offline_tool_metadata(dest, record.size)
+                            : offline_tool_check(dest, record.size, record.crc);
             if (!e && (!tools[i].known || tools[i].version != build ||
                        tools[i].size != record.size || tools[i].crc != record.crc))
                 e = offline_catalog_append(ref, &record);
         }
+        if (!e)
+            app_install_tool(release_names[i], i + 1, RELEASE_COUNT);
         if (!e && app_yield())
             e = userCanceledErr;
     }

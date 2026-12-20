@@ -62,26 +62,6 @@ static int builtin_help(const char *topic) {
         {"which", "Usage: which NAME ...\nPrint the first external executable in PATH.\n"},
         {"builtin",
          "Usage: builtin NAME [args ...] or /builtin/NAME [args ...]\nSelect the exact shell builtin, bypassing functions and PATH.\n"},
-        {"clarice",
-         "Usage: clarice COMMAND [ARGUMENTS]\n\n"
-         "Inspect this installation or manage commands in /bin.\n"
-         "Use Install Clarice for offline upgrades, repair or removal.\n\n"
-         "Inspection:\n"
-         "  --version\tShow the installed build.\n"
-         "  info\tShow hardware and free application memory.\n"
-         "  list\tList recorded versions.\n"
-         "  verify\tCheck managed tool data forks. Core has no stored fork checksums, so an incomplete check returns 1.\n\n"
-         "Commands:\n"
-         "  check FILE\tCheck a CLX without running it.\n"
-         "  install FILE NAME\tKeep existing files.\n"
-         "  replace FILE NAME\tKeep a backup of the old command.\n"
-         "  repair NAME DIRECTORY\tReplace from the named directory.\n"
-         "  recover NAME\tRestore the manual backup.\n"
-         "  setup DIRECTORY\tInstall missing tools. See help appinstall.\n\n"
-         "Updates:\n"
-         "  clarice update [-y] [--check] [--source PATH_OR_HTTP_URL]\n"
-         "Use --check to preview and -y to accept. Use a mounted path or trusted private HTTP. CRC-32 does not authenticate downloads.\n\n"
-         "Example:\n  clarice update --check\n"},
         {"appinstall",
          "Usage: appinstall setup DIRECTORY\n"
          "       appinstall install FILE NAME\n"
@@ -136,7 +116,8 @@ static int builtin_help(const char *topic) {
          "Exit status: 0 native eject succeeded, 1 refusal or error, 2 usage, 130 cancelled before unmount.\n"},
         {"cd", "Usage: cd [directory]\n"
                "\n"
-               "Change shell directory; the default is HOME. Mounted volumes are under /mnt.\n"},
+               "Change shell directory; the default is HOME. Mounted volumes are under /mnt.\n"
+               "Use ls /builtin to list built-in commands. You cannot cd there.\n"},
         {"pwd", "Usage: pwd\n"
                 "\n"
                 "Print the full current shell path.\n"},
@@ -242,8 +223,10 @@ static int builtin_help(const char *topic) {
                   "  /home\tYour files and default startup folder.\n"
                   "  /bin\tInstalled commands.\n"
                   "  /etc\tConfiguration and startup scripts.\n"
+                  "  /sys\tRead-only mac, clarice and volumes facts. Use absolute paths.\n"
                   "  /tmp\tTemporary files.\n"
                   "  /mnt\tVolumes mounted in Finder.\n"
+                  "  FILE/..namedfork/rsrc\tRead raw resource bytes. Input only.\n"
                   "Use df or ls /mnt to find disk names. Quote spaces.\n"
                   "  ls '/mnt/My Disk'\n"
                   "  ls 'native:My Disk:'\n"
@@ -288,8 +271,8 @@ static int help_command(int argc, char **av) {
     }
     return help_output(1, "Use help NAME for options. Try help ls | more.\n"
                           "Files    ls cp mv rm mkdir rmdir touch ln find\n"
-                          "         readlink file du df mktemp hfsattrib\n"
-                          "Paths    cd pwd basename dirname\n"
+                          "         readlink file du df mktemp hfsattrib stat\n"
+                          "Paths    cd pwd basename dirname hfspath\n"
                           "Text     cat grep sed awk sort cut tr wc uniq\n"
                           "         head tail tee more less vi macroman\n"
                           "Binary   cmp cksum dd od strings split rsrc\n"
@@ -299,12 +282,14 @@ static int help_command(int argc, char **av) {
                           "         ftpd remote serial seriald kermit\n"
                           "Storage  mount lsblk lsscsi lsdrivers lsadb\n"
                           "System   clarice appinstall free sleep printenv\n"
+                          "         uname gestalt date macerr\n"
                           "Shell    help history alias unalias env time\n"
                           "         command type which builtin echo printf\n"
                           "         export unset set shift read sh . test [\n"
                           "         getopts readonly trap exec eval\n"
                           "         true false : break continue return exit\n"
-                          "Tests    status selftest checks scrollbench\n"
+                          "Dialogs  confirm prompt choose\n"
+                          "Tests    system-info status selftest checks scrollbench\n"
                           "help NAME | more   help commands | more\n"
                           "help builtins      help paths   help diagnostics\n");
 }

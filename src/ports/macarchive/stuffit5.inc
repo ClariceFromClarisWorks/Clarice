@@ -139,12 +139,12 @@ static int sit5_fork(Sit5Stream *stream, const Sit5Fork *fork, const char *path,
         return error;
     }
     short out;
-    int error = cli_native_open(path, resource, 1, &out);
+    int error = open_output_fork(path, resource, &out);
     if (!error) {
         ReplayInput replay = {
             .source = stream->input, .offset = stream->offset, .length = fork->packed};
-        error =
-            close_ref(out, arsenic_fork(stream->file, &replay, fork->packed, fork->length, out));
+        error = close_output_fork(
+            out, arsenic_fork(stream->file, &replay, fork->packed, fork->length, out));
     }
     if (!error)
         stream->offset += fork->packed;
@@ -337,7 +337,7 @@ static int extract_sit5(FILE *file, Input *input, uint32_t total, const unsigned
                 break;
             }
             Sit5Folder *closed = top;
-            if (!listing)
+            if (!listing && !test_only)
                 error = sit5_folder_meta(path, closed);
             path[closed->path_length] = 0;
             top = closed->parent;

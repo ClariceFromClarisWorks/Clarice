@@ -92,6 +92,34 @@ static void command_advisory(const char *name) {
         break;
     }
 }
+/* Only a packaged installer can supply a bounded range. All other
+ * callers, including folder-based kits, still own a native source file. */
+static int command_input_open(const char *source, short *ref, long *bytes) {
+#ifdef CLARICE_OFFLINE_INSTALLER
+    if (source == install_image.source) {
+        *bytes = install_image.length;
+        return install_seek_source(ref);
+    }
+#endif
+    int e = open_path(source, fsRdPerm, ref);
+    if (e)
+        return e;
+    e = GetEOF(*ref, bytes);
+    if (e) {
+        FSClose(*ref);
+        *ref = -1;
+    }
+    return e;
+}
+
+static int command_input_close(short ref) {
+#ifdef CLARICE_OFFLINE_INSTALLER
+    if (install_image.source && ref == install_image.input)
+        return 0;
+#endif
+    return FSClose(ref);
+}
+
 static int command_replace_mode(const char *name, const char *source, int replace, int managed) {
     char dest[PATH_CAP], stage[PATH_CAP], backup[PATH_CAP];
     CInfoPBRec pb;
@@ -113,16 +141,22 @@ static int command_replace_mode(const char *name, const char *source, int replac
             "appinstall: unfinished update or retained previous version; inspect .clx-*.new/.old before replacing\n");
         return e;
     }
+    long bytes = 0;
+#ifdef CLARICE_OFFLINE_INSTALLER
+    const unsigned char *image =
+        source == install_image.source && install_image.verified ? install_image.bytes : NULL;
+    if (image)
+        bytes = install_image.length;
+    else
+#endif
     {
-        e = open_path(source, fsRdPerm, &in);
+        e = command_input_open(source, &in, &bytes);
         if (e)
             return e;
-        long bytes = 0;
-        e = GetEOF(in, &bytes);
-        if (e || bytes < 36 || bytes > 368688L) {
-            FSClose(in);
+        if (bytes < 36 || bytes > 368688L) {
+            command_input_close(in);
             errsay("appinstall: invalid command file size\n");
-            return e ? e : paramErr;
+            return paramErr;
         }
     }
     unsigned char pn[256];
@@ -139,23 +173,25 @@ static int command_replace_mode(const char *name, const char *source, int replac
     {
         unsigned char buffer[4096];
         long offset = 0;
-        for (;;) {
-            long n;
-            const unsigned char *data;
-            n = sizeof buffer;
-            e = FSRead(in, &n, buffer);
-            if (e == eofErr)
-                e = 0;
-            if (e)
-                break;
-            data = buffer;
-            if (!n)
-                break;
-            if (n < 0 || offset + n > 368688L) {
-                e = paramErr;
-                break;
+        while (offset < bytes) {
+            long want = bytes - offset;
+            if (want > (long)sizeof buffer)
+                want = sizeof buffer;
+            long n = want;
+            const unsigned char *data = buffer;
+#ifdef CLARICE_OFFLINE_INSTALLER
+            if (image)
+                data = image + offset;
+            else
+#endif
+            {
+                e = FSRead(in, &n, buffer);
+                if (e || n != want) {
+                    if (!e)
+                        e = ioErr;
+                    break;
+                }
             }
-            long want = n;
             e = FSWrite(out, &n, data);
             if (!e && n != want)
                 e = ioErr;
@@ -169,7 +205,19 @@ static int command_replace_mode(const char *name, const char *source, int replac
         }
     }
     if (in >= 0) {
-        int closed = FSClose(in);
+        /* A standalone source could grow during a cooperative yield. Reject
+         * a changed length instead of silently installing a valid prefix. */
+#ifdef CLARICE_OFFLINE_INSTALLER
+        if (source != install_image.source)
+#endif
+        {
+            long current;
+            if (!e)
+                e = GetEOF(in, &current);
+            if (!e && current != bytes)
+                e = paramErr;
+        }
+        int closed = command_input_close(in);
         in = -1;
         if (!e)
             e = closed;
@@ -221,13 +269,20 @@ static int command_replace_mode(const char *name, const char *source, int replac
     e = command_flush(dest);
     if (exists)
         command_recovery(backup);
-    if (!e)
+    if (!e) {
+#ifdef CLARICE_OFFLINE_INSTALLER
+        install_image.final_read = image && managed;
+#endif
         e = command_verify_native(dest);
+#ifdef CLARICE_OFFLINE_INSTALLER
+        install_image.final_read = 0;
+#endif
+    }
     if (!e && !managed)
         command_advisory(name);
 done:
     if (in >= 0)
-        FSClose(in);
+        command_input_close(in);
     if (out >= 0)
         FSClose(out);
     if (owned) {
@@ -388,13 +443,11 @@ static int command_same_image(const char *source, const char *native) {
     char path[PATH_CAP + 8];
     snprintf(path, sizeof path, "native:%s", native);
     short a = -1, b = -1;
-    int e = open_path(source, fsRdPerm, &a);
+    long an = 0, bn = 0;
+    int e = command_input_open(source, &a, &an);
     if (e)
         return e;
     e = open_path(path, fsRdPerm, &b);
-    long an = 0, bn = 0;
-    if (!e)
-        e = GetEOF(a, &an);
     if (!e)
         e = GetEOF(b, &bn);
     if (!e && an != bn)
@@ -419,7 +472,7 @@ static int command_same_image(const char *source, const char *native) {
         if (!e)
             e = z;
     }
-    int z = FSClose(a);
+    int z = command_input_close(a);
     return e ? e : z;
 }
 static int command_install_resume(const char *source, const char *name, int managed) {

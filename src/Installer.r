@@ -1,8 +1,8 @@
 #include "Types.r"
 resource 'DLOG' (152) {
-    {32, 32, 318, 480},
+    {50, 32, 302, 480},
     dBoxProc,
-    visible,
+    invisible,
     noGoAway,
     0,
     152,
@@ -10,18 +10,13 @@ resource 'DLOG' (152) {
     0
 };
 resource 'DITL' (152) {{
-    {256, 326, 278, 432}, Button {enabled, "Install/Upgrade"};
-    {256, 220, 278, 310}, Button {enabled, "Cancel"};
-    {10, 16, 48, 432}, StaticText {disabled, "Welcome to Clarice. Choose installation folders.\rQuit Clarice before installing. Cancel leaves files unchanged."};
-    {166, 16, 180, 432}, UserItem {disabled};
-    {188, 16, 226, 432}, StaticText {disabled, ""};
-    {230, 16, 246, 432}, StaticText {disabled, ""};
-    {56, 336, 76, 432}, Button {enabled, "Core..."};
-    {100, 336, 120, 432}, Button {enabled, "Data..."};
-    {54, 16, 94, 328}, StaticText {disabled, ""};
-    {98, 16, 138, 328}, StaticText {disabled, ""};
-    {142, 16, 160, 432}, CheckBox {enabled, "Repair missing or changed standard tools"};
-    {256, 16, 278, 114}, Button {enabled, "Uninstall..."};
-    {142, 16, 160, 432}, CheckBox {enabled, "Also delete ALL Clarice Data, including /home"};
-    {162, 16, 180, 432}, CheckBox {enabled, "Back up all Clarice files before installing"}
+    {214, 328, 236, 428}, Button {enabled, "Install"};
+    {214, 230, 236, 310}, Button {enabled, "Cancel"};
+    {214, 20, 236, 132}, Button {enabled, "Change..."};
+    {4, 4, 160, 444}, UserItem {disabled};
+    {169, 20, 188, 426}, CheckBox {enabled, "Back up all Clarice files first (recommended)"};
+    {169, 20, 188, 426}, CheckBox {enabled, "Also delete ALL Clarice Data, including /home"};
+    {169, 20, 191, 170}, Button {enabled, "Application..."};
+    {169, 182, 191, 310}, Button {enabled, "Data..."};
+    {198, 318, 245, 438}, UserItem {disabled}
 }};

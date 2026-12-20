@@ -42,6 +42,7 @@ shutil.copytree(root / "licenses", out / "Licenses", dirs_exist_ok=True)
 for name, source in {
     "GPL-2.0.txt": "LICENSE",
     "MacRoman-LICENSE.txt": "src/vendor/macroman-LICENSE.txt",
+    "hexdump-Notices.txt": "src/ports/busybox-hexdump/UPSTREAM.md",
     "strings-Notices.txt": "src/ports/busybox-strings/UPSTREAM.md",
     "sbase-LICENSE.txt": "src/vendor/sbase/LICENSE",
     "musl-COPYRIGHT.txt": "src/vendor/musl-regex/COPYRIGHT",

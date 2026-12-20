@@ -6,10 +6,24 @@
 #define MAX_ARGS 32
 #define PATH_CAP 512
 #ifdef CLARICE_OFFLINE_INSTALLER
+typedef struct {
+    uint32_t installed;
+    unsigned long available_kib, minimum_kib;
+    unsigned tools;
+    int previous, repair, scratch_full;
+} InstallDetails;
+int shell_install_details(const char *, const char *, InstallDetails *);
 void app_install_progress(const char *, unsigned, unsigned);
+void app_install_tool(const char *, unsigned, unsigned);
+int app_install_commit(void);
 #endif
 void term_write(const char *s, long n);
 void term_puts(const char *s);
+enum { SCRIPT_CONFIRM, SCRIPT_PROMPT, SCRIPT_CHOOSE };
+/* Local foreground command only. On success return text or a borrowed
+ * Standard File working directory and Pascal name. Cancel returns 1. */
+int app_script_dialog(int kind, const char *message, char text[256], short *directory,
+                      unsigned char name[32]);
 void app_hardware_summary(void (*write_line)(const char *));
 void term_present(void);
 void app_progress(const char *, int);
@@ -53,6 +67,7 @@ extern char prompt_format[PROMPT_FORMAT_CAP];
 extern int prompt_dirty;
 void shell_prompt(char *out, size_t cap);
 int shell_run(const char *s);
+int shell_run_unrecorded(const char *s);
 int shell_complete(char *s, int *cursor);
 void shell_completion_reset(void);
 int app_completion_poll(void);

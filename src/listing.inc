@@ -1,7 +1,8 @@
 #include "shell-builtins.h"
+#include "sys-directory.h"
 #include "serial-names.h"
 #include "adb-devices.h"
-static const CInfoPBRec list_device = {0};
+static const CInfoPBRec list_device = {0}, list_system = {0};
 #define LS_START ((void)0)
 #define LS_PHASE(n) ((void)0)
 #define ls_emit emit
@@ -28,7 +29,14 @@ typedef struct {
 
 /* The order applies within each directory. The existing HFS enumeration
    provides a stable secondary key, even for identical timestamps. */
-enum { LIST_REVERSE = 4, LIST_TIME = 8, LIST_SIZE = 16, LIST_TREE = 32 };
+enum {
+    LIST_REVERSE = 4,
+    LIST_TIME = 8,
+    LIST_SIZE = 16,
+    LIST_TREE = 32,
+    LIST_HEADING = 64,
+    LIST_GAP = 128
+};
 typedef struct ListRow {
     struct ListRow *next;
     unsigned long key;
@@ -114,7 +122,7 @@ static int list_collect(Listing *l, const CInfoPBRec *pb, const char *s, unsigne
     /* In long rows retain the start of the encoded name for -R. */
     r->directory = !pb || (pb->hFileInfo.ioFlAttrib & 16) ? name_at : 0;
     r->key = 0;
-    if (pb && pb != &list_device) {
+    if (pb && pb != &list_device && pb != &list_system) {
         if (order->flags & LIST_TIME)
             r->key = r->directory ? pb->dirInfo.ioDrMdDat : pb->hFileInfo.ioFlMdDat;
         else if ((order->flags & LIST_SIZE) && !r->directory)
@@ -228,7 +236,11 @@ static int list_item(Listing *l, const char *name, const CInfoPBRec *pb) {
         unsigned int flags = pb ? pb->hFileInfo.ioFlFndrInfo.fdFlags : 0;
         int j;
         /* Fill the output row in place. The ordinary -l format omits N/B. */
-        meta[0] = pb == &list_device ? 'c' : dir ? 'd' : is_link(pb) ? 'l' : '-';
+        meta[0] = pb == &list_system   ? '-'
+                  : pb == &list_device ? 'c'
+                  : dir                ? 'd'
+                  : is_link(pb)        ? 'l'
+                                       : '-';
         meta[1] = pb && (pb->hFileInfo.ioFlAttrib & 1) ? 'L' : '-';
         meta[2] = flags & 0x4000 ? 'I' : '-';
         int k = 3, n;
@@ -238,10 +250,11 @@ static int list_item(Listing *l, const char *name, const CInfoPBRec *pb) {
             meta[k++] = flags & 0x2000 ? 'B' : '-';
             meta[k++] = ' ';
             for (j = 12; j >= 0; j -= 4)
-                meta[k++] = pb && pb != &list_device ? hex[(flags >> j) & 15] : '-';
+                meta[k++] =
+                    pb && pb != &list_device && pb != &list_system ? hex[(flags >> j) & 15] : '-';
         }
         meta[k++] = ' ';
-        if (!pb || dir || pb == &list_device) {
+        if (!pb || dir || pb == &list_system || pb == &list_device) {
             memset(meta + k, ' ', 22);
             k += 22;
         } else if (!pb->hFileInfo.ioFlLgLen && !pb->hFileInfo.ioFlRLgLen && !l->human) {
@@ -272,12 +285,13 @@ static int list_item(Listing *l, const char *name, const CInfoPBRec *pb) {
         for (j = 0; j < 8; j++) {
             if (j == 4)
                 meta[k++] = ' ';
-            unsigned char c =
-                dir || pb == &list_device ? '-' : ((unsigned char *)&pb->hFileInfo.ioFlFndrInfo)[j];
+            unsigned char c = dir || pb == &list_system || pb == &list_device
+                                  ? '-'
+                                  : ((unsigned char *)&pb->hFileInfo.ioFlFndrInfo)[j];
             meta[k++] = (c >= 32 && c < 127) ? c : '.';
         }
         meta[k++] = ' ';
-        if (pb && pb != &list_device) {
+        if (pb && pb != &list_device && pb != &list_system) {
             unsigned long seconds =
                 dir ? (unsigned long)pb->dirInfo.ioDrCrDat : (unsigned long)pb->hFileInfo.ioFlCrDat;
             /* One invocation-local value, exact timestamp key; no directory cache. */
@@ -466,6 +480,12 @@ static int list_walk(const char *s, const char *up, const CInfoPBRec *current, i
         if (e)
             return e;
         list_entries++;
+        if (sys_available()) {
+            e = l->measure ? list_measure(l, "sys", 3, "sys", 1) : list_item(l, "sys", NULL);
+            if (e)
+                return e;
+            list_entries++;
+        }
     }
     if (devices) {
         int slots = DEVICE_SLOTS + storage_slots();
@@ -619,6 +639,17 @@ static int list_ordered(const char *s, const char *up, const CInfoPBRec *current
     return e ? e : list_flush(l);
 }
 
+/* Decide on headings only after the ordinary lookup has identified a
+ * directory. A file operand already prints its own name. */
+static void list_heading(const char *path, int flags) {
+    if (flags & LIST_GAP)
+        say("\n");
+    if (flags & LIST_HEADING) {
+        say(path);
+        say(":\n");
+    }
+}
+
 static int list_impl(const char *s, int detail, int all, int paged, int human, int display,
                      ListTree *tree) {
     Listing l;
@@ -627,7 +658,8 @@ static int list_impl(const char *s, int detail, int all, int paged, int human, i
     l.human = human;
     l.paged = paged;
     int order = display & (LIST_REVERSE | LIST_TIME | LIST_SIZE);
-    display &= ~(LIST_REVERSE | LIST_TIME | LIST_SIZE);
+    int heading = display & (LIST_HEADING | LIST_GAP);
+    display &= ~(order | heading);
     l.operand = display == LIST_OPERAND;
     l.multi = display == LIST_COLUMNS || (display == LIST_AUTO && output_ref < 0 && !script_depth);
     /* Buffer only native file output, not terminal/session/device streams. Failure
@@ -641,6 +673,43 @@ static int list_impl(const char *s, int detail, int all, int paged, int human, i
     CInfoPBRec current;
     /* Resolve once for both passes. This metadata belongs only to this invocation. */
     int e;
+    if (!strncmp(s, "/sys", 4)) {
+        SysNode node;
+        int kind = sys_lookup(s, &node);
+        if (kind) {
+            memset(&current, 0, sizeof current);
+            app_page_begin();
+            l.longest = 16;
+            if (kind > 0 && kind != SYS_VALUE)
+                list_heading(s, heading);
+            if (kind < 0) {
+                error("ls", kind);
+                e = 1;
+            } else if (l.operand || kind == SYS_VALUE)
+                e = list_item(&l, s, kind == SYS_VALUE ? &list_system : NULL);
+            else
+                for (int i = 0;; i++) {
+                    char child[100];
+                    int type;
+                    e = sys_child(kind, i, child, &type);
+                    if (e == fnfErr) {
+                        e = 0;
+                        break;
+                    }
+                    if (e) {
+                        error("ls", e);
+                        e = 1;
+                        break;
+                    }
+                    e = list_item(&l, child, type == SYS_VALUE ? &list_system : NULL);
+                    if (e)
+                        break;
+                }
+            if (!e)
+                e = list_flush(&l);
+            goto finished;
+        }
+    }
     if (builtin_directory(s) || !strncmp(s, "/builtin/", 9)) {
         /* Shell entries have no HFS backing or Finder metadata. */
         memset(&current, 0, sizeof current);
@@ -655,6 +724,7 @@ static int list_impl(const char *s, int detail, int all, int paged, int human, i
             e = list_item(&l, s, NULL);
         else {
             e = 0;
+            list_heading(s, heading);
             l.longest = 11;
             for (int i = 0; builtins[i].name[0] && !e; i++)
                 e = list_item(&l, builtins[i].name, &current);
@@ -738,11 +808,10 @@ static int list_impl(const char *s, int detail, int all, int paged, int human, i
     }
     int mounts = !e && !strcmp(up, "/mnt");
     int directory = !e && (mounts || (current.hFileInfo.ioFlAttrib & 16));
+    if (directory && !tree && heading)
+        list_heading(s, heading);
     if (tree && directory) {
-        if (tree->prefix)
-            say("\n");
-        say(s);
-        say(":\n");
+        list_heading(s, LIST_HEADING | (tree->prefix ? LIST_GAP : heading));
         if (output_error || ls_yield(paged)) {
             e = output_error ? 1 : 130;
             goto finished;
@@ -958,13 +1027,12 @@ static int ls_command(int argc, char **av) {
     int result = 0;
     for (i = 0; i < (n ? n : 1); i++) {
         const char *path = n ? listing_operand(argc, av, &operand, &operand_options) : ".";
+        int heading = 0;
         if (n > 1 && display != LIST_OPERAND) {
-            if (i)
-                say("\n");
-            if (!recursive) {
-                say(path);
-                say(":\n");
-            }
+            if (display == LIST_ONE && !legend)
+                heading = LIST_HEADING | (i ? LIST_GAP : 0);
+            else
+                list_heading(path, (recursive ? 0 : LIST_HEADING) | (i ? LIST_GAP : 0));
         }
         if (legend && (!i || display != LIST_OPERAND)) {
             say(detail == 2 ? "FLAGS HEX  " : "FLG ");
@@ -973,7 +1041,7 @@ static int ls_command(int argc, char **av) {
                 return 1;
         }
         int e = list(path, detail, all, paged && output_ref < 0 && !script_depth, human,
-                     display | order | recursive);
+                     display | order | recursive | heading);
         if (e == 130)
             return e;
         if (e)

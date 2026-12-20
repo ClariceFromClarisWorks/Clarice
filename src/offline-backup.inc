@@ -1,7 +1,8 @@
 /* A Finder-readable snapshot beside the installation volume root. Build under
  * an unmistakably incomplete name. Never change the source or replace an old
  * backup, even when a full disk or cancellation interrupts the copy. */
-static int offline_backup_source(const char *core, const char *data, char source[256]) {
+static int offline_backup_source(const char *core, const char *data, char source[256],
+                                 uint32_t *build) {
     CInfoPBRec c;
     int e = update_info(data, &c);
     if (e || !(c.dirInfo.ioFlAttrib & 16))
@@ -19,14 +20,8 @@ static int offline_backup_source(const char *core, const char *data, char source
     if (e || (c.hFileInfo.ioFlAttrib & 16) || c.hFileInfo.ioFlFndrInfo.fdType != 'APPL' ||
         c.hFileInfo.ioFlFndrInfo.fdCreator != 'CLRC')
         return e ? e : paramErr;
-    uint32_t build;
     unsigned system;
-    return update_stamp(source, &build, &system);
-}
-
-int shell_install_backup_available(const char *core, const char *data) {
-    char source[256];
-    return !offline_backup_source(core, data, source);
+    return update_stamp(source, build, &system);
 }
 
 static int backup_mkdir(short volume, const char *path) {
@@ -146,7 +141,8 @@ static int backup_tree(short volume, char source[256], char target[256]) {
 
 static int offline_full_backup(const char *core, const char *data) {
     char source[256], target[256], stage[256], complete[256];
-    int e = offline_backup_source(core, data, source);
+    uint32_t installed;
+    int e = offline_backup_source(core, data, source, &installed);
     int busy = 1;
     if (!e)
         e = update_open_guard(source, &busy);

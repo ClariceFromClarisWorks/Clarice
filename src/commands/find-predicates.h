@@ -11,6 +11,11 @@ enum {
     FIND_SIZE,
     FIND_MTIME,
     FIND_DEPTH,
+    FIND_FTYPE,
+    FIND_CREATOR,
+    FIND_HASRSRC,
+    FIND_INVISIBLE,
+    FIND_LOCKED,
     FIND_PRINT,
     FIND_OPEN,
     FIND_CLOSE,
@@ -58,8 +63,9 @@ static int parse_count(FindTest *p, const char *s) {
    test links to its parent until ')' replaces that link with the closing index.
    Neither parsing nor evaluation recurses on the small Macintosh stack. */
 static int parse_tests(int argc, char **av) {
-    static const char *const names[] = {"-name", "-iname", "-path",     "-type", "-empty",
-                                        "-size", "-mtime", "-maxdepth", "-print"};
+    static const char *const names[] = {"-name",    "-iname",     "-path",     "-type",  "-empty",
+                                        "-size",    "-mtime",     "-maxdepth", "-ftype", "-creator",
+                                        "-hasrsrc", "-invisible", "-locked",   "-print"};
     int group = -1, need_test = 1, negate = 0, logic = 0;
     for (int i = 0; i < argc; i++) {
         const char *s = av[i];
@@ -107,11 +113,15 @@ static int parse_tests(int argc, char **av) {
             need_test = 0;
             if (op == FIND_PRINT)
                 explicit_print = 1;
-            else if (op != FIND_EMPTY) {
+            else if (op != FIND_EMPTY && op != FIND_HASRSRC && op != FIND_INVISIBLE &&
+                     op != FIND_LOCKED) {
                 if (++i == argc)
                     return 0;
                 const char *v = av[i];
-                if (op == FIND_DEPTH) {
+                if (op == FIND_FTYPE || op == FIND_CREATOR) {
+                    if (!parse_finder_code(v, &p->value.number))
+                        return 0;
+                } else if (op == FIND_DEPTH) {
                     char *end;
                     errno = 0;
                     long n = strtol(v, &end, 10);
@@ -147,6 +157,19 @@ static int test_entry(const FindTest *p, const char *path, const char *base, con
         case FIND_PATH:
             return clarice_fnmatch(p->value.text, p->kind == FIND_PATH ? path : base,
                                    p->kind == FIND_INAME ? FNM_CASEFOLD : 0) == 0;
+        /* The indexed walk supplies these fields even when the data fork is empty.
+           Never inspect the file side of the catalog union for a directory. */
+        case FIND_FTYPE:
+            return !dir && (unsigned long)pb->hFileInfo.ioFlFndrInfo.fdType == p->value.number;
+        case FIND_CREATOR:
+            return !dir && (unsigned long)pb->hFileInfo.ioFlFndrInfo.fdCreator == p->value.number;
+        case FIND_HASRSRC:
+            return !dir && pb->hFileInfo.ioFlRLgLen > 0;
+        case FIND_INVISIBLE:
+            return ((dir ? pb->dirInfo.ioDrUsrWds.frFlags : pb->hFileInfo.ioFlFndrInfo.fdFlags) &
+                    0x4000) != 0;
+        case FIND_LOCKED:
+            return !dir && (pb->hFileInfo.ioFlAttrib & 1);
         case FIND_EMPTY:
             return dir ? !pb->dirInfo.ioDrNmFls
                        : !pb->hFileInfo.ioFlLgLen && !pb->hFileInfo.ioFlRLgLen && !is_link(pb);

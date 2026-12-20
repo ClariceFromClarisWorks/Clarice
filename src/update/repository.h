@@ -7,6 +7,25 @@
 #include <string.h>
 #include <stdio.h>
 #include "manifest.h"
+#include "crc32.h"
+
+/* Catalog only. One byte cannot describe a MacBinary package. The other
+   fields and the wire format stay unchanged. Bind both fork lengths and
+   checksums to the build using a fixed, big-endian representation. */
+enum { REPO_CORE_FORKS = 1 };
+static inline uint32_t repo_core_receipt(uint32_t build, uint32_t data_size, uint32_t data_crc,
+                                         uint32_t resource_size, uint32_t resource_crc) {
+    const uint32_t words[] = {build, data_size, data_crc, resource_size, resource_crc};
+    unsigned char bytes[25] = {'C', 'L', 'C', 'F', '1'};
+    for (unsigned i = 0; i < 5; ++i)
+        for (unsigned j = 0; j < 4; ++j)
+            bytes[5 + 4 * i + j] = words[i] >> (24 - 8 * j);
+    UpdateCRC32 c;
+    update_crc32_init(&c);
+    update_crc32_bytes(&c, bytes, sizeof bytes);
+    return update_crc32_sum(&c);
+}
+
 typedef struct {
     char name[21], file[100];
     uint32_t version, size, crc;

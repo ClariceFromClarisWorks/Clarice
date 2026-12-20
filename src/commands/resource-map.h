@@ -59,10 +59,13 @@ static int compare_type(const void *a, const void *b) {
    Names follow the reference lists; this native 16-bit offset also bounds the
    amount of duplicate-check sorting, without a separate count ceiling. */
 static int validate_map(short ref, long length, uint32_t wanted_type, short wanted_id, int extract,
-                        ResourceMap *r) {
+                        ResourceMap *r, unsigned char **legacy) {
     unsigned char header[16];
     unsigned char *map = NULL;
+    int stale = 0;
     int e = 0;
+    if (legacy)
+        *legacy = NULL;
     memset(r, 0, sizeof *r);
     if (!length)
         return 0;
@@ -87,13 +90,14 @@ static int validate_map(short ref, long length, uint32_t wanted_type, short want
     if (e)
         goto done;
     uint32_t types = be16(map + 24), names = be16(map + 26);
-    if (types < 28 || (types & 1) || !within(types, 2, r->map_length) || names > r->map_length ||
-        be32(map + 16) || be16(map + 20)) {
+    if (types < 28 || (types & 1) || !within(types, 2, r->map_length) || names > r->map_length) {
         e = RSRC_MALFORMED;
         goto done;
     }
-    /* The map's first 16 bytes are reserved, not a required header copy.
-       On-disk links and resource handles, unlike that copy, must be null. */
+    /* Some early applications saved live map links, file numbers and handles.
+       Only read-only inspection may consume these maps. Keep them out of the
+       Resource Manager and retain the stricter cross-volume move policy. */
+    stale = be32(map + 16) || be16(map + 20);
     r->types = (uint32_t)be16(map + types) + 1;
     if (r->types == 65536)
         r->types = 0;
@@ -113,7 +117,7 @@ static int validate_map(short ref, long length, uint32_t wanted_type, short want
         end = refs + count * 12;
         r->resources += count;
         for (uint32_t j = 0; j < count && !e; j++) {
-            const unsigned char *entry = map + refs + j * 12;
+            unsigned char *entry = map + refs + j * 12;
             unsigned name = be16(entry + 2), attributes = entry[4];
             uint32_t data = be32(entry + 4) & 0x00ffffff;
             unsigned char size[4];
@@ -121,7 +125,7 @@ static int validate_map(short ref, long length, uint32_t wanted_type, short want
                 e = RSRC_UNSUPPORTED;
                 break;
             }
-            if ((attributes & 2) || be32(entry + 8) || !within(data, 4, r->data_length) ||
+            if ((attributes & 2) || !within(data, 4, r->data_length) ||
                 (name != 0xffff && (!within(names, name + 1, r->map_length) ||
                                     !within(names + name + 1, map[names + name], r->map_length)))) {
                 e = RSRC_MALFORMED;
@@ -135,6 +139,11 @@ static int validate_map(short ref, long length, uint32_t wanted_type, short want
                 e = RSRC_MALFORMED;
                 break;
             }
+            if (be32(entry + 8))
+                stale = 1;
+            /* The scratch handle slot now holds a checked size, never an address. */
+            if (legacy)
+                memcpy(entry + 8, size, 4);
             if (extract && code == wanted_type && (short)be16(entry) == wanted_id) {
                 r->selected = 1;
                 r->selected_offset = r->data + data + 4;
@@ -160,6 +169,14 @@ static int validate_map(short ref, long length, uint32_t wanted_type, short want
                 e = RSRC_MALFORMED;
                 break;
             }
+        }
+    }
+    if (!e && stale) {
+        if (!legacy)
+            e = RSRC_MALFORMED;
+        else {
+            *legacy = map;
+            return 0;
         }
     }
 done:

@@ -102,7 +102,7 @@ static int extract_macbinary(FILE *fp, uint32_t total, const char *dir) {
     for (unsigned i = 0; !e && i < 4; ++i) {
         short ref = -1;
         if (i == 1 || i == 2)
-            e = cli_native_open(path, i - 1, 1, &ref);
+            e = open_output_fork(path, i - 1, &ref);
         uint32_t left = lengths[i];
         while (!e && left) {
             unsigned n = left < sizeof buffer ? left : sizeof buffer;
@@ -114,7 +114,7 @@ static int extract_macbinary(FILE *fp, uint32_t total, const char *dir) {
             left -= n;
         }
         if (ref >= 0)
-            e = close_ref(ref, e);
+            e = close_output_fork(ref, e);
         if (!e)
             e = skip(fp, pads[i]);
     }

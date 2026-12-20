@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Adapt the verified BusyBox tree for an optional, standalone hexdump CLX."""
+"""Adapt the verified BusyBox tree for the hexdump CLX."""
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 build = root / "work/busybox-hexdump"
 build.mkdir(parents=True, exist_ok=True)
 up = root / "work/busybox/busybox-1.37.0"
-notice = "/* Modified for Clarice, 16 December 2026. See scripts/prepare-busybox-hexdump.py. */\n"
+notice = "/* Modified for Clarice, 16 and 20 December 2026. See scripts/prepare-busybox-hexdump.py. */\n"
 
 
 def upstream_indent(fragment):
@@ -47,12 +47,22 @@ s = cut(s, "dumper->dump_length = xatoi_positive", "if (ch == 'v')", """if (*opt
             dumper->dump_skip = xstrtoul_range(optarg, 0, 0, 2147483647UL);
         }
         """)
+# Formats accumulate. Only the default or a single -C has a fixed row layout.
+s = replace(s, "if ((p - hexdump_opts) < 5) {", """if ((p - hexdump_opts) < 5) {
+            dumper->row_mode = ROW_GENERIC;""")
+s = replace(s, "hd_applet:", """hd_applet:
+            dumper->row_mode = dumper->fshead ? ROW_GENERIC : ROW_CANONICAL;""")
+s = replace(s, "if (!dumper->fshead) {", """if (!dumper->fshead) {
+        dumper->row_mode = ROW_WORDS;""")
 (build / "hexdump.c").write_text(notice + s)
 
 # Use unsigned intermediates so advancing over the zero-padding at INT_MAX
 # cannot wrap. Actual input offsets remain within the signed native limit.
 h = (up / "include/dump.h").read_text()
 h = replace(h, "off_t address;", "unsigned long address;")
+h = replace(h, "typedef struct dumper_t {", """enum row_mode { ROW_GENERIC, ROW_WORDS, ROW_CANONICAL };
+typedef struct dumper_t {
+    smallint row_mode;""")
 (build / "dump.h").write_text(notice + h)
 s = (up / "libbb/dump.c").read_text()
 s = replace(s, "isdigit(*", "isdigit((unsigned char)*")
@@ -83,5 +93,10 @@ s = cut(s, "move_from_unaligned16(value, bp);", "/* case 8:", """value = ((unsig
 # Built-in format strings already contain LF and have no escape sequences.
 s = replace(s, "strcpy_and_process_escape_sequences(tfu->fmt, tfu->fmt);", "")
 s = replace(s, "while ((bp = get(dumper)) != NULL) {", """while ((bp = get(dumper)) != NULL) {
-        die_if_ferror(stdout, "stdout");""")
+        die_if_ferror(stdout, "stdout");
+        if (dumper->pub.row_mode != ROW_GENERIC && !dumper->eaddress && dumper->blocksize == 16) {
+            hex_row(bp, dumper->pub.address, dumper->pub.row_mode == ROW_CANONICAL);
+            continue;
+        }""")
+s = replace(s, '#include "input.inc"', '#include "input.inc"\n#include "rows.h"')
 (build / "dump.c").write_text(notice + s)

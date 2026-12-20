@@ -133,7 +133,12 @@ static int sh_printf(int n, char **v) {
                 continue;
             }
             if (c != '%') {
-                emit((char *)&c, 1);
+                /* A redirected emit can be a synchronous File Manager write.
+                   Bound literal spans like string fields so cancellation stays live. */
+                const char *start = p - 1;
+                while (p - start < 64 && *p && *p != '%' && *p != '\\')
+                    p++;
+                emit(start, p - start);
                 continue;
             }
             if (*p == '%') {

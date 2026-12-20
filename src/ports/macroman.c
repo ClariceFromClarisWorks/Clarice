@@ -70,39 +70,82 @@ static int from_utf8(FILE *in, int first) {
 int upstream_main(int argc, char **argv) {
     if (argc == 2 && !strcmp(argv[1], "--help"))
         return help_output(
-            1,
-            "Usage: macroman --to-utf8 [file|-]\n"
-            "       macroman --from-utf8 [file|-]\n"
-            "\n"
-            "Convert System 6 MacRoman to or from UTF-8. Byte DB is the currency sign (U+00A4).\n"
-            "Reads the data fork or stdin and writes stdout. Newlines and control bytes are "
-            "preserved.\n"
-            "Invalid UTF-8 and unmappable characters stop conversion. Output may contain a "
-            "converted prefix.\n"
-            "Redirect to a new file. Status 0 success, nonzero error, 2 usage, 130 cancelled.\n"
-            "\n"
-            "Example:\n"
-            "  macroman --to-utf8 notes > notes.utf8\n");
-    int encode = argc >= 2 && !strcmp(argv[1], "--to-utf8");
-    if (argc < 2 || argc > 3 || (!encode && strcmp(argv[1], "--from-utf8"))) {
+            1, "Usage: macroman [encoding] [endings] [--] [file|-]\n"
+               "\n"
+               "Choose an encoding, line endings or both. Read a data fork or stdin and write "
+               "stdout. Omitted conversions preserve the original bytes.\n"
+               "\n"
+               "  --to-utf8\tSystem 6 MacRoman to UTF-8. DB maps to U+00A4.\n"
+               "  --from-utf8\tUTF-8 to System 6 MacRoman.\n"
+               "  --mac\tClassic Macintosh CR.\n"
+               "  --unix\tUnix LF.\n"
+               "  --dos\tDOS or Windows CRLF.\n"
+               "\n"
+               "Each CR, LF or CRLF counts as one line break. No final break is added. "
+               "Invalid or unmappable text stops conversion and may leave partial output. "
+               "Redirect to a new file.\n"
+               "\n"
+               "  macroman --to-utf8 --unix notes > notes.utf8\n"
+               "  macroman --mac < report > Report.mac\n"
+               "\n"
+               "Status 0 success, 1 failure, 2 usage, 130 cancelled.\n");
+
+    enum { RAW, TO_UTF8, FROM_UTF8 } encoding = RAW;
+    enum { KEEP, MAC_CR, UNIX_LF, DOS_CRLF } endings = KEEP;
+    int i = 1;
+    for (; i < argc && argv[i][0] == '-' && argv[i][1]; i++) {
+        const char *option = argv[i];
+        if (!strcmp(option, "--")) {
+            i++;
+            break;
+        }
+        if (encoding == RAW && !strcmp(option, "--to-utf8"))
+            encoding = TO_UTF8;
+        else if (encoding == RAW && !strcmp(option, "--from-utf8"))
+            encoding = FROM_UTF8;
+        else if (endings == KEEP && !strcmp(option, "--mac"))
+            endings = MAC_CR;
+        else if (endings == KEEP && !strcmp(option, "--unix"))
+            endings = UNIX_LF;
+        else if (endings == KEEP && !strcmp(option, "--dos"))
+            endings = DOS_CRLF;
+        else {
+            fputs("macroman: invalid or conflicting option\n", stderr);
+            return 2;
+        }
+    }
+    if ((encoding == RAW && endings == KEEP) || argc - i > 1) {
         fputs("macroman: use --help for usage\n", stderr);
         return 2;
     }
     FILE *in = stdin;
-    if (argc == 3 && strcmp(argv[2], "-") && !(in = fopen(argv[2], "r"))) {
-        fprintf(stderr, "macroman: cannot open %s\n", argv[2]);
+    if (i < argc && strcmp(argv[i], "-") && !(in = fopen(argv[i], "r"))) {
+        fprintf(stderr, "macroman: cannot open %s\n", argv[i]);
         return 1;
     }
     const char *failure = NULL;
     char output[256];
     size_t used = 0;
-    int c;
+    int c, after_cr = 0;
     while ((c = getc(in)) != EOF) {
-        if (encode && c >= 128) {
+        /* Emit CR immediately. Only its following LF belongs to the same break,
+           even across input refills or output flushes. */
+        if (endings != KEEP && (c == '\r' || c == '\n')) {
+            int paired = after_cr && c == '\n';
+            after_cr = c == '\r';
+            if (paired)
+                continue;
+            if (endings != UNIX_LF)
+                output[used++] = '\r';
+            if (endings != MAC_CR)
+                output[used++] = '\n';
+        } else if (encoding == TO_UTF8 && c >= 128) {
+            after_cr = 0;
             Rune scalar = high[c - 128];
             used += runetochar(output + used, &scalar);
         } else {
-            int b = encode ? c : from_utf8(in, c);
+            after_cr = 0;
+            int b = encoding == FROM_UTF8 ? from_utf8(in, c) : c;
             if (b < 0) {
                 failure = b == -2 ? "invalid UTF-8" : "unmappable character";
                 break;

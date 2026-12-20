@@ -5,13 +5,21 @@
  */
 #include "serial-stream.inc"
 #include "virtual-stream.h"
+static int sys_input(const char *, short *);
+static long sys_read(int, void *, unsigned long);
+static int sys_close(int);
+
 /* Three standard descriptors. -1/-3 are terminal output/error; -2 is explicitly closed.
    Duplications share a Mac file reference and therefore its current offset. */
+static int port_errno(int e);
+static int pending_write_error;
+
 static long stream_write(short ref, const void *data, unsigned long count) {
     int code = vstream_code(ref);
     if (code) {
-        long n = code >= SERIAL_STREAM_FIRST ? serial_stream_write(code, data, count)
-                                             : vstream_write(ref, count);
+        long n = code >= SYS_FIRST             ? -1
+                 : code >= SERIAL_STREAM_FIRST ? serial_stream_write(code, data, count)
+                                               : vstream_write(ref, count);
         if (n < 0)
             output_error = 1;
         return n;
@@ -38,8 +46,12 @@ static long stream_write(short ref, const void *data, unsigned long count) {
         int e = FSWrite(ref, &n, (const char *)data + done);
         done += n;
         if (e || !n) {
+            /* Keep the native cause until the command has had a chance to
+             * report it. Standard streams share errno with ported tools. */
+            if (!output_error && ref == output_ref)
+                pending_write_error = e ? e : ioErr;
             output_error = 1;
-            return -1;
+            return port_errno(e);
         }
     }
     return done;
@@ -48,6 +60,8 @@ static long stream_write(short ref, const void *data, unsigned long count) {
 static long cli_write(int fd, const void *data, unsigned long count) {
     if (fd != 1 && fd != 2)
         return -1;
+    if (fd == 2 && count)
+        pending_write_error = 0;
     return stream_write(fd == 1 ? output_ref : error_ref, data, count);
 }
 
@@ -79,6 +93,8 @@ static long stream_read(short ref, void *data, unsigned long count) {
     if (!count)
         return 0;
     int code = vstream_code(ref);
+    if (code >= SYS_FIRST)
+        return sys_read(code, data, count);
     if (code >= SERIAL_STREAM_FIRST)
         return serial_stream_read(code, data, count);
     if (code)

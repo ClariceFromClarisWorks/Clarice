@@ -11,15 +11,10 @@
 #ifndef UPDATE_VERIFY_POLL
 #define UPDATE_VERIFY_POLL() 0
 #endif
-static int update_hash_fork(const char *path, int fork, uint32_t *hash, uint32_t expected) {
-    short ref = -1;
-    int e = update_open(path, fork, 0, &ref);
-    if (e)
-        return e;
-    long size;
-    e = GetEOF(ref, &size);
-    if (!e && (size < 0 || (uint32_t)size != expected))
-        e = paramErr;
+/* Hash one checked range at the current mark. The caller owns the fork
+ * and has already checked its length or the enclosing archive bounds. */
+static int update_hash_range(short ref, int fork, uint32_t *hash, uint32_t expected) {
+    int e = 0;
     UpdateCRC32 ctx;
     update_crc32_init(&ctx);
     unsigned char buf[2048];
@@ -39,12 +34,26 @@ static int update_hash_fork(const char *path, int fork, uint32_t *hash, uint32_t
             }
         }
     }
-    int close_error = FSClose(ref);
-    if (!e)
-        e = close_error;
     if (!e)
         *hash = update_crc32_sum(&ctx);
     return e;
+}
+static int update_hash_fork(const char *path, int fork, uint32_t *hash, uint32_t expected) {
+    short ref = -1;
+    int e = update_open(path, fork, 0, &ref);
+    if (e)
+        return e;
+    long size;
+    e = GetEOF(ref, &size);
+    if (!e && (size < 0 || (uint32_t)size != expected))
+        e = paramErr;
+    uint32_t value;
+    if (!e)
+        e = update_hash_range(ref, fork, &value, expected);
+    int close_error = FSClose(ref);
+    if (!e && !close_error)
+        *hash = value;
+    return e ? e : close_error;
 }
 static int update_verify_structure(const char *path, const UpdatePlan *p) {
     CInfoPBRec cat;

@@ -82,7 +82,11 @@ s = s[:i] + """#if defined(__NEWLIB__) || defined(__APPLE__)
         } else
 #endif
 """ + s[i:]
-p.write_text(s)
+p.write_text(
+    "/* Clarice modified this BusyBox file on 2026-12-15 to count buffered byte\n"
+    " * spans directly when no line, word or display width calculation is needed.\n"
+    " */\n" + s
+)
 
 # Use BusyBox's own byte parser, class table, escape and mapping rules.
 p = w / "tr.c"
@@ -193,7 +197,11 @@ s = s.replace("in_index = 0;\n\t\t}", """in_index = 0;
             }
         }""")
 assert all(hook in s for hook in ("repeat_end(arg + 1", "CLASS_print = 12", "while (in_index <"))
-p.write_text(s)
+p.write_text(
+    "/* Clarice modified this BusyBox file on 2026-12-15 to support bounded\n"
+    " * repeats, graph and print classes, smaller tables and block processing.\n"
+    " */\n" + s
+)
 
 # Keep kernel-dependent optional paths out of these experiment packages. Reject
 # them explicitly before processing input; never emulate successful operations.

@@ -10,17 +10,153 @@ extern int output_error;
 extern void say(const char *), errsay(const char *);
 
 #include "driver-name.h"
+#include "../drive-queue.h"
+extern int same_name(const char *, const char *);
+#include "../serial-names.h"
+
+enum Listing { SUMMARY, VERBOSE, RAW };
+
+/* Keep only the drive number across output and event handling. Two
+   logical drives can share one reference, and driver names can repeat. */
+static int next_drive(int ref, int previous) {
+    int id = 0;
+    for (DrvQEl *d = first_drive(); d; d = (DrvQEl *)d->qLink)
+        if (d->dQRefNum == ref && d->dQDrive > previous && (!id || d->dQDrive < id))
+            id = d->dQDrive;
+    return id;
+}
+
+static int media_state(int id, int ref) {
+    DrvQEl *d = find_drive(id);
+    if (!d || d->dQRefNum != ref || d->dQFSID)
+        return -1;
+    unsigned state = ((const unsigned char *)d)[-3];
+    return state && state < 0xfc;
+}
+
+/* Require agreement with a unique live volume. A missing mount is normal
+   for removable media. Display the HFS label, never a guessed path. */
+static int volume_label(int id, int ref, char label[32]) {
+    int media = media_state(id, ref);
+    label[0] = 0;
+    if (media <= 0) {
+        if (!media)
+            strcpy(label, "no media");
+        return media < 0;
+    }
+    for (int index = 1; index <= 32767; index++) {
+        if (!(index & 15) && app_yield())
+            return 130;
+        HParamBlockRec pb;
+        unsigned char name[256];
+        memset(&pb, 0, sizeof pb);
+        pb.volumeParam.ioVolIndex = index;
+        pb.volumeParam.ioNamePtr = name;
+        int err = PBHGetVInfoSync(&pb);
+        if (err == nsvErr)
+            return media_state(id, ref) != 1;
+        if (err)
+            return 1;
+        if (pb.volumeParam.ioVDrvInfo != id)
+            continue;
+        if (*label || pb.volumeParam.ioVDRefNum != ref || pb.volumeParam.ioVFSID || !name[0] ||
+            name[0] > 31)
+            return 1;
+        for (unsigned j = 0; j < name[0]; j++) {
+            unsigned char ch = name[j + 1];
+            label[j] = ch < 32 || ch == 127 ? '?' : ch;
+        }
+        label[name[0]] = 0;
+    }
+    return 1;
+}
+
+static void show_mapping(enum Listing mode, int ref, const char *name, const char *state,
+                         const char *function, const char *device, const char *volume) {
+    char line[128], unit[20];
+    if (mode == VERBOSE)
+        snprintf(unit, sizeof unit, "%4d %6d", -1 - ref, ref);
+    else
+        snprintf(unit, sizeof unit, "%4d", -1 - ref);
+    if (strlen(name) > 10) {
+        snprintf(line, sizeof line, "%s %s\n", unit, name);
+        say(line);
+        if (output_error)
+            return;
+        name = "";
+    }
+    snprintf(line, sizeof line, "%s %-10s %-6s %-10s %s", unit, name, state, function, device);
+    say(line);
+    if (*volume && !output_error) {
+        say(strlen(line) + 2 + strlen(volume) > 66 ? "\n    " : "  ");
+        if (!output_error)
+            say(volume);
+    }
+    if (!output_error)
+        say("\n");
+}
+
+static int describe(enum Listing mode, int ref, const char *name, const char *state) {
+    int id = next_drive(ref, 0);
+    if (id) {
+        int partial = 0;
+        do {
+            char device[24] = "unknown", label[32];
+            int invalid = volume_label(id, ref, label);
+            if (invalid == 130)
+                return invalid;
+            if (invalid)
+                partial = 1;
+            if (media_state(id, ref) >= 0)
+                snprintf(device, sizeof device, "%sdrive.%d", mode == VERBOSE ? "/dev/" : "", id);
+            show_mapping(mode, ref, name, state, ref == -5 ? "floppy" : "storage", device,
+                         invalid || !*label ? "unknown" : label);
+            if (output_error)
+                return 1;
+            id = next_drive(ref, id);
+            if (id && app_yield())
+                return 130;
+        } while (id);
+        return partial;
+    }
+    const char *function = "unknown", *device = "unknown";
+    char serial[24];
+    if (ref == -4 && same_name(name, ".Sound")) {
+        function = "sound";
+        device = "/dev/sound";
+    } else if (ref == -5 && same_name(name, ".Sony")) {
+        function = "floppy";
+    } else if (same_name(name, ".IPP")) {
+        function = "TCP/IP";
+        device = "interface (ipconfig -v)";
+    } else if (same_name(name, ".AIn") || same_name(name, ".AOut") || same_name(name, ".BIn") ||
+               same_name(name, ".BOut")) {
+        function = (name[2] == 'I' || name[2] == 'i') ? "serial in" : "serial out";
+        int port = name[1] == 'B' || name[1] == 'b';
+        snprintf(serial, sizeof serial, "/dev/%s", serial_node_names[port]);
+        device = serial;
+    }
+    show_mapping(mode, ref, name, state, function, device, "");
+    return output_error ? 1 : 0;
+}
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Warray-bounds"
-static int driver_list(void) {
+static int driver_list(enum Listing mode) {
     int count = LMGetUnitNtryCnt();
     if (count <= 0 || !LMGetUTableBase()) {
         errsay("lsdrivers: unit table unavailable\n");
         return 1;
     }
     int partial = 0;
-    say("Unit  Ref State  Name\n");
+    if (mode == RAW)
+        say("Unit  Ref State  Name\n");
+    else if (mode == VERBOSE)
+        say("Unit    Ref Driver     State  Function   Device / volume\n");
+    else
+        say("Unit Driver     State  Function   Device / volume\n");
+    if (output_error)
+        return 1;
     for (int unit = 0; unit < count; unit++) {
         if (!(unit & 15) && app_yield())
             return 130;
@@ -56,15 +192,25 @@ static int driver_list(void) {
             strcpy(name, "-");
             partial = 1;
         }
-        snprintf(line, sizeof line, "%4d %4d %-6s %s\n", unit, ref, open ? "open" : "closed", name);
-        say(line);
+        if (mode == RAW) {
+            snprintf(line, sizeof line, "%4d %4d %-6s %s\n", unit, ref, open ? "open" : "closed",
+                     name);
+            say(line);
+        } else {
+            int result = describe(mode, ref, name, open ? "open" : "closed");
+            if (result == 130)
+                return result;
+            if (result)
+                partial = 1;
+        }
         if (output_error)
             return 1;
         if (app_yield())
             return 130;
     }
     if (partial)
-        errsay("lsdrivers: incomplete unit table\n");
+        errsay(mode == RAW ? "lsdrivers: incomplete unit table\n"
+                           : "lsdrivers: incomplete driver or volume information\n");
     return partial || output_error ? 1 : 0;
 }
 #pragma GCC diagnostic pop
@@ -124,19 +270,25 @@ int clarice_main(int argc, char **argv) {
     }
     if (argc == 2 && !strcmp(argv[1], "--help"))
         return help_output(
-            1, "Usage: lsdrivers [--slot slot.N]\n"
+            1, "Usage: lsdrivers [-v | --raw | --slot slot.N]\n"
                "\n"
-               "List installed drivers by unit, reference, state and name.\n"
+               "List drivers, functions, logical drives and volume labels.\n"
                "\n"
                "Options:\n"
+               "  -v\tInclude signed references and device paths.\n"
+               "  --raw\tUse the original Unit, Ref, State, Name columns.\n"
                "  --slot slot.N\tShow a NuBus board and its functions.\n"
                " A driver may serve several drives. This does not detect attached hardware. Desk "
                "accessories are omitted.\n"
                "\n"
                "Exit status: 0 complete, 1 unavailable or partial, 2 usage, 130 cancelled.\n");
+    if (argc == 2 && !strcmp(argv[1], "--raw"))
+        return driver_list(RAW);
+    if (argc == 2 && !strcmp(argv[1], "-v"))
+        return driver_list(VERBOSE);
     if (argc != 1) {
-        errsay("usage: lsdrivers [--slot slot.N]\n");
+        errsay("usage: lsdrivers [-v | --raw | --slot slot.N]\n");
         return 2;
     }
-    return driver_list();
+    return driver_list(SUMMARY);
 }

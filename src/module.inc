@@ -146,6 +146,77 @@ static unsigned long module_header_ticks, module_record_ticks, module_payload_ti
 static int module_fast, clx_fast_blocked;
 static int module_native_error;
 #include "clx-record.inc"
+#ifdef CLARICE_OFFLINE_INSTALLER
+#include "update/crc32.h"
+/* Reuse one fully checked image only for the duration of its offline copy.
+ * Later files must match every byte, including the complete CLX header.
+ * No file identity, date, or receipt alone can satisfy this comparison. */
+typedef struct {
+    unsigned char *bytes;
+    unsigned long length, used, metadata;
+    int verified;
+    /* Only the synchronous source call borrows the installer fork. The
+     * stage and destination always open their own independent HFS files. */
+    const char *source;
+    short input;
+    long offset;
+    int final_read, crc_checked;
+    uint32_t expected_crc;
+} InstallImage;
+static InstallImage install_image;
+
+/* Callers use the same source argument throughout a replacement. Never
+ * reopen the running application by name or close its borrowed data fork. */
+static int install_seek_source(short *ref) {
+    int e = SetFPos(install_image.input, fsFromStart, install_image.offset);
+    if (!e)
+        *ref = install_image.input;
+    return e;
+}
+
+static __attribute__((noinline)) int install_compare(short ref, const unsigned char *header,
+                                                     unsigned long header_size,
+                                                     unsigned long length,
+                                                     unsigned long *metadata) {
+    unsigned char block[2048] __attribute__((aligned(2)));
+    if (header_size > length || length != install_image.length ||
+        memcmp(header, install_image.bytes, header_size))
+        return paramErr;
+    UpdateCRC32 crc;
+    if (install_image.final_read) {
+        update_crc32_init(&crc);
+        update_crc32_bytes(&crc, header, header_size);
+    }
+    for (unsigned long at = header_size; at < length;) {
+        long n = length - at > sizeof block ? sizeof block : length - at;
+        long want = n;
+        int e = FSRead(ref, &n, block);
+        if (e || n != want)
+            return e ? e : ioErr;
+        if (memcmp(install_image.bytes + at, block, n))
+            return paramErr;
+        if (install_image.final_read)
+            update_crc32_bytes(&crc, block, n);
+        at += n;
+        if (module_poll())
+            return userCanceledErr;
+    }
+    if (install_image.final_read) {
+        if (update_crc32_sum(&crc) != install_image.expected_crc)
+            return paramErr;
+        install_image.crc_checked = 1;
+    }
+    *metadata = install_image.metadata;
+    return 0;
+}
+
+static void install_remember(const unsigned char *bytes, unsigned long length) {
+    if (install_image.bytes && length <= install_image.length - install_image.used) {
+        memcpy(install_image.bytes + install_image.used, bytes, length);
+        install_image.used += length;
+    }
+}
+#endif
 /* Full verification uses bounded reads, never an executable allocation.
    Separate stack frame: ordinary command launches do not reserve this buffer. */
 static __attribute__((noinline)) int
@@ -164,6 +235,9 @@ module_verify_payload(short ref, unsigned long size, unsigned long nr, unsigned 
         if (e || length != want) {
             return e ? e : ioErr;
         }
+#ifdef CLARICE_OFFLINE_INSTALLER
+        install_remember(block, length);
+#endif
         checksum = clx_hash(checksum, block, length);
         left -= length;
         if (module_poll()) {
@@ -180,6 +254,9 @@ module_verify_payload(short ref, unsigned long size, unsigned long nr, unsigned 
         if (e || length != want) {
             return e ? e : ioErr;
         }
+#ifdef CLARICE_OFFLINE_INSTALLER
+        install_remember(block, length);
+#endif
         checksum = clx_hash(checksum, block, length);
         if (metadata_hash)
             *metadata_hash = clx_hash(*metadata_hash, block, length);
@@ -212,6 +289,9 @@ module_verify_payload(short ref, unsigned long size, unsigned long nr, unsigned 
         if (e || length != want) {
             return e ? e : ioErr;
         }
+#ifdef CLARICE_OFFLINE_INSTALLER
+        install_remember(block, length);
+#endif
         checksum = clx_hash(checksum, block, length);
         if (metadata_hash)
             *metadata_hash = clx_hash(*metadata_hash, block, length);
@@ -264,14 +344,31 @@ static int module_load_selected_source(const char *path, int argc, char **argv, 
     const char *reason = "damaged or truncated CLX image";
     unsigned long version = 0, header_size = 32;
     int e = 0;
+#ifdef CLARICE_OFFLINE_INSTALLER
+    const int borrowed =
+        !execute && !embedded && install_image.source && path == install_image.source;
+#else
+    const int borrowed = 0;
+#endif
     if (embedded) {
         total = embedded_size;
         if (total < 32)
             goto close;
         memcpy(header, embedded, 32);
+#ifdef CLARICE_OFFLINE_INSTALLER
+    } else if (borrowed) {
+        total = install_image.length;
+        if (total < 36 || total > 368688L)
+            goto close;
+        e = install_seek_source(&ref);
+        if (!e)
+            e = FSRead(ref, &length, header);
+        if (e || length != 32)
+            goto close;
+#endif
     } else {
         /* Keep this invocation's resolved name for receipt/identity checks. No
-     yield occurs between resolution/open and the first identity check. */
+         * yield occurs between resolution/open and the first identity check. */
         unsigned char pn[256];
         if (selected_native) {
             strcpy(native, selected_native);
@@ -338,7 +435,8 @@ static int module_load_selected_source(const char *path, int argc, char **argv, 
     validation += header_time;
     phase = TickCount();
 
-    if (!embedded && clx_record_path(native, receipt_path) && clx_identity(ref, native, identity)) {
+    if (!borrowed && !embedded && clx_record_path(native, receipt_path) &&
+        clx_identity(ref, native, identity)) {
         eligible = 1;
         if (clx_receipt_read(receipt_path, receipt) && !memcmp(receipt + 8, identity, 32) &&
             !memcmp(receipt + 40, header, 48) && memchr(receipt + 88, 0, 256) &&
@@ -352,8 +450,37 @@ static int module_load_selected_source(const char *path, int argc, char **argv, 
     fast = execute && matched && !clx_fast_blocked && (!*policy || !strcmp(policy, "installed"));
     int stream_check = !execute && !embedded;
     if (stream_check) {
-        e = module_verify_payload(ref, size, nr, ni, clx_u32(header + 24),
-                                  eligible && !matched ? &metadata_hash : 0, &reason);
+        unsigned long *metadata_out = eligible && !matched ? &metadata_hash : NULL;
+#ifdef CLARICE_OFFLINE_INSTALLER
+        if (install_image.bytes) {
+            if (install_image.length != (unsigned long)total)
+                goto close;
+            if (install_image.verified) {
+                e = install_compare(ref, header, header_size, total, &metadata_hash);
+                if (!e) {
+                    /* If the file identity cannot be bound, retain the separate
+                     * post-install CRC pass even for an exact comparison. */
+                    if (!eligible)
+                        install_image.crc_checked = 0;
+                    goto verified;
+                }
+                if (e == userCanceledErr)
+                    status = 130;
+                goto close;
+            }
+            /* The source normally has no launch receipt. Compute the metadata
+             * hash here so an exact destination copy can still receive one. */
+            install_remember(header, header_size);
+            metadata_out = &metadata_hash;
+        }
+#endif
+        e = module_verify_payload(ref, size, nr, ni, clx_u32(header + 24), metadata_out, &reason);
+#ifdef CLARICE_OFFLINE_INSTALLER
+        if (!e && install_image.bytes && install_image.used == install_image.length) {
+            install_image.metadata = metadata_hash;
+            install_image.verified = 1;
+        }
+#endif
         if (e) {
             if (e == userCanceledErr)
                 status = 130;
@@ -530,7 +657,7 @@ verified:
         if (metadata)
             DisposeHandle(metadata);
         metadata = NULL;
-        e = FSClose(ref);
+        e = borrowed ? 0 : FSClose(ref);
         ref = -1;
         if (e) {
             reason = "command close failed";
@@ -591,6 +718,10 @@ verified:
     /* Cancellation can longjmp out of a stream callback. Keep recovery
        inhibited until that command returns to its caller. */
     unsigned char saved_formatting = module_formatting;
+    /* Instruction fetch can still see stale code or unpatched CLX operands
+       on cached 68k CPUs. Publish the relocated image before entering it. */
+    if (LMGetCPUFlag() >= 2 && GetOSTrapAddress(_FlushCodeCache) != GetToolTrapAddress(0xA89F))
+        FlushCodeCache();
     status = ((int (*)(int, char **))(file + entry))(argc, command_argv) & 255;
     module_formatting = saved_formatting;
     service_loading = 0;
@@ -613,7 +744,7 @@ close:
     module_structure_ticks = structure_time;
     if (command_argv)
         DisposePtr((Ptr)command_argv);
-    if (ref >= 0) {
+    if (!borrowed && ref >= 0) {
         int closed = FSClose(ref);
         if (!e)
             e = closed;
@@ -622,7 +753,8 @@ close:
         DisposeHandle(metadata);
     if (file && !embedded)
         DisposePtr((Ptr)file);
-    if (status == 126 && e != memFullErr && !executed && !embedded && !resolve(path, native)) {
+    if (status == 126 && e != memFullErr && !executed && !embedded && !borrowed &&
+        !resolve(path, native)) {
         if (clx_receipt_forget(native)) {
             clx_fast_blocked = 1;
             errsay(

@@ -7,6 +7,7 @@
 #define RECOVERY_POLL() (app_yield()?userCanceledErr:0)
 #include "offline-recovery.inc"
 #include "update/recovery-restore.h"
+#include "installer-payload.inc"
 #include "offline-maintenance.inc"
 #include "offline-backup.inc"
 #include "offline-core-stamp.h"
@@ -65,12 +66,27 @@ static int offline_marker(const char *text) {
         e = x;
     return e ? e : update_flush(path);
 }
-static int offline_ready(const char *target, uint32_t build) {
+static int offline_ready(const char *target, uint32_t build, const UpdatePlan *verified) {
+    /* Service the last safe cancellation before publishing the ready marker.
+       From here through activation the transaction must finish or recover. */
+    if (app_install_commit())
+        return userCanceledErr;
     RepoRecord core;
     memset(&core, 0, sizeof core);
     core.core = 1;
     strcpy(core.name, "Clarice");
     core.version = build;
+    /* Never certify an existing installation from its build number. Even
+       a resumed transaction must identify this exact sealed Core. */
+    if (verified && build == offline_core_build && verified->build == build &&
+        !strcmp(verified->target, target) && verified->data_size == offline_core_data_size &&
+        verified->data_crc == offline_core_data_crc &&
+        verified->resource_size == offline_core_resource_size &&
+        verified->resource_crc == offline_core_resource_crc) {
+        core.size = REPO_CORE_FORKS;
+        core.crc = repo_core_receipt(build, offline_core_data_size, offline_core_data_crc,
+                                     offline_core_resource_size, offline_core_resource_crc);
+    }
     char row[256], text[768];
     int e = repo_line(&core, row, sizeof row);
     if (e)
@@ -174,7 +190,7 @@ static int offline_resume(const char *target, int *finished) {
     int saved = !b && (uint32_t)previous.hFileInfo.ioDirID == pending.original_id &&
                 previous.hFileInfo.ioFlMdDat == pending.original_modified;
     if (!a && !update_verify_candidate(target, &pending)) {
-        e = offline_ready(target, pending.build);
+        e = offline_ready(target, pending.build, &pending);
         if (!e)
             *finished = 1;
         return e;
@@ -194,7 +210,7 @@ static int offline_resume(const char *target, int *finished) {
     if ((uint32_t)current.hFileInfo.ioDirID != pending.original_id ||
         current.hFileInfo.ioFlMdDat != pending.original_modified)
         return paramErr;
-    e = offline_ready(target, pending.build);
+    e = offline_ready(target, pending.build, &pending);
     if (e)
         return e;
     UpdateOps ops = {0, offline_probe, offline_check, offline_closed, offline_move, offline_flush};
@@ -205,7 +221,8 @@ static int offline_resume(const char *target, int *finished) {
 }
 static int offline_install_directory(char target[256], int repair, const char *core,
                                      const char *data, int full_backup,
-                                     const char *payload_folder) {
+                                     const InstallerPayload *payload) {
+    const char *payload_folder = payload->folder;
     unsigned steps = sizeof standard_commands / sizeof *standard_commands - 1 + 4;
     app_install_progress("Checking installation and recovery", 1, steps);
     char own[256], source[PATH_CAP], kit[PATH_CAP];
@@ -362,6 +379,14 @@ static int offline_install_directory(char target[256], int repair, const char *c
         return e;
     int changes;
     app_install_progress("Checking standard tools", 1, steps);
+    if (*payload_folder) {
+        for (unsigned i = 0; i < RELEASE_COUNT; i++) {
+            if (payload->tools[i].size != update_be32(manifest + 56 + 32 * i + 24))
+                return paramErr;
+            tools[i].input = payload->input;
+            tools[i].offset = payload->tools[i].offset;
+        }
+    }
     e = offline_tools_plan(kit, manifest, tools, repair, &changes);
     if (e)
         return e;
@@ -383,7 +408,7 @@ static int offline_install_directory(char target[256], int repair, const char *c
     if (present && !copy && !migrating && !changes) {
         /* Adopt exact legacy files into the catalog; do not rotate recovery. */
         e = offline_tools_install(kit, manifest, tools, repair);
-        return e ? e : offline_ready(target, installed);
+        return e ? e : offline_ready(target, installed, NULL);
     }
     if (present) {
         char media[256];
@@ -434,7 +459,7 @@ static int offline_install_directory(char target[256], int repair, const char *c
         return e;
     if (!copy) {
         say("Installed core is the same build or newer; kept unchanged.\n");
-        return offline_ready(target, installed);
+        return offline_ready(target, installed, NULL);
     }
     app_install_progress("Copying and checking Clarice Core", steps - 2, steps);
     say("Copying and checking Clarice Core (both forks)...\n");
@@ -493,7 +518,7 @@ static int offline_install_directory(char target[256], int repair, const char *c
         if (e)
             return e;
     }
-    e = offline_ready(target, build);
+    e = offline_ready(target, build, &offline_plan);
     if (e)
         return e;
     app_install_progress("Activating verified installation", steps - 1, steps);
@@ -509,14 +534,87 @@ static int offline_install_directory(char target[256], int repair, const char *c
     return 0;
 }
 
-#include "installer-payload.inc"
+/* This is a read-only lower bound. Actual allocation depends on the old
+   files, full backup, HFS allocation blocks and any saved recovery set. */
+static int installer_free_kib(const char *path, short *volume, unsigned long *available) {
+    int e = update_volume(path, volume);
+    if (e)
+        return e;
+    HParamBlockRec pb = {0};
+    pb.volumeParam.ioVRefNum = *volume;
+    e = PBHGetVInfoSync(&pb);
+    if (e)
+        return e;
+    if (pb.volumeParam.ioVAtrb & 0x8080)
+        return wPrErr;
+    if (pb.volumeParam.ioVFSID || pb.volumeParam.ioVSigWord != 0x4244)
+        return paramErr;
+    *available = (unsigned long)(unsigned short)pb.volumeParam.ioVFrBlk *
+                 (pb.volumeParam.ioVAlBlkSiz / 512) / 2;
+    return 0;
+}
+
+int shell_install_details(const char *core, const char *data, InstallDetails *details) {
+    char source[256];
+    memset(details, 0, sizeof *details);
+    details->tools = RELEASE_COUNT;
+    int e = offline_backup_source(core, data, source, &details->installed);
+    if (!e) {
+        details->previous = 1;
+        details->repair = details->installed == offline_core_build && !strcmp(source, core);
+    } else if (e != fnfErr)
+        return e;
+    short dest, scratch;
+    e = installer_free_kib(core, &dest, &details->available_kib);
+    if (e)
+        return e;
+
+    char own[256];
+    e = update_application_path(own);
+    if (e)
+        return e;
+    short ref;
+    e = cli_native_open(own, 0, 0, &ref);
+    if (e)
+        return e;
+    long bytes = 0;
+    e = GetEOF(ref, &bytes);
+    int closed = cli_native_close(ref);
+    if (e || closed)
+        return e ? e : closed;
+    if (bytes < 0 || bytes > 16777216L)
+        return paramErr;
+    if (bytes) {
+        e = installer_payload_parent(own, core);
+        if (e)
+            return e;
+        unsigned long available;
+        e = installer_free_kib(own, &scratch, &available);
+        if (e)
+            return e;
+        unsigned long temporary = ((unsigned long)bytes + 1023) / 1024;
+        if (scratch == dest)
+            details->minimum_kib = temporary;
+        else if (temporary > available) {
+            details->scratch_full = 1;
+            return dskFulErr;
+        }
+    }
+    if (!details->previous)
+        details->minimum_kib +=
+            (offline_core_data_size + offline_core_resource_size + offline_core_tools_size + 1023) /
+            1024;
+    else if (details->installed < offline_core_build)
+        details->minimum_kib += (offline_core_data_size + offline_core_resource_size + 1023) / 1024;
+    return details->minimum_kib > details->available_kib ? dskFulErr : 0;
+}
 
 int shell_install_offline(char target[256], int repair, const char *core, const char *data,
                           int full_backup) {
     InstallerPayload payload;
-    int e = installer_payload_open(&payload);
+    int e = installer_payload_open(&payload, core);
     if (!e)
-        e = offline_install_directory(target, repair, core, data, full_backup, payload.folder);
+        e = offline_install_directory(target, repair, core, data, full_backup, &payload);
     int cleanup = installer_payload_close(&payload);
     if (cleanup) {
         errsay("Installer scratch files retained; remove after recovery: native:");
