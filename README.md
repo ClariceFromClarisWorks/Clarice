@@ -5,16 +5,41 @@ System 6 or System 7.** It runs as a native Macintosh application. You can
 write shell scripts, pipe text between utilities, edit files in `vi` and
 transfer them over a network or serial connection.
 
-The shell and utilities run locally, even on a standalone Mac. Paths refer
-to the same HFS files you see in Finder. Clarice uses the Macintosh File
-Manager to handle both forks and Finder metadata. A Unix-style byte stream
-normally carries just the data fork.
+[Download v0.9.4](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.9.4) · [Installation](INSTALL.md) · [Why Clarice?](#why-i-built-clarice) · [Command inventory](#command-inventory) · [Build](#build-from-source) · [Porting](#developing-clarice-and-porting-commands) · [Releases](#release-registry)
 
-The design target is an **8 MHz Macintosh SE, 4 MiB RAM, System 6.0.8 and
-HFS**. Under MultiFinder, Core and the active utility share a 768 KiB
-application partition. With Finder alone, Clarice can use more memory.
+## Why I built Clarice
 
-[Download v0.9.4](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.9.4) · [Installation](INSTALL.md) · [Command inventory](#command-inventory) · [Build](#build-from-source) · [Porting](#developing-clarice-and-porting-commands) · [Releases](#release-registry)
+I bought a few compact Macs and PowerBooks, all with something wrong with
+them. I learnt to replace capacitors and track down faults on the boards.
+Getting each Mac to boot again was a thrill. Then I wanted to sit down
+and actually use it.
+
+On an 8 MHz Mac, opening Finder window after Finder window just to reach
+a file could take ages. I wanted to download an archive, work out why
+Finder didn't recognise it and unpack it, all from the same prompt.
+
+Today I can fetch a StuffIt archive over HTTP with `wget`. A quick
+`ls -la` shows its Finder type and creator codes, file flags and the
+sizes of both the data and resource forks. If the codes are missing,
+I can restore them with `hfsattrib`. For formats that `macarchive`
+supports, I can unpack the archive right there and open the files in Finder.
+
+### How does Clarice compare to MacRelix, MacShell and MacMiNT?
+
+- **MacRelix** can run both ends of a pipe at once. Clarice runs each
+  stage in turn, so the next command waits for the previous one to finish.
+- **MacShell** uses classic Mac paths such as `Archive:Weather:Readings`.
+  Clarice gives the same file a Unix-style path, `/mnt/Archive/Weather/Readings`.
+- **MacMiNT** runs shells such as `tcsh` on the MiNT kernel. Clarice runs
+  directly as a Macintosh application, with no Unix accounts or root user.
+
+My priority is keeping everyday commands responsive on an **8 MHz
+Macintosh SE with 4 MiB of RAM, System 6.0.8 and HFS**. The shell and
+utilities run locally, even on a standalone Mac. Under MultiFinder, Core
+and the active utility share a 768 KiB application partition. With Finder
+alone, Clarice can use more memory.
+
+## Getting started
 
 **Clarice 0.9.4** (build 2026112173) has
 **60 built-in names and 65 standard utilities**. The
@@ -161,6 +186,9 @@ input.
 ## HFS and the Unix namespace
 
 [Clarice paths](src/namespace.inc) map to native HFS catalog entries.
+Clarice uses the Macintosh File Manager to handle both forks and Finder
+metadata. A Unix-style byte stream normally carries just the data fork.
+
 `/home`, `/bin`, `/etc` and `/tmp` are directories in **Clarice Data**.
 `/mnt` exposes the volumes mounted in Finder, including the startup disk.
 Scripts can reach files outside Clarice Data through `/mnt`.
