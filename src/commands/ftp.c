@@ -3,9 +3,9 @@
 #include "mac-files.h"
 #include "network/native.h"
 extern long cli_read(int, void *, unsigned long);
-extern int cli_isatty(int);
+extern int cli_isatty(int), cli_read_password(char *, unsigned);
 #define progress_clock cli_ticks
-#define progress_tty() cli_isatty(2)
+#define progress_tty() (cli_isatty(1) && cli_isatty(2))
 #define progress_row app_progress
 #define progress_columns app_columns
 #define PROGRESS_ETA 1
@@ -265,7 +265,77 @@ static int login(const char *host, unsigned short port, const char *user, char *
     return 1;
 }
 
-enum Request { FAILED, FINISHED, DOWNLOAD, UPLOAD, LISTING };
+enum Request { FAILED, FINISHED, DOWNLOAD, UPLOAD, LISTING, UPLOAD_LEAF };
+
+struct Session {
+    char line[1024];
+    char directory[PATH_CAP];
+};
+
+/* Keep local FTP navigation private to the session. Absolute and native paths
+ * retain the shell's normal meaning even after lcd. */
+static const char *local_path(const char *directory, const char *path, char *joined) {
+    if (!directory[0] || path[0] == '/' || !strncmp(path, "native:", 7))
+        return path;
+    return join_path(directory, path, joined) ? NULL : joined;
+}
+
+static int local_directory(struct Session *session, const char *path) {
+    char joined[PATH_CAP], native[PATH_CAP], canonical[PATH_CAP];
+    CInfoPBRec pb;
+    path = local_path(session->directory, path, joined);
+    if (!path || resolve_ex(path, native, canonical, 1) || info(native, &pb) || !isdir(&pb))
+        return 0;
+    strcpy(session->directory, canonical);
+    say(canonical);
+    say("\n");
+    return 1;
+}
+
+/* A derived name must mean the same literal leaf on both systems. Explicit
+ * paths still use the full Clarice path grammar, including percent escapes. */
+static const char *transfer_leaf(const char *path) {
+    const char *leaf = strrchr(path, '/');
+    leaf = leaf ? leaf + 1 : path;
+    size_t n = strlen(leaf);
+    if (!n || n > 31 || !strcmp(leaf, ".") || !strcmp(leaf, "..") || leaf[0] == ' ' ||
+        leaf[n - 1] == ' ' || strpbrk(leaf, ":%\\*?[]"))
+        return NULL;
+    return leaf;
+}
+
+/* SIZE can detect an existing file, but 550 does not guarantee that STOR
+ * will create a new file. Require a deliberate choice for inferred uploads. */
+static int confirm_upload(const char *remote) {
+    if (!cli_isatty(0) || !cli_isatty(2)) {
+        failure = "specify the remote name for a scripted upload";
+        return -1;
+    }
+    int code = command("SIZE", remote);
+    if (code < 0 || code == 421)
+        return -1;
+    if (code != 550) {
+        errsay(code == 213 ? "ftp: remote file exists. Use an explicit destination.\n"
+                           : "ftp: cannot check remote name. Specify the destination.\n");
+        return 0;
+    }
+    errsay("Upload as ");
+    errsay(remote);
+    errsay("? Server may overwrite [y/N] ");
+    if (output_error)
+        return -1;
+    char answer[1024];
+    long n = cli_read(0, answer, sizeof answer);
+    if (n < 0) {
+        poll();
+        failure = "reading upload confirmation";
+        return -1;
+    }
+    if (n == 2 && (answer[0] == 'y' || answer[0] == 'Y') && answer[1] == '\n')
+        return 1;
+    say("Upload skipped.\n");
+    return 0;
+}
 
 /* Commands use at most two operands. Quotes are for literal spaces only.
  * Do not pass remote filenames to the shell or expand wildcards. */
@@ -299,7 +369,8 @@ static int wildcard(const char *path) {
     return 0;
 }
 
-static enum Request next_request(char *input, const char **local, const char **remote) {
+static enum Request next_request(struct Session *session, const char **local, const char **remote) {
+    char *input = session->line;
     int tty = cli_isatty(0);
     for (;;) {
         unsigned n = 0;
@@ -338,10 +409,20 @@ static enum Request next_request(char *input, const char **local, const char **r
                 continue;
             return FINISHED;
         }
-        if (count == 1 && !strcmp(args[0], "quit"))
+        if (count == 1 && (!strcmp(args[0], "quit") || !strcmp(args[0], "bye")))
             return expected(command("QUIT", NULL), 221) ? FINISHED : FAILED;
         if (count == 1 && !strcmp(args[0], "help")) {
-            say("pwd, cd DIR, ls [DIR], get REMOTE NEW_LOCAL, put LOCAL REMOTE,\nmkdir DIR, rmdir DIR, delete FILE, rename OLD NEW, quit\n");
+            say("pwd, cd DIR, ls [DIR], lpwd, lcd DIR, get REMOTE [NEW_LOCAL],\n"
+                "put LOCAL [REMOTE], mkdir DIR, rmdir DIR, delete FILE, rename OLD NEW, bye, quit\n");
+            continue;
+        }
+        if ((count == 1 && !strcmp(args[0], "lpwd")) || (count == 2 && !strcmp(args[0], "lcd"))) {
+            if (!local_directory(session, count == 1 ? "." : args[1])) {
+                failure = "local directory unavailable";
+                if (!tty)
+                    return FAILED;
+                errsay("ftp: local directory unavailable\n");
+            }
             continue;
         }
         const char *verb = NULL;
@@ -393,12 +474,20 @@ static enum Request next_request(char *input, const char **local, const char **r
             *remote = count == 2 ? args[1] : NULL;
             return LISTING;
         }
-        if (count == 3 && (!strcmp(args[0], "put") || !strcmp(args[0], "get"))) {
+        if ((count == 2 || count == 3) && (!strcmp(args[0], "put") || !strcmp(args[0], "get"))) {
             int put = args[0][0] == 'p';
-            *remote = args[put ? 2 : 1];
-            *local = args[put ? 1 : 2];
+            const char *target = count == 3 ? args[2] : transfer_leaf(args[1]);
+            if (!target) {
+                failure = "specify an unambiguous destination";
+                if (!tty)
+                    return FAILED;
+                errsay("ftp: specify an unambiguous destination\n");
+                continue;
+            }
+            *remote = put ? target : args[1];
+            *local = put ? args[1] : target;
             if (strlen(*remote) <= 900)
-                return put ? UPLOAD : DOWNLOAD;
+                return !put ? DOWNLOAD : count == 2 ? UPLOAD_LEAF : UPLOAD;
         }
         failure = "invalid command (try help)";
         if (!tty)
@@ -426,39 +515,64 @@ int clarice_main(int argc, char **argv) {
     at = have = cancelled = mac_error = 0;
     progress_enabled = 0;
     failure = "invalid arguments";
-    const char *user = "anonymous", *host, *remote = NULL, *local = NULL;
-    char *input = NULL;
-    int interactive = 0;
+    const char *user = NULL, *host, *remote = NULL, *local = NULL;
+    struct Session *session = NULL;
+    const char *name = strrchr(argv[0], '/');
+    name = name ? name + 1 : argv[0];
+    int get_alias = !strcasecmp(name, "ftpget"), put_alias = !strcasecmp(name, "ftpput");
+    int interactive = 0, inferred_upload = 0;
     char password[512] = "clarice@";
-    unsigned short port = 21;
+    unsigned short port = 0;
     int from_stdin = 0, put = 0, owned = 0, started = 0, result = 1, i = 1;
     short file = -1;
     char native[PATH_CAP], canonical[PATH_CAP], stage[PATH_CAP], msg[160];
     unsigned long ip = 0, total = 0, done = 0;
     int known = 0;
     CInfoPBRec pb;
+    if (argc == 2 && !strcmp(argv[1], "--help") && (get_alias || put_alias))
+        return help_output(1,
+                           "Usage: ftpget [OPTIONS] HOST [NEW_LOCAL] REMOTE\n"
+                           "       ftpput [OPTIONS] HOST [REMOTE] LOCAL\n\n"
+                           "The source comes last. Quote names containing spaces.\n"
+                           "  ftpget server /tmp/copy.bin archive.bin\n"
+                           "  ftpput server backup.bin /tmp/copy.bin\n\n"
+                           "  -P PORT           Server port (default 21).\n"
+                           "  -u USER           Default anonymous. Named logins prompt privately.\n"
+                           "  --password-stdin  Read the password from the first input line.\n\n"
+                           "Omit the destination to use a simple leaf of up to 31 bytes.\n"
+                           "Downloads never replace. Uploads may overwrite remote files.\n"
+                           "Inferred uploads need confirmation. Scripts must give both names.\n"
+                           "Passive binary FTP sends data forks only. Use MacBinary for both.\n"
+                           "Passwords and files travel in clear text. Use a trusted network.\n"
+                           "Exit status: 0 success, 1 failure, 2 usage, 130 cancelled.\n");
     if (argc == 2 && !strcmp(argv[1], "--help"))
         return help_output(
-            1, "Usage: ftp [OPTIONS] HOST\n"
+            1, "Usage: ftp [OPTIONS] [USER@]HOST [PORT]\n"
                "       ftp [OPTIONS] get HOST REMOTE NEW_LOCAL\n"
                "       ftp [OPTIONS] put HOST LOCAL REMOTE\n"
                "\n"
+               "Between Clarice Macs on a trusted network:\n"
+               "  Server: ftpd --preferences (share a folder and allow the client)\n"
+               "  Client: ftp clarice@server 2121 (use the configured port)\n"
+               "  At ftp> try ls, get sample.bin, then bye.\n\n"
                "Transfer binary data forks. Use MacBinary for both forks.\n"
                "Use a trusted network. Passwords and files travel in clear text.\n"
                "\n"
                "Options:\n"
-               "  -u USER\tDefault anonymous. Any other user requires --password-stdin.\n"
-               "  -P PORT\tConnect to PORT (default 21).\n"
-               "  --password-stdin\tRead the first input line as the password (up to 511 "
+               "  -u USER\tDefault anonymous. Named users get a hidden terminal prompt.\n"
+               "  -P PORT\tUse instead of a positional port. Default 21.\n"
+               "  --password-stdin\tRead the first line as the password for scripts (up to 511 "
                "bytes). In session mode, later lines are commands.\n"
                "\n"
                "At the FTP prompt:\n"
-               "  pwd, cd DIR, ls [DIR]\n"
-               "  get REMOTE NEW_LOCAL, put LOCAL REMOTE\n"
-               "  mkdir DIR, rmdir DIR, rename OLD NEW, delete FILE, help, quit\n"
+               "  pwd, cd DIR, ls [DIR], lpwd, lcd DIR\n"
+               "  get REMOTE [NEW_LOCAL], put LOCAL [REMOTE]\n"
+               "  mkdir DIR, rmdir DIR, rename OLD NEW, delete FILE, help, bye, quit\n"
                "\n"
                "Quote spaces. Use one command per line (up to 1023 bytes).\n"
-               "Downloads need a new name. Uploads may overwrite remote files.\n"
+               "Omit a name to use the last path component. Downloads never replace.\n"
+               "For put with one name, confirm with y. Scripts need both names.\n"
+               "Uploads may overwrite remote files. lcd affects this FTP session only.\n"
                "Failure ends the session and may leave a partial upload.\n"
                "An unverified upload returns 1. Check the server before retrying.\n"
                "Passive FTP only. Idle timeout 30 seconds. DNS can delay Ctrl+C.\n"
@@ -485,9 +599,45 @@ int clarice_main(int argc, char **argv) {
         }
         i++;
     }
-    if (argc - i == 1 && strcmp(argv[i], "get") && strcmp(argv[i], "put")) {
+    if (get_alias || put_alias) {
+        if (argc - i != 2 && argc - i != 3) {
+            result = 2;
+            goto done;
+        }
+        /* BusyBox places the optional destination before the source.
+         * Normalise once, then follow the same one-shot transfer path. */
+        host = argv[i++];
+        put = put_alias;
+        const char *source = argv[argc - 1];
+        int inferred = i == argc - 1;
+        const char *destination = inferred ? transfer_leaf(source) : argv[i];
+        if (!destination || !*destination || !*source || !clean(source) || !clean(destination)) {
+            failure = "specify a valid source and destination";
+            result = 2;
+            goto done;
+        }
+        local = put ? source : destination;
+        remote = put ? destination : source;
+        inferred_upload = put && inferred;
+        if (strlen(remote) > 900 || (inferred_upload && (!cli_isatty(0) || !cli_isatty(2)))) {
+            failure = inferred_upload ? "specify the remote name for a scripted upload"
+                                      : "remote path too long";
+            result = 2;
+            goto done;
+        }
+    } else if ((argc - i == 1 || argc - i == 2) && strcmp(argv[i], "get") &&
+               strcmp(argv[i], "put")) {
         interactive = 1;
         host = argv[i];
+        if (argc - i == 2) {
+            unsigned long n;
+            if (port || !decimal(argv[i + 1], &n) || !n || n > 65535) {
+                failure = "expected one port from 1 to 65535";
+                result = 2;
+                goto done;
+            }
+            port = n;
+        }
     } else {
         if (argc - i != 4 || (!strcmp(argv[i], "get") ? 0 : strcmp(argv[i], "put"))) {
             result = 2;
@@ -502,16 +652,49 @@ int clarice_main(int argc, char **argv) {
             goto done;
         }
     }
-    if (!*user || !clean(user) || strlen(user) > 500) {
+    if (!port)
+        port = 21;
+    io = cli_alloc(sizeof *io + (interactive ? sizeof *session : 0));
+    if (!io) {
+        failure = "insufficient memory";
+        goto done;
+    }
+    if (interactive) {
+        session = (struct Session *)(io + 1);
+        session->directory[0] = 0;
+        const char *separator = strchr(host, '@');
+        if (separator) {
+            size_t length = separator - host;
+            if (user || !length || length > 500 || strchr(host, ':')) {
+                failure = "use one username and no inline password";
+                result = 2;
+                goto done;
+            }
+            /* The first command line is read only after login returns. */
+            memcpy(session->line, host, length);
+            session->line[length] = 0;
+            user = session->line;
+            host = separator + 1;
+        }
+    }
+    if (!user)
+        user = "anonymous";
+    if (!*user || !clean(user) || strlen(user) > 500 || !*host || !clean(host) ||
+        strpbrk(host, "@: /")) {
         result = 2;
         goto done;
     }
-    if (strcmp(user, "anonymous") && !from_stdin) {
-        failure = "non-anonymous login requires --password-stdin";
+    if ((strcmp(user, "anonymous") || from_stdin) && cli_isatty(0)) {
+        failure = "hidden password input unavailable or incomplete";
+        if (cli_read_password(password, sizeof password) || !clean(password)) {
+            poll();
+            goto done;
+        }
+    } else if (!from_stdin && strcmp(user, "anonymous")) {
+        failure = "non-anonymous login requires --password-stdin with redirected input";
         result = 2;
         goto done;
-    }
-    if (from_stdin) {
+    } else if (from_stdin) {
         unsigned n = 0;
         for (;;) {
             char c;
@@ -524,8 +707,8 @@ int clarice_main(int argc, char **argv) {
             }
             if (!k || c == '\n')
                 break;
-            if (n + 1 >= sizeof password) {
-                failure = "password too long";
+            if (!c || n + 1 >= sizeof password) {
+                failure = "invalid or oversized password";
                 goto done;
             }
             password[n++] = c;
@@ -538,30 +721,36 @@ int clarice_main(int argc, char **argv) {
             goto done;
         }
     }
-    /* Keep ordinary batch preflight ahead of login. Interactive transfers
-       share the connection but never share file or stage ownership. */
-    io = cli_alloc(sizeof *io + (interactive ? 1024 : 0));
-    if (!io) {
-        failure = "insufficient memory";
-        goto done;
-    }
     if (interactive) {
-        input = (char *)(io + 1);
         if (!login(host, port, user, password, &ip))
             goto done;
     }
     for (;;) {
         int listing = 0, cr = 0;
         if (interactive) {
-            enum Request request = next_request(input, &local, &remote);
+            enum Request request = next_request(session, &local, &remote);
             if (request == FAILED)
                 goto done;
             if (request == FINISHED) {
                 result = 0;
                 break;
             }
-            put = request == UPLOAD;
+            put = request == UPLOAD || request == UPLOAD_LEAF;
             listing = request == LISTING;
+            if (!listing) {
+                local = local_path(session->directory, local, stage);
+                if (!local) {
+                    failure = "local path too long";
+                    goto done;
+                }
+            }
+            if (request == UPLOAD_LEAF) {
+                int approved = confirm_upload(remote);
+                if (approved < 0)
+                    goto done;
+                if (!approved)
+                    continue;
+            }
         }
         if (!listing) {
             failure = "local path";
@@ -583,6 +772,10 @@ int clarice_main(int argc, char **argv) {
             } else {
                 if (!mac_error) {
                     failure = "destination exists (not overwritten)";
+                    if (interactive && cli_isatty(0)) {
+                        errsay("ftp: destination exists. Choose a new local name.\n");
+                        continue;
+                    }
                     goto done;
                 }
                 if (mac_error != fnfErr)
@@ -592,6 +785,14 @@ int clarice_main(int argc, char **argv) {
         }
         if (!interactive && !login(host, port, user, password, &ip))
             goto done;
+        if (inferred_upload) {
+            int approved = confirm_upload(remote);
+            if (approved <= 0) {
+                if (!approved)
+                    failure = "upload not confirmed";
+                goto done;
+            }
+        }
         int c;
         if (!put && !listing) {
             c = command("SIZE", remote);

@@ -31,13 +31,7 @@ typedef struct {
 } Member;
 enum { CONTROL_AT = sizeof(Request), FRAME_AT = 0, DATA_AT = FRAME_AT + sizeof(Frame) };
 
-static int exchange_io(short ref, long offset, void *p, long size, int writing) {
-    long n = size;
-    int e = SetFPos(ref, fsFromStart, offset);
-    if (!e)
-        e = writing ? FSWrite(ref, &n, p) : FSRead(ref, &n, p);
-    return e ? e : n == size ? 0 : ioErr;
-}
+#include "../../../worker-io.h"
 static int job_name(const char *app, char path[256], const char *leaf) {
     const char *last = strrchr(app, ':');
     if (!last || last - app + 1 + strlen(leaf) + 1 > 256)

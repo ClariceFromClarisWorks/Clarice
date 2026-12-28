@@ -8,8 +8,8 @@ static int volume_drive(const HParamBlockRec *pb) {
     DrvQEl *d = find_drive(id);
     if (!d || d->dQRefNum != pb->volumeParam.ioVDRefNum || d->dQFSID)
         return 0;
-    unsigned state = ((const unsigned char *)d)[-3];
-    return state && state < 0xfc ? id : 0;
+    unsigned state = drive_media_state(d);
+    return drive_media_present(state) ? id : 0;
 }
 
 static void volume_source(const HParamBlockRec *pb, char *out) {
@@ -133,7 +133,7 @@ static int block_listing(void) {
         BlockRow *r = &rows[used++];
         r->drive = d->dQDrive;
         r->ref = d->dQRefNum;
-        r->state = ((const unsigned char *)d)[-3];
+        r->state = drive_media_state(d);
         r->bytes = 0;
         r->mount[0] = 0;
     }
@@ -169,7 +169,7 @@ static int block_listing(void) {
     for (int j = 0; j < used; j++) {
         BlockRow *r = &rows[j];
         unsigned st = r->state;
-        int empty = !st || st >= 0xfc;
+        int empty = !drive_media_present(st);
         int removable = st == 1 || st == 2 || st >= 0xfc || r->ref == -5;
         int fixed = st == 8 || st == 0x48;
         const char *type = r->ref == -5 ? "floppy" : *r->mount ? "volume" : "drive";

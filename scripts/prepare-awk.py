@@ -38,10 +38,11 @@ static inline int port_awk_types(Cell *cell)
         )
     if p.name == "main.c":
         help = (
-            "awk [-F SEP] [-v NAME=VALUE] [-f FILE] [program] [file ...]\n"
+            "awk [--worker] [-F SEP] [-v NAME=VALUE] [-f FILE] [program] [file ...]\n"
             "Process records with One True Awk. Without -f, the first operand is the program. "
             "Input defaults to stdin; - also means stdin.\n"
             "\nOptions:\n"
+            "  --worker\tFirst option only. Use 1536 KiB under local MultiFinder.\n"
             "  -F SEP\tSet the field separator FS.\n"
             "  -v NAME=VALUE\tAssign before BEGIN.\n"
             "  -f FILE\tRead a program file. Repeat to combine files.\n"

@@ -96,8 +96,8 @@ static int serial_stream_open(int port, int writing, short *ref) {
     SerialStream *stream = &serial_streams[port];
     if (session_io)
         return permErr;
-    if (stream->token || cli_service_enabled_slot(1) || serial_driver_open(serial_refs[port][0]) ||
-        serial_driver_open(serial_refs[port][1]))
+    if (stream->token || cli_service_enabled_slot(SERIAL_SLOT) ||
+        serial_driver_open(serial_refs[port][0]) || serial_driver_open(serial_refs[port][1]))
         return fBsyErr;
     if (!writing) {
         stream->ring = cli_alloc(SERIAL_RX_BYTES);

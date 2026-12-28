@@ -33,10 +33,10 @@ for name in $COMMANDS; do
             work/build/pipelines/mktemp-runtime.o
         runtime=work/build/pipelines/mktemp-runtime.o
     fi
-    if [ "$name" = uniq ] || [ "$name" = sleep ]; then
+    if [ "$name" = sort ]; then
         runtime=work/build/pipelines/$name-runtime.o
         m68k-apple-macos-gcc -m68000 -Os -fno-common -ffunction-sections -fdata-sections \
-            -DCLARICE_NO_TEMP_FILES -c src/ports/runtime.c -o "$runtime"
+            -DCLARICE_SORT_SPILL -c src/ports/runtime.c -o "$runtime"
     fi
     source=work/build/pipelines/$name.c
     case "$name" in split | macroman) source=src/ports/$name.c ;; esac

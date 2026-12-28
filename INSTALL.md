@@ -1,12 +1,19 @@
 # Install Clarice
 
-Clarice 0.9.4 (build 2026112173) includes 65 external tools, both archive
-helpers and recovery support. The commands `cat`, `cp` and `ls` now run
+Clarice 0.9.5 (build 2026112212) includes 86 external tools, all three
+helpers and recovery support. The commands `cat`, `cp`, `ls`, `mv` and `rm` run
 inside Clarice. Their usual `/bin` paths still work in commands.
+The installed `ftp` tool also provides `ftpget` and `ftpput`.
+You do not need to install any of these commands separately.
 
-The installer places `ArchiveWorker` and `ArchiveWorker1M` in `/etc/clarice`.
-MultiFinder opens one when needed. Finder alone uses the local archive
-readers. Keep both helpers in place. If a different file already uses one of
+This release adds `diff`, `patch`, `base64`, `uuencode`, `uudecode`,
+`comm`, `paste`, `fold`, `expand`, `unexpand`, `nl`, `rev`, `seq`, `expr`, `dc`,
+`cal`, `xxd`, `vis`, `unvis`, `ed`, `sponge`, `join` and `tar` to the standard install.
+
+The installer places `ArchiveWorker`, `ArchiveWorker1M` and `AwkWorker` in
+`/etc/clarice`. MultiFinder can open an archive helper when needed. Only
+`awk --worker` requests the AWK helper. Finder alone runs these tools
+locally. Keep all three helpers in place. If a different file already uses one of
 those names, preserve it elsewhere and retry the installation.
 
 ## What you need
@@ -17,28 +24,22 @@ temporary files and a backup. Under MultiFinder, Clarice requests a
 768 KiB application partition. Finder alone can give it more memory.
 
 A clean install worked in Snow with a 32 MiB startup disk and a separate
-32 MiB transfer disk. Smaller disks may work. Allow about 3.5 MiB for the
-MacBinary file and another 3.5 MiB for the decoded installer. Allow
+32 MiB transfer disk. Smaller disks may work. Allow about 4.3 MiB for the
+MacBinary file and another 4.3 MiB for the decoded installer. Allow
 additional space for any compressed download.
 
 When you run the installer on HFS, it creates a temporary folder
 beside itself. On the Basilisk II Unix share, it uses the selected
-Core disk for temporary files. Allow about 3 MiB for the unpacked kit,
+Core disk for temporary files. Allow about 4 MiB for the unpacked kit,
 plus space for the installed files and any backup. If the shared folder
 loses Macintosh resource forks, transfer the original download onto HFS
 and decode it there.
 
 ## Install or upgrade
 
-1. Choose one installer for 0.9.4.
-   Transfer it in binary mode to an empty folder on a writable HFS disk.
-
-   - **Clarice-2173-Installer.bin** is the direct MacBinary II download.
-   - **Clarice-2173-Installer.bin.sit** wraps that file in a StuffIt
-     archive. Choose **File > Expand** in StuffIt Expander.
-   - For classic Expander without a MacBinary decoder, use
-     **Clarice-2173-Installer.sit**. It expands to **Install Clarice**.
-
+1. Transfer **Clarice-2212-Installer.bin** in binary mode to an empty
+   folder on a writable HFS disk. If you received a StuffIt wrapper,
+   expand it first using **File > Expand** in StuffIt Expander.
 2. If **Install Clarice** has appeared, continue to step 3. If you see
    the `.bin` file, decode it as MacBinary II. If the Mac has no decoder,
    follow the [HFS image example](#decode-while-copying-to-an-hfs-image)
@@ -81,7 +82,7 @@ Use a new folder and stop on errors.
 ```sh
 hmount Exchange.hda
 hmkdir :Setup
-hcopy -m Clarice-2173-Installer.bin :Setup:
+hcopy -m Clarice-2212-Installer.bin :Setup:
 hls -l :Setup
 humount
 ```
@@ -124,7 +125,9 @@ clarice verify
 help commands
 ```
 
-Check for build **2026112173** in Clarice 0.9.4. Finder
+Check for build **2026112212** in Clarice 0.9.5. On a complete
+installation, expect `Tools passed: 86 of 86` and `Core: verified`.
+Finder
 can keep showing older icons after an upgrade. Use **About Clarice** or
 `clarice --version` to identify the application.
 
@@ -138,6 +141,10 @@ all tools match. Read the individual results before
 deciding whether to repair. On a small screen, use
 `clarice verify > Check` with a new filename, then `less Check`. Press
 `q` to quit. Save Transcript keeps only the retained scrollback.
+
+Try the [offline check](README.md#check-your-mac-offline) with disposable
+files. If installation or a command fails, [report a problem](README.md#report-a-problem)
+using only the relevant details.
 
 If Finder shows an old name or icon, close and reopen the folder.
 To read a text file inside Clarice, use `less` followed by its path.
@@ -165,7 +172,7 @@ Use `clarice recover NAME` to restore its saved copy. The older
 
 ## Update from a configured repository
 
-Use Install Clarice for a complete upgrade to 0.9.4. A repository update
+Use Install Clarice for a complete upgrade to 0.9.5. A repository update
 does not install the two native archive helpers. If you have a compatible
 repository configured, preview it with `clarice update --check`.
 Use `clarice update` to review and accept an upgrade. Keep the previous

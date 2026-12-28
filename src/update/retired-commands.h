@@ -1,4 +1,4 @@
-/* Sealed CLX identities for the 1998 and 2164 retirements. Unknown images
+/* Sealed CLX identities for the 1998, 2164 and 2183 retirements. Unknown images
  * and local overrides stay in place. Never identify a tool by its name alone. */
 #ifndef CLARICE_RETIRED_COMMANDS_H
 #define CLARICE_RETIRED_COMMANDS_H
@@ -6,11 +6,25 @@
 #include <string.h>
 #define COMMAND_RETIREMENT_BUILD 2026111998UL
 #define BUILTIN_RETIREMENT_BUILD 2026112164UL
-enum { RET_WC, RET_TR, RET_SORT, RET_BENCHLS, RET_BENCHSCAN, RET_LS, RET_CAT, RET_CP };
-static const char *const retired_commands[] = {"wc-sbase",  "tr-sbase", "sort-sbase", "benchls",
-                                               "benchscan", "ls",       "cat",        "cp"};
+#define FILE_RETIREMENT_BUILD 2026112183UL
+enum {
+    RET_WC,
+    RET_TR,
+    RET_SORT,
+    RET_BENCHLS,
+    RET_BENCHSCAN,
+    RET_LS,
+    RET_CAT,
+    RET_CP,
+    RET_MV,
+    RET_RM
+};
+static const char *const retired_commands[] = {
+    "wc-sbase", "tr-sbase", "sort-sbase", "benchls", "benchscan", "ls", "cat", "cp", "mv", "rm"};
 #define RETIRED_COUNT (sizeof retired_commands / sizeof retired_commands[0])
 static uint32_t retirement_build(unsigned i) {
+    if (i >= RET_MV)
+        return FILE_RETIREMENT_BUILD;
     return i < RET_LS ? COMMAND_RETIREMENT_BUILD : BUILTIN_RETIREMENT_BUILD;
 }
 static unsigned retired_index(const char *name) {
@@ -59,12 +73,12 @@ static const RetiredImage *retired_stock(unsigned i, uint32_t size, uint32_t crc
                                                            0xf9, 0x04, 0x9f, 0xa4, 0xe5, 0x35, 0x97,
                                                            0x70, 0x28, 0x1f, 0x28, 0x37, 0x5d, 0x95,
                                                            0x86, 0xaa, 0x9a, 0x96}},
-        /* 2029 */
+        /* In 2029, cp, mv and rm shared one command image. */
         {RET_LS, RET_CAT, 17628, 0x3bdebab9UL, {0xc9, 0x07, 0x39, 0xe1, 0x89, 0x8e, 0x09, 0xe2,
                                                 0xa2, 0xd1, 0x55, 0x44, 0xf8, 0xad, 0x70, 0xef,
                                                 0x6c, 0x56, 0x99, 0x5b, 0x4d, 0x9f, 0x21, 0x23,
                                                 0xbe, 0xcc, 0x41, 0xd4, 0xef, 0x3b, 0xb4, 0xba}},
-        {RET_CP, RET_CP, 21208, 0x7f854fa5UL, {0xea, 0xd7, 0x30, 0xf1, 0xdc, 0x2b, 0xdb, 0xd6,
+        {RET_CP, RET_RM, 21208, 0x7f854fa5UL, {0xea, 0xd7, 0x30, 0xf1, 0xdc, 0x2b, 0xdb, 0xd6,
                                                0x49, 0x39, 0x71, 0xc5, 0x53, 0xbf, 0xed, 0x9c,
                                                0xa7, 0xf9, 0x68, 0x32, 0x20, 0x90, 0x27, 0x3d,
                                                0x8a, 0x49, 0x0c, 0x02, 0x12, 0xec, 0xb6, 0x02}},
@@ -99,6 +113,15 @@ static const RetiredImage *retired_stock(unsigned i, uint32_t size, uint32_t crc
                                                0xb6, 0x76, 0x14, 0xd5, 0x3a, 0x74, 0xb6, 0xdd,
                                                0x49, 0x10, 0x13, 0x16, 0x58, 0xf2, 0x85, 0x58,
                                                0xbc, 0xa8, 0x65, 0x99, 0x8d, 0xeb, 0xd9, 0xbd}},
+        /* Matching stock copies in the 2173 release and 2182 development kit. */
+        {RET_MV, RET_MV, 20036, 0x258d4637UL, {0xd4, 0x69, 0x72, 0x60, 0x92, 0x0b, 0xd2, 0xd6,
+                                               0xef, 0xa7, 0x48, 0x87, 0xf9, 0xc8, 0xbd, 0xdc,
+                                               0xa2, 0xc3, 0xab, 0x38, 0x97, 0xe0, 0xe7, 0x83,
+                                               0xeb, 0x21, 0xd4, 0xcb, 0x34, 0x2d, 0x60, 0x1e}},
+        {RET_RM, RET_RM, 10476, 0x863dd172UL, {0xb8, 0xc5, 0xa9, 0xda, 0x59, 0x92, 0x85, 0x8d,
+                                               0x94, 0x96, 0xfe, 0x5b, 0x15, 0xfa, 0x98, 0x1a,
+                                               0x3c, 0x58, 0xd0, 0xf4, 0xa8, 0x12, 0x79, 0xba,
+                                               0x96, 0xc8, 0x83, 0x9a, 0x91, 0x23, 0xee, 0xa2}},
     };
     for (unsigned n = 0; n < sizeof images / sizeof images[0]; ++n) {
         const RetiredImage *p = &images[n];

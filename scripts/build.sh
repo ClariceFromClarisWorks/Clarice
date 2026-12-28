@@ -10,7 +10,7 @@ unset CLARICE_BUILD_COMMANDS
 docker run --rm --pull never --platform linux/amd64 --network none -v "$ROOT:/src" "$IMAGE" sh -ec '
 # Compile the shared traversal once per installed name. Constant dispatch
 # keeps file recognition out of find and expression parsing out of du.
-for name in files mv touch rmdir mkdir rm ln readlink hfsattrib inspect find du file misc \
+for name in files touch rmdir mkdir ln readlink hfsattrib inspect find du file misc \
     free lsadb lsdrivers uname gestalt date macerr hfspath stat lsscsi; do
     source=$name
     flags=-ffunction-sections
@@ -19,7 +19,7 @@ for name in files mv touch rmdir mkdir rm ln readlink hfsattrib inspect find du 
             source=identify
             flags="-DCLARICE_TOOL=\"$name\""
             ;;
-        mv|touch|rmdir|mkdir|rm|ln|readlink|hfsattrib)
+        touch|rmdir|mkdir|ln|readlink|hfsattrib)
             source=files
             flags="-DCLARICE_TOOL=\"$name\""
             ;;
@@ -68,7 +68,7 @@ for name in core df lsblk mount; do
         "$ROOT/work/build/$name.clx" --runtime 1.10
 done
 python3 "$ROOT/scripts/pack-command.py" "$ROOT/work/build/serial.o" "$ROOT/work/build/serial.clx" --runtime 1.0
-for name in files mv touch rmdir mkdir rm ln readlink hfsattrib lsadb lsdrivers \
+for name in files touch rmdir mkdir ln readlink hfsattrib lsadb lsdrivers \
     uname gestalt date macerr hfspath stat lsscsi; do
     python3 "$ROOT/scripts/pack-command.py" "$ROOT/work/build/$name.o" "$ROOT/work/build/$name.clx" --runtime 1.10
 done
@@ -80,7 +80,7 @@ python3 "$ROOT/scripts/pack-command.py" "$ROOT/work/build/free.o" "$ROOT/work/bu
 "$ROOT/scripts/build-awk.sh"
 "$ROOT/scripts/build-pipelines.sh"
 "$ROOT/scripts/build-busybox-tools.sh"
-for name in wc tr; do cp "$ROOT/work/busybox-tools/bb$name.clx" "$ROOT/work/build/bb$name.clx"; done
+for name in wc tr diff; do cp "$ROOT/work/busybox-tools/bb$name.clx" "$ROOT/work/build/bb$name.clx"; done
 "$ROOT/scripts/build-netbsd-sort.sh"
 "$ROOT/scripts/build-less.sh"
 "$ROOT/scripts/build-busybox-vi.sh"
@@ -95,6 +95,14 @@ sh "$ROOT/scripts/build-macarchive.sh" --with-worker
 sh "$ROOT/scripts/build-rsrc.sh"
 sh "$ROOT/scripts/build-busybox-strings.sh"
 sh "$ROOT/scripts/build-busybox-hexdump.sh"
+sh "$ROOT/scripts/build-patch.sh"
+sh "$ROOT/scripts/build-encoding.sh"
+sh "$ROOT/scripts/build-columns.sh"
+sh "$ROOT/scripts/build-formatters.sh"
+sh "$ROOT/scripts/build-numbers.sh"
+sh "$ROOT/scripts/build-bytes.sh"
+sh "$ROOT/scripts/build-editor.sh"
+sh "$ROOT/scripts/build-tar.sh"
 sh "$ROOT/scripts/build-gzip.sh"
 cp "$ROOT/work/busybox-hexdump/hexdump.clx" "$ROOT/work/gzip/gzip.clx" \
     "$ROOT/work/gzip/gunzip.clx" "$ROOT/work/build/"
@@ -105,8 +113,17 @@ cp "$ROOT/work/ftp/ftp.clx" "$ROOT/work/ftp/ftpd.clx" "$ROOT/work/telnet/telnet.
     "$ROOT/work/macarchive/macarchive.clx" "$ROOT/work/build/"
 sh "$ROOT/scripts/build-update.sh"
 
+# Build the worker first so the parent can check its exact resource fork.
 docker run --rm --pull never --platform linux/amd64 --network none -v "$ROOT:/src" "$IMAGE" sh -ec '
-cmake -S /src/src -B /src/work/build \
+cmake -S /src/src -B /src/work/awk-helper -DCLARICE_AWK_WORKER=ON \
+    -DCMAKE_TOOLCHAIN_FILE=/Retro68-build/toolchain/m68k-apple-macos/cmake/retro68.toolchain.cmake
+cmake --build /src/work/awk-helper -j2
+'
+python3 "$ROOT/scripts/stamp-awk-worker.py"
+cp "$ROOT/work/awk-helper/AwkWorker.bin" "$ROOT/work/archive-worker/"
+
+docker run --rm --pull never --platform linux/amd64 --network none -v "$ROOT:/src" "$IMAGE" sh -ec '
+cmake -S /src/src -B /src/work/build -DCLARICE_AWK_STAMP=/src/work/awk-helper/stamp.h \
     -DCMAKE_TOOLCHAIN_FILE=/Retro68-build/toolchain/m68k-apple-macos/cmake/retro68.toolchain.cmake
 cmake --build /src/work/build -j2
 ' >"$ROOT/work/logs/build.log" 2>&1 || {

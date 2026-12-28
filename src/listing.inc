@@ -1068,8 +1068,8 @@ static int df_device_width(void) {
         if (id < 10 || d->dQFSID || d->dQRefNum >= 0)
             continue;
         int needed = id < 100 ? 13 : id < 1000 ? 14 : id < 10000 ? 15 : 16;
-        unsigned state = ((const unsigned char *)d)[-3];
-        if (needed > width && state && state < 0xfc && find_drive(id))
+        unsigned state = drive_media_state(d);
+        if (needed > width && drive_media_present(state) && find_drive(id))
             width = needed;
     }
     return width;

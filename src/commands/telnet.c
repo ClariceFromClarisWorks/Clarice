@@ -423,6 +423,9 @@ int clarice_main(int argc, char **argv) {
     if (argc == 2 && !strcmp(argv[1], "--help"))
         return help_output(
             1, "Usage: " TELNET_FORMS "\n"
+               "Between Clarice Macs on a trusted network:\n"
+               "  Server: telnetd --preferences (allow the client and set a password)\n"
+               "  Client: telnet server 2323 (use the configured port)\n\n"
                "Open a monochrome VT100 terminal (default port 23). Use a trusted host. "
                "No encryption. Set the window size before connecting.\n"
                "Press Ctrl+] then q to disconnect. Command-period cancels locally. DNS "
@@ -447,9 +450,6 @@ int clarice_main(int argc, char **argv) {
                "In line mode Ctrl+U clears input. Lines over 512 bytes are discarded.\n"
                "Both streams need terminals. No colour, UTF-8, transfers or autologin.\n"
                "Incomplete controls time out after 30 seconds. Overflow ends the session.\n"
-               "\n"
-               "Example for a Clarice server:\n"
-               "  telnet server 2323\n"
                "\n"
                "Exit status: 0 closed, 1 error, 2 usage, 130 cancelled.\n");
     while (argc > 1 && argv[1][0] == '-') {

@@ -31,17 +31,18 @@ int port_fileno(FILE *fp) {
     for (int i = 0; i < 3; i++)
         if (fp && streams[i].fp == fp)
             return i;
-    for (Stream *s = extra_streams; s; s = s->next)
-        if (fp && s->fp == fp && s->kind == 4)
-            return s->fd;
     errno = EBADF;
     return -1;
 }
-#define TEMP_LIMIT 20
 static int *descriptors, descriptor_capacity; /* native reference + 1; zero unused */
-/* Byte filters never create temporaries. Omit the table and its cleanup
-   together so a future temp-file import cannot silently lose its owner. */
-#ifndef CLARICE_NO_TEMP_FILES
+/* Sort spill files and the diff stdin copy share ownership. Keep creation and
+   cleanup together so a new caller cannot silently omit cleanup. */
+#if defined(CLARICE_SORT_BATCH) || defined(CLARICE_SORT_SPILL) || defined(CLARICE_DIFF)
+#ifdef CLARICE_DIFF
+#define TEMP_LIMIT 1
+#else
+#define TEMP_LIMIT 20
+#endif
 #ifdef CLARICE_SORT_BATCH
 /* cli_temp_create needs 64 bytes per name. In-memory sorts need no table.
    Allocate before creating the first file so cancellation always has an owner. */
@@ -191,7 +192,6 @@ static int stream_read(void *cookie, char *buf, int n) {
     yield_now();
     errno = 0;
     long got = s->kind == 3   ? 0
-               : s->kind == 4 ? port_read(s->fd, buf, n)
                : s->kind == 1 ? cli_file_read(s->fd, buf, n)
                               : cli_read(s->fd, buf, n);
     if (got < 0) {
@@ -207,7 +207,6 @@ static int stream_write(void *cookie, const char *buf, int n) {
     yield_now();
     errno = 0;
     long put = s->kind == 3   ? n
-               : s->kind == 4 ? port_write(s->fd, buf, n)
                : s->kind == 1 ? cli_file_write(s->fd, buf, n)
                               : cli_write(s->fd, buf, n);
     if (put < 0) {
@@ -220,10 +219,7 @@ static int stream_write(void *cookie, const char *buf, int n) {
 }
 static int stream_close(void *cookie) {
     Stream *s = cookie;
-    int rc = s->fd < 0      ? 0
-             : s->kind == 4 ? port_close(s->fd)
-             : s->kind == 1 ? cli_file_close(s->fd)
-                            : 0;
+    int rc = s->fd >= 0 && s->kind == 1 ? cli_file_close(s->fd) : 0;
     s->fd = -1;
     if (rc && !errno)
         errno = EIO;
@@ -236,8 +232,6 @@ static fpos_t stream_seek(void *cookie, fpos_t offset, int whence) {
         errno = EOVERFLOW;
         return -1;
     }
-    if (s->kind == 4)
-        return port_lseek(s->fd, (off_t)offset, whence);
     if (s->kind == 1)
         return cli_file_seek(s->fd, (long)offset, whence);
     errno = ESPIPE;
@@ -250,7 +244,7 @@ static FILE *open_stream(Stream *s, int fd, int kind, int read_ok, int write_ok)
     if (!s->buffer)
         return NULL;
     s->fp = funopen(s, read_ok ? stream_read : NULL, write_ok ? stream_write : NULL,
-                    (kind == 1 || kind == 4) ? stream_seek : NULL, stream_close);
+                    kind == 1 ? stream_seek : NULL, stream_close);
     if (!s->fp) {
         port_free(s->buffer);
         s->buffer = NULL;
@@ -270,7 +264,14 @@ static FILE *open_stream(Stream *s, int fd, int kind, int read_ok, int write_ok)
 #endif
     return s->fp;
 }
+#ifdef CLARICE_BYTE_OUTPUT
+#include "byte-output.inc"
+#endif
 FILE *port_standard(int fd) {
+#ifdef CLARICE_BYTE_OUTPUT
+    if (fd == 1 && byte_output)
+        return byte_output;
+#endif
     return streams[fd].fp;
 }
 /* Stable cookies: linked records never move while libc holds their address. */
@@ -284,7 +285,7 @@ static Stream *free_slot(void) {
     return s;
 }
 static void release_stream(Stream *s) {
-    if (s->fd >= 0 && (s->kind == 1 || s->kind == 4))
+    if (s->fd >= 0 && s->kind == 1)
         stream_close(s);
     port_free(s->buffer);
     s->buffer = NULL;
@@ -313,29 +314,6 @@ FILE *port_fopen(const char *name, const char *mode) {
                            mode[0] != 'r' || strchr(mode, '+'));
     if (!fp) {
         int e = errno;
-        release_stream(s);
-        errno = e;
-    }
-    return fp;
-}
-/* fdopen transfers ownership only on success. */
-FILE *port_fdopen(int fd, const char *mode) {
-    if (fd < 3 || fd >= descriptor_capacity || !descriptors[fd]) {
-        errno = EBADF;
-        return NULL;
-    }
-    if (!mode || !strchr("rwa", *mode)) {
-        errno = EINVAL;
-        return NULL;
-    }
-    Stream *s = free_slot();
-    if (!s)
-        return NULL;
-    FILE *fp =
-        open_stream(s, fd, 4, *mode == 'r' || strchr(mode, '+'), *mode != 'r' || strchr(mode, '+'));
-    if (!fp) {
-        int e = errno;
-        s->fd = -1;
         release_stream(s);
         errno = e;
     }
@@ -443,7 +421,11 @@ int clarice_main(int argc, char **argv) {
             extern void port_awk_init(void);
             port_awk_init();
 #endif
-            exit_status = upstream_main(argc, argv);
+#ifdef CLARICE_BYTE_OUTPUT
+            exit_status = begin_byte_output(&argc, &argv);
+            if (!exit_status)
+#endif
+                exit_status = upstream_main(argc, argv);
         }
     }
     cleaning = 1;
@@ -471,7 +453,7 @@ int clarice_main(int argc, char **argv) {
     for (int i = 3; i < descriptor_capacity; i++)
         if (descriptors[i] && port_close(i))
             write_failed = 1;
-#ifndef CLARICE_NO_TEMP_FILES
+#if defined(CLARICE_SORT_BATCH) || defined(CLARICE_SORT_SPILL) || defined(CLARICE_DIFF)
 #ifdef CLARICE_SORT_BATCH
     if (temporary) {
 #endif
@@ -492,7 +474,11 @@ int clarice_main(int argc, char **argv) {
     cli_port_stats(peak, owned);
     if (write_failed && exit_status != 130)
         exit_status = 2;
+#ifdef CLARICE_BYTE_OUTPUT
+    return finish_byte_output(exit_status);
+#else
     return exit_status;
+#endif
 }
 
 int port_printf(const char *fmt, ...) {
@@ -726,7 +712,7 @@ unsigned port_sleep(unsigned seconds) {
     }
     return 0;
 }
-#ifndef CLARICE_NO_TEMP_FILES
+#if defined(CLARICE_SORT_BATCH) || defined(CLARICE_SORT_SPILL) || defined(CLARICE_DIFF)
 const char *port_temp_new(void) {
     yield_now();
 #ifdef CLARICE_SORT_BATCH
@@ -759,22 +745,6 @@ void port_temp_remove(const char *name) {
         }
     port_abort();
 }
-
-#ifndef CLARICE_SORT_BATCH
-int port_track_temp(const char *name) {
-    if (strlen(name) >= sizeof temporary[0]) {
-        errno = ENAMETOOLONG;
-        return -1;
-    }
-    for (int i = 0; i < TEMP_LIMIT; i++)
-        if (!temporary[i][0]) {
-            strcpy(temporary[i], name);
-            return 0;
-        }
-    errno = EMFILE;
-    return -1;
-}
-#endif
 #endif
 
 #ifdef CLARICE_DD_RUNTIME

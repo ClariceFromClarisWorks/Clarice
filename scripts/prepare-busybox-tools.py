@@ -62,30 +62,26 @@ for name in ["cmp", "sed"]:
     shutil.copy2(u / f"editors/{name}.c", w / f"{name}.c")
 shutil.copy2(u / "findutils/grep.c", w / "grep.c")
 shutil.copy2(u / "include/xregex.h", w / "xregex.h")
-# wc counts bytes for both -c and -m here. Drain already buffered spans
-# when no line, word or display-width calculation is requested.
+# Use the same stdio span access as the byte-count shortcut for all
+# byte-oriented modes. Keep upstream's original loop for other platforms.
 p = w / "wc.c"
 s = p.read_text()
+# Give implicit stdin a unique address. Explicit "-" still prints its
+# name. This avoids carrying a separate format pointer through the scan.
+s = s.replace(r'const char *fname_fmt = " %s\n";',
+              'static const char implicit_stdin[] = bb_msg_standard_input;')
+s = s.replace('(char *) bb_msg_standard_input;', '(char *) implicit_stdin;')
+s = s.replace('\t\tfname_fmt = "\\n";\n', '')
+s = s.replace('printf(fname_fmt, arg);',
+              r'printf(arg == implicit_stdin ? "\n" : " %s\n", arg);')
 i = s.index("\t\twhile (1) {", s.index("in_word = 0;"))
-s = s[:i] + """#if defined(__NEWLIB__) || defined(__APPLE__)
-        if (!ENABLE_UNICODE_SUPPORT && !(print_type & ((1 << WC_LINES) | (1 << WC_WORDS) | (1 << WC_LENGTH)))) {
-            while (getc(fp) != EOF) {
-                counts[WC_BYTES] += fp->_r + 1;
-                fp->_p += fp->_r;
-                fp->_r = 0;
-            }
-            counts[WC_UNICHARS] = counts[WC_BYTES];
-            if (ferror(fp)) {
-                bb_simple_perror_msg(arg);
-                status = EXIT_FAILURE;
-            }
-        } else
-#endif
-""" + s[i:]
+j = s.index("\t\tfclose_if_not_stdin(fp);", i)
+s = (s[:i] + "#if !ENABLE_UNICODE_SUPPORT && (defined(__NEWLIB__) || defined(__APPLE__))\n"
+     + (r / "src/ports/busybox-tools/wc-buffer.inc").read_text()
+     + "#else\n" + s[i:j] + "#endif\n" + s[j:])
 p.write_text(
-    "/* Clarice modified this BusyBox file on 2026-12-15 to count buffered byte\n"
-    " * spans directly when no line, word or display width calculation is needed.\n"
-    " */\n" + s
+    "/* Clarice modified this BusyBox file on 2026-12-21 to count buffered byte spans. */\n"
+    + s
 )
 
 # Use BusyBox's own byte parser, class table, escape and mapping rules.
@@ -309,7 +305,7 @@ helps = json.loads((r / "src/ports/busybox-tools/help.json").read_text())
             + k
             + " "
             + v
-            + (
+            + ("" if k == "diff" else
                 "\n"
                 "Data forks only; stdin may be selected with - where supported.\n"
                 "\nExit status: 0 success, nonzero failure, 130 cancelled.\n"

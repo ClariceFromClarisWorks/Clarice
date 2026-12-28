@@ -198,7 +198,7 @@ static int command_replace_mode(const char *name, const char *source, int replac
             if (e)
                 break;
             offset += n;
-            if (module_poll()) {
+            if (app_yield()) {
                 e = userCanceledErr;
                 break;
             }
@@ -371,7 +371,7 @@ static int command_setup(const char *directory) {
         app_install_progress(standard_commands[i], i + 2,
                              sizeof standard_commands / sizeof *standard_commands - 1 + 4);
 #endif
-        if (module_poll())
+        if (app_yield())
             return userCanceledErr;
         char dest[PATH_CAP], stage[PATH_CAP], backup[PATH_CAP];
         CInfoPBRec pb;
@@ -464,7 +464,7 @@ static int command_same_image(const char *source, const char *native) {
         if (!e && (n != want || memcmp(x, y, n)))
             e = paramErr;
         an -= want;
-        if (!e && module_poll())
+        if (!e && app_yield())
             e = userCanceledErr;
     }
     if (b >= 0) {

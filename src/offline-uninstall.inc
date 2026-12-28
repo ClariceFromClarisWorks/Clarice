@@ -367,18 +367,6 @@ static int uninstall_locations(InstallLocations *p, UninstallCore *core, Uninsta
     return e;
 }
 
-int shell_uninstall_locations(char *core, char *data) {
-    InstallLocations locations;
-    UninstallCore identity;
-    UninstallData data_identity;
-    int error = uninstall_locations(&locations, &identity, &data_identity);
-    if (error)
-        return error;
-    strcpy(core, locations.core);
-    strcpy(data, locations.data);
-    return 0;
-}
-
 int shell_uninstall(const char *core, const char *data, int all) {
     InstallLocations p;
     UninstallCore identity;

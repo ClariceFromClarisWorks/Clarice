@@ -233,12 +233,20 @@ typedef struct {
     int resource, missing;
 } StreamTarget;
 
-/* Resolve one component at a time: a link/.. applies to the target's parent.
-   No recursion, fixed buffers, at most 16 traversals per operation. */
+/* Follow links one component at a time so link/.. uses the target's parent.
+ * Use fixed buffers and allow at most 16 link traversals.
+ *
+ * An ordinary missing leaf can still yield a path for creation. Catalog
+ * callers requesting a result normally need a real entry. Non-following
+ * callers requesting both result and canonical path must also inspect
+ * ioResult for fnfErr, even on success. select_program uses that distinction
+ * to separate a missing /bin entry from a broken link. */
 static int resolve_full(const char *s, char *native, char *canonical, int follow,
                         CInfoPBRec *result, StreamTarget *stream) {
     char pending[PATH_CAP], done[PATH_CAP] = "/", part[100], target[PATH_CAP];
     int links = 0, have_info = 0;
+    if (result)
+        result->hFileInfo.ioVRefNum = 0;
     if (stream)
         *stream = (StreamTarget){0};
     CInfoPBRec pb;
@@ -326,6 +334,11 @@ static int resolve_full(const char *s, char *native, char *canonical, int follow
             short volume = pb.dirInfo.ioVRefNum;
             long parent = pb.dirInfo.ioDrDirID;
             e = catalog_info(leaf + 1, &pb, volume, parent);
+            /* Preserve the parent inputs, never the failed call's output. */
+            if (e == fnfErr && result && !links) {
+                result->hFileInfo.ioVRefNum = volume;
+                result->hFileInfo.ioFlParID = parent;
+            }
             if (stream && !*pending && !links &&
                 (e == fnfErr || (!e && !(pb.hFileInfo.ioFlAttrib & 16) && !is_link(&pb)))) {
                 stream->volume = volume;
@@ -346,9 +359,7 @@ static int resolve_full(const char *s, char *native, char *canonical, int follow
                         strcpy(canonical, "/sys");
                     return permErr;
                 }
-                /* Only a non-following caller requesting both the canonical path
-                   and leaf status accepts a missing final component. Globbing
-                   and link tests require a real catalog entry on success. */
+                /* Report the missing leaf separately from a lookup failure. */
                 if (!follow && result && canonical) {
                     result->hFileInfo.ioResult = fnfErr;
                     if (canonical)
@@ -540,17 +551,33 @@ static int namespace_install(void) {
     /* Existing directories need one read, not a failed create plus a read. */
     static const char *dirs[] = {"",    "bin", "etc", "etc:clarice", "tmp", "home",
                                  "dev", "mnt", "usr", "usr:bin",     0};
+    /* The data directory and its immediate children are checked together.
+       Use its verified ID only in this loop, never across an event yield.
+       A newly created root and nested paths keep the full lookup. */
+    short volume = 0;
+    long parent = 0;
     for (int i = 0; dirs[i]; i++) {
-        snprintf(part, sizeof part, "%s%s", root_path, dirs[i]);
-        size_t n = strlen(part);
-        if (part[n - 1] == ':')
-            part[n - 1] = 0;
-        pstr(name, part);
-        e = info(part, &cat);
-        if (e == fnfErr)
+        int child = volume && !strchr(dirs[i], ':');
+        if (child)
+            e = catalog_info(dirs[i], &cat, volume, parent);
+        else {
+            snprintf(part, sizeof part, "%s%s", root_path, dirs[i]);
+            size_t n = strlen(part);
+            if (part[n - 1] == ':')
+                part[n - 1] = 0;
+            e = info(part, &cat);
+        }
+        if (e == fnfErr) {
+            if (child)
+                snprintf(part, sizeof part, "%s%s", root_path, dirs[i]);
+            pstr(name, part);
             e = create_dir(name, &id);
-        else if (!e && !(cat.hFileInfo.ioFlAttrib & 16))
+        } else if (!e && !(cat.hFileInfo.ioFlAttrib & 16))
             e = dirNFErr;
+        else if (!e && !i && cat.dirInfo.ioVRefNum < 0 && cat.dirInfo.ioDrDirID >= 2) {
+            volume = cat.dirInfo.ioVRefNum;
+            parent = cat.dirInfo.ioDrDirID;
+        }
         if (e)
             return e;
     }

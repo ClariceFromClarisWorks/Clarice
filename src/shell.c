@@ -205,40 +205,65 @@ static int open_path(const char *s, short perm, short *ref) {
     pstr(n, p);
     return resource ? HOpenRF(0, 0, n, fsRdPerm, ref) : HOpen(0, 0, n, perm, ref);
 }
-#define dispatch_legacy 0
+/* probe_program returns a kind. select_program returns a lookup result
+ * (found, missing or rejected) and writes the kind only on success. */
+enum { PROGRAM_NONE, PROGRAM_SCRIPT, PROGRAM_CLX, PROGRAM_BUILTIN, PROGRAM_FTP_ALIAS, PROGRAM_AWK };
 /* Only execution requests a reference. On a CLX match the caller owns
    the rewound file. Failed seeks fall back to opening it in the loader. */
-static int probe_program(const char *path, short volume, long parent, unsigned char *name,
-                         short *selected_ref) {
+static int probe_header(const char *path, short volume, long parent, unsigned char *name,
+                        short *selected_ref) {
     short ref;
     char head[96];
     long n = sizeof head - 1;
     int e = HOpen(volume, parent, name, fsRdPerm, &ref);
     if (e)
-        return 0;
+        return PROGRAM_NONE;
     e = FSRead(ref, &n, head);
     int clx = (!e || e == eofErr) && n >= 4 && !memcmp(head, "CLX1", 4);
     if (clx && selected_ref && !SetFPos(ref, fsFromStart, 0)) {
         *selected_ref = ref;
-        return 2;
+        return PROGRAM_CLX;
     }
     FSClose(ref);
     if (e && e != eofErr)
-        return 0;
+        return PROGRAM_NONE;
     head[n] = 0;
     if (clx)
-        return 2;
+        return PROGRAM_CLX;
     if (memchr(head, 0, n))
-        return 0;
+        return PROGRAM_NONE;
     if (n >= 2 && head[0] == '#' && head[1] == '!') {
         char *end = strpbrk(head, "\r\n");
         if (!end)
-            return 0;
+            return PROGRAM_NONE;
+        /* Classic CR-only input leaves the whole AWK program inside its first
+         * comment. Accept only the exact installed interpreter and LF or CRLF. */
+        int awk_line = *end == '\n' || end[1] == '\n';
         *end = 0;
-        return !strcmp(head + 2, "/bin/sh") || !strcmp(head + 2, "/usr/bin/sh");
+        if (awk_line && !strcmp(head + 2, "/bin/awk -f"))
+            return PROGRAM_AWK;
+        return !strcmp(head + 2, "/bin/sh") || !strcmp(head + 2, "/usr/bin/sh") ? PROGRAM_SCRIPT
+                                                                                : PROGRAM_NONE;
     }
     size_t len = strlen(path);
-    return len >= 3 && !strcmp(path + len - 3, ".sh");
+    return len >= 3 && !strcmp(path + len - 3, ".sh") ? PROGRAM_SCRIPT : PROGRAM_NONE;
+}
+
+/* No PATH search, link traversal or recursive interpreter lookup. A missing
+ * CLX must also hide the script from type and command completion. */
+static int probe_program(const char *path, short volume, long parent, unsigned char *name,
+                         short *selected_ref) {
+    int kind = probe_header(path, volume, parent, name, selected_ref);
+    if (kind != PROGRAM_AWK)
+        return kind;
+    char native[PATH_CAP];
+    unsigned char interpreter[256];
+    if (native_path("/bin/awk", native))
+        return PROGRAM_NONE;
+    pstr(interpreter, native);
+    if (probe_header("/bin/awk", 0, 0, interpreter, selected_ref) != PROGRAM_CLX)
+        return PROGRAM_NONE;
+    return PROGRAM_AWK;
 }
 
 static int program_kind_at(const char *path, short volume, long parent, unsigned char *name) {
@@ -257,7 +282,7 @@ static int program_kind_native(const char *path, const char *native, const CInfo
     pstr(name, native);
     return probe_program(path, 0, 0, name, selected_ref);
 }
-/* Reuse the resolved path while choosing an executable; no resident cache. */
+/* Completion follows links here. Execution already has the resolved entry. */
 static int program_kind(const char *path) {
     char native[PATH_CAP];
     if (resolve(path, native))
@@ -293,7 +318,7 @@ static int repeated_directory(const char *path, const char *last) {
     return 0;
 }
 
-enum { PROGRAM_BUILTIN = 3 };
+static const char *const ftp_aliases[] = {"ftpget", "ftpput", NULL};
 
 /* A resident tool occupies its old PATH position only if its catalog entry
  * is absent. Never bypass a replacement, broken link, or unreadable file.
@@ -304,6 +329,19 @@ static int select_program(char *path, int *kind, char *native, short *selected_r
        final leaf must itself be missing, even if a symlink is dangling. */
     const char *leaf = strrchr(path, !strncmp(path, "native:", 7) ? ':' : '/');
     int direct = leaf && leaf - path == 4 && !strncasecmp(path, "/bin/", 5);
+    /* Keep the requested spelling for command -v and argv[0]. Only an
+     * absent /bin entry can fall back to the shared, verified FTP module. */
+    if (direct && (same_name(leaf + 1, ftp_aliases[0]) || same_name(leaf + 1, ftp_aliases[1])) &&
+        !native_path(path, native) && info(native, &pb) == fnfErr) {
+        if (cli_resolve_info("/bin/ftp", native, 0, &pb))
+            return 0;
+        if ((pb.hFileInfo.ioFlAttrib & 16) ||
+            program_kind_native("/bin/ftp", native, &pb, selected_ref) != PROGRAM_CLX)
+            return -1;
+        if (kind)
+            *kind = PROGRAM_FTP_ALIAS;
+        return 1;
+    }
     if (leaf) {
         for (int i = 0; builtins[i].name[0]; i++) {
             const char *name = builtins[i].name;
@@ -332,8 +370,7 @@ static int select_program(char *path, int *kind, char *native, short *selected_r
         return 0;
     if (pb.hFileInfo.ioFlAttrib & 16)
         return -1;
-    int k =
-        dispatch_legacy ? program_kind(path) : program_kind_native(path, native, &pb, selected_ref);
+    int k = program_kind_native(path, native, &pb, selected_ref);
     if (!k)
         return -1;
     if (kind)
@@ -716,113 +753,63 @@ int shell_init(void) {
         term_puts("History disk unavailable; session remains usable.\n");
     return 0;
 }
-/* Parser storage has a hard cap; expansion never executes commands. */
-static int parse(const char *s, char *buf, char **argv, char **target, int *append) {
-    int argc = 0, used = 0, q = 0, active = 0, redirect_pending = 0;
-    *target = 0;
-    *append = 0;
-    while (*s) {
-        unsigned char c = (unsigned char)*s++;
-        if (!q && (c == ' ' || c == '\t')) {
-            if (active) {
-                buf[used++] = 0;
-                active = 0;
-            }
-            continue;
-        }
-        if (!q && (c == '|' || c == '&' || c == ';' || c == '<' || c == '`'))
-            return -2;
-        if (!q && c == '>') {
-            if (active) {
-                buf[used++] = 0;
-                active = 0;
-            }
-            if (*target || redirect_pending)
-                return -1;
-            redirect_pending = 1;
-            if (*s == '>') {
-                *append = 1;
-                s++;
-            }
-            continue;
-        }
-        if (!active) {
-            if (argc >= MAX_ARGS || used > 2040)
-                return -1;
-            if (redirect_pending) {
-                *target = buf + used;
-                redirect_pending = 0;
-            } else
-                argv[argc++] = buf + used;
-            active = 1;
-        }
-        if (c == '\'' && q != 2) {
-            q = q == 1 ? 0 : 1;
-            continue;
-        }
-        if (c == '"' && q != 1) {
-            q = q == 2 ? 0 : 2;
-            continue;
-        }
-        if (c == '\\' && q != 1) {
-            if (!*s)
-                return -1;
-            c = (unsigned char)*s++;
-        } else if (c == '$' && q != 1) {
-            char key[32], num[20];
-            const char *value;
-            int k = 0, brace = 0;
-            if (*s == '(')
-                return -2;
-            if (*s == '?') {
-                s++;
-                snprintf(num, sizeof num, "%d", shell_status);
-                value = num;
-            } else {
-                if (*s == '{') {
-                    brace = 1;
-                    s++;
-                }
-                while (isalnum((unsigned char)*s) || *s == '_') {
-                    if (k >= 31)
-                        return -1;
-                    key[k++] = *s++;
-                }
-                key[k] = 0;
-                if (brace) {
-                    if (*s != '}')
-                        return -1;
-                    s++;
-                }
-                if (!k) {
-                    c = '$';
-                    goto ordinary;
-                }
-                value = env_get(key);
-            }
-            if (used + (int)strlen(value) >= 2040)
-                return -1;
-            strcpy(buf + used, value);
-            used += (int)strlen(value);
-            continue;
-        }
-    ordinary:
-        if (used >= 2040)
-            return -1;
-        buf[used++] = (char)c;
-    }
-    if (q || redirect_pending)
-        return -1;
-    if (active)
-        buf[used++] = 0;
-    argv[argc] = 0;
-    return argc;
+
+#include <mrsh/parser.h>
+static int selftest_completion(void);
+
+static int selftest_literal(const struct mrsh_word *word, const char *expected) {
+    if (!word)
+        return 0;
+    char *value = mrsh_word_str(word);
+    int matches = value && !strcmp(value, expected);
+    free(value);
+    return matches;
 }
+
+static int selftest_pipeline(const struct mrsh_program *program) {
+    if (!program || program->body.len != 1)
+        return 0;
+    const struct mrsh_command_list *list = program->body.data[0];
+    if (list->and_or_list->type != MRSH_AND_OR_LIST_PIPELINE)
+        return 0;
+    const struct mrsh_pipeline *pipe = (const void *)list->and_or_list;
+    if (pipe->commands.len != 2)
+        return 0;
+    const struct mrsh_simple_command *first = pipe->commands.data[0];
+    const struct mrsh_simple_command *second = pipe->commands.data[1];
+    return first->command.type == MRSH_SIMPLE_COMMAND &&
+           second->command.type == MRSH_SIMPLE_COMMAND && selftest_literal(first->name, "echo") &&
+           first->arguments.len == 3 && selftest_literal(first->arguments.data[0], "a b") &&
+           selftest_literal(first->arguments.data[1], "") &&
+           selftest_literal(first->arguments.data[2], "x y") &&
+           selftest_literal(second->name, "cat") && !second->arguments.len;
+}
+
+/* Use the shell's parser without aliases, expansion or execution. An allocation
+ * failure must never count as the expected syntax error. */
+static int selftest_parser(void) {
+    const char *source = "echo 'a b' \"\" x\\ y | cat";
+    struct mrsh_parser *parser = mrsh_parser_with_data(source, strlen(source));
+    struct mrsh_program *program = mrsh_parse_program(parser);
+    int ok = !mrsh_parser_error(parser, NULL) && selftest_pipeline(program);
+    mrsh_program_destroy(program);
+    mrsh_parser_destroy(parser);
+    if (!ok)
+        return 0;
+
+    source = "echo 'bad";
+    parser = mrsh_parser_with_data(source, strlen(source));
+    program = mrsh_parse_program(parser);
+    const char *error = mrsh_parser_error(parser, NULL);
+    ok = !program && error && !strcmp(error, "single quotes not terminated");
+    mrsh_program_destroy(program);
+    mrsh_parser_destroy(parser);
+    return ok;
+}
+
 static int selftest(void) {
     unsigned long t = TickCount(), n;
     int fail = 0;
-    char b[2048], *av[MAX_ARGS + 1], *dst;
-    int ap;
     {
         static const char *samples[] = {"",
                                         "a",
@@ -862,17 +849,10 @@ static int selftest(void) {
     if (!asm_contains("abc", "") || !asm_contains("abc", "bc") || asm_contains("abc", "abcd") ||
         asm_contains("abc", "z"))
         fail++;
-    if (parse("echo 'a b' \"\" x\\ y", b, av, &dst, &ap) != 4 || strcmp(av[1], "a b") ||
-        strcmp(av[2], "") || strcmp(av[3], "x y"))
+    if (!selftest_parser())
         fail++;
-    if (parse("echo 'bad", b, av, &dst, &ap) >= 0 || parse("cat a | cat", b, av, &dst, &ap) != -2)
+    if (!selftest_completion())
         fail++;
-    {
-        char line[LINE_CAP] = "ec";
-        int pos = 2;
-        if (shell_complete(line, &pos) != 1 || strcmp(line, "echo ") || pos != 5)
-            fail++;
-    }
     for (n = 0; n < 10000; n++) {
         if (!asm_contains("0123456789abcdefghijk", "efgh"))
             fail++;
@@ -1115,8 +1095,8 @@ static int creator_application(long creator, char *path) {
 /* Never execute a command from the caller's PATH or run a script in their
    working directory. Exercise the parser and read the standard tool headers. */
 static int installation_checks(void) {
-    static const char *tools[] = {"/bin/ls",   "/bin/cat", "/bin/cp",
-                                  "/bin/grep", "/bin/wc",  "/bin/mv"};
+    static const char *tools[] = {"/bin/ls", "/bin/cat",  "/bin/cp", "/bin/mv",
+                                  "/bin/rm", "/bin/grep", "/bin/wc"};
     int status = selftest();
     if (status == 130)
         return status;
@@ -1125,9 +1105,9 @@ static int installation_checks(void) {
             return 130;
         int kind;
         char path[PATH_CAP];
-        int resident = i < 3;
-        int readable =
-            command_path(tools[i], path, &kind) > 0 && kind == (resident ? PROGRAM_BUILTIN : 2);
+        int resident = builtin_rank(tools[i] + 5) == BUILTIN_PATH;
+        int readable = command_path(tools[i], path, &kind) > 0 &&
+                       kind == (resident ? PROGRAM_BUILTIN : PROGRAM_CLX);
         say(tools[i]);
         if (resident)
             say(readable ? " builtin OK\n" : " missing or shadowed builtin\n");
@@ -1184,6 +1164,24 @@ static int terminal_set(unsigned mode) {
     } else
         app_terminal_mode(mode);
     terminal_mode = mode;
+    return 0;
+}
+
+/* CLX 1.16. Read one complete hidden record using the same terminal as stty.
+ * Never fall back to visible input if a terminal cannot switch modes. */
+static int cli_read_password(char *password, unsigned capacity) {
+    unsigned saved = terminal_mode;
+    if (!password || !capacity || !cli_isatty(0) || !cli_isatty(2) || terminal_set(CLARICE_NO_ECHO))
+        return -1;
+    errsay("Password: ");
+    long n = output_error ? -1 : cli_read(0, password, capacity);
+    int failed = terminal_set(saved);
+    errsay("\n");
+    if (failed || output_error || n <= 0 || password[n - 1] != '\n' || memchr(password, 0, n)) {
+        memset(password, 0, capacity);
+        return -1;
+    }
+    password[n - 1] = 0;
     return 0;
 }
 
@@ -1435,7 +1433,7 @@ static int history_list(void) {
 
 static int resident_cat(int, char **);
 static int ls_command(int, char **);
-static int resident_cp(int, char **);
+static int resident_files(int, char **);
 static int run_args(int argc, char **av) {
     int i, status = 0;
     if (!argc)
@@ -1460,8 +1458,8 @@ static int run_args(int argc, char **av) {
         if (argc == 2 && !strcmp(av[1], "off"))
             status = shell_service_stop() ? 1 : 0;
         else if (argc == 2 && !strcmp(av[1], "status")) {
-            shell_service_status(0);
-            shell_service_status(1);
+            shell_service_status(TELNET_SLOT);
+            shell_service_status(SERIAL_SLOT);
             shell_service_status(FTP_SLOT);
         } else {
             say("Usage: remote status | remote off\nSee help remote before stopping services.\n");
@@ -1564,8 +1562,8 @@ static int run_args(int argc, char **av) {
         status = resident_cat(argc, av);
     else if (!strcmp(av[0], "ls"))
         status = ls_command(argc, av);
-    else if (!strcmp(av[0], "cp"))
-        status = resident_cp(argc, av);
+    else if (!strcmp(av[0], "cp") || !strcmp(av[0], "mv") || !strcmp(av[0], "rm"))
+        status = resident_files(argc, av);
     else if (!strcmp(av[0], "pwd")) {
         say(unix_cwd);
         say("\n");
@@ -1704,6 +1702,9 @@ static int classic_catalog_order(short volume) {
 }
 #include "completion.inc"
 
+#if defined(CLARICE_AWK_WORKER) || defined(CLARICE_AWK_CLIENT)
+#include "awk-worker.inc"
+#endif
 #include "sh.inc"
 #include "session.inc"
 #include "volume-operations.inc"
@@ -1727,6 +1728,9 @@ static void complete_functions(Completion *c) {
 
 #include "commands/created.c"
 #include "commands/decimal.c"
+/* Build cat, ls (via listing.inc) and the file tools into Core. select_program gives
+ * these commands their usual PATH position only for a missing /bin entry.
+ * Exercise both this dispatch and an installed override after changing them. */
 #define CLARICE_TOOL "cat"
 #define clarice_main resident_cat
 #include "commands/core.c"
@@ -1734,6 +1738,6 @@ static void complete_functions(Completion *c) {
 #undef CLARICE_TOOL
 
 #define CLARICE_TOOL "cp"
-#define CLARICE_RESIDENT_CP 1
-#define clarice_main resident_cp
+#define CLARICE_RESIDENT_FILES 1
+#define clarice_main resident_files
 #include "commands/files.c"

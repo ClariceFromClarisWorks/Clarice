@@ -102,6 +102,7 @@ static int module_release_decimal(void) {
    No heap allocation or invocation cache; names and ABI bindings are unchanged. */
 static int cli_appcheck(const char *);
 static int cli_appinstall(const char *, const char *, unsigned long);
+static int cli_read_password(char *password, unsigned capacity);
 static void *clx_import(const char *name) {
     static const struct {
         const char *name;
@@ -127,7 +128,7 @@ static void *clx_import(const char *name) {
 /* Runtime 1.0: native 68000 CLX calling convention and explicit import table.
    This capability does not claim POSIX semantics or a public libc ABI. */
 #define CLX_RUNTIME_MAJOR 1
-#define CLX_RUNTIME_MINOR 15
+#define CLX_RUNTIME_MINOR 16
 #define CLX_STRING_INNER(x) #x
 #define CLX_STRING(x) CLX_STRING_INNER(x)
 #define CLX_CAPABILITIES 1UL
@@ -345,19 +346,19 @@ module_verify_payload(short ref, unsigned long size, unsigned long nr, unsigned 
     return module_stream_payload(ref, size, nr, ni, expected, metadata_hash, reason, block, NULL);
 }
 
-/* Image and relocation metadata have distinct lifetimes. Validate the complete
- * relocation/import description before applying image writes; cancellation and
- * failure must converge on cleanup without publishing a partly loaded module. */
+/* Consume a selected file reference on every exit. The installer owns its
+ * shared source reference and the caller owns any embedded image. Validate
+ * the entire relocation and import description before patching the image.
+ * Verification stops before entry. Only a registered service keeps storage
+ * after the command returns. All paths converge on close below. */
 static int module_load_selected_source(const char *path, int argc, char **argv, int execute,
                                        unsigned char *embedded, long embedded_size,
                                        const char *selected_native, short ref) {
     unsigned long started = TickCount(), phase = started;
+    /* A check can run inside a command. Count its yields separately and
+       restore the caller's count unless this load enters a new command. */
+    unsigned long saved_poll_ticks = module_poll_ticks;
     module_poll_ticks = 0;
-    if (execute) {
-        port_peak = port_remaining = module_bytes = module_load_ticks = 0;
-        module_read_ticks = module_validate_ticks = module_import_ticks = module_reloc_ticks =
-            module_prepare_ticks = 0;
-    }
     unsigned char header[48] __attribute__((aligned(2))) = {0};
     long length = 32, total = 0;
     unsigned char *file = 0, *meta = 0;
@@ -522,8 +523,6 @@ static int module_load_selected_source(const char *path, int argc, char **argv, 
         reason = "insufficient stdio memory";
         goto close;
     }
-    if (execute)
-        module_bytes = size;
     /* Reserve the same recovery space as command allocations. The Memory
        Manager determines whether the individual blocks fit. */
     unsigned long extra = nr * 12 + ni * 64;
@@ -791,13 +790,22 @@ verified:
         memcpy(command_argv, argv, (unsigned long)argc * sizeof(char *));
     command_argv[argc] = 0;
     preparation += TickCount() - phase;
+    /* Publish the complete load record only once we can enter the CLX. */
     executed = 1;
+    port_peak = port_remaining = 0;
+    module_bytes = size;
     module_load_ticks = TickCount() - started;
     module_read_ticks = reading;
     module_validate_ticks = validation;
     module_import_ticks = imports_time;
     module_reloc_ticks = relocations;
     module_prepare_ticks = preparation;
+    module_fast = fast;
+    module_header_ticks = header_time;
+    module_record_ticks = record_time;
+    module_payload_ticks = payload_time;
+    module_metadata_ticks = metadata_time;
+    module_structure_ticks = structure_time;
 
     service_loading = !embedded && !shell_session_active();
     service_registered = 0;
@@ -819,12 +827,6 @@ verified:
         service_registered = 0;
     }
 close:
-    module_fast = fast;
-    module_header_ticks = header_time;
-    module_record_ticks = record_time;
-    module_payload_ticks = payload_time;
-    module_metadata_ticks = metadata_time;
-    module_structure_ticks = structure_time;
     if (command_argv)
         DisposePtr((Ptr)command_argv);
     if (!borrowed && ref >= 0) {
@@ -858,8 +860,11 @@ close:
         app_screen_close();
         app_activity_interactive(0);
         app_serial_input(0);
-        module_ticks = TickCount() - started;
     }
+    if (executed)
+        module_ticks = TickCount() - started;
+    else
+        module_poll_ticks = saved_poll_ticks;
     module_native_error = status == 130                ? userCanceledErr
                           : status == 126 && !executed ? (e ? e : paramErr)
                                                        : 0;

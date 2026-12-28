@@ -82,8 +82,21 @@ static void installer_watch(unsigned frame) {
     SetCursor(&watch);
 }
 
+static void installer_badge(void) {
+    Rect badge = {105, 20, 122, 139};
+    char label[24];
+    if (installer_steps) {
+        unsigned percent = (unsigned)((long)installer_step * 100 / installer_steps);
+        snprintf(label, sizeof label, "Progress: [%3u%%]", percent);
+    } else
+        strcpy(label, "Progress: [ -- ]");
+    EraseRect(&badge);
+    installer_row(24, 118, label);
+    InvertRect(&badge);
+}
+
 static void installer_bar(unsigned frame) {
-    Rect box = {105, 20, 122, 428};
+    Rect box = {105, 145, 122, 428};
     FrameRect(&box);
     InsetRect(&box, 3, 3);
     if (!installer_steps) {
@@ -110,6 +123,7 @@ static void installer_activity(void) {
     EraseRect(&phase);
     EraseRect(&detail);
     installer_row(20, 90, installer_cancel ? "Stopping..." : installer_message);
+    installer_badge();
     installer_bar(installer_frame);
     if (installer_cancel)
         installer_row(20, 145, "Waiting for the current operation to finish.");
@@ -251,6 +265,7 @@ void app_install_tool(const char *name, unsigned completed, unsigned count) {
         Rect number = {129, 269, 154, 430};
         EraseRect(&number);
         installer_count();
+        installer_badge();
         installer_bar(installer_frame);
     }
     TextFont(0);
@@ -537,6 +552,40 @@ static void installer_result(int e, int launch_failed) {
     installer_wait();
 }
 
+/* MultiFinder places Clarice before releasing the installer. Its 768 KiB
+ * hole alone cannot hold the 1536 KiB AWK worker. Reserve the difference
+ * during a returning launch, then release it alongside the installer.
+ * Leave headroom for partition bookkeeping and prefer a normal transfer
+ * when a worker already fits or there is barely room for Clarice. */
+static int installer_launch(const char *target) {
+    enum {
+        partition = 768L * 1024,
+        worker = 1536L * 1024,
+        margin = 32L * 1024,
+        reserve = worker - partition + margin
+    };
+    if (NGetTrapAddress(0xa88f, 1) == NGetTrapAddress(0xa89f, 1))
+        return update_native_launch(target);
+
+    Size grow = 0;
+    Size available = TempMaxMem(&grow);
+    if (available < reserve + partition + margin || available >= worker + partition + margin)
+        return update_native_launch(target);
+
+    OSErr err = noErr;
+    Handle gap = TempNewHandle(reserve, &err);
+    if (!gap)
+        return update_native_launch(target);
+    TempHLock(gap, &err);
+    int locked = !err;
+    int can_launch = locked && TempMaxMem(&grow) >= partition + margin;
+    int status = can_launch ? native_launch(target, 0xc0000000UL) : 0;
+    if (locked)
+        TempHUnlock(gap, &err);
+    TempDisposeHandle(gap, &err);
+    return can_launch ? status : update_native_launch(target);
+}
+
 static int installer_main(unsigned long launch) {
     (void)launch;
     installer_dialog = GetNewDialog(152, 0, (WindowPtr)-1);
@@ -591,7 +640,7 @@ static int installer_main(unsigned long launch) {
         if (!e && !installer_removing) {
             installer_page_show(RESULT, "Clarice is ready", "Opening Clarice...", "", NULL, NULL,
                                 NULL);
-            e = update_native_launch(target);
+            e = installer_launch(target);
             if (e)
                 installer_result(e, 1);
         } else

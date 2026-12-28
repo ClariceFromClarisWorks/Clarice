@@ -33,7 +33,8 @@ static void recovery_put32(unsigned char *p, uint32_t n) {
 /* Absence records for newly installed native helpers. Only these exact
  * names may resolve outside bin. Existing matching copies stay in place. */
 static int recovery_worker(const char *name) {
-    return !strcmp(name, "@ArchiveWorker") || !strcmp(name, "@ArchiveWorker1M");
+    return !strcmp(name, "@ArchiveWorker") || !strcmp(name, "@ArchiveWorker1M") ||
+           !strcmp(name, "@AwkWorker");
 }
 static int recovery_name(const char *s) {
     return !strcmp(s, "@core") || !strcmp(s, "@catalog") || !strcmp(s, "@helper") ||

@@ -28,7 +28,7 @@ static void message(int fd, const char *format, ...) {
 }
 #define progress_clock ticks
 extern int cli_isatty(int), app_columns(void);
-#define progress_tty() (!remote_wire&&cli_isatty(2))
+#define progress_tty() (!remote_wire && cli_isatty(1) && cli_isatty(2))
 #define progress_row app_progress
 #define progress_columns app_columns
 #include "progress.h"

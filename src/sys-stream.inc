@@ -50,8 +50,8 @@ static int sys_volume_value(const SysNode *node, char *out) {
         int drive = pb.volumeParam.ioVDrvInfo;
         DrvQEl *d = drive > 0 && !pb.volumeParam.ioVFSID ? find_drive(drive) : NULL;
         if (d && !d->dQFSID && d->dQRefNum == pb.volumeParam.ioVDRefNum && d->dQRefNum < 0) {
-            unsigned state = ((const unsigned char *)d)[-3];
-            if (state && state < 0xfc) {
+            unsigned state = drive_media_state(d);
+            if (drive_media_present(state)) {
                 if (!strcmp(key, "drive"))
                     snprintf(out, 128, "/dev/drive.%d", drive);
                 else if (state == 8 || state == 0x48)

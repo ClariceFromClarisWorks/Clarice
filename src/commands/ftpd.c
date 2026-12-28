@@ -485,6 +485,8 @@ static void ftp_end_task(int error) {
     }
     ftp_wipe(t, sizeof *t);
     server.transferring = server.aborted = 0;
+    /* Give the client a full command interval after the final reply. */
+    server.control_tick = cli_ticks();
 }
 
 static void ftp_begin_task(FtpUpload *upload, int storing, int listing, int names_only, int known,
@@ -553,6 +555,8 @@ static int ftp_receive_step(FileTask *t) {
             t->phase = DATA_FINISH;
         return e;
     }
+    if (!n && cli_ticks() - t->last >= FTP_IDLE)
+        return commandTimeout;
     if (n <= 0)
         return n;
     if (n > (long)sizeof server.buffer)
@@ -575,15 +579,17 @@ static int ftp_step_file(FileTask *t) {
     int e = NetOutputPoll(&server.data, &background->data);
     if (e)
         return e == 1 ? 0 : e;
-    if (cli_ticks() - t->last >= FTP_IDLE)
-        return commandTimeout;
+    /* Local commands suspend HFS service. Time out only a peer still
+     * waiting to connect or supply bytes. NetOutputPoll handles stalled
+     * sends, including a send that completed while we were suspended. */
     if (t->phase == DATA_OPEN) {
         unsigned long peer;
         e = NetPassivePoll(&server.data, &peer);
         if (e == 1)
-            return 0;
+            return cli_ticks() - t->last >= FTP_IDLE ? commandTimeout : 0;
         if (e || peer != server.peer)
             return permErr;
+        t->last = cli_ticks();
         t->phase = DATA_IO;
         if (t->storing)
             return ftp_upload_open(&server.root, &t->upload, &t->file);
@@ -609,7 +615,6 @@ static int ftp_step_file(FileTask *t) {
         }
         if (e || !n)
             return e;
-        t->last = cli_ticks();
         return NetOutputBegin(&server.data, &background->data, server.buffer, n);
     }
     if (t->phase == DATA_FINISH) {
@@ -654,7 +659,6 @@ static int ftp_step_file(FileTask *t) {
         e = FSWrite(t->destination, &wrote, server.buffer);
         if (e || n != wrote)
             return e ? e : ioErr;
-        t->last = cli_ticks();
     }
     if (end) {
         if (ftp_close_ref(&t->source) || ftp_close_ref(&t->destination))
@@ -1072,10 +1076,10 @@ static int ftp_status(void) {
     if (background->last_error < 0)
         return background->last_error;
     if (background->draining || !server.control.submitted)
-        return 2;
+        return SERVICE_RETRYING;
     if (server.transferring)
-        return 3;
-    return server.telnet ? 1 : 0;
+        return SERVICE_TRANSFERRING;
+    return server.telnet ? SERVICE_CONNECTED : SERVICE_LISTENING;
 }
 
 static void ftp_service_reset(void) {
@@ -1271,6 +1275,9 @@ static const char ftp_help[] =
     "Usage: ftpd --peer IPv4 --password-stdin [OPTIONS] FOLDER\n"
     "       ftpd --preferences\n"
     "\n"
+    "On the server: ftpd --preferences (choose a folder, client and password)\n"
+    "On the client: ftp clarice@server 2121 (use the configured port)\n"
+    "Client default is 21. Type bye at ftp> to disconnect.\n\n"
     "Share one folder with one FTP client. Read-only by default. Log in as clarice.\n"
     "Use a trusted network. Passwords and files travel in clear text.\n"
     "\n"

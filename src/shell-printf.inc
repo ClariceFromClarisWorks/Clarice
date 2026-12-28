@@ -7,7 +7,7 @@ static int sh_print_poll(void) {
     if (output_error)
         return 1;
     if (app_yield()) {
-        sh_flow = 4;
+        sh_flow = SH_STOP;
         sh_flow_status = 130;
         return 130;
     }

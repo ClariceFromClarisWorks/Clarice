@@ -4,27 +4,28 @@ extern int cli_isatty(int);
 extern int script_depth;
 static int file_progress_moving, file_progress_known;
 static unsigned long file_progress_bytes, file_progress_total, file_progress_count;
-static char file_progress_name[40], file_progress_prefix[64];
+static char file_progress_name[40];
 static const char *file_progress_command;
-static int file_progress_columns(void) {
-    return app_columns() - (int)strlen(file_progress_prefix);
-}
+/* The command above identifies the operation. Append the current leaf only
+   when it fits, so changing names cannot move the percentage or the bar. */
 static void file_progress_row(const char *row, int finish) {
     char line[132];
-    unsigned n = strlen(file_progress_prefix), m = strlen(row);
-    if (n > 130)
-        n = 130;
-    if (m > 131 - n)
-        m = 131 - n;
-    memcpy(line, file_progress_prefix, n);
-    memcpy(line + n, row, m);
-    line[n + m] = 0;
-    app_progress(line, finish);
+    unsigned used = strlen(row), length = strlen(file_progress_name);
+    int columns = app_columns();
+    if (!finish && length && columns > 0 && used + length + 2 < (unsigned)columns &&
+        used + length + 2 < sizeof line) {
+        memcpy(line, row, used);
+        line[used++] = ' ';
+        line[used++] = ' ';
+        memcpy(line + used, file_progress_name, length + 1);
+        row = line;
+    }
+    app_progress(row, finish);
 }
 #define progress_clock cli_ticks
 #define progress_tty() (!script_depth&&input_ref==-1&&output_ref==-1&&cli_isatty(2))
 #define progress_row file_progress_row
-#define progress_columns file_progress_columns
+#define progress_columns app_columns
 #define PROGRESS_PENDING_COMMIT 1
 /* Per-file bytes with an invocation-wide clock would give misleading rates. */
 #define PROGRESS_NO_RATE 1
@@ -36,11 +37,12 @@ static void file_progress_current(const char *path) {
     if (!leaf)
         leaf = strrchr(path, '/');
     leaf = leaf ? leaf + 1 : path;
-    snprintf(file_progress_name, sizeof file_progress_name, "%.31s", leaf);
-    for (unsigned i = 0; file_progress_name[i]; i++)
-        if ((unsigned char)file_progress_name[i] < 32 ||
-            (unsigned char)file_progress_name[i] >= 127)
-            file_progress_name[i] = '?';
+    unsigned i = 0;
+    while (i < 31 && leaf[i]) {
+        unsigned char c = leaf[i];
+        file_progress_name[i++] = c >= 32 && c < 127 ? c : '?';
+    }
+    file_progress_name[i] = 0;
     file_progress_known = 0;
     file_progress_bytes = file_progress_total = 0;
 }
@@ -53,20 +55,12 @@ static void file_progress_show(int finish) {
         return;
     if (!finish && now - progress_last < 60)
         return;
-    int available = app_columns() - 1;
-    snprintf(file_progress_prefix, sizeof file_progress_prefix, "%s %lu: %.31s ",
-             file_progress_command, file_progress_count, file_progress_name);
-    if ((int)strlen(file_progress_prefix) > available / 2) {
-        snprintf(file_progress_prefix, sizeof file_progress_prefix,
-                 "%s %lu: ", file_progress_command, file_progress_count);
-    }
-    if ((int)strlen(file_progress_prefix) > available / 2)
-        file_progress_prefix[0] = 0;
     if (file_progress_known)
         progress_update(file_progress_bytes, file_progress_total, 1, finish);
     else {
         char info[64];
-        snprintf(info, sizeof info, "%lu items%s", file_progress_count,
+        snprintf(info, sizeof info, "%lu item%s%s", file_progress_count,
+                 file_progress_count == 1 ? "" : "s",
                  finish > 0   ? " done"
                  : finish < 0 ? " stopped"
                               : " completed");

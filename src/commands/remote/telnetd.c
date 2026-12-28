@@ -11,7 +11,7 @@
 #ifdef REMOTE_SERIAL
 #include "../serial-baud.h"
 #include <Devices.h>
-#define SERVICE_SLOT 1
+#define SERVICE_SLOT SERIAL_SLOT
 #define SERVICE_NAME "seriald"
 #define SERVICE_DEFAULT_PORT CLARICE_SERIAL_DEFAULT_BAUD
 #define AUTH_PATH "/etc/clarice/serial.conf"
@@ -28,7 +28,7 @@ static void serial_text(const char *, unsigned long);
 #define telnet_free(t) ((void)0)
 #define TELNET_TELOPT_ECHO 1
 #else
-#define SERVICE_SLOT 0
+#define SERVICE_SLOT TELNET_SLOT
 #define SERVICE_NAME "telnetd"
 #define SERVICE_DEFAULT_PORT 2323
 #include "../network/telnet-engine.h"
@@ -1040,7 +1040,9 @@ static int listener_status(void) {
     if (opening_pending && !connected && driver->opening.ioResult < 0)
         return driver->opening.ioResult;
 #endif
-    return failed ? (listener_error ? listener_error : 2) : connected ? 1 : 0;
+    if (failed)
+        return listener_error ? listener_error : SERVICE_RETRYING;
+    return connected ? SERVICE_CONNECTED : SERVICE_LISTENING;
 }
 #ifndef REMOTE_SERIAL
 static void complete_input(void) {
@@ -1270,6 +1272,9 @@ int clarice_main(int argc, char **argv) {
                 requested ? 1 : 2,
                 "Usage: telnetd [--preferences]\n"
                 "       telnetd --no-password --peer IPv4 [--port N]\n\n"
+                "On the server: telnetd --preferences\n"
+                "On the client: telnet server 2323 (use the configured port)\n"
+                "Client default is 23. Press Ctrl+] then q to disconnect.\n\n"
                 "Start one remote shell on a trusted network. Telnet is plaintext.\n"
                 "Without options, use the saved password settings and port. The "
                 "initial port is 2323. Telnet and Serial share one remote shell.\n"
@@ -1286,9 +1291,7 @@ int clarice_main(int argc, char **argv) {
                 "Tab completes commands and paths. Up/Down recall recent lines.\n"
                 "Lines hold 1023 bytes. History is private to this connection.\n"
                 "The prompt shows [HOSTNAME] or [Telnet] when unnamed.\n"
-                "NAWS selects up to 130 columns (default 80).\n\n"
-                "On the server:\n  telnetd --preferences\n"
-                "On the client, using the initial port:\n  telnet server 2323\n");
+                "NAWS selects up to 130 columns (default 80).\n");
             return requested ? result : 2;
         }
     }

@@ -79,7 +79,8 @@ static int recovery_restore_absent(const RecoveryHeader *h, const RecoveryFile *
         uint32_t crc;
         if (c.hFileInfo.ioFlFndrInfo.fdType != 'APPL' ||
             c.hFileInfo.ioFlFndrInfo.fdCreator !=
-                (!strcmp(f->name, "@ArchiveWorker") ? 'CaM5' : 'CaM1') ||
+                (!strcmp(f->name, "@AwkWorker") ? 'CAWK' :
+                 !strcmp(f->name, "@ArchiveWorker") ? 'CaM5' : 'CaM1') ||
             c.hFileInfo.ioFlLgLen || (uint32_t)c.hFileInfo.ioFlRLgLen != f->resource)
             return paramErr;
         e = recovery_fork(target, 0, 1, f->resource, &crc, 1);

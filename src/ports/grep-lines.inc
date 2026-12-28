@@ -14,7 +14,7 @@ static void add_argument(char *s) {
 }
 
 static unsigned long before_count, after_count, match_limit = ~0UL;
-static int only_matches, group_printed;
+static unsigned char only_matches, group_printed;
 
 static unsigned long grep_count(const char *arg) {
     char *end;
@@ -30,7 +30,7 @@ static unsigned long grep_count(const char *arg) {
 static const char *plain_pattern;
 static void check_literal(void) {
     struct pattern *node = SLIST_FIRST(&phead);
-    if (Fflag || iflag || only_matches || !node || SLIST_NEXT(node, entry))
+    if (xflag || iflag || only_matches || !node || SLIST_NEXT(node, entry))
         return;
     const char *p = node->pattern;
     while ((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') || (*p >= '0' && *p <= '9'))
@@ -39,21 +39,35 @@ static void check_literal(void) {
         plain_pattern = node->pattern;
 }
 
-static int selected_line(const char *buf, ssize_t len) {
+/* Both -o and ordinary fixed matching use the same case and whole-line
+   rules. A fixed whole-line match ends at NUL, so -o always stops
+   after the first such match, even on an empty line. */
+static char *fixed_match(char *p, const char *pattern) {
+    if (xflag)
+        return (iflag ? strcasecmp : strcmp)(p, pattern) ? NULL : p;
+    return (iflag ? strcasestr : strstr)(p, pattern);
+}
+
+static int selected_line(char *buf, ssize_t len) {
     struct pattern *node;
     if (plain_pattern && len <= 256) {
-        const unsigned char *p = (const unsigned char *)buf;
-        while (*p && *p < 128)
+        /* Stop before high bytes so the regex engine retains ownership of
+           non-ASCII rows. Only a possible start needs a substring search. */
+        const signed char *p = (const signed char *)buf;
+        while (*p > 0 && *p != *plain_pattern)
             p++;
         if (!*p)
-            return strstr(buf, plain_pattern) != NULL;
+            return 0;
+        const char *start = (const char *)p;
+        if (!Fflag)
+            while (*p > 0)
+                p++;
+        if (Fflag || !*p)
+            return strstr(start, plain_pattern) != NULL;
     }
     SLIST_FOREACH(node, &phead, entry) {
         if (Fflag) {
-            if (xflag) {
-                if (!(iflag ? strcasecmp : strcmp)(buf, node->pattern))
-                    return 1;
-            } else if ((iflag ? strcasestr : strstr)(buf, node->pattern))
+            if (fixed_match(buf, node->pattern))
                 return 1;
         } else {
             int rc = regexec(&node->preg, buf, 0, NULL, 0);
@@ -88,12 +102,7 @@ static int print_matches(const char *path, long line, char *buf) {
         SLIST_FOREACH(node, &phead, entry) {
             char *start, *end;
             if (Fflag) {
-                if (xflag) {
-                    if (p != buf || (iflag ? strcasecmp : strcmp)(p, node->pattern))
-                        continue;
-                    start = p;
-                } else
-                    start = (iflag ? strcasestr : strstr)(p, node->pattern);
+                start = fixed_match(p, node->pattern);
                 if (!start)
                     continue;
                 end = start + strlen(node->pattern);

@@ -341,7 +341,7 @@ HELP_PAGE(
 
 HELP_PAGE(
     "which", 159,
-    "Usage: which NAME ...\nPrint the first executable path. The /bin paths for cat, cp and ls can select builtins.\n")
+    "Usage: which NAME ...\nPrint the first executable path. The /bin paths for cat, cp, ls, mv and rm can select builtins.\n")
 
 HELP_PAGE(
     "builtin", 160,
@@ -539,7 +539,7 @@ HELP_PAGE(
 HELP_PAGE(
     "checks", 179,
     "Usage: checks\n\n"
-    "Run selftest, check the /bin paths for the ls, cat and cp builtins and read the file signatures of grep, wc and mv in /bin. "
+    "Run selftest, check the /bin paths for the ls, cat, cp, mv and rm builtins and read the file signatures of grep and wc in /bin. "
     "Runs locally without executing the tools or writing test files.\n"
     "Exit status: 0 passed, 1 failed, 2 usage, 130 cancelled.\n")
 
@@ -560,22 +560,22 @@ HELP_PAGE(
     "pbpaste", 182,
     "Usage: pbpaste\n\nWrite local clipboard text with Unix line endings.\n\nExample:\n  pbpaste | sort\n")
 
-HELP_PAGE(
-    "paths", 183,
-    "Clarice paths\n"
-    "  /home\tYour files and default startup folder.\n"
-    "  /bin\tInstalled commands.\n"
-    "  /etc\tConfiguration and startup scripts.\n"
-    "  /sys\tRead-only mac, clarice and volumes facts. Use absolute paths.\n"
-    "  /tmp\tTemporary files.\n"
-    "  /mnt\tVolumes mounted in Finder.\n"
-    "  FILE/..namedfork/rsrc\tRead raw resource bytes. Input only.\n"
-    "Use df or ls /mnt to find disk names. Quote spaces.\n"
-    "  ls '/mnt/My Disk'\n"
-    "  ls 'native:My Disk:'\n"
-    "In /mnt use a quoted \\/ for a slash in the disk name, for example\n"
-    "  cd '/mnt/Macintosh SE\\/30'\n"
-    "Tab cycles matching disks. %2F and %25 still mean slash and percent.\n")
+HELP_PAGE("paths", 183,
+          "Clarice paths\n"
+          "  /home\tYour files and default startup folder.\n"
+          "  /bin\tInstalled commands.\n"
+          "  /etc\tConfiguration and startup scripts.\n"
+          "  /sys\tRead-only mac, clarice and volumes facts. Use absolute paths.\n"
+          "  /tmp\tTemporary files.\n"
+          "  /mnt\tVolumes mounted in Finder.\n"
+          "  FILE/..namedfork/rsrc\tRead raw resource bytes. Input only.\n"
+          "Use df or ls /mnt to find disk names. Quote spaces.\n"
+          "  ls '/mnt/My Disk'\n"
+          "  ls 'native:My Disk:'\n"
+          "For a slash in a disk name, quote the path and use " HELP_BACKSLASH "/.\n"
+          "  cd '/mnt/Macintosh SE" HELP_BACKSLASH "/30'\n"
+          "For a file called a/b, use cat 'a%2Fb'.\n"
+          "Tab cycles matching disks. %2F and %25 still mean slash and percent.\n")
 
 HELP_PAGE(
     "diagnostics", 184,
@@ -608,27 +608,26 @@ HELP_PAGE(
     "One remote shell and one executing shell command at a time. Local input stays editable.\n\n"
     "Exit status: 0 success, 1 stop pending or refused, 2 usage.\n")
 
-HELP_PAGE(
-    NULL, 187,
-    "Use help NAME for options. Try help ls | more.\n"
-    "Files    ls cp mv rm mkdir rmdir touch ln find\n"
-    "         readlink file du df mktemp hfsattrib stat\n"
-    "Paths    cd pwd basename dirname hfspath\n"
-    "Text     cat grep sed awk sort cut tr wc uniq\n"
-    "         head tail tee more less vi macroman\n"
-    "Binary   cmp cksum dd od hexdump strings split rsrc gzip gunzip\n"
-    "Mac      open umount eject macarchive prefs\n"
-    "         clear pbcopy pbpaste tty stty reset tput\n"
-    "Network  ipconfig ping wget ftp telnet telnetd\n"
-    "         ftpd remote serial seriald kermit\n"
-    "Storage  mount lsblk lsscsi lsdrivers lsadb\n"
-    "System   clarice appinstall free sleep printenv\n"
-    "         uname gestalt date macerr\n"
-    "Shell    help history alias unalias env time command type which\n"
-    "         builtin echo printf export unset set shift read sh . test [\n"
-    "         getopts readonly trap exec eval true false :\n"
-    "         break continue return exit\n"
-    "Dialogs  confirm prompt choose\n"
-    "Tests    system-info status selftest checks scrollbench\n"
-    "help NAME | more   help commands | more\n"
-    "help builtins      help paths   help diagnostics\n")
+HELP_PAGE(NULL, 187,
+          "Use help NAME for options. Try help ls | more.\n"
+          "Files    ls cp mv rm mkdir rmdir touch ln find\n"
+          "         readlink file du df mktemp hfsattrib stat\n"
+          "Paths    cd pwd basename dirname hfspath\n"
+          "Text     cat grep sed awk sort cut tr wc uniq\n"
+          "         head tail tee more less vi macroman\n"
+          "Binary   cmp cksum dd od hexdump strings split rsrc gzip gunzip\n"
+          "Mac      open umount eject macarchive prefs\n"
+          "         clear pbcopy pbpaste tty stty reset tput\n"
+          "Network  ipconfig ping wget ftp ftpget ftpput ftpd\n"
+          "         telnet telnetd remote serial seriald kermit\n"
+          "Storage  mount lsblk lsscsi lsdrivers lsadb\n"
+          "System   clarice appinstall free sleep printenv\n"
+          "         uname gestalt date macerr\n"
+          "Shell    help history alias unalias env time command type which\n"
+          "         builtin echo printf export unset set shift read sh . test [\n"
+          "         getopts readonly trap exec eval true false :\n"
+          "         break continue return exit\n"
+          "Dialogs  confirm prompt choose\n"
+          "Tests    system-info status selftest checks scrollbench\n"
+          "help NAME | more   help commands | more\n"
+          "help builtins      help paths   help diagnostics\n")

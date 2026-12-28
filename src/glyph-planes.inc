@@ -1,4 +1,4 @@
-/* Experimental pre-shifted glyph contributions: 24,320 discardable bytes.
+/* Pre-shifted glyph contributions: 24,320 discardable bytes.
    The font remains the installed native Monaco 9. This is a derived cache,
    never the source of terminal or font state. Only one current bit phase is
    prepared; other phases rebuild or use the existing no-allocation path.
@@ -11,8 +11,6 @@ static unsigned char *glyph_planes_data;
 static int glyph_planes_phase = -1, glyph_planes_requested;
 static unsigned long glyph_planes_retry;
 static int glyph_planes_waiting;
-extern void asm_ascii_planes_at(unsigned char *, const unsigned char *, const unsigned char *,
-                                long);
 static void glyph_planes_invalidate(void) {
     glyph_planes_phase = -1;
 }

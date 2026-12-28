@@ -119,7 +119,7 @@ static int volume_eject_supported(const HParamBlockRec *volume, const char **rea
     for (; entry; entry = (DrvQEl *)entry->qLink) {
         if (entry->dQDrive != drive)
             continue;
-        unsigned char state = ((const unsigned char *)entry)[-3];
+        unsigned char state = drive_media_state(entry);
         if (++found != 1 || entry->dQRefNum != driver_ref || entry->dQFSID ||
             (state != 1 && state != 2))
             return paramErr;

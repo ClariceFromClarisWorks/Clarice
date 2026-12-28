@@ -82,7 +82,10 @@ static int clx_receipt_forget(const char *native) {
         return 0;
     return HDelete(0, 0, p);
 }
-static void clx_receipt_write(const char *path, const unsigned char b[CLX_RECORD_BYTES]) {
+/* Keep the receipt writer's temporary buffers off the stack during CLX
+ * execution. Only a new or changed installation needs this extra space. */
+static __attribute__((noinline)) void clx_receipt_write(const char *path,
+                                                        const unsigned char b[CLX_RECORD_BYTES]) {
     unsigned char pn[256];
     short ref = -1;
     CInfoPBRec pb;

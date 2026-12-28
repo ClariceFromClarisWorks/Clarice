@@ -1,5 +1,6 @@
-/* Ownership transfer at command boundaries, using the existing shell state.
-   No second parser, process model, or environment copy on each command. */
+/* At command boundaries session_capture saves the current shell state,
+ * including its owned pointers. Restoring a session makes those pointers
+ * active again. Do not free a captured environment as an independent copy. */
 typedef struct {
     struct sh_saved shell;
     struct sh_fd_state files;

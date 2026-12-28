@@ -195,9 +195,11 @@ size_t parser_peek(struct mrsh_parser *parser, char *buf, size_t size) {
 }
 
 char parser_peek_char(struct mrsh_parser *parser) {
-	char c = '\0';
-	parser_peek(parser, &c, sizeof(char));
-	return c;
+	/* Most token tests inspect a byte already in memory. Refill through
+	 * parser_peek before taking the address of any new buffer. */
+	if (!parser->oom && parser->read_pos < parser->buf.len)
+		return *parser_data(parser);
+	return parser_peek(parser, NULL, 1) ? *parser_data(parser) : '\0';
 }
 
 size_t parser_read(struct mrsh_parser *parser, char *buf, size_t size) {

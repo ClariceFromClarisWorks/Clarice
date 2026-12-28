@@ -14,6 +14,16 @@ static int sys_close(int);
 static int port_errno(int e);
 static int pending_write_error;
 
+/* A nested command may redirect output, duplicate a descriptor or reset
+ * output_error. Remember failed writes on the owning pipeline until its
+ * producer returns, even when a different pipeline is currently active. */
+struct pipeline_writer {
+    struct pipeline_writer *outer;
+    short ref;
+    short failed;
+};
+static struct pipeline_writer *pipeline_writers;
+
 static long stream_write(short ref, const void *data, unsigned long count) {
     int code = vstream_code(ref);
     if (code) {
@@ -46,6 +56,12 @@ static long stream_write(short ref, const void *data, unsigned long count) {
         int e = FSWrite(ref, &n, (const char *)data + done);
         done += n;
         if (e || !n) {
+            for (struct pipeline_writer *w = pipeline_writers; w; w = w->outer) {
+                if (w->ref == ref) {
+                    w->failed = 1;
+                    break;
+                }
+            }
             /* Keep the native cause until the command has had a chance to
              * report it. Standard streams share errno with ported tools. */
             if (!output_error && ref == output_ref)
@@ -58,6 +74,10 @@ static long stream_write(short ref, const void *data, unsigned long count) {
 }
 
 static long cli_write(int fd, const void *data, unsigned long count) {
+#ifdef CLARICE_AWK_WORKER
+    extern long awk_worker_io(int, void *, unsigned long);
+    return awk_worker_io(fd, (void *)data, count);
+#endif
     if (fd != 1 && fd != 2)
         return -1;
     if (fd == 2 && count)
@@ -110,6 +130,10 @@ static long stream_read(short ref, void *data, unsigned long count) {
 }
 
 static long cli_read(int fd, void *data, unsigned long count) {
+#ifdef CLARICE_AWK_WORKER
+    extern long awk_worker_io(int, void *, unsigned long);
+    return awk_worker_io(fd, data, count);
+#endif
     return fd == 0 ? stream_read(input_ref, data, count) : -1;
 }
 

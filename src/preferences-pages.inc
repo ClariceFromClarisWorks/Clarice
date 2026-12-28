@@ -1,6 +1,7 @@
 /* DITL 140. One dialog owns the pending edits, even when its items are hidden.
  * The window refCon identifies the selected category by its item number. */
 enum {
+    prefOK = 1,
     prefTerminal = 3,
     prefShell,
     prefServices,
@@ -97,10 +98,11 @@ static pascal void pref_draw_page(DialogPtr d, short item) {
         pref_text(122, 26, pref_headings[page]);
         pref_rule(122 + TextWidth((Ptr)pref_headings[page], 0, strlen(pref_headings[page])) + 10,
                   21, 427, 21);
-        Rect a = {228, 347, 256, 435};
+        /* Follow the actual default button when the resource moves. */
+        GetDialogItem(d, prefOK, &type, &h, &r);
         PenSize(3, 3);
-        InsetRect(&a, -1, -1);
-        FrameRoundRect(&a, 16, 16);
+        InsetRect(&r, -4, -4);
+        FrameRoundRect(&r, 16, 16);
         PenNormal();
     } else {
         int i = item - prefTerminal;
@@ -122,8 +124,8 @@ static pascal void pref_draw_page(DialogPtr d, short item) {
 }
 
 static void pref_server_state(DialogPtr d) {
-    dialog_text(d, prefTelnetState, cli_service_enabled_slot(0) ? "On" : "Off");
-    dialog_text(d, prefSerialState, cli_service_enabled_slot(1) ? "On" : "Off");
+    dialog_text(d, prefTelnetState, cli_service_enabled_slot(TELNET_SLOT) ? "On" : "Off");
+    dialog_text(d, prefSerialState, cli_service_enabled_slot(SERIAL_SLOT) ? "On" : "Off");
     dialog_text(d, prefFTPState, cli_service_enabled_slot(FTP_SLOT) ? "On" : "Off");
 }
 

@@ -6,6 +6,9 @@
 #include <mrsh/arithm.h>
 #include <limits.h>
 #define SH_DEPTH 16
+/* sh_flow steers the enclosing loop, call or script. sh_flow_status carries
+ * the separate shell result. Exit, errors and cancellation all use SH_STOP. */
+enum { SH_NORMAL, SH_BREAK, SH_CONTINUE, SH_RETURN, SH_STOP };
 static int sh_source_depth, sh_depth, sh_flow, sh_flow_status, sh_loop, sh_functions_active;
 enum {
     SH_NOGLOB = 1,
@@ -91,7 +94,7 @@ static int sh_fail(const char *s) {
  * Ordinary nonzero command statuses remain available to &&, || and tests. */
 static int sh_stop_script(int status) {
     if (script_depth) {
-        sh_flow = 4;
+        sh_flow = SH_STOP;
         sh_flow_status = status;
     }
     return status;
@@ -101,7 +104,7 @@ static int sh_stop_script(int status) {
  * this source before a loop tail, else or || branch can run by mistake.
  * The prompt also evaluates compound commands outside script_depth. */
 static int sh_no_memory(void) {
-    sh_flow = 4;
+    sh_flow = SH_STOP;
     sh_flow_status = 2;
     return sh_fail("out of memory preparing command");
 }
@@ -118,7 +121,7 @@ static int sh_set(const char *name, const char *value) {
 static int sh_cancelled(int rc) {
     if (rc != 130 || !app_yield())
         return 0;
-    sh_flow = 4;
+    sh_flow = SH_STOP;
     sh_flow_status = 130;
     return 1;
 }
@@ -498,11 +501,11 @@ static int sh_finish_traps(int rc) {
         if (!action)
             continue;
         s->traps[i] = NULL;
-        sh_flow = 0;
+        sh_flow = SH_NORMAL;
         shell_status = rc;
         sh_source(action);
         free(action);
-        if (!interrupted && sh_flow == 4)
+        if (!interrupted && sh_flow == SH_STOP)
             rc = sh_flow_status;
     }
     if (interrupted)
@@ -552,7 +555,7 @@ static void sh_temp_close(short ref, unsigned char *name) {
 
 /* Stop this source through normal flow cleanup, without logging out. */
 static int sh_unset_error(const char *name) {
-    sh_flow = 4;
+    sh_flow = SH_STOP;
     sh_flow_status = 2;
     errsay("sh: ");
     errsay(name);
@@ -1729,7 +1732,7 @@ static int sh_file(const char *path, int argc, char **argv, int dot, unsigned op
     }
     if (!rc) {
         script_depth++;
-        sh_flow = 0;
+        sh_flow = SH_NORMAL;
         /* The parser can take this file's allocation on its final pass.
          * If it never reads the buffer, the caller still owns the bytes. */
         struct mrsh_buffer file = {text, (size_t)n + 1, (size_t)n + 1};
@@ -1740,7 +1743,7 @@ static int sh_file(const char *path, int argc, char **argv, int dot, unsigned op
         script_depth--;
     }
     /* Dot shares its caller's shell. Only a separate sh owns its own exit. */
-    if (!dot || sh_flow != 4)
+    if (!dot || sh_flow != SH_STOP)
         sh_flow = oldflow;
     free(text);
     if (saved)
@@ -1953,6 +1956,10 @@ static int shell_topic(const char *name) {
     if (command_path(name, path, &kind) > 0) {
         if (kind == PROGRAM_BUILTIN)
             return builtin_help(path + 5);
+        if (kind == PROGRAM_FTP_ALIAS) {
+            char *args[] = {path + 5, "--help", NULL};
+            return module_load("/bin/ftp", 2, args, 1);
+        }
         if (!strncmp(path, "/bin/", 5))
             for (int i = 0; standard_commands[i]; i++)
                 if (same_name(path + 5, standard_commands[i])) {
@@ -2045,7 +2052,7 @@ static int sh_scoped_utility(struct sh_args *a, int timed) {
         unsigned long started = TickCount();
         sh_depth++;
         script_depth++;
-        sh_flow = 0;
+        sh_flow = SH_NORMAL;
         rc = sh_dispatch(&child);
         rc = sh_finish_traps(rc);
         script_depth--;
@@ -2118,7 +2125,7 @@ static int sh_invoke(int n, char **v) {
     }
     if (!rc) {
         script_depth++;
-        sh_flow = 0;
+        sh_flow = SH_NORMAL;
         rc = sh_source(source);
         rc = sh_finish_traps(rc);
         script_depth--;
@@ -2245,7 +2252,7 @@ static int sh_early(struct sh_args *a) {
     if (!strcmp(v[0], "break") || !strcmp(v[0], "continue")) {
         if (!sh_loop || n > 1)
             return sh_fail("break/continue requires a loop; numeric levels unsupported");
-        sh_flow = v[0][0] == 'b' ? 1 : 2;
+        sh_flow = v[0][0] == 'b' ? SH_BREAK : SH_CONTINUE;
         return 0;
     }
     if (!strcmp(v[0], "return") || !strcmp(v[0], "exit")) {
@@ -2257,7 +2264,7 @@ static int sh_early(struct sh_args *a) {
         }
         if (session_io && v[0][0] == 'e') {
             session_exit_requested = 1;
-            sh_flow = 4;
+            sh_flow = SH_STOP;
             sh_flow_status = rc;
             return rc;
         }
@@ -2267,7 +2274,7 @@ static int sh_early(struct sh_args *a) {
             app_quit();
             return rc;
         }
-        sh_flow = v[0][0] == 'r' ? 3 : 4;
+        sh_flow = v[0][0] == 'r' ? SH_RETURN : SH_STOP;
         sh_flow_status = rc;
         return rc;
     }
@@ -2412,6 +2419,35 @@ static int local_input_required(const char *name, int remote) {
            same_name(name, "nano-profile");
 }
 
+/* The script has already passed the session ownership checks. Dispatch the
+ * pinned AWK image using the normal CLX loader and literal argument pointers. */
+static int sh_awk_script(char *script, int n, char **v, short ref) {
+    char native[PATH_CAP];
+    if (native_path("/bin/awk", native) || ref < 0) {
+        if (ref >= 0)
+            FSClose(ref);
+        errsay("cannot open /bin/awk\n");
+        return 126;
+    }
+    if (n > INT_MAX - 2 || (size_t)n > SIZE_MAX / sizeof(char *) - 3) {
+        FSClose(ref);
+        return sh_fail("too many arguments");
+    }
+    char **args = malloc(((size_t)n + 3) * sizeof *args);
+    if (!args) {
+        FSClose(ref);
+        return sh_no_memory();
+    }
+    args[0] = "/bin/awk";
+    args[1] = "-f";
+    args[2] = script;
+    memcpy(args + 3, v + 1, (n - 1) * sizeof *args);
+    args[n + 2] = NULL;
+    int status = module_load_selected("/bin/awk", n + 2, args, native, ref);
+    free(args);
+    return status;
+}
+
 static int sh_selected(struct sh_args *a, int rank, int forced) {
     char **v = a->v;
     int n = a->n;
@@ -2436,8 +2472,8 @@ static int sh_selected(struct sh_args *a, int rank, int forced) {
             sh_owned_args = owned;
             sh_argc = count;
             sh_argv = saved;
-            if (sh_flow == 3)
-                sh_flow = 0;
+            if (sh_flow == SH_RETURN)
+                sh_flow = SH_NORMAL;
             return rc;
         }
 
@@ -2460,8 +2496,6 @@ static int sh_selected(struct sh_args *a, int rank, int forced) {
         v[0] = saved;
         return rc;
     }
-    if (found > 0 && dispatch_legacy)
-        kind = program_kind(candidate);
     if (found < 0)
         return 126;
     if (found) {
@@ -2484,8 +2518,18 @@ static int sh_selected(struct sh_args *a, int rank, int forced) {
             }
         }
         shell_commands++;
-        return kind == 2 ? module_load_selected(candidate, n, v, selected_native, selected_ref)
-                         : sh_file(candidate, n, v, 0, 0);
+#ifdef CLARICE_AWK_CLIENT
+        if (kind == PROGRAM_CLX && n > 1 && !strcmp(candidate, "/bin/awk") &&
+            !strcmp(v[1], "--worker"))
+            return awk_dispatch(n, v, selected_native, selected_ref);
+#endif
+        if (kind == PROGRAM_AWK)
+            return sh_awk_script(candidate, n, v, selected_ref);
+        if (kind == PROGRAM_FTP_ALIAS)
+            return module_load_selected("/bin/ftp", n, v, selected_native, selected_ref);
+        return kind == PROGRAM_CLX
+                   ? module_load_selected(candidate, n, v, selected_native, selected_ref)
+                   : sh_file(candidate, n, v, 0, 0);
     }
     if (!strcmp(v[0], "chmod")) {
         errsay("chmod: command not found; did you mean hfsattrib?\n");
@@ -2673,7 +2717,7 @@ static int sh_redirect(struct mrsh_io_redirect *r, struct sh_word *w, int *temps
 
 static void sh_errexit(int rc) {
     if (rc && !sh_flow && (sh_options & (SH_ERREXIT | SH_TESTED)) == SH_ERREXIT) {
-        sh_flow = 4;
+        sh_flow = SH_STOP;
         sh_flow_status = rc;
     }
 }
@@ -2870,7 +2914,7 @@ static int sh_command_body(struct mrsh_command *cmd) {
     }
     if (app_yield()) {
         sh_depth--;
-        sh_flow = 4;
+        sh_flow = SH_STOP;
         sh_flow_status = 130;
         return 130;
     }
@@ -2928,14 +2972,14 @@ static int sh_command_body(struct mrsh_command *cmd) {
                         break;
                     }
                     rc = sh_array(&c->body);
-                    if (sh_flow == 2)
-                        sh_flow = 0;
+                    if (sh_flow == SH_CONTINUE)
+                        sh_flow = SH_NORMAL;
                     else if (sh_flow)
                         break;
                 }
                 sh_loop--;
-                if (sh_flow == 1)
-                    sh_flow = 0;
+                if (sh_flow == SH_BREAK)
+                    sh_flow = SH_NORMAL;
             }
             sh_args_free(a);
             break;
@@ -2948,18 +2992,18 @@ static int sh_command_body(struct mrsh_command *cmd) {
                 if (sh_flow || ((cond == 0) != (c->type == MRSH_LOOP_WHILE)))
                     break;
                 rc = sh_array(&c->body);
-                if (sh_flow == 2)
-                    sh_flow = 0;
+                if (sh_flow == SH_CONTINUE)
+                    sh_flow = SH_NORMAL;
                 if (app_yield()) {
                     rc = 130;
-                    sh_flow = 4;
+                    sh_flow = SH_STOP;
                     sh_flow_status = 130;
                     break;
                 }
             }
             sh_loop--;
-            if (sh_flow == 1)
-                sh_flow = 0;
+            if (sh_flow == SH_BREAK)
+                sh_flow = SH_NORMAL;
             break;
         }
         case MRSH_CASE_CLAUSE: {
@@ -3057,13 +3101,18 @@ static int sh_andor(struct mrsh_and_or_list *node) {
             spool_error = 1;
             break;
         }
+        struct pipeline_writer writer;
+        if (next >= 0) {
+            writer = (struct pipeline_writer){pipeline_writers, next, 0};
+            pipeline_writers = &writer;
+        }
         input_ref = previous >= 0 ? previous : oldin;
         output_ref = next >= 0 ? next : oldout;
         int flow = sh_flow, flow_status = sh_flow_status;
         if (saved)
             script_depth++;
         rc = sh_command(p->commands.data[i]);
-        if (sh_flow == 4)
+        if (sh_flow == SH_STOP)
             rc = sh_flow_status;
         if (saved) {
             rc = sh_finish_traps(rc);
@@ -3072,6 +3121,8 @@ static int sh_andor(struct mrsh_and_or_list *node) {
             sh_flow = flow;
             sh_flow_status = flow_status;
         }
+        if (next >= 0)
+            pipeline_writers = writer.outer;
         if (previous >= 0)
             sh_temp_close(previous, previous_name);
         previous = next;
@@ -3079,6 +3130,13 @@ static int sh_andor(struct mrsh_and_or_list *node) {
             memcpy(previous_name, name, sizeof name);
         if (sh_cancelled(rc))
             break;
+        /* An ordinary producer failure still permits the consumer to run.
+         * An incomplete spool must never reach it, even under negation. */
+        if (next >= 0 && writer.failed) {
+            rc = sh_fail("cannot write pipeline spool");
+            spool_error = 1;
+            break;
+        }
         if (next >= 0 && SetFPos(next, fsFromStart, 0)) {
             rc = sh_fail("cannot rewind pipeline spool");
             spool_error = 1;
@@ -3094,7 +3152,7 @@ static int sh_andor(struct mrsh_and_or_list *node) {
     if (!p->bang && (spool_error || p->commands.len > 1 || first->type == MRSH_SIMPLE_COMMAND ||
                      first->type == MRSH_SUBSHELL))
         sh_errexit(rc);
-    return sh_flow == 4 || spool_error ? rc : p->bang ? !rc : rc;
+    return sh_flow == SH_STOP || spool_error ? rc : p->bang ? !rc : rc;
 }
 
 static int sh_run_lists(struct mrsh_array *a, int consume) {
@@ -3123,7 +3181,7 @@ static int sh_array(struct mrsh_array *a) {
 static int sh_parse_cancel(void) {
     if (!app_yield())
         return 0;
-    sh_flow = 4;
+    sh_flow = SH_STOP;
     sh_flow_status = 130;
     return 1;
 }
@@ -3172,7 +3230,7 @@ static int sh_parse_source(const char *source, size_t n, int by_line, int check_
         struct mrsh_program *program =
             by_line ? mrsh_parse_line(parser) : mrsh_parse_program(parser);
         if (mrsh_parser_error(parser, 0)) {
-            rc = sh_flow == 4 ? sh_flow_status : sh_fail(mrsh_parser_error(parser, 0));
+            rc = sh_flow == SH_STOP ? sh_flow_status : sh_fail(mrsh_parser_error(parser, 0));
             mrsh_program_destroy(program);
             break;
         }
@@ -3213,7 +3271,12 @@ static int sh_source_input(const char *source, struct mrsh_buffer *file) {
         if (env_clone(sh_aliases, &aliases))
             rc = sh_no_memory();
         else {
-            rc = sh_parse_source(source, n, 1, 1, aliases, NULL);
+            /* Literal lines need no disposable syntax trees. Execution
+             * still uses the ordinary parser and the initial alias set. */
+            int literal = aliases ? 0 : mrsh_literal_lines(source, sh_parse_cancel);
+            rc = literal < 0 ? sh_flow_status
+                 : literal   ? 0
+                             : sh_parse_source(source, n, 1, 1, aliases, NULL);
             if (!rc && !sh_flow)
                 rc = sh_parse_source(source, n, 1, 0, aliases, file);
             env_free(aliases);
@@ -3221,7 +3284,7 @@ static int sh_source_input(const char *source, struct mrsh_buffer *file) {
     } else
         rc = sh_parse_source(source, n, !source, 0, NULL, file);
     sh_source_depth--;
-    if (sh_flow == 3 || sh_flow == 4)
+    if (sh_flow == SH_RETURN || sh_flow == SH_STOP)
         rc = sh_flow_status;
     return rc;
 }
@@ -3233,7 +3296,7 @@ int shell_run(const char *source) {
 
 int shell_run_unrecorded(const char *source) {
     int rc;
-    sh_flow = 0;
+    sh_flow = SH_NORMAL;
     output_error = 0;
     /* Persistent redirections end at the next interactive prompt. */
     struct sh_fd_frame files;
@@ -3242,9 +3305,9 @@ int shell_run_unrecorded(const char *source) {
     rc = sh_fd_pop(&files, rc);
     terminal_restore();
     prompt_dirty = 1;
-    if (sh_flow == 3 || sh_flow == 4)
+    if (sh_flow == SH_RETURN || sh_flow == SH_STOP)
         rc = sh_flow_status;
-    sh_flow = 0;
+    sh_flow = SH_NORMAL;
     shell_status = rc;
     return rc;
 }
@@ -3267,6 +3330,6 @@ void shell_profile(void) {
         term_puts("Profile interrupted; built-ins remain available.\n");
     else if (rc)
         term_puts("Profile returned an error; built-ins remain available.\n");
-    sh_flow = 0;
+    sh_flow = SH_NORMAL;
     shell_status = rc;
 }

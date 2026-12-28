@@ -26,7 +26,7 @@ def create(installer, files, target):
         raise ValueError('Expected an unpacked native CLIN installer with empty data fork')
     payload = {name: value for name, value in files.items() if name != 'Install Clarice.bin'}
     required = {'Clarice.bin', 'Recover Clarice.bin', 'Release', 'Start Here.txt', 'Third Party.txt'}
-    required.update({"ArchiveWorker.bin", "ArchiveWorker1M.bin"})
+    required.update({"ArchiveWorker.bin", "ArchiveWorker1M.bin", "AwkWorker.bin"})
     if not required <= payload.keys() or not any(n.startswith('Utilities/') for n in payload):
         raise ValueError('Incomplete installer payload')
     directories = set()

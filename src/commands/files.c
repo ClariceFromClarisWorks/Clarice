@@ -405,22 +405,34 @@ static int confirm_file(const char *action, const char *path) {
     return FILE_SKIPPED;
 }
 
+/* Keep the on-disk recovery name exactly eight then four hex digits. */
+static void stage_hex(char *end, unsigned long value, unsigned digits) {
+    do {
+        *--end = "0123456789abcdef"[value & 15];
+        value >>= 4;
+    } while (--digits);
+}
+
 static int temporary_sibling(const char *destination, char *out, const CInfoPBRec *sibling) {
-    strcpy(out, destination);
-    char *leaf = strrchr(out, ':');
+    const char *leaf = strrchr(destination, ':');
     if (!leaf)
         return bdNamErr;
-    size_t prefix = leaf + 1 - out;
+    size_t prefix = leaf + 1 - destination;
     if (prefix + 30 > 255)
         return bdNamErr;
+    memcpy(out, destination, prefix);
     for (int i = 0; i < 32; i++) {
-        snprintf(out + prefix, PATH_CAP - prefix, "Clv tmp %08lx %04lx", cli_ticks(),
-                 ++sequence & 65535);
+        char *stage = out + prefix;
+        memcpy(stage, "Clv tmp ", 8);
+        stage_hex(stage + 16, cli_ticks(), 8);
+        stage[16] = ' ';
+        stage_hex(stage + 21, ++sequence, 4);
+        stage[21] = 0;
         /* The stage receives the source Finder information after both forks
            close. Create the empty entry without setting throwaway codes. */
         unsigned char name[256];
         const char *path = sibling ? out + prefix : out;
-        size_t length = strlen(path);
+        size_t length = sibling ? 21 : prefix + 21;
         name[0] = length;
         memcpy(name + 1, path, length);
         HParamBlockRec create = {0};
@@ -449,8 +461,7 @@ static int sibling_name(const char *path, unsigned char name[32]) {
     return 0;
 }
 
-/* Only the initial data-fork opens can use a freshly bound sibling.
-   The resource fork follows a yield and must resolve both paths again. */
+/* Bound opens are valid only before the first progress handoff or poll. */
 static int open_copy_fork(const char *path, int resource, int writing, short *ref,
                           const CInfoPBRec *sibling) {
     if (!sibling)
@@ -459,42 +470,14 @@ static int open_copy_fork(const char *path, int resource, int writing, short *re
     int e = sibling_name(path, leaf);
     if (e)
         return e;
+    if (resource)
+        return HOpenRF(sibling->hFileInfo.ioVRefNum, sibling->hFileInfo.ioFlParID, leaf,
+                       writing ? fsWrPerm : fsRdPerm, ref);
     return HOpen(sibling->hFileInfo.ioVRefNum, sibling->hFileInfo.ioFlParID, leaf,
                  writing ? fsWrPerm : fsRdPerm, ref);
 }
-static int copy_fork(const char *src, const char *dst, int resource, const CInfoPBRec *sibling) {
-    short in = -1, out = -1;
-    char buf[4096];
-    int e = open_copy_fork(src, resource, 0, &in, sibling);
-    while (!e) {
-        long n = sizeof buf;
-        e = cli_native_read(in, buf, &n);
-        if (e && e != eofErr)
-            break;
-        int eof = e == eofErr;
-        e = 0;
-        if (n) {
-            /* Both staged forks start empty. Read through EOF even if
-               the source catalog originally reported zero bytes. */
-            if (out < 0) {
-                e = open_copy_fork(dst, resource, 1, &out, sibling);
-                if (e)
-                    break;
-            }
-            long wrote = n;
-            e = cli_native_write(out, buf, &wrote);
-            if (!e && wrote != n)
-                e = ioErr;
-            if (!e && progress_enabled) {
-                file_progress_bytes += (unsigned long)n;
-                file_progress_show(0);
-            }
-        }
-        if (!e && app_yield())
-            e = 130;
-        if (e || eof || !n)
-            break;
-    }
+/* Close both handles even on cancellation. Keep the first failure. */
+static int close_fork_pair(short in, short out, int e) {
     if (in >= 0) {
         int c = cli_native_close(in);
         if (!e)
@@ -507,9 +490,71 @@ static int copy_fork(const char *src, const char *dst, int resource, const CInfo
     }
     return e;
 }
+
+static __attribute__((noinline)) int
+copy_forks(const char *src, const char *dst, const CInfoPBRec *source, const CInfoPBRec *sibling) {
+    char buf[4096];
+    long room = sizeof buf;
+    unsigned long stamp = progress_last;
+    for (int resource = 0; resource < 2; resource++) {
+        if (stamp != progress_last)
+            sibling = NULL;
+        short in = -1, out = -1;
+        int e = open_copy_fork(src, resource, 0, &in, sibling ? source : NULL);
+        while (!e) {
+            long n = room;
+            e = cli_native_read(in, buf, &n);
+            if (e && e != eofErr)
+                break;
+            int eof = e == eofErr;
+            e = 0;
+            if (n) {
+                /* Both staged forks start empty. Read through EOF even if
+                   the source catalog originally reported zero bytes. */
+                if (out < 0) {
+                    e = open_copy_fork(dst, resource, 1, &out, sibling);
+                    if (e)
+                        break;
+                }
+                long wrote = n;
+                e = cli_native_write(out, buf, &wrote);
+                if (!e && wrote != n)
+                    e = ioErr;
+                if (!e && progress_enabled) {
+                    file_progress_bytes += (unsigned long)n;
+                    file_progress_show(0);
+                }
+            }
+            room -= n;
+            /* A short data fork can share the remainder of this chunk with
+               the resource fork. Never skip the last pre-commit checkpoint. */
+            if (resource || !room || (!eof && n) || !sibling) {
+                if (!e && app_yield())
+                    e = 130;
+                room = sizeof buf;
+                sibling = NULL;
+            }
+            if (e || eof || !n)
+                break;
+        }
+        e = close_fork_pair(in, out, e);
+        if (e)
+            return e;
+    }
+    return 0;
+}
+
+/* Both operands have already been resolved to absolute native paths. */
+static int same_native_volume(const char *a, const char *b) {
+    size_t n = strchr(a, ':') - a;
+    return (size_t)(strchr(b, ':') - b) == n && !strncasecmp(a, b, n);
+}
+
 /* A fresh missing-entry result is reusable until the next yield. The
    final native rename still fails if a new file appears during copying. */
-static int copy_file(const char *src, const char *dst, CInfoPBRec *source, int absent) {
+static int copy_file(const char *src, const char *dst, CInfoPBRec *source, int absent,
+                     const CInfoPBRec *missing) {
+    unsigned long last_update = progress_last;
     file_progress_current(src);
     if (progress_enabled) {
         file_progress_known = 1;
@@ -522,15 +567,14 @@ static int copy_file(const char *src, const char *dst, CInfoPBRec *source, int a
     int use_parent = 0;
     short stage_volume = 0;
     long parent = 0;
-    char temp[PATH_CAP], backup[PATH_CAP];
+    /* Staging names are native HFS paths, at most 255 bytes plus NUL. */
+    char temp[256], backup[256];
     int exists = 0, e = absent ? fnfErr : info(dst, &target);
     if (!e) {
         exists = 1;
         if (isdir(&target))
             return paramErr;
-        if (strchr(src, ':') - src == strchr(dst, ':') - dst &&
-            !strncasecmp(src, dst, strchr(src, ':') - src) &&
-            target.hFileInfo.ioDirID == source->hFileInfo.ioDirID)
+        if (same_native_volume(src, dst) && target.hFileInfo.ioDirID == source->hFileInfo.ioDirID)
             return paramErr;
         if (overwrite == 'n' || (update_only && (unsigned long)source->hFileInfo.ioFlMdDat <=
                                                     (unsigned long)target.hFileInfo.ioFlMdDat))
@@ -546,24 +590,20 @@ static int copy_file(const char *src, const char *dst, CInfoPBRec *source, int a
         return e;
     if (progress_enabled && !progress_shown)
         file_progress_show(0);
-    /* A single copy to a missing sibling has neither prompted nor yielded
-       since the source lookup. Compare the entire native parent exactly. */
-    const CInfoPBRec *sibling = NULL;
-    if (absent && !file_progress_moving && !progress_shown && source->hFileInfo.ioVRefNum < 0 &&
-        source->hFileInfo.ioFlParID >= 2) {
-        const char *a = strrchr(src, ':'), *b = strrchr(dst, ':');
-        if (a && b && a - src == b - dst && !memcmp(src, dst, a - src))
-            sibling = source;
-    }
-    e = temporary_sibling(dst, temp, sibling);
+    /* Resolve both parent IDs independently. Only an untouched missing
+       leaf can provide a destination parent. Progress output can hand
+       control away, so discard both IDs if we updated the display. */
+    if (missing && (last_update != progress_last || !missing->hFileInfo.ioVRefNum))
+        missing = NULL;
+    e = temporary_sibling(dst, temp, missing);
     if (e)
         return e;
     /* Catalog work can cross the progress threshold before the first write. */
     if (progress_enabled && !progress_shown)
         file_progress_show(0);
-    e = copy_fork(src, temp, 0, progress_shown ? NULL : sibling);
-    if (!e)
-        e = copy_fork(src, temp, 1, NULL);
+    if (last_update != progress_last)
+        missing = NULL;
+    e = copy_forks(src, temp, source, missing);
     if (!e)
         e = info(temp, &meta);
     /* Interactive waits and fork copies yield. A move must never remove
@@ -587,8 +627,7 @@ static int copy_file(const char *src, const char *dst, CInfoPBRec *source, int a
             meta.hFileInfo.ioFlMdDat = source->hFileInfo.ioFlMdDat;
             meta.hFileInfo.ioFlBkDat = source->hFileInfo.ioFlBkDat;
             meta.hFileInfo.ioFlXFndrInfo = source->hFileInfo.ioFlXFndrInfo;
-            size_t v = strchr(src, ':') - src;
-            if ((size_t)(strchr(dst, ':') - dst) != v || strncasecmp(src, dst, v)) {
+            if (!same_native_volume(src, dst)) {
                 /* Desktop icon/comment IDs and home-folder IDs belong to the source
        volume. Preserve the other extended bytes, including script flags. */
                 meta.hFileInfo.ioFlXFndrInfo.fdIconID = 0;
@@ -774,17 +813,7 @@ static int verify_fork(const char *src, const char *dst, int resource, long leng
         else if (e == RSRC_MALFORMED || e == RSRC_UNSUPPORTED)
             e = ioErr;
     }
-    if (a >= 0) {
-        int c = cli_native_close(a);
-        if (!e)
-            e = c;
-    }
-    if (b >= 0) {
-        int c = cli_native_close(b);
-        if (!e)
-            e = c;
-    }
-    return e;
+    return close_fork_pair(a, b, e);
 }
 
 /* First pass verifies the whole new tree. On the second pass recheck both
@@ -878,7 +907,7 @@ static int copy_one(const char *source, const char *destination, FolderMove *mov
         if (move && (e = remember_entry(move, src, dst, &pb)))
             break;
         if (!isdir(&pb)) {
-            e = copy_file(src, dst, &pb, move != NULL);
+            e = copy_file(src, dst, &pb, move != NULL, NULL);
             if (e == FILE_SKIPPED)
                 e = move ? dupFNErr : 0;
         } else {
@@ -1004,6 +1033,60 @@ static int move_folder(const char *src, const char *dst, const char *sc, const c
     return e;
 }
 
+#ifdef CLARICE_RESIDENT_FILES
+/* A successful HFS lookup of a simple child proves its intermediate
+   components were real folders. Links replacing an ancestor require
+   the normal walk. Keep mounts and virtual directories on that path. */
+static int transfer_source(const char *name, char *native, char *path, CInfoPBRec *pb) {
+    if (*name && !strpbrk(name, "/:") && strcmp(name, ".") && strcmp(name, "..") &&
+        strncmp(unix_cwd, "/mnt", 4) && !join_path(unix_cwd, name, path) &&
+        !native_path(path, native) && device_slot(native) < 0) {
+        int e = info(native, pb);
+        if (e != dirNFErr && e != fnfErr)
+            return e;
+    }
+    int e = resolve_full(name, native, path, 0, pb, NULL);
+    return e ? e : pb->hFileInfo.ioResult;
+}
+
+/* Reuse only the exact, already checked parent of this source. A sibling
+   folder may have changed since the last poll. Look up the folder and its
+   child anew. Unusual paths and replaced folders use the full resolver. */
+static int transfer_child(const char *sc, const CInfoPBRec *source, const char *parent,
+                          const char *target, char *native, char *dc, CInfoPBRec *dest) {
+    const char *base = strrchr(sc, '/'), *dir = strrchr(parent, '/');
+    short volume = source->hFileInfo.ioVRefNum;
+    long id = source->hFileInfo.ioFlParID;
+    if (base && dir && base > sc && base - sc == dir - parent && volume < 0 && id >= 2 &&
+        !isdir(source) && !memcmp(sc, parent, base - sc + 1) && strncmp(sc, "/mnt/", 5) &&
+        !protected_path(parent) && !native_path(target, native)) {
+        char *leaf = strrchr(native, ':');
+        if (!leaf)
+            return bdNamErr;
+        *leaf = 0;
+        const char *folder = strrchr(native, ':');
+        int e = folder && device_slot(native) < 0 ? catalog_info(folder + 1, dest, volume, id)
+                                                  : dirNFErr;
+        *leaf = ':';
+        if (!e && isdir(dest) && dest->dirInfo.ioDrDirID >= 2) {
+            id = dest->dirInfo.ioDrDirID;
+            e = catalog_info(leaf + 1, dest, volume, id);
+            if (e == fnfErr) {
+                dest->hFileInfo.ioResult = fnfErr;
+                dest->hFileInfo.ioVRefNum = volume;
+                dest->hFileInfo.ioFlParID = id;
+                e = 0;
+            }
+            strcpy(dc, target);
+            return e;
+        }
+        if (e && e != fnfErr && e != dirNFErr)
+            return e;
+    }
+    return resolve_full(target, native, dc, 0, dest, NULL);
+}
+#endif
+
 static int transfer(int argc, char **av, int start, int moving) {
     if (argc - start < 2)
         return 2;
@@ -1011,44 +1094,47 @@ static int transfer(int argc, char **av, int start, int moving) {
     if (strlen(av[argc - 1]) >= PATH_CAP)
         return fail(av[0], bdNamErr);
     int status = 0;
-    char target[PATH_CAP], native[PATH_CAP], dc[PATH_CAP];
-    CInfoPBRec pb;
+    /* The Unix paths can contain escapes. Only the decoded File Manager
+       path is limited to 255 bytes plus NUL by native_path(). */
+    char target[PATH_CAP], native[256], dc[PATH_CAP];
+    CInfoPBRec dest;
     /* A single file operand needs no second resolution. Only follow a final
         link to decide whether the destination denotes a directory. */
     char parent[PATH_CAP];
-    /* Poll before resolving a single copy so a missing destination
-       stays current through the synchronous checks up to staging. */
-    int single_copy = !moving && !recursive && argc - start == 2;
-    if (single_copy && app_yield())
+    /* Resolve nonrecursive operands between polls. Reuse catalog results
+       only while the application has kept control. */
+#ifdef CLARICE_RESIDENT_FILES
+    int reuse = !recursive;
+#else
+    int reuse = !recursive && !moving && argc - start == 2;
+#endif
+    if (reuse && app_yield())
         return 130;
     int absent = 0;
-#ifdef CLARICE_RESIDENT_CP
-    /* Only the resident copy can reuse the shell's no-follow catalog lookup.
-       The separate CLX tools keep their published resolver interface. */
-    int resolved = single_copy ? resolve_full(av[argc - 1], native, dc, 0, &pb, NULL)
-                               : resolve_ex(av[argc - 1], native, dc, 0);
+#ifdef CLARICE_RESIDENT_FILES
+    int resolved = resolve_full(av[argc - 1], native, dc, 0, &dest, NULL);
 #else
     int resolved = resolve_ex(av[argc - 1], native, dc, 0);
 #endif
     int targetdir = 0;
     if (!resolved) {
-#ifdef CLARICE_RESIDENT_CP
-        int existing = single_copy ? pb.hFileInfo.ioResult : info(native, &pb);
+#ifdef CLARICE_RESIDENT_FILES
+        int existing = dest.hFileInfo.ioResult;
 #else
-        int existing = info(native, &pb);
+        int existing = info(native, &dest);
 #endif
         if (!existing) {
-            targetdir = isdir(&pb);
-            if (is_link(&pb)) {
-                char followed[PATH_CAP];
-                targetdir = !cli_resolve_info(av[argc - 1], followed, parent, &pb) && isdir(&pb);
+            targetdir = isdir(&dest);
+            if (is_link(&dest)) {
+                /* The per-operand target buffer is still unused here. */
+                targetdir = !cli_resolve_info(av[argc - 1], target, parent, &dest) && isdir(&dest);
                 if (targetdir) {
-                    strcpy(native, followed);
+                    strcpy(native, target);
                     strcpy(dc, parent);
                 }
             }
         } else if (existing == fnfErr)
-            absent = single_copy;
+            absent = reuse;
         else
             resolved = existing;
     }
@@ -1060,19 +1146,19 @@ static int transfer(int argc, char **av, int start, int moving) {
         file_progress_current(av[i]);
         file_progress_show(0);
         char src[PATH_CAP], sc[PATH_CAP];
+        CInfoPBRec pb;
         int e;
-#ifdef CLARICE_RESIDENT_CP
-        if (single_copy) {
-            e = resolve_full(av[i], src, sc, 0, &pb, NULL);
-            if (!e)
-                e = pb.hFileInfo.ioResult;
-            if (!e && protected_path(sc))
-                e = paramErr;
-        } else
+#ifdef CLARICE_RESIDENT_FILES
+        e = transfer_source(av[i], src, sc, &pb);
+        if (!e && protected_path(sc))
+            e = paramErr;
+#else
+        e = checked(av[i], src, sc, 0);
 #endif
-            e = checked(av[i], src, sc, 0);
         if (e) {
             status = fail(av[0], e);
+            if (app_yield())
+                return 130;
             continue;
         }
         if (targetdir) {
@@ -1081,7 +1167,14 @@ static int transfer(int argc, char **av, int start, int moving) {
             const char *base = strrchr(sc, '/');
             e = join_path(parent, base ? base + 1 : sc, target);
             if (!e && (argc - start != 2 || protected_path(parent))) {
-                e = checked(target, native, dc, 0);
+#ifdef CLARICE_RESIDENT_FILES
+                /* Resolve this child anew on every iteration. A missing leaf
+                   stays missing for staging only until the next handoff. */
+                e = transfer_child(sc, &pb, parent, target, native, dc, &dest);
+                absent = !e && reuse && dest.hFileInfo.ioResult == fnfErr;
+#else
+                e = resolve_ex(target, native, dc, 0);
+#endif
             } else if (!e) {
                 /* One operand, no yield since resolving this folder. Both
                    native pieces already passed the resolver. Never reuse a
@@ -1105,12 +1198,13 @@ static int transfer(int argc, char **av, int start, int moving) {
             e = paramErr;
         if (!e && same_name(sc, dc))
             e = paramErr;
-        if (!e && !single_copy && app_yield())
+        if (!e && !reuse && app_yield())
             return 130;
         if (!e && moving) {
-            CInfoPBRec dest;
-            int target_error = info(native, &dest);
-            e = info(src, &pb);
+            /* Recheck the source if we polled after resolving it. */
+            int target_error = absent ? fnfErr : info(native, &dest);
+            if (!reuse)
+                e = info(src, &pb);
             if (!e && isdir(&pb))
                 e = check_directory_removal(&pb);
             /* A known undeletable source must not commit a replacement first. */
@@ -1119,9 +1213,7 @@ static int transfer(int argc, char **av, int start, int moving) {
             if (!e && target_error && target_error != fnfErr)
                 e = target_error;
             if (!e) {
-                size_t volume_len = strchr(src, ':') - src;
-                int cross_volume = (size_t)(strchr(native, ':') - native) != volume_len ||
-                                   strncasecmp(src, native, volume_len);
+                int cross_volume = !same_native_volume(src, native);
                 if (target_error == fnfErr && !cross_volume) {
                     e = cli_native_rename(src, native);
                     if (e == paramErr)
@@ -1148,7 +1240,7 @@ static int transfer(int argc, char **av, int start, int moving) {
                         preserve = 1;
                         /* Reuse both checked names and the source catalog record.
                            A declined copy must never reach source deletion. */
-                        e = copy_file(src, native, &pb, target_error == fnfErr);
+                        e = copy_file(src, native, &pb, target_error == fnfErr, NULL);
                         preserve = saved;
                         if (!e) {
                             e = cli_native_delete(src);
@@ -1162,12 +1254,21 @@ static int transfer(int argc, char **av, int start, int moving) {
             e = copy_one(av[i], target, 0);
         else if (!e) {
             /* No traversal stack or second resolution for an ordinary file. */
-#ifdef CLARICE_RESIDENT_CP
-            if (!single_copy)
+#ifdef CLARICE_RESIDENT_FILES
+            if (!reuse)
 #endif
                 e = info(src, &pb);
-            if (!e)
-                e = isdir(&pb) ? paramErr : copy_file(src, native, &pb, absent);
+            if (!e) {
+                const CInfoPBRec *missing = NULL;
+#ifdef CLARICE_RESIDENT_FILES
+                /* A directory child was looked up after the progress call.
+                   A single destination was looked up before it. */
+                if (absent && (targetdir || !progress_shown) && pb.hFileInfo.ioVRefNum < 0 &&
+                    pb.hFileInfo.ioFlParID >= 2)
+                    missing = &dest;
+#endif
+                e = isdir(&pb) ? paramErr : copy_file(src, native, &pb, absent, missing);
+            }
         }
         if (e == FILE_SKIPPED)
             e = 0;
@@ -1213,8 +1314,15 @@ static int symlink_command(int argc, char **av) {
         cli_native_delete(native);
     return e ? fail("ln", e) : 0;
 }
-static int usage(const char *name, int fd) {
-#ifdef CLARICE_TOOL
+/* Core shares the same transfer implementation but only ships the
+ * selected file operations. Specialise option and help paths at build time. */
+#ifdef CLARICE_RESIDENT_FILES
+#define FILE_ENTRY static inline __attribute__((always_inline))
+#else
+#define FILE_ENTRY static
+#endif
+FILE_ENTRY int usage(const char *name, int fd) {
+#if defined(CLARICE_TOOL) && !defined(CLARICE_RESIDENT_FILES)
     name = CLARICE_TOOL;
 #endif
     const char *text;
@@ -1394,12 +1502,18 @@ static int touch_stamp(const char *text, unsigned long *stamp) {
     return 1;
 }
 
+/* Keep each CLX entry point specialised even when GCC declines to inline
+ * files_main. Passing a runtime name here embeds every file operation. */
+#ifdef CLARICE_RESIDENT_FILES
+FILE_ENTRY int files_main(int argc, char **av, const char *name) {
+#else
 static int files_main(int argc, char **av) {
 #ifdef CLARICE_TOOL
     const char *name = CLARICE_TOOL;
 #else
     const char *name = strrchr(av[0], '/');
     name = name ? name + 1 : av[0];
+#endif
 #endif
     if (argc == 2 && !strcmp(av[1], "--help"))
         return usage(name, 1);
@@ -1550,30 +1664,34 @@ static int files_main(int argc, char **av) {
     return output_error ? 1 : status;
 }
 
-int clarice_main(int argc, char **av) {
-#ifdef CLARICE_RESIDENT_CP
-    /* Unlike a fresh CLX, successive invocations share static storage. */
+#ifdef CLARICE_RESIDENT_FILES
+#define FILES_MAIN() files_main(argc, av, name)
+FILE_ENTRY int run_file_tool(int argc, char **av, const char *name) {
+    /* Unlike a fresh CLX, successive calls share static storage. */
     recursive = preserve = force = parents = nocreate = overwrite = update_only = 0;
-#endif
+#else
+#define FILES_MAIN() files_main(argc, av)
+int clarice_main(int argc, char **av) {
 #ifdef CLARICE_TOOL
     const char *name = CLARICE_TOOL;
 #else
     const char *name = strrchr(av[0], '/');
     name = name ? name + 1 : av[0];
 #endif
+#endif
     /* readlink has no transfer phase. Do not load progress formatting
        or inspect the terminal when resolving a stored pathname. */
     if (!strcmp(name, "readlink"))
-        return files_main(argc, av);
+        return FILES_MAIN();
     file_progress_command = name;
     file_progress_moving = !strcmp(name, "mv");
     file_progress_count = file_progress_bytes = file_progress_total = 0;
     file_progress_known = 0;
-    file_progress_name[0] = file_progress_prefix[0] = 0;
+    file_progress_name[0] = 0;
     progress_begin();
     if (strcmp(name, "cp") && strcmp(name, "mv") && strcmp(name, "rm"))
         progress_enabled = 0;
-    int rc = files_main(argc, av);
+    int rc = FILES_MAIN();
     if (progress_shown) {
         file_progress_known = 0;
         file_progress_show(rc ? -1 : 1);
@@ -1581,3 +1699,15 @@ int clarice_main(int argc, char **av) {
     progress_enabled = 0;
     return rc;
 }
+
+#undef FILES_MAIN
+#undef FILE_ENTRY
+#ifdef CLARICE_RESIDENT_FILES
+int clarice_main(int argc, char **av) {
+    if (!strcmp(av[0], "mv"))
+        return run_file_tool(argc, av, "mv");
+    if (!strcmp(av[0], "rm"))
+        return run_file_tool(argc, av, "rm");
+    return run_file_tool(argc, av, "cp");
+}
+#endif

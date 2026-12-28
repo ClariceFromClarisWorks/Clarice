@@ -30,8 +30,8 @@ static int media_state(int id, int ref) {
     DrvQEl *d = find_drive(id);
     if (!d || d->dQRefNum != ref || d->dQFSID)
         return -1;
-    unsigned state = ((const unsigned char *)d)[-3];
-    return state && state < 0xfc;
+    unsigned state = drive_media_state(d);
+    return drive_media_present(state);
 }
 
 /* Require agreement with a unique live volume. A missing mount is normal

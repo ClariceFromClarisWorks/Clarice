@@ -1,7 +1,7 @@
 /* Native application/UI owner. The shell and loaded utilities call the public
  * app_* interface in sys6.h; they do not own this window or its event loop.
  * Local helpers below share one terminal history, committed display model and
- * drawing state. See src/README.md before changing their ownership boundaries.
+ * drawing state. See "Where to start in the source" in the root README.
  */
 #include "sys6.h"
 #include "session.h"
@@ -556,11 +556,37 @@ void term_write(const char *s, long n) {
 void term_puts(const char *s) {
     term_write(s, (long)asm_length(s));
 }
+/* Style the transient row only. Neither the history buffer nor file data
+   needs terminal escape codes. Clip the badge to the repainted span. */
+static long progress_line = -1;
+static int progress_left;
+static void progress_badge(long line, const Rect *area, int left, int right) {
+    if (progress_line < 0 || line != progress_line)
+        return;
+    int start = progress_left > left ? progress_left : left;
+    int end = progress_left + 16 < right ? progress_left + 16 : right;
+    if (start < end) {
+        Rect span = *area;
+        span.left = area->left + (start - left) * cell_w;
+        span.right = area->left + (end - left) * cell_w;
+        InvertRect(&span);
+    }
+}
+
 /* One bounded local progress row. No input ownership, allocation or ANSI mode. */
 void app_progress(const char *s, int finish) {
+    const char *badge = s ? strstr(s, "Progress: [") : NULL;
+    if (badge && (strlen(badge) < 16 || badge[15] != ']'))
+        badge = NULL;
     if (shell_session_remote_io()) {
         shell_session_output("\r", 1);
-        if (s)
+        if (badge) {
+            shell_session_output(s, badge - s);
+            shell_session_output("\033[7m", 4);
+            shell_session_output(badge, 16);
+            shell_session_output("\033[27m", 5);
+            shell_session_output(badge + 16, strlen(badge + 16));
+        } else if (s)
             shell_session_output(s, strlen(s));
         shell_session_output("\033[K", 3);
         if (finish)
@@ -569,6 +595,12 @@ void app_progress(const char *s, int finish) {
     }
     if (editor_screen)
         return;
+    int offset = badge ? (int)(badge - s) : 0;
+    long line = badge && !finish ? current_line : -1;
+    if (progress_line != line || (line >= 0 && offset != progress_left))
+        force_draw = 1;
+    progress_left = offset;
+    progress_line = line;
     input_only = 0;
     out_col = 0;
     last_cr = 0;
@@ -1113,7 +1145,7 @@ static int scroll_window_rows(int shift) {
     return 1;
 }
 #include "glyph-planes.inc"
-static int planes_enabled = 2;
+static int planes_enabled = 1;
 #include "native-glyphs.inc"
 static unsigned long scroll_exposed_ticks, scroll_exposed_worst;
 /* Reuse pixels on a one-row edit wrap or unwrap. Both carets stay
@@ -1402,6 +1434,7 @@ static void draw_native(int first_row, int end_row, long *live_first) {
                     }
             }
 
+            progress_badge(first + row, &area, left, right);
             /* A linear selection intersects a text row in at most one span.
                Selected rows are painted at full width, before the caret. */
             if (selected) {
@@ -1883,6 +1916,7 @@ static void draw_cached(void) {
             }
             if (inverse)
                 InvertRect(&r);
+            progress_badge(first + row, &r, left, right);
             int a = select_start < select_end ? select_start : select_end,
                 z = select_start > select_end ? select_start : select_end;
             if (a >= 0 && row < visible + 1)
@@ -1969,8 +2003,9 @@ static void paint_window(const Rect *damage, int defer_bar) {
             while (end > first && TEXT_TOP + (end - 1) * line_h >= damage->bottom)
                 end--;
         }
-        /* One staging call lets the compiler share the existing compositor stack
-     space. Clean partial exposures never move pixels by scrolling. */
+        /* For exposed rows, avoid moving pixels outside the damaged region.
+         * Otherwise try a scroll first. Both paths can stage whole rows and
+         * fall back to native drawing without a second compositor stack. */
         if ((partial || !prepared_scroll_draw(0, 0)) && !direct_stage_draw_rows(first, end))
             draw_native(first, end, &live_first);
     }
@@ -2041,10 +2076,19 @@ static int native_scroll_check(int cached) {
         return 1;
     int saved = render_mode, failed = 0, i, j, n = 0;
     char line[100], report[260];
-    bar_testing = 1;
-    bar_failures = bar_checks = 0;
     render_mode = cached ? 2 : 0;
     build_font_cache();
+    /* Normal painting can fall back to native drawing. A cached test must
+       have its own renderer ready before it replaces the transcript. */
+    if (cached && (render_mode != 2 || !frame_pixels || !glyph_ready)) {
+        DisposePtr((Ptr)reference);
+        render_mode = saved;
+        build_font_cache();
+        term_puts("scrollbench: cached renderer unavailable. Test skipped.\n");
+        return 1;
+    }
+    bar_testing = 1;
+    bar_failures = bar_checks = 0;
     app_clear();
     for (i = 0; i < 128; i++) {
         native_test_line(line, n++);
@@ -2681,6 +2725,16 @@ static pascal Boolean script_dialog_key(DialogPtr dialog, EventRecord *event, sh
     return 1;
 }
 
+static pascal Boolean prompt_dialog_key(DialogPtr dialog, EventRecord *event, short *item) {
+    /* The script prompt has no Edit menu. TextEdit would insert the letter
+       from an unavailable Command shortcut. Item zero keeps the prompt open. */
+    if ((event->what == keyDown || event->what == autoKey) && (event->modifiers & cmdKey)) {
+        *item = event->what == keyDown && (event->message & 255) == '.' ? 2 : 0;
+        return 1;
+    }
+    return script_dialog_key(dialog, event, item);
+}
+
 int app_script_dialog(int kind, const char *message, char text[256], short *directory,
                       unsigned char name[32]) {
     /* Only the local Return-key path sets activity_command. A startup script,
@@ -2721,7 +2775,7 @@ int app_script_dialog(int kind, const char *message, char text[256], short *dire
             SelectDialogItemText(d, 4, 0, 32767);
         short item;
         do {
-            ModalDialog(script_dialog_key, &item);
+            ModalDialog(kind == SCRIPT_PROMPT ? prompt_dialog_key : script_dialog_key, &item);
             if (item == 1 && kind == SCRIPT_PROMPT) {
                 TEHandle field = ((DialogPeek)d)->textH;
                 if (!field || (unsigned)(*field)->teLength > 255) {
@@ -2772,10 +2826,17 @@ static void service_dialog_closed(int applying) {
 
 static char *remote_password;
 static pascal Boolean remote_password_filter(DialogPtr d, EventRecord *ev, short *item) {
-    if ((ev->what == keyDown || ev->what == autoKey) && ((DialogPeek)d)->editField == 6) {
-        unsigned char c = ev->message & 255;
+    if (ev->what != keyDown && ev->what != autoKey)
+        return 0;
+    unsigned char c = ev->message & 255;
+    /* Both dialogs use item 2 for Cancel, regardless of the focused field. */
+    if (c == 27 || ((ev->modifiers & cmdKey) && c == '.')) {
+        *item = 2;
+        return 1;
+    }
+    if (((DialogPeek)d)->editField == 6) {
         size_t n = strlen(remote_password);
-        if (c == 9 || c == 13 || c == 27)
+        if (c == 9 || c == 13)
             return 0;
         if (ev->modifiers & cmdKey) {
             SysBeep(1);
@@ -2959,10 +3020,10 @@ int app_ftp_settings_network(ClariceFTPSettings *settings, unsigned short *prefi
     char value[256];
     if (running) {
         int status = shell_ftp_status();
-        const char *label = status == 0   ? "Listening"
-                            : status == 1 ? "Connected"
-                            : status == 3 ? "Transferring"
-                                          : "Retrying";
+        const char *label = status == SERVICE_LISTENING      ? "Listening"
+                            : status == SERVICE_CONNECTED    ? "Connected"
+                            : status == SERVICE_TRANSFERRING ? "Transferring"
+                                                             : "Retrying";
         snprintf(value, sizeof value, "%s (%d). Stop before changing settings.", label, status);
         dialog_text(d, 16, value);
         SetControlTitle(dialog_control(d, 1), (ConstStr255Param) "\pStop");
@@ -3652,6 +3713,10 @@ int app_preferences(int argc, char **argv) {
  * queued shell commands or treat this checkpoint as a preemptive scheduler.
  */
 int app_yield(void) {
+#ifdef CLARICE_AWK_WORKER
+    extern int awk_worker_poll(void);
+    return awk_worker_poll();
+#endif
 #ifdef CLARICE_OFFLINE_INSTALLER
     return installer_poll();
 #endif
@@ -4618,7 +4683,7 @@ static void save_transcript(void) {
     StopAlert(151, 0);
 }
 
-/* File menu positions include the three separators in AppendMenu. */
+/* Item positions count the separators in the AppendMenu strings below. */
 enum {
     fileSaveTranscript = 1,
     fileClearTerminal = 3,
@@ -4626,6 +4691,17 @@ enum {
     filePreferences = 6,
     fileQuit = 8
 };
+enum {
+    editCopy = 1,
+    editPaste = 2,
+    editPrevious = 4,
+    editNext = 5,
+    editSelectAll = 7,
+    editFind = 9,
+    editFindAgain = 10,
+    editReturnToPrompt = 11
+};
+enum { viewReverse = 1, viewFill = 2, viewStatus = 4 };
 
 static void menu_item_enabled(MenuHandle menu, short item, int enabled) {
     if (!menu)
@@ -4658,21 +4734,21 @@ static void update_menus(int inspect_scrap) {
     long offset;
     if (inspect_scrap && can_paste)
         can_paste = GetScrap(NULL, 'TEXT', &offset) > 0;
-    menu_item_enabled(edit, 1, selected);
-    menu_item_enabled(edit, 2, can_paste);
-    menu_item_enabled(edit, 4, editing && history_available(history_back + 1));
-    menu_item_enabled(edit, 5, editing && history_back > 0);
-    menu_item_enabled(edit, 7, editing);
-    menu_item_enabled(edit, 9, editing);
-    menu_item_enabled(edit, 10, editing && find_text[0]);
-    menu_item_enabled(edit, 11, editing && (scrollback || selected));
+    menu_item_enabled(edit, editCopy, selected);
+    menu_item_enabled(edit, editPaste, can_paste);
+    menu_item_enabled(edit, editPrevious, editing && history_available(history_back + 1));
+    menu_item_enabled(edit, editNext, editing && history_back > 0);
+    menu_item_enabled(edit, editSelectAll, editing);
+    menu_item_enabled(edit, editFind, editing);
+    menu_item_enabled(edit, editFindAgain, editing && find_text[0]);
+    menu_item_enabled(edit, editReturnToPrompt, editing && (scrollback || selected));
 
     if (view) {
-        menu_item_enabled(view, 1, !editor_screen);
-        menu_item_enabled(view, 2, !editor_screen);
-        menu_item_enabled(view, 4, !editor_screen && !busy);
-        CheckMenuItem(view, 1, inverse);
-        CheckMenuItem(view, 2, filled);
+        menu_item_enabled(view, viewReverse, !editor_screen);
+        menu_item_enabled(view, viewFill, !editor_screen);
+        menu_item_enabled(view, viewStatus, !editor_screen && !busy);
+        CheckMenuItem(view, viewReverse, inverse);
+        CheckMenuItem(view, viewFill, filled);
     }
 }
 
@@ -4705,22 +4781,22 @@ static void menu(long choice) {
             app_quit();
     }
     if (id == 130) {
-        if (item == 1)
+        if (item == editCopy)
             copy_selection();
-        if (item == 2)
+        if (item == editPaste)
             paste();
-        if (item == 4 && !busy)
+        if (item == editPrevious && !busy)
             history_move(-1);
-        if (item == 5 && !busy)
+        if (item == editNext && !busy)
             history_move(1);
-        if (!busy && (item == 9 || item == 10))
-            find_transcript(item == 10);
-        if (!busy && item == 11) {
+        if (!busy && (item == editFind || item == editFindAgain))
+            find_transcript(item == editFindAgain);
+        if (!busy && item == editReturnToPrompt) {
             selection_clear();
             scrollback = 0;
             dirty = 1;
         }
-        if (item == 7 && !busy) {
+        if (item == editSelectAll && !busy) {
             /* The inversion updates the visible window and any frame cache.
                Preserve a pending draw without scheduling another full paint. */
             selection_clear();
@@ -4746,10 +4822,10 @@ static void menu(long choice) {
         }
     }
     if (id == 133 && !editor_screen) {
-        if (item == 4 && !busy)
+        if (item == viewStatus && !busy)
             app_metrics(0);
-        if (item == 1 || item == 2) {
-            if (item == 1)
+        if (item == viewReverse || item == viewFill) {
+            if (item == viewReverse)
                 inverse = !inverse;
             else
                 fill_window();
@@ -5141,6 +5217,10 @@ int main(void) {
     SetApplLimit(LMGetApplLimit() - 65536);
     MaxApplZone();
     MoreMasters();
+#ifdef CLARICE_AWK_WORKER
+    extern int awk_worker_main(void);
+    return awk_worker_main();
+#endif
     /* Allocate before any terminal output. A larger scrollback can then give
        back the entire default ring instead of stranding 16.6 KiB under MultiFinder. */
     text = (char (*)[COLS])prepare_history(retained);
@@ -5313,7 +5393,9 @@ int main(void) {
         if (serviced || (ahead_count && !about_window))
             continue;
         int ftp_state = shell_ftp_status();
-        if (WaitNextEvent(everyEvent, &ev, ftp_state == 1 || ftp_state == 3 ? 1 : 6, 0))
+        if (WaitNextEvent(
+                everyEvent, &ev,
+                ftp_state == SERVICE_CONNECTED || ftp_state == SERVICE_TRANSFERRING ? 1 : 6, 0))
             handle(&ev);
     }
     about_window_close();

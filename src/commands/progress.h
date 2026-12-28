@@ -64,25 +64,62 @@ static void progress_size(char out[24], unsigned long n) {
                            : "GiB");
 }
 
+/* Keep the bar stationary when rates and ETA appear or disappear. */
+static int progress_details(int width) {
+    return width >= 60 ? width - 37 : width >= 40 ? width - 26 : 0;
+}
+
 static void progress_paint(const char *info, unsigned pc, int known, int done,
                            unsigned long seconds, int width) {
     char line[132];
-    int spare = width - (int)strlen(info), at = 0;
-    if (spare >= 6) {
-        int bar = spare - 3;
-        line[at++] = '[';
-        unsigned filled = known ? (pc * (unsigned)bar) / 100 : 0;
-        for (int i = 0; i < bar; i++)
-            line[at++] =
-                known ? (i < (int)filled ? '=' : ' ') : (i == (int)(seconds % bar) ? '>' : ' ');
-        line[at++] = ']';
-        line[at++] = ' ';
+    int details = progress_details(width);
+    /* Reserve the error marker before sizing even the narrowest bar. */
+    int error = done < 0 && !details;
+    int available = width - details - error;
+    const char *label = available >= 20 ? "Progress: " : "";
+    if (known)
+        snprintf(line, sizeof line, "%s[%3u%%]", label, pc);
+    else
+        snprintf(line, sizeof line, "%s[ -- ]", label);
+
+    int at = strlen(line);
+    if (available < at) {
+        if (known)
+            snprintf(line, sizeof line, "%u%%", pc);
+        else
+            strcpy(line, "...");
+        at = strlen(line);
+        if (at > available) {
+            line[0] = done < 0 ? '!' : '.';
+            at = 1;
+        }
     }
-    unsigned n = strlen(info);
-    if (n > (unsigned)(width - at))
-        n = width - at;
-    memcpy(line + at, info, n);
-    line[at + n] = 0;
+    int bar = available - at - 3;
+    if (bar > 0) {
+        line[at++] = ' ';
+        line[at++] = '[';
+        int filled = (pc * (unsigned)bar) / 100;
+        int marker = known ? -1 : (int)(seconds % bar);
+        for (int i = 0; i < bar; i++)
+            line[at++] = i < filled || i == marker ? '#' : '.';
+        line[at++] = ']';
+    }
+    /* Keep errors visible even when there's no room for transfer details. */
+    if (error) {
+        if (at < width)
+            line[at++] = '!';
+        else
+            line[at - 1] = '!';
+    }
+    if (details && *info) {
+        line[at++] = ' ';
+        int n = strlen(info);
+        if (n > width - at)
+            n = width - at;
+        memcpy(line + at, info, n);
+        at += n;
+    }
+    line[at] = 0;
     progress_row(line, done != 0);
     progress_shown = 1;
 }
@@ -128,24 +165,15 @@ static void progress_update_at(unsigned long bytes, unsigned long total, int kno
 #endif
     progress_size(amount, bytes);
     progress_size(size, total);
+    int detail_width = progress_details(width);
+    if (detail_width)
+        detail_width--;
     if (known)
-        snprintf(info, sizeof info, "%3u%% %s / %s", pc, amount, size);
+        snprintf(info, sizeof info, "%s / %s", amount, size);
     else
         snprintf(info, sizeof info, "%s / ?", amount);
-    /* Retain amounts and percentage before a bar or speed. Narrow windows omit
-    optional fields, never wrap a progress row into the scrollback. */
-    if ((int)strlen(info) > width) {
-        if (known)
-            snprintf(info, sizeof info, "%u%% %s", pc, amount);
-        else
-            snprintf(info, sizeof info, "%s", amount);
-    }
-    if ((int)strlen(info) > width) {
-        if (known)
-            snprintf(info, sizeof info, "%u%%", pc);
-        else
-            strcpy(info, "...");
-    }
+    if ((int)strlen(info) > detail_width)
+        strcpy(info, amount);
 #ifndef PROGRESS_NO_RATE
     unsigned long rate = seconds ? bytes / seconds : 0;
 #ifdef PROGRESS_ETA
@@ -162,20 +190,20 @@ static void progress_update_at(unsigned long bytes, unsigned long total, int kno
         else
             snprintf(estimate, sizeof estimate, " ETA ~%lu:%02lu:%02lu", eta / 3600,
                      (eta / 60) % 60, eta % 60);
-        progress_eta_shown = progress_append(info, sizeof info, estimate, width);
+        progress_eta_shown = progress_append(info, sizeof info, estimate, detail_width);
     }
 #endif
     if (seconds) {
         char speed[24];
         progress_size(speed, rate);
-        if (strlen(info) + strlen(speed) + 4 <= (unsigned)width) {
+        if (strlen(info) + strlen(speed) + 4 <= (unsigned)detail_width) {
             strcat(info, " ");
             strcat(info, speed);
             strcat(info, "/s");
         }
     }
 #endif
-    if (done < 0 && strlen(info) + 2 <= (unsigned)width)
+    if (done < 0 && strlen(info) + 2 <= (unsigned)detail_width)
         strcat(info, " !");
     progress_paint(info, pc, known, done, seconds, width);
 }

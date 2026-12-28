@@ -1,12 +1,10 @@
 /* The worker applications are ordinary HFS files, not CLX commands.
- * Authenticate both staged applications before making any installed changes.
+ * Authenticate all staged applications before making any installed changes.
  * Never adopt or replace an unknown application on the strength of its name. */
 #include "update/recovery-native.h"
+#include "awk-compat.h"
 
-enum { OFFLINE_WORKERS = 2 };
-static const char *const offline_workers_names[] = {"ArchiveWorker", "ArchiveWorker1M"};
-static const char *const offline_creators[] = {"CaM5", "CaM1"};
-
+/* offline-core-stamp.h supplies the ordered names, creators and fork checks. */
 static int offline_worker_index(const char *leaf) {
     for (int i = 0; i < OFFLINE_WORKERS; i++)
         if (!strcmp(leaf, offline_workers_names[i]))
@@ -18,18 +16,24 @@ static uint32_t offline_worker_creator(unsigned i) {
     return update_be32((const unsigned char *)offline_creators[i]);
 }
 
-static int offline_worker_check(const char *path, unsigned i) {
+static int offline_worker_check(const char *path, unsigned i, int installed) {
     CInfoPBRec c;
     int e = info(path, &c);
     if (e)
         return e;
+    uint32_t size = c.hFileInfo.ioFlRLgLen;
+    int prior = installed && !strcmp(offline_workers_names[i], "AwkWorker") && size == AW_2209_SIZE;
     if ((c.hFileInfo.ioFlAttrib & 16) || c.hFileInfo.ioFlFndrInfo.fdType != 'APPL' ||
         c.hFileInfo.ioFlFndrInfo.fdCreator != offline_worker_creator(i) || c.hFileInfo.ioFlLgLen ||
-        (uint32_t)c.hFileInfo.ioFlRLgLen != offline_worker_resource[i])
+        (!prior && size != offline_worker_resource[i]))
         return paramErr;
     uint32_t crc;
-    e = update_hash_fork(path, 1, &crc, offline_worker_resource[i]);
-    return e ? e : crc == offline_worker_crc[i] ? 0 : paramErr;
+    e = update_hash_fork(path, 1, &crc, size);
+    if (e)
+        return e;
+    if (prior && crc == AW_2209_CRC)
+        return 0;
+    return size == offline_worker_resource[i] && crc == offline_worker_crc[i] ? 0 : paramErr;
 }
 
 static int offline_worker_copy(const char *source, const char *target, unsigned i) {
@@ -60,9 +64,10 @@ static int offline_worker_copy(const char *source, const char *target, unsigned 
     return update_flush(target);
 }
 
-/* Three phases: check media, identify missing targets, then commit only the
- * absent files recorded in the rollback inventory. The final rename is
- * non-replacing. Running the same installer again skips verified helpers. */
+/* With no mask, check the media. Otherwise discover missing targets or
+ * install just the marked helpers by non-replacing rename. Fresh installs
+ * and repairs also use this path. Only an eligible upgrade records the
+ * missing helpers in a rollback snapshot. */
 static int offline_workers(const char *media, unsigned *missing, int install) {
     for (unsigned i = 0; i < OFFLINE_WORKERS; i++) {
         const char *name = offline_workers_names[i];
@@ -71,9 +76,9 @@ static int offline_workers(const char *media, unsigned *missing, int install) {
         if (e)
             return e;
         if (!missing) {
-            e = offline_worker_check(source, i);
+            e = offline_worker_check(source, i, 0);
             if (e && e != userCanceledErr)
-                errsay("Archive helper missing or damaged in the installer.\n");
+                errsay("Required helper missing or damaged in the installer.\n");
         } else {
             if (strlen(root_path) + 12 + strlen(name) >= sizeof target)
                 return bdNamErr;
@@ -84,12 +89,12 @@ static int offline_workers(const char *media, unsigned *missing, int install) {
                 if (*missing & (1U << i))
                     e = offline_worker_copy(source, target, i);
             } else {
-                e = offline_worker_check(target, i);
+                e = offline_worker_check(target, i, 1);
                 if (e == fnfErr) {
                     *missing |= 1U << i;
                     e = 0;
                 } else if (e && e != userCanceledErr) {
-                    errsay("Existing archive helper differs. Move it aside before installing.\n");
+                    errsay("Existing helper differs. Move it aside before installing.\n");
                 }
             }
         }

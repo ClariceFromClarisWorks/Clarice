@@ -96,8 +96,12 @@ static int offline_recovery(const char *origin, const char *media, uint32_t buil
     s.header.origin_id = cat.hFileInfo.ioDirID;
     s.header.origin_modified = cat.hFileInfo.ioFlMdDat;
     /* Catalog names are deduplicated while reading; grow only if necessary. */
-    /* A pre-builtin catalog can still contain all three former tools. */
-    unsigned cap = RELEASE_COUNT + 5 + OFFLINE_WORKERS + (build < BUILTIN_RETIREMENT_BUILD ? 3 : 0);
+    /* Allow for managed tools that moved into Core after this installation. */
+    unsigned cap = RELEASE_COUNT + 5 + OFFLINE_WORKERS;
+    if (build < BUILTIN_RETIREMENT_BUILD)
+        cap += 3;
+    if (build < FILE_RETIREMENT_BUILD)
+        cap += 2;
     s.files = (RecoveryFile *)NewPtr(cap * sizeof *s.files);
     if (!s.files)
         return memFullErr;

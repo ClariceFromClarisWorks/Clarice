@@ -2,7 +2,9 @@
 """Stage the offline collection from the core's name/image list; no new format."""
 
 from pathlib import Path
-import re, shutil, hashlib, json
+import hashlib
+import json
+import shutil
 import release
 
 root = Path(__file__).resolve().parents[1]
@@ -13,18 +15,14 @@ if out.exists():
 out.mkdir(parents=True, exist_ok=True)
 utilities = out / "Utilities"
 utilities.mkdir(exist_ok=True)
-entries = re.findall(
-    r'CLARICE_COMMAND\("([^"]+)", "([^"]+)"\)', (root / "src/standard-commands.inc").read_text()
-)
-assert len(entries) == len({n for n, _ in entries})
-expected = {n for n, _ in entries}
-assert not ({p.name for p in utilities.iterdir()} - expected), (
-    "unexpected files in generated kit; inspect before packaging"
-)
+# verified() already matched each ordered name/image pair against the source.
+# bundle() checks the completed directory against the same seal.
 manifest = []
-for name, image in entries:
+for command in sealed["commands"]:
+    name, image = command["name"], command["image"]
     data = (root / f"work/build/{image}.clx").read_bytes()
-    assert data[:4] == b"CLX1"
+    if data[:4] != b"CLX1":
+        raise ValueError(f"invalid command image: {image}.clx")
     (utilities / name).write_bytes(data)
     manifest.append(
         dict(name=name, image=image, bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
@@ -64,6 +62,6 @@ for name, source in {
 }.items():
     shutil.copyfile(root / source, out / "Licenses" / name)
 (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
-print(f"Staged core and {len(entries)} external commands in {out}")
+print(f"Staged core and {len(manifest)} external commands in {out}")
 
 print(release.bundle(root, out))

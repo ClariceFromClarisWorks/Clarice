@@ -11,7 +11,7 @@ docker run --rm --pull never --platform linux/amd64 --network none \
 cc=m68k-apple-macos-gcc
 flags="-std=gnu99 -m68000 -Os -funsigned-char -ffunction-sections -fdata-sections
     -Wall -Wextra -Wno-unused-parameter -Werror=implicit-function-declaration
-    -DCLARICE_NO_TEMP_FILES -I/src/src/ports/busybox-hexdump
+    -I/src/src/ports/busybox-hexdump
     -I/src/src/ports/busybox-tools -I/src/src/ports/include -I/src/src"
 for source in hexdump.c dump.c /src/work/busybox/busybox-1.37.0/libbb/skip_whitespace.c \
     /src/src/ports/busybox-hexdump/entry.c /src/src/ports/busybox-tools/platform.c \

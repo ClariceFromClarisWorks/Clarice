@@ -53,8 +53,8 @@ static int current(const Drive *row) {
     DrvQEl *d = find_drive(row->number);
     if (!d || d->dQRefNum != row->ref || d->dQFSID)
         return 0;
-    unsigned state = ((const unsigned char *)d)[-3];
-    return state && state < 0xfc;
+    unsigned state = drive_media_state(d);
+    return drive_media_present(state);
 }
 
 static int volumes(Drive *rows, int count) {

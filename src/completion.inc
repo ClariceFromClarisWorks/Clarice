@@ -123,6 +123,15 @@ static void completion_item(Completion *c, const char *name) {
     c->page_count++;
     c->page_chars += strlen(name) + 2;
 }
+/* Use the real prefix matcher with only the builtin table. User functions,
+ * PATH entries and pending keystrokes must not affect installation checks. */
+static int selftest_completion(void) {
+    Completion query = {.prefix = "ec"};
+    for (int i = 0; builtins[i].name[0] && !query.stop; i++)
+        completion_item(&query, builtins[i].name);
+    return query.count == 1 && !strcmp(query.common, "echo");
+}
+
 static void complete_functions(Completion *);
 static int function_named(const char *);
 static int completion_poll(Completion *c) {
@@ -449,6 +458,14 @@ static void complete_commands(Completion *c, int include_path) {
     if (!include_path || c->stop)
         return;
     complete_functions(c);
+    for (int i = 0; ftp_aliases[i] && !c->stop; i++) {
+        const char *name = ftp_aliases[i];
+        char selected[PATH_CAP];
+        int kind;
+        if (completion_prefix(name, c->prefix) && !function_named(name) &&
+            command_path(name, selected, &kind) == 1 && kind == PROGRAM_FTP_ALIAS)
+            completion_item(c, name);
+    }
     const char *start = env_get("PATH"), *path = start;
     int position = 1;
     char dir[PATH_CAP];

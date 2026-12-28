@@ -1,6 +1,7 @@
-/* Isolated 1709 proof: compose complete ASCII history rows straight into a
-   discardable bitmap, then present once. No retained screen snapshot.
-   Sparse changes and every unsupported view use the unchanged native renderer. */
+/* Native rendering can stage complete ASCII history rows on the 512 x 342
+ * monochrome display. Compose only the requested rows in a discardable bitmap.
+ * Return zero for unsuitable views, sparse changes or insufficient memory so
+ * paint_window draws those rows normally. Cached drawing is a separate path. */
 #include "direct-invert.h"
 #include "direct-gate.h"
 #define DIRECT_STAGE_BYTES (64L*342L)

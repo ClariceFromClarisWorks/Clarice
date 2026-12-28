@@ -1,4 +1,6 @@
-/* Clarice core utilities: independently loaded 68000 command implementation. */
+/* Shared command source. External builds choose a utility with CLARICE_TOOL.
+ * shell.c also includes this file for resident cat and, via listing.inc, ls.
+ * Keep explicit /bin replacements ahead of the resident fallback. */
 #include "../sys6.h"
 #include "../help-output.h"
 #include <Files.h>

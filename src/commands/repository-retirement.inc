@@ -38,7 +38,7 @@ static int repo_retirement_receipts(const char *path, RetiredReceipt last[RETIRE
 
 static int repo_retire_commands(const RecoverySnapshot *s, const char *dir,
                                 uint32_t running_build) {
-    if (s->header.build >= BUILTIN_RETIREMENT_BUILD)
+    if (s->header.build >= FILE_RETIREMENT_BUILD)
         return 0;
     RetiredReceipt last[RETIRED_COUNT] = {{0}}, live[RETIRED_COUNT] = {{0}};
     RepoRecord retired[RETIRED_COUNT];

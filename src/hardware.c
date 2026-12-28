@@ -36,11 +36,21 @@ int cli_hardware(ClariceHardware *out, unsigned long size) {
             out->model_namespace = 2;
             if (value > 0 && value <= 32767) {
                 unsigned char name[256];
+                name[0] = 0;
                 GetIndString(name, -16395, value);
+                /* Some System files pad STR# entries before the model name.
+                   Strip padding before truncating the Pascal string. */
+                const unsigned char *text = name + 1;
                 unsigned n = name[0];
+                while (n && *text == ' ') {
+                    ++text;
+                    --n;
+                }
+                while (n && text[n - 1] == ' ')
+                    --n;
                 if (n >= sizeof out->model_name)
                     n = sizeof out->model_name - 1;
-                memcpy(out->model_name, name + 1, n);
+                memcpy(out->model_name, text, n);
                 out->model_name[n] = 0;
             }
         }
@@ -63,7 +73,30 @@ int cli_hardware(ClariceHardware *out, unsigned long size) {
         }
     }
     UseResFile(previous);
-    if (!out->model_name[0]) {
+    /* Gestalt and SysEnvirons use different machine numbers. Prefer a
+       specific System name, and never guess an unknown Gestalt model from
+       a compatibility response (for example, a Portable family code). */
+    if (out->model_namespace == 2) {
+        if (!out->model_name[0] || !strcmp(out->model_name, "Macintosh")) {
+            switch (out->model) {
+                case 4:
+                    strcpy(out->model_name, "Macintosh Plus");
+                    break;
+                case 5:
+                    strcpy(out->model_name, "Macintosh SE");
+                    break;
+                case 10:
+                    strcpy(out->model_name, "Macintosh Portable");
+                    break;
+                case 17:
+                    strcpy(out->model_name, "Macintosh Classic");
+                    break;
+                case 19:
+                    strcpy(out->model_name, "Macintosh LC");
+                    break;
+            }
+        }
+    } else {
         const char *name = 0;
         switch (env.machineType) {
             case 2:

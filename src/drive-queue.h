@@ -2,6 +2,15 @@
 #define CLARICE_DRIVE_QUEUE_H
 #include <Multiverse.h>
 
+/* The disk-in-place byte precedes the public queue element. Read it
+ * while the entry is current. A present disk need not be ejectable. */
+static inline unsigned char drive_media_state(const DrvQEl *entry) {
+    return ((const unsigned char *)entry)[-3];
+}
+static inline int drive_media_present(unsigned char state) {
+    return state && state < 0xfc;
+}
+
 /* Inside Macintosh, Files, "The Drive Queue". Never carry a native
    pointer across an event yield. The Retro68 SDK lacks GetDrvQHdr glue. */
 static inline DrvQEl *first_drive(void) {

@@ -29,15 +29,15 @@ static int resource_help(short id) {
 
 /* Keep host and Macintosh topic lookup identical. Only the Macintosh
  * loads the body from the application resource fork on demand. */
-static int resident_cat(int, char **), ls_command(int, char **), resident_cp(int, char **);
+static int resident_cat(int, char **), ls_command(int, char **), resident_files(int, char **);
 static int builtin_help(const char *topic) {
     char *args[] = {(char *)topic, "--help", NULL};
     if (topic && !strcmp(topic, "cat"))
         return resident_cat(2, args);
     if (topic && !strcmp(topic, "ls"))
         return ls_command(2, args);
-    if (topic && !strcmp(topic, "cp"))
-        return resident_cp(2, args);
+    if (topic && (!strcmp(topic, "cp") || !strcmp(topic, "mv") || !strcmp(topic, "rm")))
+        return resident_files(2, args);
 #ifdef __m68k__
 #define HELP_PAGE(name, id, content) {name, id},
     static const struct {

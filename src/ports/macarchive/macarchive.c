@@ -45,32 +45,13 @@ static uint32_t archive_size, archive_read;
 extern int cli_isatty(int), script_depth;
 
 static uint32_t unpacked;
-static unsigned phase;
 static uint32_t file_count, member_start, member_total;
 static int using_worker, worker_error;
 
-static int archive_progress_columns(void) {
-    int columns = app_columns();
-    return columns - (columns >= 40 ? 10 : columns >= 8 ? 2 : 0);
-}
-
-static void archive_progress_row(const char *row, int finish) {
-    char line[144];
-    int width = app_columns() - 1;
-    const char *label = width >= 39 ? (test_only ? "Testing " : "Extract ") : "";
-    if (width < 7)
-        app_progress(row, finish);
-    else {
-        char marker = finish ? ' ' : "|/-\\"[phase++ & 3];
-        snprintf(line, sizeof line, "%s%c %s", label, marker, row);
-        app_progress(line, finish);
-    }
-}
-
 #define progress_clock cli_ticks
 #define progress_tty() (!script_depth && cli_isatty(0) && cli_isatty(1) && cli_isatty(2))
-#define progress_columns archive_progress_columns
-#define progress_row archive_progress_row
+#define progress_columns app_columns
+#define progress_row app_progress
 #define PROGRESS_NO_RATE 1
 #define PROGRESS_PENDING_COMMIT 1
 #include "../../commands/progress.h"
@@ -89,7 +70,7 @@ static void show_archive_progress(int done) {
                                  : progress_percent(archive_read, archive_size);
     if (!done && pc > 99)
         pc = 99;
-    int width = archive_progress_columns() - 1;
+    int width = app_columns() - 1;
     if (width < 1)
         width = 1;
     if (width > 130)
@@ -101,19 +82,10 @@ static void show_archive_progress(int done) {
     else if (using_worker && !done) {
         if (!file_count)
             strcpy(info, "Opening archive");
-        else if (member_total)
-            snprintf(info, sizeof info, "File %lu: %u%%  %s decoded", (unsigned long)file_count, pc,
-                     amount);
         else
             snprintf(info, sizeof info, "File %lu  %s decoded", (unsigned long)file_count, amount);
-        if ((int)strlen(info) > width)
-            snprintf(info, sizeof info, "%s", amount);
     } else {
-        snprintf(info, sizeof info, "%u%% read  %s decoded", pc, amount);
-        if ((int)strlen(info) > width)
-            snprintf(info, sizeof info, "%u%% %s", pc, amount);
-        if ((int)strlen(info) > width)
-            snprintf(info, sizeof info, "%u%%", pc);
+        snprintf(info, sizeof info, "%s decoded", amount);
     }
     progress_paint(info, pc, known, done, (now - progress_started) / 60, width);
 }

@@ -1,7 +1,9 @@
 /* Recoverable same-directory HFS replacement, following appinstall's policy.
- * No deletion, overwrite, yield or allocation during commit. Not atomic and not
- * a power-loss guarantee. The adapter must verify identity, both forks and
- * compatibility before calling this, then recheck immediately before commit.
+ * Candidate and installed checks bracket the rename sequence. Checks may
+ * allocate or poll. Keep the moves free of allocation, yields and overwrite.
+ * An error after activation can leave the new file installed. Inspect the
+ * result flags and rollback error before choosing a recovery action.
+ * This sequence cannot guarantee atomic replacement across power loss.
  * Paths are fixed siblings on one resolved volume/directory, not user strings.
  */
 #ifndef CLARICE_UPDATE_TRANSACTION_H

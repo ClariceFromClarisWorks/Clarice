@@ -3,7 +3,6 @@
 #include <stddef.h>
 #include "hardware.h"
 #define LINE_CAP 1024
-#define MAX_ARGS 32
 #define PATH_CAP 512
 #ifdef CLARICE_OFFLINE_INSTALLER
 typedef struct {

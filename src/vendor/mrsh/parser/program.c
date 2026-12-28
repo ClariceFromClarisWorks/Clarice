@@ -241,16 +241,11 @@ static struct mrsh_io_redirect *io_redirect(struct mrsh_parser *parser) {
 }
 
 static struct mrsh_assignment *assignment_word(struct mrsh_parser *parser) {
-	if (!symbol(parser, TOKEN)) {
-		return NULL;
-	}
-
 	size_t name_len = peek_name(parser, false);
 	if (name_len == 0) {
 		return NULL;
 	}
 
-	if(parser_peek(parser,NULL,name_len+1)<name_len+1)return 0;
 	if (parser_data(parser)[name_len] != '=') {
 		return NULL;
 	}
@@ -299,6 +294,17 @@ static bool cmd_prefix(struct mrsh_parser *parser,
 	return false;
 }
 
+/* Both keyword tables are compared with a nonempty peek_word result.
+ * Input words stop before NUL. Reject a short key at its terminator. */
+static bool matches_keyword(const char *word, size_t len, const char *key) {
+	while (len && *key && *word == *key) {
+		++word;
+		++key;
+		--len;
+	}
+	return !len && !*key;
+}
+
 static struct mrsh_word *cmd_name(struct mrsh_parser *parser) {
 
 	size_t word_len = peek_word(parser, 0);
@@ -306,10 +312,8 @@ static struct mrsh_word *cmd_name(struct mrsh_parser *parser) {
 		return word(parser, 0);
 	}
 
-	// TODO: optimize this
 	for (size_t i = 0; i < keywords_len; ++i) {
-		if (strlen(keywords[i]) == word_len &&
-				strncmp(parser_data(parser), keywords[i], word_len) == 0) {
+		if (matches_keyword(parser_data(parser), word_len, keywords[i])) {
 			return NULL;
 		}
 	}
@@ -935,23 +939,65 @@ static struct mrsh_function_definition *function_definition(
 	return fd;
 }
 
-static bool unspecified_word(struct mrsh_parser *parser) {
-	const char *const reserved[] = {
-		"[[",
-		"]]",
-		"function",
-		"select",
-	};
+static const char *const reserved[] = {
+	"[[",
+	"]]",
+	"function",
+	"select",
+};
 
+/* Prove a small subset of the grammar without building a throwaway tree.
+ * Each physical line must be empty or a literal command and literal words.
+ * Any doubt sends the entire script through normal syntax checking, before
+ * execution starts. Bound lookahead so long lines retain parser polling. */
+int mrsh_literal_lines(const char *source, int (*cancel)(void)) {
+	unsigned lines = 0;
+	while (*source) {
+		if (!(++lines & 7) && cancel())
+			return -1;
+		const char *line = source, *first = NULL;
+		size_t len = 0;
+		while (*source && *source != '\n') {
+			if (source - line >= 128)
+				return 0;
+			unsigned char c = *source++;
+			if (c == ' ' || c == '\t') {
+				if (first && !len)
+					len = source - first - 1;
+				continue;
+			}
+			if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+					(c >= '0' && c <= '9') || c == '_' || c == '-' || c == '.' || c == '/'))
+				return 0;
+			if (!first)
+				first = source - 1;
+		}
+		if (first) {
+			if (!len)
+				len = source - first;
+			for (size_t i = 0; i < keywords_len; ++i)
+				if (matches_keyword(first, len, keywords[i]))
+					return 0;
+			for (size_t i = 0; i < sizeof(reserved) / sizeof(reserved[0]); ++i)
+				if (matches_keyword(first, len, reserved[i]))
+					return 0;
+		}
+		if (*source)
+			source++;
+	}
+	return 1;
+}
+
+/* Keep the diagnostic buffer off the recursive compound-command frame. */
+static __attribute__((noinline)) bool unspecified_word(struct mrsh_parser *parser) {
 	size_t word_len = peek_word(parser, 0);
 	if (word_len == 0) {
 		return false;
 	}
 
 	for (size_t i = 0; i < sizeof(reserved) / sizeof(reserved[0]); i++) {
-		if (strncmp(parser_data(parser), reserved[i], word_len) == 0 &&
-				word_len == strlen(reserved[i])) {
-			char err_msg[256];
+		if (matches_keyword(parser_data(parser), word_len, reserved[i])) {
+			char err_msg[96]; /* Fixed text plus an eight-byte keyword at most. */
 			snprintf(err_msg, sizeof(err_msg),
 				"keyword is reserved and causes unspecified results: %s",
 				reserved[i]);
@@ -965,7 +1011,6 @@ static bool unspecified_word(struct mrsh_parser *parser) {
 		return false;
 	}
 
-	if(parser_peek(parser,NULL,name_len+1)<name_len+1)return 0;
 	if (parser_data(parser)[name_len] == ':') {
 		parser_set_error(parser, "words that are the concatenation of a name "
 			"and a colon produce unspecified results");

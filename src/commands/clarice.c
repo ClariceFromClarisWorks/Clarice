@@ -301,8 +301,8 @@ static const char *repository_package;
 static int core_update(int argc, char **argv) {
     int check = 0, assume_yes = 0, e = 0, staged = 0, planned = 0, handed = 0;
     short in = -1;
-    char source[768] = "", manifest_file[PATH_CAP] = "", package_file[PATH_CAP] = "", text[1024],
-         own[256], helper[PATH_CAP], plan_path[PATH_CAP], canonical[PATH_CAP];
+    char source[768] = "", package_file[PATH_CAP] = "", text[1024], own[256], helper[PATH_CAP],
+         plan_path[PATH_CAP], canonical[PATH_CAP];
     UpdateManifest m;
     UpdatePlan plan;
     memset(&plan, 0, sizeof plan);
@@ -607,13 +607,11 @@ done:
                 error("retained update plan", x);
         }
         if (staged) {
-            int x = staged ? cli_native_delete(plan.stage) : 0;
+            int x = cli_native_delete(plan.stage);
             if (x)
                 error("retained staged application", x);
         }
     }
-    if (manifest_file[0])
-        cli_remove(manifest_file);
     if (package_file[0])
         cli_remove(package_file);
     if (e)

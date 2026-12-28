@@ -7,6 +7,10 @@
 struct mrsh_parser;
 struct mrsh_buffer;
 
+/* Clarice: positive for proven literal lines, zero for full parsing,
+ * negative if interrupted. Only for complete, alias-free input. */
+int mrsh_literal_lines(const char *source, int (*cancel)(void));
+
 /* Clarice: optional cancellation between complete command lists. */
 void mrsh_parser_set_cancel(struct mrsh_parser *parser, int (*cancel)(void));
 

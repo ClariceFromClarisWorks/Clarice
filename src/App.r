@@ -4,7 +4,12 @@ resource 'SIZE' (-1) {
     needsActivateOnFGSwitch, backgroundAndForeground, dontGetFrontClicks,
     ignoreChildDiedEvents, is32BitCompatible, notHighLevelEventAware,
     onlyLocalHLEvents, notStationeryAware, dontUseTextEditServices,
-    reserved, reserved, reserved, 768 * 1024, 768 * 1024
+    reserved, reserved, reserved,
+#ifdef CLARICE_AWK_RESOURCE
+    1536 * 1024, 1536 * 1024
+#else
+    768 * 1024, 768 * 1024
+#endif
 };
 
 resource 'DLOG' (140) {

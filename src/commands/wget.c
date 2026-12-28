@@ -7,7 +7,7 @@
 #include "http-filename.h"
 extern int cli_isatty(int);
 #define progress_clock cli_ticks
-#define progress_tty() cli_isatty(2)
+#define progress_tty() (cli_isatty(1) && cli_isatty(2))
 #define progress_row app_progress
 #define progress_columns app_columns
 #define PROGRESS_ETA 1

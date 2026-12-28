@@ -52,8 +52,7 @@ static void native_glyph_compose_at(unsigned char *output, const char *s, int co
                 bits == ((TEXT_LEFT - win->portBits.bounds.left) & 7))
                 glyph_planes_begin(bits);
             if (planes_enabled && glyph_planes_prepare(glyphs, bits))
-                (planes_enabled == 2 ? asm_ascii_planes_unrolled : asm_ascii_planes_at)(
-                    p, (const unsigned char *)s, glyph_planes_data, full);
+                asm_ascii_planes_unrolled(p, (const unsigned char *)s, glyph_planes_data, full);
             else
                 asm_ascii_groups_at(p, (const unsigned char *)s, glyphs, full, bits);
         }

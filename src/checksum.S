@@ -1,155 +1,52 @@
-/* Exact FNV-1a, 68000. ADD doubles faster than a long shift; only
-   the low byte is needed for the h<<24 term, so its shift is word-sized.
-   Eight-byte groups amortise loop overhead.
-   Byte XOR changes only the low byte; no clearing of the scratch register.
-   No lookup table, additional allocation, alignment requirement or format change. */
+/* Exact FNV-1a on a big-endian 68000. For the byte after XOR (x),
+   x * 0x01000193 = (x << 24) + 16 * (x + 8 * (3*x)) + 3*x.
+   The first byte of a zeroed stack long supplies the high term. Alternate
+   the accumulator between d0 and d2 to avoid copying it after every byte. */
 .text
 .even
+.macro fnv_byte x, result
+    move.b (%a0)+,%d1
+    eor.b %d1,\x
+    move.b \x,(%sp)
+    move.l \x,%d1
+    add.l %d1,%d1
+    add.l \x,%d1
+    move.l %d1,\result
+    lsl.l #3,\result
+    add.l \x,\result
+    lsl.l #4,\result
+    add.l %d1,\result
+    add.l (%sp),\result
+.endm
 .globl asm_fnv1a
 asm_fnv1a:
-    movem.l %d2-%d4,-(%sp)
+    /* Use caller-saved a1 for the original count. The scratch long
+       replaces the old d4 save, keeping the frame at 12 bytes. */
+    movem.l %d2-%d3,-(%sp)
+    clr.l -(%sp)
     move.l 16(%sp),%d0
     move.l 20(%sp),%a0
     move.l 24(%sp),%d3
-    move.l %d3,%d4
-    and.l #7,%d4
+    move.l %d3,%a1
     lsr.l #3,%d3
     beq 3f
 1:
-    move.b (%a0)+,%d1
-    eor.b %d1,%d0
-    move.l %d0,%d1
-    add.l %d1,%d1
-    add.l %d0,%d1
-    move.l %d1,%d2
-    lsl.l #3,%d2
-    add.l %d0,%d2
-    lsl.l #4,%d2
-    add.l %d1,%d2
-    lsl.w #8,%d0
-    swap %d0
-    clr.w %d0
-    add.l %d2,%d0
-    move.b (%a0)+,%d1
-    eor.b %d1,%d0
-    move.l %d0,%d1
-    add.l %d1,%d1
-    add.l %d0,%d1
-    move.l %d1,%d2
-    lsl.l #3,%d2
-    add.l %d0,%d2
-    lsl.l #4,%d2
-    add.l %d1,%d2
-    lsl.w #8,%d0
-    swap %d0
-    clr.w %d0
-    add.l %d2,%d0
-    move.b (%a0)+,%d1
-    eor.b %d1,%d0
-    move.l %d0,%d1
-    add.l %d1,%d1
-    add.l %d0,%d1
-    move.l %d1,%d2
-    lsl.l #3,%d2
-    add.l %d0,%d2
-    lsl.l #4,%d2
-    add.l %d1,%d2
-    lsl.w #8,%d0
-    swap %d0
-    clr.w %d0
-    add.l %d2,%d0
-    move.b (%a0)+,%d1
-    eor.b %d1,%d0
-    move.l %d0,%d1
-    add.l %d1,%d1
-    add.l %d0,%d1
-    move.l %d1,%d2
-    lsl.l #3,%d2
-    add.l %d0,%d2
-    lsl.l #4,%d2
-    add.l %d1,%d2
-    lsl.w #8,%d0
-    swap %d0
-    clr.w %d0
-    add.l %d2,%d0
-    move.b (%a0)+,%d1
-    eor.b %d1,%d0
-    move.l %d0,%d1
-    add.l %d1,%d1
-    add.l %d0,%d1
-    move.l %d1,%d2
-    lsl.l #3,%d2
-    add.l %d0,%d2
-    lsl.l #4,%d2
-    add.l %d1,%d2
-    lsl.w #8,%d0
-    swap %d0
-    clr.w %d0
-    add.l %d2,%d0
-    move.b (%a0)+,%d1
-    eor.b %d1,%d0
-    move.l %d0,%d1
-    add.l %d1,%d1
-    add.l %d0,%d1
-    move.l %d1,%d2
-    lsl.l #3,%d2
-    add.l %d0,%d2
-    lsl.l #4,%d2
-    add.l %d1,%d2
-    lsl.w #8,%d0
-    swap %d0
-    clr.w %d0
-    add.l %d2,%d0
-    move.b (%a0)+,%d1
-    eor.b %d1,%d0
-    move.l %d0,%d1
-    add.l %d1,%d1
-    add.l %d0,%d1
-    move.l %d1,%d2
-    lsl.l #3,%d2
-    add.l %d0,%d2
-    lsl.l #4,%d2
-    add.l %d1,%d2
-    lsl.w #8,%d0
-    swap %d0
-    clr.w %d0
-    add.l %d2,%d0
-    move.b (%a0)+,%d1
-    eor.b %d1,%d0
-    move.l %d0,%d1
-    add.l %d1,%d1
-    add.l %d0,%d1
-    move.l %d1,%d2
-    lsl.l #3,%d2
-    add.l %d0,%d2
-    lsl.l #4,%d2
-    add.l %d1,%d2
-    lsl.w #8,%d0
-    swap %d0
-    clr.w %d0
-    add.l %d2,%d0
+    .rept 4
+    fnv_byte %d0,%d2
+    fnv_byte %d2,%d0
+    .endr
     subq.l #1,%d3
     bne 1b
 3:
-    tst.l %d4
+    move.l %a1,%d3
+    and.l #7,%d3
     beq 5f
 4:
-    move.b (%a0)+,%d1
-    eor.b %d1,%d0
-    move.l %d0,%d1
-    add.l %d1,%d1
-    add.l %d0,%d1
-    move.l %d1,%d2
-    lsl.l #3,%d2
-    add.l %d0,%d2
-    lsl.l #4,%d2
-    add.l %d1,%d2
-    lsl.w #8,%d0
-    swap %d0
-    clr.w %d0
-    add.l %d2,%d0
-    subq.l #1,%d4
+    fnv_byte %d0,%d2
+    move.l %d2,%d0
+    subq.l #1,%d3
     bne 4b
 5:
-    movem.l (%sp)+,%d2-%d4
+    addq.l #4,%sp
+    movem.l (%sp)+,%d2-%d3
     rts

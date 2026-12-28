@@ -5,7 +5,7 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 case "$#:${1-}" in
     0:)
         command=ftp
-        runtime=1.1
+        runtime=1.16
         ;;
     1:--server)
         command=ftpd

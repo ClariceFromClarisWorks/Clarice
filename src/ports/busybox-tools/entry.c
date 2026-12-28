@@ -10,6 +10,8 @@
 extern int CAT(APPLET, _main)(int, char **);
 int upstream_main(int argc, char **argv) {
     applet_name = STR(APPLET);
+    if (!strcmp(applet_name, "diff"))
+        xfunc_error_retval = 2;
     GETOPT_RESET();
     if (argc == 2 && !strcmp(argv[1], "--version")) {
         puts("BusyBox 1.37.0 / Clarice " STR(APPLET));

@@ -25,12 +25,50 @@ def digest(p):
 
 
 def entries(root):
-    pairs = re.findall(
-        r'CLARICE_COMMAND\("([a-z0-9_-]+)", "([a-z0-9_-]+)"\)',
-        (root / "src/standard-commands.inc").read_text(),
+    """Read the ordered CLARICE_COMMAND list. Names are unique, images may be shared."""
+    path = root / "src/standard-commands.inc"
+    source = path.read_text(encoding="utf-8-sig")
+
+    def invalid(offset, reason):
+        line = source.count("\n", 0, offset) + 1
+        raise ValueError(f"{path}:{line}: {reason}")
+
+    # C splices lines before removing comments. Keep this inventory declarative
+    # so neither a continuation nor a directive can hide records from one reader.
+    splice = re.search(r"(?:\\|\?\?/)[ \t\v\f]*\n", source)
+    if splice:
+        invalid(splice.start(), "line continuations are not supported")
+
+    # Replace comments with whitespace, preserving line numbers for diagnostics.
+    text = re.sub(
+        r"//[^\n]*|/\*.*?\*/",
+        lambda m: re.sub(r"[^\n]", " ", m[0]),
+        source,
+        flags=re.DOTALL,
     )
-    if not pairs or len(pairs) != len({n for n, _ in pairs}):
-        raise ValueError("invalid standard command inventory")
+    # command_paths_for limits installed names to 20 bytes.
+    record = re.compile(
+        r'CLARICE_COMMAND\s*\(\s*"([a-z0-9_-]{1,20})"\s*,\s*"([a-z0-9_-]+)"\s*\)',
+        re.ASCII,
+    )
+    pairs = []
+    names = set()
+    position = 0
+    while position < len(text):
+        if text[position] in " \t\n\v\f":
+            position += 1
+            continue
+        match = record.match(text, position)
+        if not match:
+            invalid(position, 'expected CLARICE_COMMAND("name", "image")')
+        name, image = match.groups()
+        if name in names:
+            invalid(position, f"duplicate command {name!r}")
+        names.add(name)
+        pairs.append((name, image))
+        position = match.end()
+    if not pairs:
+        invalid(0, "empty standard command inventory")
     return pairs
 
 
@@ -127,11 +165,11 @@ def save(path, data):
     tmp.replace(path)
 
 
-WORKERS = {"ArchiveWorker": b"CaM5", "ArchiveWorker1M": b"CaM1"}
+WORKERS = {"ArchiveWorker": b"CaM5", "ArchiveWorker1M": b"CaM1", "AwkWorker": b"CAWK"}
 
 
 def archive_workers(root):
-    """Seal both native applications as installer components, outside the CLX inventory."""
+    """Seal native applications as installer components, outside the CLX inventory."""
     records = []
     for name, creator in WORKERS.items():
         path = root / "work/archive-worker" / (name + ".bin")
@@ -356,6 +394,14 @@ def installer_stamp(root):
         f"static const uint32_t offline_core_{name} = {value}UL;\n"
         for name, value in fields.items()
     )
+    # Keep each worker's name, creator and fork checks in the same verified
+    # order. The installer uses one index for dispatch, repair and rollback.
+    names = [worker["name"] for worker in release["workers"]]
+    creators = [WORKERS[name].decode("ascii") for name in names]
+    text += f"enum {{ OFFLINE_WORKERS = {len(names)} }};\n"
+    for label, fields in (("workers_names", names), ("creators", creators)):
+        values = ", ".join(json.dumps(field) for field in fields)
+        text += f"static const char *const offline_{label}[] = {{{values}}};\n"
     for key in ("resource", "crc"):
         values = ", ".join(f"{worker[key]}UL" for worker in release["workers"])
         text += f"static const uint32_t offline_worker_{key}[] = {{{values}}};\n"

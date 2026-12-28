@@ -48,6 +48,8 @@ static struct mrsh_word *single_quotes(struct mrsh_parser *parser) {
 	return &ws->word;
 }
 
+/* A nonempty name includes a buffered terminator in the lookahead.
+ * Callers can inspect data[length] until they consume or refill input. */
 size_t peek_name(struct mrsh_parser *parser, bool in_braces) {
 	// In the shell command language, a word consisting solely of underscores,
 	// digits, and alphabetics from the portable character set. The first
@@ -59,7 +61,10 @@ size_t peek_name(struct mrsh_parser *parser, bool in_braces) {
 
 	size_t i = 0;
 	while (true) {
-		if (parser_peek(parser, NULL, i + 1) < i+1) return 0;
+		if (parser->oom || (i >= parser->buf.len - parser->read_pos &&
+				parser_peek(parser, NULL, i + 1) <= i)) {
+			return 0;
+		}
 
 		char c = parser_data(parser)[i];
 		if (c != '_' && !isalnum(c)) {
@@ -81,7 +86,10 @@ size_t peek_word(struct mrsh_parser *parser, char end) {
 
 	size_t i = 0;
 	while (true) {
-		if (parser_peek(parser, NULL, i + 1) < i+1) return 0;
+		if (parser->oom || (i >= parser->buf.len - parser->read_pos &&
+				parser_peek(parser, NULL, i + 1) <= i)) {
+			return 0;
+		}
 
 		char c = parser_data(parser)[i];
 
@@ -112,15 +120,17 @@ bool token(struct mrsh_parser *parser, const char *str,
 		return false;
 	}
 
-	struct mrsh_position begin = parser->pos;
+	/* Reject unrelated keywords before scanning the same word again.
+	 * A TOKEN may also be punctuation, matched one byte at a time. */
+	if (parser_peek_char(parser) != str[0]) {
+		return false;
+	}
 
+	struct mrsh_position begin = parser->pos;
 	size_t len = strlen(str);
 	assert(len > 0);
 
 	if (len == 1 && !isalpha((unsigned char)str[0])) {
-		if (parser_peek_char(parser) != str[0]) {
-			return false;
-		}
 		parser_read_char(parser);
 	} else {
 		size_t word_len = peek_word(parser, 0);

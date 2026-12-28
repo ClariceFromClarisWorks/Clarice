@@ -5,7 +5,7 @@ System 6 or System 7.** It runs as a native Macintosh application. You can
 write shell scripts, pipe text between utilities, edit files in `vi` and
 transfer them over a network or serial connection.
 
-[Download v0.9.4](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.9.4) · [Installation](INSTALL.md) · [Why Clarice?](#why-i-built-clarice) · [Command inventory](#command-inventory) · [Build](#build-from-source) · [Porting](#developing-clarice-and-porting-commands) · [Releases](#release-registry)
+[Download v0.9.5](https://github.com/ClariceFromClarisWorks/Clarice/releases/tag/v0.9.5) · [Installation](INSTALL.md) · [Why Clarice?](#why-i-built-clarice) · [Design FAQ](#why-clarice-works-this-way) · [Command inventory](#command-inventory) · [Build](#build-from-source) · [Porting](#developing-clarice-and-porting-commands) · [Releases](#release-registry)
 
 ## Why I built Clarice
 
@@ -41,9 +41,9 @@ alone, Clarice can use more memory.
 
 ## Getting started
 
-**Clarice 0.9.4** (build 2026112173) has
-**60 built-in names and 65 standard utilities**. The
-[MacBinary installer](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.9.4/Clarice-2173-Installer.bin)
+**Clarice 0.9.5** (build 2026112212) has
+**86 standard utilities plus shell built-ins**. The
+[MacBinary installer](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.9.5/Clarice-2212-Installer.bin)
 contains the full collection, including `vi`, `macarchive` and the
 FTP, Telnet and serial servers. Services start disabled.
 
@@ -57,14 +57,14 @@ through them. For a disk named Macintosh SE/30, type
 `df` keeps the columns aligned for drives numbered 10 and above.
 
 If StuffIt hides the MacBinary file, download the
-[StuffIt archive](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.9.4/Clarice-2173-Installer.sit)
+[StuffIt archive](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.9.5/Clarice-2212-Installer.sit)
 that expands straight to **Install Clarice**. The [installation guide](INSTALL.md)
 also covers the MacBinary file wrapped in StuffIt. If Expander 3.5.2
 lists a StuffIt archive but does nothing, check its Finder type
 `SIT!` and creator `SITx` on the Macintosh.
 
 Use **Install Clarice** for a complete upgrade. The repository updater
-does not install the archive helpers. Keep the full backup selected.
+does not install the archive or AWK helpers. Keep the full backup selected.
 
 <p align="center">
   <img src="images/clarice-weather.png" width="512" alt="The Weather folder open in Finder above a dark Clarice window. grep finds rain at 10:00 and 12:00 in the Readings file.">
@@ -94,6 +94,141 @@ locations, look in **System Folder → Clarice Data → home → Weather**.
 
 These three screenshots show a development build of Clarice running
 under System 6.0.8 in Snow. The weather observations are fictional.
+
+### Check your Mac offline
+
+Use the Weather example above in a **new** folder. Stop on any error.
+If `mkdir` reports that the name exists, choose another name such as
+Weather2 in both commands. Never reuse an old folder for this test.
+Run one line at a time and wait for the prompt. No network is needed.
+Check the verification result before continuing to the report commands.
+
+```sh
+system-info
+clarice verify
+echo $?
+grep -i rain Readings > Report
+cat Report
+```
+
+Note the build, Mac, System, RAM and Finder mode. On a complete installation,
+expect 86 of 86 tools for the 0.9.5 or 65 of 65 for 0.9.4,
+a verified Core and status 0. Stop on 1 and note the first changed or missing item.
+[Verification limits](INSTALL.md#check-your-installation) include missing
+receipts on retained installations. Verification cannot test every command.
+Reopening Report should show only the 10:00 and 12:00 rain observations.
+
+Run this line and press **Command-period** while the rows repeat.
+
+```sh
+for n in 1 2 3 4 5 6 7 8; do cat Report; sleep 1; done
+```
+
+Run `echo $?` immediately. Expect 130 after interruption. If you missed
+it, the loop stops on its own. Run `cat Report` again. Both rows should
+still be there.
+
+**Optional two-fork check.** Use the closed, decoded **Install Clarice**
+application, not the .bin download. Allow 4 MiB free. The example assumes
+the installer is at the top of a disk named Sys6Unix. Substitute its actual
+path in both lines. In your new Weather folder, first check in Finder that
+Sample does not exist. Decline any request to replace a file.
+
+```sh
+stat '/mnt/Sys6Unix/Install Clarice'
+cp -p '/mnt/Sys6Unix/Install Clarice' Sample
+echo $?
+stat Sample
+```
+
+Expect status 0 and matching nonzero data and resource lengths, type
+APPL and creator CLIN. These fields alone cannot prove identical content.
+`cmp` normally compares only data forks. Do not launch Sample. Quit
+Clarice and use Finder to trash only the test folder you just created,
+including Sample. Leave the original installer alone.
+
+| Build | Mac and System | RAM and desktop | Evidence |
+| --- | --- | --- | --- |
+| 2177 development | Snow SE, 68000, 6.0.8 | 4 MiB, Finder and MultiFinder (768 KiB) | Offline checks, 512 × 342 |
+| 2177 development | Physical SE, SE/30 and PowerBook 180 | Any | Walkthrough untested |
+
+If something differs, [report a problem](#report-a-problem).
+
+## Why Clarice works this way
+
+### Where is `/` in Finder?
+
+The root directory, `/`, is **Clarice Data**. With the default
+installation, `/home/Weather/Readings` and **System Folder → Clarice Data
+→ home → Weather → Readings** name the same HFS document. Open it from
+Finder or the shell and you see the same contents. A script can use
+`/home` even when the startup disk has a different name.
+
+### Can I reach the rest of the disk?
+
+Yes. Try `ls /mnt` to see mounted volumes. On a disk named Sys6Unix,
+`ls '/mnt/Sys6Unix'` and `ls 'native:Sys6Unix:'` list the same top folder.
+Quote names with spaces. For a disk named **Macintosh SE/30**, type
+`cd '/mnt/Macintosh SE\/30'`. For a file named **a/b**, use `cat 'a%2Fb'`.
+The unescaped `a/b` means the file **b** in folder **a**.
+
+**Changes outside Clarice Data affect real files too.** `rm` bypasses
+the Trash. The `mount` command lists volumes the Mac has already mounted.
+Open a disk image with a Macintosh disk utility first.
+
+### Am I logged in as root?
+
+Clarice has no Unix accounts and no root superuser. Everyone using
+this installation shares `/home`. A locked file or write-protected disk
+can prevent changes. A password can limit access to a
+remote service. It doesn’t give the caller a private home or ownership
+of the files they create.
+
+### How can an application be zero bytes long?
+
+`wc -c` counts the data fork. An application can keep its code in the
+resource fork and leave the data fork empty. Use `ls -l` to see both
+lengths and the Finder type and creator. Use `cp` to copy both forks
+and those Finder codes. A pipeline like `cat Readings | grep -i rain`
+carries only the data fork.
+
+### Why does `/bin/ls` work if Finder shows no file called ls?
+
+Keeping commonly used commands in Core saves repeated disk reads.
+Try these commands to see where they come from.
+
+| Command | What it shows |
+| --- | --- |
+| `ls /bin` | Files in the installation’s bin folder |
+| `ls /builtin` | Names the shell implements itself |
+| `help commands` | Built-ins and installed tools together |
+| `type ls` | Which implementation the shell selects |
+
+In 0.9.4, `cat`, `cp` and `ls` can run from Core when their usual files
+in `/bin` are absent. The 0.9.5 adds `mv` and `rm`.
+A replacement in `/bin` takes precedence. Even a dangling link occupies
+that name, so the command can fail until the link is fixed.
+
+Why not put a symbolic link there? A Clarice link names a file or
+folder. `/builtin/ls` tells the shell to run its own `ls` directly.
+There’s no HFS file there for a link to open. Similarly, `/dev/tty`
+refers to the terminal.
+
+### Why share 768 KiB when my Mac has 4 MiB?
+
+MultiFinder needs room for the System, Finder and other applications.
+Clarice shares its 768 KiB partition between the shell, scrollback
+and active tool. It loads tools as needed and runs pipeline stages one
+at a time. With Finder alone, Clarice can use more of the available RAM.
+Try `free` to see how much is left and the largest block available.
+
+### Do I need TCP/IP?
+
+You can edit files, run scripts and try the Weather example offline.
+Network tools such as `ftp` and `telnet` use the Mac’s installed TCP/IP
+software through the MacTCP interface. Configure it in the Mac’s control
+panel. `ipconfig` reports the address and mask, and `ipconfig -v` adds
+driver details where available. Neither command changes the settings.
 
 ## What carries over from Unix?
 
@@ -165,6 +300,45 @@ echo ready >"$tmp"
 cat "$tmp"
 rm "$tmp"
 ```
+
+### Run a larger AWK job under MultiFinder
+
+Plain `awk` and executable AWK scripts run locally. For a job that builds
+large arrays, request a separate 1536 KiB partition explicitly.
+
+```sh
+awk --worker -f report.awk records.txt
+```
+
+Put `--worker` first. Launching a second application takes extra time.
+Use the local MultiFinder console with the matching installed worker.
+Finder alone, remote sessions and insufficient memory cannot use it.
+A failed job is never retried automatically. Check output files before
+trying again, especially if the program writes files itself.
+
+The job uses one temporary HFS exchange in `/etc/clarice`. It contains
+arguments and exported variables (16 KiB combined) and buffers stream
+data. The worker accepts up to 128 arguments including the program name.
+Keep the data folder private. If an interrupted session leaves `AWK Exchange`
+behind, quit both applications before removing that file.
+
+### Run an AWK script directly
+
+Start the file with exactly `#!/bin/awk -f` on its own line. Use LF or CRLF
+line endings. With classic Mac CR-only text, AWK can treat the program as
+one long comment, so direct execution rejects a CR-only first line.
+
+```awk
+#!/bin/awk -f
+{ print $2, $1 }
+```
+
+Save this as `swap`. Try `echo one two | ./swap` or `./swap 'my input'`.
+Clarice passes the script path and arguments directly to the installed
+`/bin/awk`, as in `/bin/awk -f ./swap 'my input'`. Normal shell quoting
+applies. Use a directory in `PATH` to run it by name. Other interpreter
+paths and extra flags on the first line are unsupported. Shell scripts
+can still use `#!/bin/sh`, `#!/usr/bin/sh` or a plain `.sh` file.
 
 ### Macintosh dialogs in scripts
 
@@ -314,7 +488,7 @@ Finder alone. Under MultiFinder it can send the decoding work to a separate
 background application. Clarice keeps its 768 KiB partition and owns the
 destination files. The shell waits while other applications can run.
 
-The 0.9.4 installer places the matching applications at `/etc/clarice/ArchiveWorker`
+The 0.9.5 installer places the matching applications at `/etc/clarice/ArchiveWorker`
 (512 KiB) and `/etc/clarice/ArchiveWorker1M` (1 MiB). Automatic extraction
 uses only those locations. Keep the directory writable and allow one job
 at a time. Neither helper stays resident between commands.
@@ -467,7 +641,7 @@ two Cloudy, one Fog and two Rain observations, then the warmest reading,
 Switch between the light and dark terminals shown here with
 `prefs colours light` and `prefs colours dark`.
 
-After installing 0.9.4, quit Clarice and double-click `Report` in Finder. Clarice opens a single text document in `less`. Press
+After installing 0.9.5, quit Clarice and double-click `Report` in Finder. Clarice opens a single text document in `less`. Press
 `q` to return to the prompt. You can read a script this way without
 running it. If Clarice is already running, use `less Report` or `vi Report`
 from the file's folder.
@@ -516,6 +690,66 @@ pause during long foreground commands. Check `remote status` and stop
 FTP in Preferences when finished. Settings last until stopped. You can
 also run `ftpd` in the foreground. `remote off` stops all three services.
 
+### Connecting two Clarice Macs
+
+On the server, use `telnetd --preferences` or `ftpd --preferences` to
+allow the client address, set a password and start the service. For FTP,
+choose the folder to share. On the other Mac, replace `server` with the
+server's name or IP address and use the port shown in Preferences.
+
+| Service | Client command with initial Clarice port | Port if omitted | Disconnect |
+| --- | --- | --- | --- |
+| Telnet | `telnet server 2323` | 23 | Press Ctrl+] then q |
+| FTP | `ftp clarice@server 2121` | 21 | Type `bye` or `quit` |
+
+FTP accepts `ftp [user@]host [port]`. The default user is anonymous.
+For a named user, enter the password at the hidden prompt. The network
+connection still carries clear text. Never put a password in a command.
+
+At the `ftp>` prompt, use `pwd`, `cd` and `ls` for the server. Use
+`lpwd` and `lcd` for the local Mac. The shell keeps its working directory.
+For example, to download a file into an existing folder, type these
+commands one at a time.
+
+```text
+lcd /tmp
+ls
+get "Meeting notes"
+bye
+```
+
+With one name, `get` and `put` use the last path component as the
+destination. Choose a simple name up to 31 bytes or specify both names.
+Downloads require a new file. For a one-name upload, Clarice checks the
+remote name and asks before sending. An FTP server can still overwrite a
+file. Use MacBinary to transfer both forks and Finder information.
+
+Scripts can still use `ftp get server remote.bin /tmp/new.bin` and
+`ftp put server /tmp/local.bin remote.bin`. Both use source first.
+For named logins with redirected input, use `-u USER --password-stdin`
+with the password on the first line. Subsequent lines are session
+commands. Give both names for scripted uploads. Use `-P PORT` instead of
+a positional port if preferred.
+
+For one transfer, you can also use BusyBox operand order. The source
+comes last. Both names run the installed `ftp` client.
+
+```text
+ftpget -P 2121 -u clarice server /tmp/copy.bin "Release notes.bin"
+ftpput -P 2121 -u clarice server backup.bin /tmp/copy.bin
+```
+
+Omit the destination to use the last component of the source name.
+Downloads need a new local file. An inferred upload requires terminal
+confirmation and refuses a known collision. An explicit remote name
+may overwrite a file if the server permits it. Use `--password-stdin`
+for scripts. Clarice does not accept a password on the command line
+or offer BusyBox resume mode. FTP sends passwords and files in clear text.
+
+A background FTP transfer pauses while another command owns the
+filesystem. It can resume when the command finishes, provided the other
+client waits long enough. A stalled connection can still time out.
+
 ## Command inventory
 
 `help builtins` and `help commands` describe the running installation.
@@ -524,10 +758,10 @@ built-ins treat `--help` as an ordinary argument. For commands outside the
 standard set, `help NAME` shows the resolved path without running the
 program. If you trust the program, try that path with `--help`.
 
-For a support request, run `system-info`. It reports the running build,
-Macintosh hardware, System, application switching and network registration
-without opening a connection or including paths, hostnames or IP addresses.
-Use `ipconfig -v` separately for connection details.
+Run `system-info` for the build, hardware, System, application switching
+and network registration. It opens no connection and omits paths,
+hostnames and IP addresses. Use `ipconfig -v` separately for connection
+details. See [Report a problem](#report-a-problem) before sharing anything.
 
 `clarice list` reports recorded versions. `clarice verify` checks the
 managed utilities' data forks. For a Core copied by the current offline
@@ -540,18 +774,18 @@ older installation can lack a fork receipt even if its version matches.
 The [Core registry](src/shell-builtins.h) counts callable names, including
 punctuation and diagnostics. `/builtin` is a virtual directory.
 
-In 0.9.4, `cat`, `cp` and `ls` run in Core when lookup
+In the 0.9.5, `cat`, `cp`, `ls`, `mv` and `rm` run in Core when lookup
 reaches their former location in `/bin` and the file is absent. Existing
 files and earlier entries on `PATH` take precedence. An explicit command
 such as `/bin/cat message` still works. Use `type cat` to identify the
 implementation, `command -v cat` to test availability, or `builtin cat`
 to select the built-in directly. Directory listings, file tests and
 `appinstall check FILE` operate on actual files. Use `checks` to check
-the three built-ins and a sample of the installed CLX tools.
+the five built-ins and a sample of the installed CLX tools.
 
 | Interface | Names |
 | --- | --- |
-| File operations | `cat` `cp` `ls` |
+| File operations | `cat` `cp` `ls` `mv` `rm` |
 | Shell and scope | `sh` `.` `set` `shift` `env` `export` `unset` `readonly` |
 | Script arguments, execution and cleanup | `getopts` `eval` `exec` `trap` |
 | Flow and predicates | `test` `[` `true` `false` `:` `break` `continue` `return` `exit` |
@@ -570,13 +804,13 @@ binary NUL, with 32-bit integers and no floating-point conversions.
 ### Standard utilities
 
 The [installer manifest](src/standard-commands.inc) names the standard
-CLX commands. Clarice 0.9.4 installs 65 external tools. The
-tables also cover the three file commands now built into Core.
-[Third-party notices](THIRD_PARTY.md) cover the supporting libraries,
+CLX commands. Version 0.9.5 adds `diff`, `patch`, `base64`, `uuencode`,
+`uudecode`, `comm`, `paste`, `fold`, `expand`, `unexpand`, `nl`, `rev`, `seq`,
+`expr`, `dc`, `cal`, `xxd`, `vis`, `unvis`, `ed`, `sponge`, `join` and `tar` for a total of 86 external tools.
+The 0.9.4 release installed 65. The two commands `mv` and `rm` have
+moved into Core. The names `ftpget` and `ftpput` share the `ftp` file.
+[Third-party notices](THIRD_PARTY.md) cover supporting libraries,
 port-specific changes and licences.
-
-The three commands moved into Core account for the change from 68
-external tools in 0.9.2 to 65 in 0.9.3. All three remain available.
 
 | Files and devices | Origin | Capabilities and differences |
 | --- | --- | --- |
@@ -614,19 +848,119 @@ external tools in 0.9.2 to 65 in 0.9.3. All three remain available.
 | `hexdump` | BusyBox 1.37.0 | Hexadecimal words or a byte and ASCII view with `-C` |
 | `gzip`, `gunzip` | Clarice with zlib 1.4 | Compress, verify and decompress data forks and streams |
 | `od` | Clarice | Bytes and big-endian 16-bit words |
+| `diff` | BusyBox 1.37.0 | Compare two data forks or read one side from stdin. Unified output by default. Returns 0 for equal, 1 for different and 2 on error |
+| `patch` | Adapted from NetBSD | Apply a unified diff to one explicit existing text file. Supports dry run, reverse and stdin. Requires exact positions and text |
+| `fold` | sbase | Wrap at 80 columns. Try `fold -sw 66 notes` to break on blanks. |
+| `expand` `unexpand` | sbase and BusyBox | Replace tabs with spaces or compress leading blanks. Use `-t 4` for a repeating width or `-t 4,8,16` for explicit stops. |
+| `nl` | sbase and OpenBSD | Number lines, optionally by section or pattern. Try `nl -ba -w3 notes`. For simple numbering use `cat -n` or `cat -b`. |
+| `rev` | Toybox | Reverse each line, preserving a missing final newline. |
+| `seq` | Toybox and sbase | Count with exact decimal steps. Try `seq 1 2 9`. The `-f` option supports a single fixed-point conversion. |
+| `expr` | OpenBSD | Evaluate integer or string expressions. Quote shell punctuation, as in `expr 2 '*' 3`. |
+| `dc` | sbase | Use a decimal stack calculator. Try `dc -e '4 k 1 8 / p'`. Shell escapes are disabled. |
+| `cal` | sbase and BusyBox | Show a month or year. Try `cal 2 2000`. Uses the British calendar change in September 1752. |
+| `comm` | sbase | Compare sorted lines. Use `comm -12 old new` to list shared lines. |
+| `join` | sbase | Match byte-sorted text by field. Use `join -t : -1 2 -2 1 users groups`. One input may be stdin. Equal keys produce every pairing, so put smaller duplicate groups on the right. |
+| `paste` | sbase | Join corresponding lines with tabs. Use `paste -sd , names` to make a comma-separated row. |
+| `base64` | FreeBSD, BusyBox and sbase | Encode or decode raw Base64. The default width is 76 characters. Use `-w 0` to disable wrapping and `-d` to decode |
+| `tar` | microtar and Clarice | Create, list and extract USTAR archives. Use a new destination directory for extraction |
+| `ed` | sbase | Run a text editing script with `ed file < script`. Use `w` to save and `q` to quit. Scratch uses RAM. Shell escapes and append writes are disabled |
+| `sponge` | sbase | Stage input before saving, as in `cat file \| sponge file`. Use `-a` to append. Open destinations are refused. Check producer errors separately because a failed pipeline can still supply partial data |
+| `xxd` | Toybox | Inspect bytes, make C arrays or decode plain hex with `-rp`. Use `-Srp` to reject malformed input |
+| `vis` `unvis` | OpenBSD | Encode and decode escaped text. Use `vis -o` for a binary round trip |
+| `uuencode` `uudecode` | FreeBSD, BusyBox and sbase | One traditional message or a Base64 message with a header and trailer. Use `uuencode -m` for the latter. The decoder accepts either format |
 | `cmp` `cksum` | sbase | Byte comparison and POSIX CRC with data-fork length |
 | `dd` `split` | sbase | Block I/O with signed 32-bit file offsets. Splitting by lines or bytes refuses existing part names |
+
+The line filters split at LF. For wrapping, tab stops and reversal, a valid
+UTF-8 sequence counts as one character. Other bytes stand alone. Use `-B`
+for MacRoman to avoid grouping neighbouring bytes. Combining marks and
+wide characters each count as one cell. `fold -b` counts raw bytes and
+may split UTF-8. The commands leave the terminal settings unchanged.
+
+Use `tar -cf source.tar src` to archive a local folder, `tar -tf source.tar` to
+list it, and `tar -xf source.tar -C copy` to extract into a new folder.
+To read one member use `tar -xOf source.tar src/readme`. A dash in place of
+the archive selects stdin or stdout, as in `gunzip -c source.tgz | tar -tf -`.
+Check the command status before using streamed output. A late error can occur
+after some bytes have been written.
+
+This is a data-fork interchange format. Encode complete Macintosh files as
+MacBinary first. Creation rejects files with resource forks and omits Finder
+metadata. Use plain ASCII names up to 31 characters per component, without
+colon, percent or backslash. Links, special files, parent traversal and
+colliding output names are refused during extraction. Archive creation takes
+local file or folder names and requires a new archive name. The updater uses
+its own separate package reader.
+
+For a checked hex round trip use `xxd -p demo.bin > demo.hex` then
+`xxd --output copy.bin -Srp demo.hex`. The three byte tools accept
+`--output NEW` first. They create a new data fork only after success and
+refuse existing files. A regular shell redirect can truncate a file before
+the tool starts. Permissive `-rp` skips malformed line tails. Reverse input
+must be plain hex, without display addresses. Use MacBinary first for forks
+and Finder information.
+
+To send a file as text, run `uuencode -m sample.bin sample.bin > message`.
+Decode it with `uudecode -o copy.bin message`. The header takes a plain
+filename and carries mode 600 for interchange. The decoder ignores the
+mode and never writes to the embedded name. All three commands default
+to stdout, which can receive partial output on error. Use `-o FILE` for
+a new file. Clarice stages it until the operation succeeds and refuses
+to replace an existing file. Use MacBinary first to carry both forks.
+Wrapped input accepts LF, CR or CRLF and lines up to 1024 bytes.
+
+To check a change before applying it, run `diff -u original edited > changes`,
+then `patch --dry-run original changes`. Run `patch original changes` to
+apply it. Use `patch -R original changes` to undo it. Keep a separate backup.
+The header names are only labels. A second file section, a missing target,
+a mismatched hunk or a creation or deletion request using `/dev/null` fails.
+Removing all lines leaves an empty file. Clarice writes a temporary sibling
+and preserves the resource fork and Finder information. The disk needs
+space for both versions. Dry run checks the text without allocating disk
+space for the replacement. Use LF line endings for line-based comparisons.
 
 | Communications and runtime | Origin | Capabilities and differences |
 | --- | --- | --- |
 | `ipconfig` `ping` | Clarice, MacTCP | IPv4 configuration reporting and ICMP echo with tick-resolution timing |
 | `wget` | Clarice, picohttpparser | HTTP downloads with chunked or length-delimited bodies |
-| `ftp` `ftpd` | Clarice, MacTCP, libtelnet parsing in the server | Passive binary client and single-peer folder server |
+| `ftp` `ftpget` `ftpput` `ftpd` | Clarice, MacTCP, libtelnet parsing in the server | Passive binary client and single-peer folder server |
 | `telnet` `telnetd` | Clarice, libtelnet | Terminal client and authenticated shell service |
 | `serial` `seriald` | Clarice | Serial terminal and authenticated shell service |
 | `kermit` | Columbia E-Kermit 1.8 | Single-file binary transfer |
 | `sleep` `printenv` | sbase | Script delays and exported environment queries |
 | `free` | Clarice | Installed RAM and application heap statistics. No swap or system-wide process accounting |
+
+## Report a problem
+
+A few lines are enough. If Clarice opens, run `system-info` and copy just
+the relevant details. Before launch, note the installer filename, the
+last dialog or progress message, and whatever Mac and System details you
+know. Mark missing facts unknown.
+
+* Give the build or installer, Mac or emulator, System, Finder mode,
+  memory and relevant extensions.
+* Describe your goal, exact steps and last successful action. Include
+  the expected result, what happened and the exact error if shown.
+* For a hang or intermittent issue, note the last visible change,
+  other open apps and whether a remote control utility was running.
+  Say whether Command-period or a safe retry worked. Never repeat a
+  destructive step to collect evidence.
+
+Use invented names. Omit personal filenames, passwords, addresses,
+hostnames and network identifiers. Skip the full transcript.
+
+**Before launch** (invented details)
+
+> Install Clarice 2177, Snow SE, System 6.0.8, 4 MiB, Finder only.
+> Extensions unknown. Decoded OK. Opening Install Clarice showed
+> “Disk full” before the welcome screen. I stopped there.
+
+**After interruption** (invented details)
+
+> 2177, Snow SE, 6.0.8, 4 MiB, MultiFinder, no extensions or apps.
+> No control utility. Command-period stopped a repeating display.
+> The prompt returned. Then `cat /home/Demo/Report` showed no rows
+> instead of two. No error. A second read showed both rows.
 
 ## Build from source
 
@@ -665,6 +999,25 @@ run one stage at a time using temporary files. A program that needs another
 process to consume its output while it runs will need a different approach.
 
 ### Where to start in the source
+
+Start with the file that owns the state you need. Many `.inc` files share
+private helpers and storage with the C file that includes them. Follow the
+includes in order when a function seems to be missing from the build list.
+
+* **Window and input.** In [app.c](src/app.c), follow `key` to `execute` for
+  submitted input. For a redraw, start at `paint_window`. It selects cached
+  drawing or tries scrolling, [whole rows](src/direct-view.inc) and native
+  drawing. The application owns the window and event loop throughout.
+* **Command selection.** [shell.c](src/shell.c) owns the invocation.
+  Follow `sh_dispatch` and `sh_selected` in [sh.inc](src/sh.inc) back to
+  `select_program` in the shell. The resident `cat`, `ls` and `cp` take their
+  usual place in the search path when their corresponding `/bin` file is
+  absent. Look near the end of `shell.c` for the shared command sources.
+* **Lifetime.** [module_load_selected_source](src/module.inc) closes the
+  selected file and normally frees the command image on return. A registered
+  [service](src/service.inc) keeps the image containing its callbacks until
+  it stops successfully. [session.inc](src/session.inc) switches shell state
+  between local and remote commands.
 
 | Task | Files to read first |
 | --- | --- |
@@ -715,11 +1068,11 @@ sh scripts/build-busybox-hexdump.sh
 
 The script verifies the BusyBox archive and downloads it if missing. For an
 offline build with the compiler already present, you can first extract the
-same archive from the [v0.9.4 source package](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.9.4/Clarice-0.9.4-2026112173-Source.tar.gz)
+same archive from the [v0.9.5 source package](https://github.com/ClariceFromClarisWorks/Clarice/releases/download/v0.9.5/Clarice-0.9.5-2026112212-Source.tar.gz)
 in the checkout root.
 
 ```sh
-tar -xzf Clarice-0.9.4-2026112173-Source.tar.gz work/busybox/busybox-1.37.0.tar.bz2
+tar -xzf Clarice-0.9.5-2026112212-Source.tar.gz work/busybox/busybox-1.37.0.tar.bz2
 ```
 
 The full build installs `hexdump` automatically. To check a separate
